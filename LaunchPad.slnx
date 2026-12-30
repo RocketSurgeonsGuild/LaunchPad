@@ -65,8 +65,8 @@
   <Folder Name="/eventing/src/">
     <Project Path="eventing/src/Events.AsyncApi/Rocket.Surgery.LaunchPad.Events.AsyncApi.csproj" />
     <Project Path="eventing/src/Events.AzureFunctions/Rocket.Surgery.LaunchPad.Events.AzureFunctions.csproj" />
-    <Project Path="eventing/src/AzureServiceBus/Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
-    <Project Path="eventing/src/AzureServiceBus.AzureFunctions/Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions.csproj" />
+    <Project Path="eventing/src/Events.AzureServiceBus/Rocket.Surgery.LaunchPad.Events.AzureServiceBus.csproj" />
+    <Project Path="eventing/src/Events.Consumers.AzureServiceBus.AzureFunctions/Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions.csproj" />
     <Project Path="eventing/src/Events.EntityFramework/Rocket.Surgery.LaunchPad.Events.EntityFramework.csproj" />
     <Project Path="eventing/src/Events/Rocket.Surgery.LaunchPad.Events.csproj" />
     <Project Path="eventing/src/Events.Consumers/Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
@@ -76,11 +76,11 @@
   <Folder Name="/eventing/test/">
     <Project Path="eventing/test/Events.AsyncApi.Tests.Contracts/Events.AsyncApi.Tests.Contracts.csproj" />
     <Project Path="eventing/test/Events.AsyncApi.Tests/Events.AsyncApi.Tests.csproj" />
-    <Project Path="eventing/test/AzureServiceBus.Tests.Broker/AzureServiceBus.Tests.Broker.csproj" />
-    <Project Path="eventing/test/AzureServiceBus.Tests.Handlers/AzureServiceBus.Tests.Handlers.csproj" />
+    <Project Path="eventing/test/Events.AzureServiceBus.Tests.Broker/Events.AzureServiceBus.Tests.Broker.csproj" />
+    <Project Path="eventing/test/Events.AzureServiceBus.Tests.Handlers/Events.AzureServiceBus.Tests.Handlers.csproj" />
     <Project Path="eventing/test/Events.AzureFunctions.Tests/Events.AzureFunctions.Tests.csproj" />
-    <Project Path="eventing/test/AzureServiceBus.Tests/AzureServiceBus.Tests.csproj" />
-    <Project Path="eventing/test/AzureServiceBus.AzureFunctions.Tests/AzureServiceBus.AzureFunctions.Tests.csproj" />
+    <Project Path="eventing/test/Events.AzureServiceBus.Tests/Events.AzureServiceBus.Tests.csproj" />
+    <Project Path="eventing/test/Events.Consumers.AzureServiceBus.AzureFunctions.Tests/Events.Consumers.AzureServiceBus.AzureFunctions.Tests.csproj" />
     <Project Path="eventing/test/Events.EntityFramework.Tests.Sender/Events.EntityFramework.Tests.Sender.csproj" />
     <Project Path="eventing/test/Events.EntityFramework.Tests/Events.EntityFramework.Tests.csproj" />
     <Project Path="eventing/test/Events.Consumers.Tests/Events.Consumers.Tests.csproj" />

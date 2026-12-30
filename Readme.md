@@ -84,8 +84,8 @@ lists what the SDK adds for each technology.
 | Rocket.Surgery.LaunchPad.Authorization.AspNetCore | not published yet | The caller of those requests in ASP.NET Core, Blazor Server and SignalR hubs, and `[RequireAccessOf<TRequest>]` to refuse at an endpoint |
 | Rocket.Surgery.LaunchPad.Authorization.HotChocolate | not published yet | The caller of those requests in the fields of a HotChocolate server: queries, operations over a WebSocket and the events of a subscription |
 | Rocket.Surgery.LaunchPad.Events.AzureFunctions | not published yet | Sends the outbox of event hosts, and cleans their inbox, from an Azure Functions application, on a timer |
-| Rocket.Surgery.LaunchPad.AzureServiceBus | not published yet | Event hosts over Azure Service Bus: a published event is a CloudEvents message on the event's own topic, and a received one is handled through Keryx |
-| Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions | not published yet | Receives the events of event hosts over Azure Service Bus in an Azure Functions application, with a trigger for each |
+| Rocket.Surgery.LaunchPad.Events.AzureServiceBus | not published yet | Event hosts over Azure Service Bus: a published event is a CloudEvents message on the event's own topic, and a received one is handled through Keryx |
+| Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions | not published yet | Receives the events of event hosts over Azure Service Bus in an Azure Functions application, with a trigger for each |
 | Rocket.Surgery.LaunchPad.Events.EntityFramework | not published yet | The outbox and inbox of event hosts, in an EF Core `DbContext` on PostgreSQL, SQL Server or SQLite: events are saved with its own changes and sent once they are committed, and a received event is handled once |
 | Rocket.Surgery.LaunchPad.Events | not published yet | What event hosts are built on: the event publisher, what a transport and an outbox implement, and the sender that takes committed events from an outbox to a broker |
 | Rocket.Surgery.LaunchPad.Events.Consumers | not published yet | `Received<TEvent>`, the Keryx request an application handles a received event with |

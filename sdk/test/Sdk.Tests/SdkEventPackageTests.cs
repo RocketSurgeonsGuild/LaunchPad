@@ -15,8 +15,8 @@ namespace Sdk.Tests;
 public class SdkEventPackageTests(string targetFramework)
 {
     private const string AsyncApi = "Rocket.Surgery.LaunchPad.Events.AsyncApi";
-    private const string AzureServiceBus = "Rocket.Surgery.LaunchPad.AzureServiceBus";
-    private const string AzureFunctions = "Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions";
+    private const string AzureServiceBus = "Rocket.Surgery.LaunchPad.Events.AzureServiceBus";
+    private const string AzureFunctions = "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions";
     private const string Outbox = "Rocket.Surgery.LaunchPad.Events.EntityFramework";
     private const string Receiving = "Rocket.Surgery.LaunchPad.Events.Consumers";
     private const string ServerSentEvents = "Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents";
@@ -88,7 +88,7 @@ public class SdkEventPackageTests(string targetFramework)
     {
         await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx]) ).Should().BeEquivalentTo([Receiving]);
         await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx, provider]) ).Should().BeEquivalentTo([Outbox, Receiving]);
-        await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx, provider], "LaunchPadEnableAzureServiceBus") ).Should().BeEmpty();
+        await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx, provider], "LaunchPadEnableEventsAzureServiceBus") ).Should().BeEmpty();
     }
 
     /// <summary>
@@ -150,7 +150,7 @@ public class SdkEventPackageTests(string targetFramework)
     [Arguments("LaunchPadEnableEventsAsyncApi", new[] { AzureServiceBus, Outbox, Receiving })]
     [Arguments("LaunchPadEnableEventsEntityFramework", new[] { AzureServiceBus, Receiving, AsyncApi })]
     [Arguments("LaunchPadEnableEventsConsumers", new[] { AzureServiceBus, Outbox, AsyncApi })]
-    [Arguments("LaunchPadEnableAzureServiceBus", new string[0])]
+    [Arguments("LaunchPadEnableEventsAzureServiceBus", new string[0])]
     public async Task Should_Leave_A_Package_Out_When_Opted_Out(string property, string[] expected) =>
         await ( await Added(HostModel.AspNetCore, [ServiceBus, Npgsql, Keryx], property) ).Should().BeEquivalentTo(expected);
 
@@ -425,7 +425,7 @@ public class SdkEventPackageTests(string targetFramework)
         using Microsoft.Extensions.DependencyInjection;
         using Microsoft.Extensions.Hosting;
         using Microsoft.Extensions.Logging;
-        using Rocket.Surgery.LaunchPad.AzureServiceBus;
+        using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
         using Throwaway;
         using Throwaway.Pads;
 
@@ -459,7 +459,7 @@ public class SdkEventPackageTests(string targetFramework)
         using Microsoft.Extensions.DependencyInjection;
         using Microsoft.Extensions.Hosting;
         using Microsoft.Extensions.Logging;
-        using Rocket.Surgery.LaunchPad.AzureServiceBus;
+        using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
         using Rocket.Surgery.LaunchPad.Events;
         using Rocket.Surgery.LaunchPad.Foundation;
         using Rocket.Surgery.LaunchPad.Validation;

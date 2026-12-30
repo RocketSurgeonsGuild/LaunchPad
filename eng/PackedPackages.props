@@ -24,7 +24,7 @@
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Authorization" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Authorization.AspNetCore" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Authorization.HotChocolate" />
-        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.AzureServiceBus" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.AzureServiceBus" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.EntityFramework" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Foundation" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events" />
@@ -47,7 +47,7 @@
     <!-- Not ones an SDK adds: the applications of the tests reference them themselves, as an application does. -->
     <ItemGroup>
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.AzureFunctions" Only="Tests" />
-        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions" Only="Tests" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions" Only="Tests" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Primitives" Only="Tests" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Primitives.Analyzers" Only="Tests" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents" Only="Tests" />

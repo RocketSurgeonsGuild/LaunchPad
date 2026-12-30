@@ -8,8 +8,8 @@ using Api.Aot.Server;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 using Rocket.Surgery.LaunchPad.Api;
-using Rocket.Surgery.LaunchPad.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 
 var builder = WebApplication.CreateSlimBuilder(args);
 builder.Services.AddKeryx();

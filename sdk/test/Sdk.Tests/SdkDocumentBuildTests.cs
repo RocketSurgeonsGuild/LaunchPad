@@ -16,7 +16,7 @@ namespace Sdk.Tests;
 [TargetFrameworks]
 public class SdkDocumentBuildTests(string targetFramework)
 {
-    private const string AzureServiceBus = "Rocket.Surgery.LaunchPad.AzureServiceBus";
+    private const string AzureServiceBus = "Rocket.Surgery.LaunchPad.Events.AzureServiceBus";
     private const string DocumentsAtBuild = "Microsoft.Extensions.ApiDescription.Server";
     private const string Npgsql = "Npgsql.EntityFrameworkCore.PostgreSQL";
     private const string Keryx = "Keryx";
@@ -262,7 +262,7 @@ public class SdkDocumentBuildTests(string targetFramework)
         using Microsoft.Extensions.Configuration;
         using Microsoft.Extensions.DependencyInjection;
         using Microsoft.Extensions.Hosting;
-        using Rocket.Surgery.LaunchPad.AzureServiceBus;
+        using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
         using Rocket.Surgery.LaunchPad.Events;
         using Rocket.Surgery.LaunchPad.Foundation;
 

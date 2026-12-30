@@ -19,7 +19,7 @@ using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 namespace Events.EntityFramework.Tests;
 
 /// <summary>
-///     An event is recorded with the changes of its handler, and handled once. <c>InboxHostTests</c> of <c>AzureServiceBus.Tests</c> proves the
+///     An event is recorded with the changes of its handler, and handled once. <c>InboxHostTests</c> of <c>Events.AzureServiceBus.Tests</c> proves the
 ///     same through a broker, the mediator and two applications.
 /// </summary>
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]

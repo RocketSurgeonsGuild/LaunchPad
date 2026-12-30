@@ -29,7 +29,7 @@ namespace Rocket.Surgery.LaunchPad.Events
         SignalR = 1,
 
         /// <summary>
-        ///     Azure Service Bus, with Rocket.Surgery.LaunchPad.AzureServiceBus: a topic for each event, named after it. Publishing an event saves
+        ///     Azure Service Bus, with Rocket.Surgery.LaunchPad.Events.AzureServiceBus: a topic for each event, named after it. Publishing an event saves
         ///     it with the changes of a DbContext, and it is sent once they are committed, which needs
         ///     Rocket.Surgery.LaunchPad.Events.EntityFramework. Receiving one needs Rocket.Surgery.LaunchPad.Events.Consumers, and that
         ///     package too unless the host's <c>Inbox</c> is off.

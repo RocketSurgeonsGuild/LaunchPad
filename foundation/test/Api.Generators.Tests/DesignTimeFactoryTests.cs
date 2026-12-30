@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Rocket.Surgery.Extensions.Testing.SourceGenerators;
 using Rocket.Surgery.LaunchPad.Analyzers.EntityFramework;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
-using Rocket.Surgery.LaunchPad.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 
 namespace Api.Generators.Tests;
@@ -154,7 +154,7 @@ public class DesignTimeFactoryTests() : EventHostTest()
         namespace Sample.Host { {{source}} }
         """;
 
-    // The shape of the template Foundation writes into an application, which AzureServiceBus.Tests and Sdk.Tests run.
+    // The shape of the template Foundation writes into an application, which Events.AzureServiceBus.Tests and Sdk.Tests run.
     private const string JointBuilder = "namespace Rocket.Surgery.LaunchPad.EntityFramework { internal sealed class JointDbContextOptionsBuilder<TContext>(string[] args) : DbContextOptionsBuilder<TContext> where TContext : DbContext { public string[] Args => args; } }";
 
     private static IEnumerable<string> Ids(GeneratorTestResults result) => result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Select(d => d.Id).Distinct();

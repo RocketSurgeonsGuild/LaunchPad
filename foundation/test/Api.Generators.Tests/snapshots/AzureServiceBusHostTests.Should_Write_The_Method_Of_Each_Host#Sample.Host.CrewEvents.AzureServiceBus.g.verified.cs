@@ -22,8 +22,8 @@ namespace Sample.Host
             ArgumentNullException.ThrowIfNull(services);
             global::Rocket.Surgery.LaunchPad.Events.EventPublisherServiceCollectionExtensions.AddLaunchPadEvents(services);
             global::Rocket.Surgery.LaunchPad.Events.EventHostServiceCollectionExtensions.AddEventHost(services, __Metadata);
-            global::Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusServiceCollectionExtensions.AddAzureServiceBusTopic(services, "RocketsRetired");
-            global::Rocket.Surgery.LaunchPad.Events.EntityFramework.OutboxServiceCollectionExtensions.AddOutboxEvent<global::Sample.Host.CrewContext, global::Sample.Contracts.Rockets.Retired>(services, "Sample.Host.CrewEvents", "RocketsRetired", static provider => global::Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusEventSender.Create(provider, "RocketsRetired"));
+            global::Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusServiceCollectionExtensions.AddAzureServiceBusTopic(services, "RocketsRetired");
+            global::Rocket.Surgery.LaunchPad.Events.EntityFramework.OutboxServiceCollectionExtensions.AddOutboxEvent<global::Sample.Host.CrewContext, global::Sample.Contracts.Rockets.Retired>(services, "Sample.Host.CrewEvents", "RocketsRetired", static provider => global::Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusEventSender.Create(provider, "RocketsRetired"));
             return services;
         }
 

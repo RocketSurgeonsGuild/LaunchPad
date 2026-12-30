@@ -1,0 +1,55 @@
+#nullable enable
+abstract Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventDelivery.AbandonAsync(System.Collections.Generic.Dictionary<string!, object!>? properties) -> System.Threading.Tasks.Task!
+abstract Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventDelivery.Abort.get -> System.Threading.CancellationToken
+abstract Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventDelivery.CompleteAsync() -> System.Threading.Tasks.Task!
+abstract Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventDelivery.DeadLetterAsync(string! reason, string? description) -> System.Threading.Tasks.Task!
+abstract Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventDelivery.Lost.get -> System.Threading.CancellationToken
+abstract Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventDelivery.Stopping.get -> System.Threading.CancellationToken
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusEventSender
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusEventSender.MaxSendDuration.get -> System.TimeSpan
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusEventSender.SendAsync(System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Events.OutgoingEvent!>! events, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int>
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.AdministrationConnectionString.get -> string?
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.AdministrationConnectionString.set -> void
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.AzureServiceBusOptions() -> void
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.ConfigureClient.get -> System.Action<Azure.Messaging.ServiceBus.ServiceBusClientOptions!>?
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.ConfigureClient.set -> void
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.ConnectionString.get -> string?
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.ConnectionString.set -> void
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.CreateTopics.get -> bool
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.CreateTopics.set -> void
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.Credential.get -> Azure.Core.TokenCredential?
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.Credential.set -> void
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.FullyQualifiedNamespace.get -> string?
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.FullyQualifiedNamespace.set -> void
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.MaxConcurrentEvents.get -> int
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.MaxConcurrentEvents.set -> void
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.MaxHandlingTime.get -> System.TimeSpan
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.MaxHandlingTime.set -> void
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.MaxRetryDelay.get -> System.TimeSpan
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.MaxRetryDelay.set -> void
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.Receive.get -> bool
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.Receive.set -> void
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.RetryDelay.get -> System.TimeSpan
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.RetryDelay.set -> void
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.SendTimeout.get -> System.TimeSpan
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.SendTimeout.set -> void
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.Source.get -> string?
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.Source.set -> void
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusServiceCollectionExtensions
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventDelivery
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventDelivery.EventDelivery(Azure.Messaging.ServiceBus.ServiceBusReceivedMessage! message) -> void
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventDelivery.Message.get -> Azure.Messaging.ServiceBus.ServiceBusReceivedMessage!
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventDeliveryHandler
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventDeliveryHandler.EventDeliveryHandler(Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions!>! options, System.TimeProvider! timeProvider, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventDeliveryHandler!>! logger) -> void
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventDeliveryHandler.HandleAsync(Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventSubscription! subscription, Rocket.Surgery.LaunchPad.Events.IEventReceiver! receiver, Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventDelivery! delivery) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventSubscription
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventSubscription.EventSubscription(string! topic, string! name, System.Func<System.IServiceProvider!, Rocket.Surgery.LaunchPad.Events.IEventReceiver!>! receiver) -> void
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventSubscription.Name.get -> string!
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventSubscription.Receiver.get -> System.Func<System.IServiceProvider!, Rocket.Surgery.LaunchPad.Events.IEventReceiver!>!
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventSubscription.Topic.get -> string!
+Rocket.Surgery.LaunchPad.Events.AzureServiceBus.IEventSubscriptionTriggers
+static Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusEventSender.Create(System.IServiceProvider! services, string! topic) -> Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusEventSender!
+static Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusServiceCollectionExtensions.AddAzureServiceBusSubscription(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! topic, string! subscription, System.Func<System.IServiceProvider!, Rocket.Surgery.LaunchPad.Events.IEventReceiver!>! receiver) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusServiceCollectionExtensions.AddAzureServiceBusTopic(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! topic) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+virtual Rocket.Surgery.LaunchPad.Events.AzureServiceBus.EventDelivery.MaxDuration.get -> System.TimeSpan?

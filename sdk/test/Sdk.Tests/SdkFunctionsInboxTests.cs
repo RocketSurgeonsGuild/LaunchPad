@@ -1,7 +1,7 @@
 using Azure.Messaging.ServiceBus;
 
-using AzureServiceBus.Tests;
-using AzureServiceBus.Tests.Broker;
+using Events.AzureServiceBus.Tests;
+using Events.AzureServiceBus.Tests.Broker;
 
 using Microsoft.Build.Utilities.ProjectCreation;
 
@@ -101,7 +101,7 @@ public class SdkFunctionsInboxTests(string targetFramework)
                          .ItemPackageReference("Keryx", Repository.PackageVersion("Keryx", targetFramework))
                          .ItemPackageReference(npgsql, Repository.PackageVersion(npgsql, targetFramework))
                          .ItemPackageReference(worker, Repository.PackageVersion(worker, targetFramework))
-                         .ItemPackageReference("Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions", packed.Version);
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions", packed.Version);
         tree.AddProject("app", HostModel.None, application);
         var folder = Path.Combine(tree.Directory, "app");
         await File.WriteAllTextAsync(Path.Combine(folder, "Program.cs"), App, Cancellation);
@@ -123,7 +123,7 @@ public class SdkFunctionsInboxTests(string targetFramework)
         using Microsoft.EntityFrameworkCore;
         using Microsoft.Extensions.DependencyInjection;
         using Microsoft.Extensions.Hosting;
-        using Rocket.Surgery.LaunchPad.AzureServiceBus;
+        using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
         using Rocket.Surgery.LaunchPad.Events;
         using Rocket.Surgery.LaunchPad.Foundation;
         using Throwaway;

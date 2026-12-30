@@ -9,7 +9,7 @@
         <LaunchPadEnableAspNetCoreMvc>false</LaunchPadEnableAspNetCoreMvc>
     </PropertyGroup>
     <ItemGroup>
-        <!-- For these the LaunchPad SDK adds Rocket.Surgery.LaunchPad.AzureServiceBus, .Events.EntityFramework (the outbox and the inbox) and .AsyncApi -->
+        <!-- For these the LaunchPad SDK adds Rocket.Surgery.LaunchPad.Events.AzureServiceBus, .Events.EntityFramework (the outbox and the inbox) and .AsyncApi -->
         <PackageReference Include="Azure.Messaging.ServiceBus" />
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
         <PackageReference Include="Keryx" />

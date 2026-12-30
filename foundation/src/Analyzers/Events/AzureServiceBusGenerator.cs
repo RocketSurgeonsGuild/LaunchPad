@@ -13,7 +13,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
 ///     that hands it to its handler.
 /// </summary>
 /// <remarks>
-///     This is the only place that knows them all: Rocket.Surgery.LaunchPad.AzureServiceBus sends and receives and references neither a database
+///     This is the only place that knows them all: Rocket.Surgery.LaunchPad.Events.AzureServiceBus sends and receives and references neither a database
 ///     nor a mediator, Rocket.Surgery.LaunchPad.Events.EntityFramework keeps events for and from any broker, and
 ///     Rocket.Surgery.LaunchPad.Events.Consumers sends an event of any broker through Keryx.
 /// </remarks>
@@ -122,7 +122,7 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
     )
     { Server = Server };
 
-    // The application properties EventMessage puts on a message (Rocket.Surgery.LaunchPad.AzureServiceBus). An event published outside of any
+    // The application properties EventMessage puts on a message (Rocket.Surgery.LaunchPad.Events.AzureServiceBus). An event published outside of any
     // trace may have none of the last five.
     private static string Properties(string name) =>
         $$"""
