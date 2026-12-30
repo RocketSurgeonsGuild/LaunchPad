@@ -141,6 +141,14 @@ public class InheritFromCompileTests() : GeneratorTest()
         new("an interface that extends one whose member is private here", "public interface INamed { string Name { get; } } public interface IModel : INamed { int Id { get; set; } }", "[InheritFrom(typeof(IModel))] public partial record Request { private readonly string Name = \"\"; public override string ToString() => Name; }", "Id"),
         new("an interface that has a member from two", "public interface IBase { string Name { get; } } public interface IOther { string Name { get; } } public interface IModel : IBase, IOther { int Id { get; set; } }", "[InheritFrom(typeof(IModel))] public partial class Request { public string Name { get; set; } = \"\"; }", "Id", "Name"),
         new("two constructors that take any number", "public class Model { public int First { get; set; } }", "[InheritFrom(typeof(Model))] public partial class Request { public Request(params int[] numbers) => First = numbers.Length; public Request(params string[] words) => First = words.Length; }"),
+        new("a setter for what derives from it", "public class Model { public string? Name { get; protected set; } public string? Other { get; protected internal init; } public string First { get; set; } = \"\"; }", "[InheritFrom(typeof(Model))] public partial class Request;", "Name", "Other", "First"),
+        new("a setter for what derives from it, for a sealed type", "public class Model { public string? Name { get; protected set; } public string? Other { get; protected internal init; } public string First { get; set; } = \"\"; }", "[InheritFrom(typeof(Model))] public sealed partial record Request;", "Name", "Other", "First"),
+        new("members that can be null when they are read", "public class Model { [System.Diagnostics.CodeAnalysis.MaybeNull, System.Diagnostics.CodeAnalysis.AllowNull] public string Name { get; set; } = \"\"; [System.Diagnostics.CodeAnalysis.MaybeNull] public required string Other { get; set; } [System.Diagnostics.CodeAnalysis.MaybeNull] public string Field = \"\"; public string First { get; set; } = \"\"; }", "[InheritFrom(typeof(Model))] public partial class Request;", "Name", "Other", "First", "Field"),
+        new("an interface with static members", "public interface ITable { static abstract string Tab(int x); static abstract int Size { get; } } public interface IModel : ITable { int Id { get; set; } }", "[InheritFrom(typeof(IModel))] public partial class Request { public static string Tab(int x) => \"\"; public static int Size => 1; } public class Uses { public static string Get<T>() where T : ITable => T.Tab(T.Size); public string Value { get; } = Get<Request>(); }", "Id"),
+        new("an interface whose member can not be null", "public interface INamed { string Name { get; } } public interface IModel : INamed { int Id { get; set; } }", "\n#pragma warning disable CS8766\n[InheritFrom(typeof(IModel))] public partial class Request { public string? Name { get; set; } } public class Uses { public INamed Named { get; } = new Request(); }", "Id", "Name"),
+        new("an interface whose member can be null in a copy", "public interface INamed { string Name { get; } } public interface IModel : INamed { int Id { get; set; } } public class Other { public string? Name { get; set; } }", "[InheritFrom(typeof(IModel))] [InheritFrom(typeof(Other))] public partial record Request; public class Uses { public INamed Named { get; } = new Request(); }", "Id", "Name", "Name"),
+        new("a member that hides one of the base class", "public interface INamed { string Name { get; } } public interface IModel : INamed { new string Name { get; set; } } public class Base { public string Name { get; set; } = \"\"; }", "[InheritFrom(typeof(IModel))] public partial class Request : Base; public class Uses { public INamed Named { get; } = new Request(); }", "Name"),
+        new("members that hide those of another base class", "public class Model { public string Name { get; set; } = \"\"; public int Id; } public class Base { public string Name() => \"\"; public int Id { get; set; } }", "[InheritFrom(typeof(Model))] public partial class Request : Base;", "Name", "Id"),
     ];
 
     // With is no more accessible than the type it takes, which another assembly doesn't show at all.
@@ -158,6 +166,7 @@ public class InheritFromCompileTests() : GeneratorTest()
         new("a protected type of a base class", "public class Unused;", "public class Edits { protected class Model { public string First { get; set; } = \"\"; } } public partial class Edit : Edits { [InheritFrom(typeof(Model))] protected partial class Request; protected string Get(Request request) => request.With(new Model { First = \"\" }).First; }", "First"),
         new("a private type for a private one deeper in it", "public class Unused;", "public partial class Edit { private class Model { public string First { get; set; } = \"\"; } public partial class Inner { [InheritFrom(typeof(Model))] private partial class Request; private static string Get(Request request) => request.With(new Model { First = \"\" }).First; } }", "First"),
         new("a protected internal type for an internal one", "public class Unused;", "public partial class Edit { protected internal class Model { public string First { get; set; } = \"\"; } [InheritFrom(typeof(Model))] internal partial class Request; } internal class Edits { public object Get(Edit.Request request) => request.With(new Edit.Model { First = \"\" }); }", "First"),
+        new("a private protected type for a protected one", "public class Unused;", "public partial class Edit { private protected class Model { public string First { get; set; } = \"\"; } [InheritFrom(typeof(Model))] protected partial class Request; public partial class Inner { [InheritFrom(typeof(Model))] private protected partial class Request; } internal partial class Other { [InheritFrom(typeof(Model))] internal partial class Request; } }", "First", "First", "First"),
     ];
 
     public static IEnumerable<Func<Case>> LessAccessible() => _lessAccessible.Select(static @case => (Func<Case>)( () => @case ));
@@ -212,6 +221,9 @@ public class InheritFromCompileTests() : GeneratorTest()
         new("a constant of a base class it does not get", "namespace Sample.Contracts { public class Base { public const int Most = 3; public static int Least() => 1; public int Id { get; set; } } public class Model : Base { public int First { get; set; } = Most + Least(); } public class Other; }", "[InheritFrom(typeof(Model))] public partial class Request : Other;", "First"),
         new("a protected member for a sealed type", "namespace Sample.Contracts { public class Model { protected int Id { get; set; } protected internal int Other { get; set; } private protected int Last { get; set; } public int First { get; set; } } }", "[InheritFrom(typeof(Model))] public sealed partial class Request { public int All => Id + Other + Last; }", "Other", "First"),
         new("interfaces and what copies implement of them", "namespace Sample.Contracts { public interface INamed { string Name { get; } } public interface IModel : INamed { int Id { get; set; } } public interface IRenamed : INamed { new string Name { get; set; } } public class Other { public string Name { get; set; } = \"\"; } }", "[InheritFrom(typeof(IModel))] [InheritFrom(typeof(Other))] public partial record First; [InheritFrom(typeof(IRenamed))] public partial record Second; [InheritFrom(typeof(IModel))] [InheritFrom(typeof(INamed))] public partial record Third; public class Uses { public INamed[] All { get; } = [new First(), new Second(), new Third()]; }", "Id", "Name", "Name", "Name", "Id"),
+        new("setters only it can call", "namespace Sample.Contracts { public class Model { public string? Name { get; private set; } public string? Other { get; private init; } public string First { get; set; } = \"\"; } }", "[InheritFrom(typeof(Model))] public partial class Request; [InheritFrom(typeof(Model))] public partial record Second;", "Name", "Other", "First", "Name", "Other", "First"),
+        new("extension methods of two namespaces around both", "namespace Sample { public static class Outer { public static int Twice(this int value) => 0; } } namespace Sample.Contracts { public static class Inner { public static int Twice(this int value) => value * 2; } public class Model { public int First { get; set; } public int Most() => 1.Twice(); } namespace Edits { [Rocket.Surgery.LaunchPad.Foundation.InheritFrom(typeof(Model))] public partial class Edit; } } namespace Sample.Others { [Rocket.Surgery.LaunchPad.Foundation.InheritFrom(typeof(Sample.Contracts.Model))] public partial class Edit; }", "public class Unused;", "First", "First"),
+        new("accessors and overrides for a sealed type", "namespace Sample.Contracts { public class Base { protected virtual int Last => 1; } public class Model : Base { public int First { get; protected set; } public int Second { get; protected internal set; } public int Third { get; private protected set; } protected override int Last => 2; } public class Other; }", "[InheritFrom(typeof(Model))] public sealed partial class Request : Other { public int All => Last; }", "First", "Second", "Third"),
     ];
     private static readonly string[] expected = ["Last"];
 
@@ -247,30 +259,62 @@ public class InheritFromCompileTests() : GeneratorTest()
     }
 
     // The source has the member from its base class, so it isn't copied, and the type declares it itself.
+    private static readonly (string From, string To, bool IsTaken)[] _nullable =
+    [
+        ("List<string?>", "IEnumerable<string>", false),
+        ("List<string>", "IEnumerable<string?>", true),
+        ("Dictionary<string, object?>", "IReadOnlyDictionary<string, object>", false),
+        ("List<string>", "List<string?>", false),
+        ("List<string>", "List<string>", true),
+        ("List<List<string>?>", "IEnumerable<IEnumerable<string>?>", true),
+        ("Action<string?>", "Action<string>", true),
+        ("Action<string>", "Action<string?>", false),
+        ("string?[]", "string[]", false),
+        ("string[]", "IEnumerable<string>", true),
+        ("string", "string?", true),
+        ("[MaybeNull] string", "string", false),
+        ("[MaybeNull] string", "string?", true),
+        ("int", "int?", true),
+        ("[NotNull] string?", "string", true),
+        ("[Rocket.Surgery.LaunchPad.Validation.Rules.NotNull] string?", "string", false),
+        ("string?", "[AllowNull] string", true),
+        ("string?", "[DisallowNull] string?", false),
+    ];
+
+    public static IEnumerable<Func<(string From, string To, bool IsTaken)>> Nullable() => _nullable.Select(static z => (Func<(string, string, bool)>)( () => z ));
+
     [Test]
-    [Arguments("List<string?>", "IEnumerable<string>", false)]
-    [Arguments("List<string>", "IEnumerable<string?>", true)]
-    [Arguments("Dictionary<string, object?>", "IReadOnlyDictionary<string, object>", false)]
-    [Arguments("List<string>", "List<string?>", false)]
-    [Arguments("List<string>", "List<string>", true)]
-    [Arguments("List<List<string>?>", "IEnumerable<IEnumerable<string>?>", true)]
-    [Arguments("Action<string?>", "Action<string>", true)]
-    [Arguments("Action<string>", "Action<string?>", false)]
-    [Arguments("string?[]", "string[]", false)]
-    [Arguments("string[]", "IEnumerable<string>", true)]
-    [Arguments("string", "string?", true)]
-    [Arguments("[MaybeNull] string", "string", false)]
-    [Arguments("[MaybeNull] string", "string?", true)]
-    [Arguments("int", "int?", true)]
+    [MethodDataSource(nameof(Nullable))]
     public async Task Should_Take_A_Value_That_Fits_What_Can_Be_Null(string from, string to, bool isTaken)
     {
-        const string usings = "using System; using System.Collections.Generic; using System.Diagnostics.CodeAnalysis;\n";
-        var attribute = from.StartsWith('[') ? "[MaybeNull] " : "";
-        var contracts = usings + Contracts($"public class Base {{ {attribute}public {from[attribute.Length..]} Value {{ get; set; }} = default!; }} public class Model : Base {{ public int First {{ get; set; }} }}");
-        var target = $"public class Other; [InheritFrom(typeof(Model))] public partial class Request : Other {{ public {to} Value {{ get; set; }} = default!; }}";
-        var result = await Builder.AddReferences(typeof(Dictionary<,>)).AddSources(contracts, usings + Requests(target)).CompileAsync(TestContext.CancellationToken);
+        var result = await WithCollections.AddSources(ValueOf(from), ValueFor(to)).CompileAsync(TestContext.CancellationToken);
 
         await string.Join(", ", Taken(result)).Should().BeEqualTo(isTaken ? "First, Value" : "this.Value, First");
+    }
+
+    [Test]
+    [MethodDataSource(nameof(Nullable))]
+    public async Task Should_Take_A_Value_Of_A_Referenced_Assembly_That_Fits_What_Can_Be_Null(string from, string to, bool isTaken)
+    {
+        var contracts = await CompileReferencedAssembly("Sample.Contracts", [typeof(Dictionary<,>), typeof(Rocket.Surgery.LaunchPad.Validation.Rules.NotNullAttribute)], ValueOf(from), TestContext.CancellationToken);
+        var result = await WithCollections.AddCompilationReferences(contracts).AddSources(ValueFor(to)).CompileAsync(TestContext.CancellationToken);
+
+        await string.Join(", ", Taken(result)).Should().BeEqualTo(isTaken ? "First, Value" : "this.Value, First");
+    }
+
+    private const string CollectionUsings = "using System; using System.Collections.Generic; using System.Diagnostics.CodeAnalysis;\n";
+
+    private GeneratorTestContextBuilder WithCollections => Builder.AddReferences(typeof(Dictionary<,>));
+
+    private static string ValueOf(string type) => CollectionUsings + Contracts($"public class Base {{ {Property(type)} }} public class Model : Base {{ public int First {{ get; set; }} }}");
+
+    private static string ValueFor(string type) => CollectionUsings + Requests($"public class Other; [InheritFrom(typeof(Model))] public partial class Request : Other {{ {Property(type)} }}");
+
+    // The attribute goes before what the property says of itself.
+    private static string Property(string type)
+    {
+        var end = type.StartsWith('[') ? type.IndexOf(']') + 1 : 0;
+        return $"{type[..end]} public {type[end..].Trim()} Value {{ get; set; }} = default!;";
     }
 
     /// <summary>Another generator, whose types the ones of LaunchPad can't see.</summary>
@@ -424,6 +468,6 @@ public class InheritFromCompileTests() : GeneratorTest()
         [
             .. WithMethods(results)
               .SelectMany(static method => method.DescendantNodes().OfType<AssignmentExpressionSyntax>())
-              .Select(static set => set.Right is MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } ? "this." + set.Left : set.Left.ToString()),
+              .Select(static set => set.Right.ToString().StartsWith("this.", StringComparison.Ordinal) ? "this." + set.Left : set.Left.ToString()),
         ];
 }

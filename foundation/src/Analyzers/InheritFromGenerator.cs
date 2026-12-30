@@ -160,27 +160,47 @@ public class InheritFromGenerator : IIncrementalGenerator
     {
         if (source.TypeKind != TypeKind.Interface && !InheritFromMembers.IsFromOtherAssembly(target, source)) return true;
         var excluded = InheritFromMembers.Excluded(source, attribute);
-        var @base = InheritFromMembers.AddedBase(compilation, target) ?? target.BaseType;
-        ISymbol[] members =
-        [
-            .. target.GetMembers(),
-            .. InheritFromMembers.Attributes(target).SelectMany(z => CopiedMembers(compilation, target, z)),
-            .. SelfAndBases(@base).SelectMany(static z => z.GetMembers()),
-        ];
-        return new[] { type }
-              .Concat(type.AllInterfaces)
-              .SelectMany(static z => z.GetMembers())
-              .Where(static z => z.IsAbstract && z is IPropertySymbol or IEventSymbol or IMethodSymbol { AssociatedSymbol: null })
-              .All(
-                   member => excluded.Contains(member.Name)
-                          || members.Any(z => Implements(compilation, z, member))
-                          || source.FindImplementationForInterfaceMember(member) is { ContainingType.TypeKind: TypeKind.Interface }
-               );
+        var members = MembersOf(compilation, target);
+        return Declared(type).All(
+            member => excluded.Contains(member.Name)
+             || members.Any(z => Implements(z, member))
+             || source.FindImplementationForInterfaceMember(member) is { ContainingType: { TypeKind: TypeKind.Interface } writer }
+             && ( SymbolEqualityComparer.Default.Equals(writer, type) || type.AllInterfaces.Contains(writer, SymbolEqualityComparer.Default) )
+        );
+    }
 
-        static IEnumerable<INamedTypeSymbol> SelfAndBases(INamedTypeSymbol? type)
+    // What an interface, or one it extends, leaves to others to write.
+    private static IEnumerable<ISymbol> Declared(INamedTypeSymbol type) =>
+        new[] { type }.Concat(type.AllInterfaces).SelectMany(static z => z.GetMembers()).Where(static z => z.IsAbstract && z is IPropertySymbol or IEventSymbol or IMethodSymbol { AssociatedSymbol: null });
+
+    // The members the target has: its own, the copied ones and those of its base classes.
+    private static ISymbol[] MembersOf(Compilation compilation, INamedTypeSymbol target)
+    {
+        var members = target.GetMembers().Concat(InheritFromMembers.Attributes(target).SelectMany(z => CopiedMembers(compilation, target, z))).ToList();
+        for (var current = InheritFromMembers.AddedBase(compilation, target) ?? target.BaseType; current is { }; current = current.BaseType) members.AddRange(current.GetMembers());
+        return [.. members];
+    }
+
+    // The warnings about a member that implements that of an interface but for what can be null. The compiler has them where the interface is added.
+    private static string[] WarningsOfNull(Compilation compilation, INamedTypeSymbol target, List<(AttributeData Attribute, INamedTypeSymbol Source)> sources)
+    {
+        var members = MembersOf(compilation, target);
+        var isDifferent = sources
+                         .Where(z => !compilation.HasImplicitConversion(target, z.Source))
+                         .SelectMany(z => z.Source.Interfaces.Where(type => CanImplement(compilation, target, z.Attribute, z.Source, type)))
+                         .SelectMany(Declared)
+                         .Any(declared => members.FirstOrDefault(z => Implements(z, declared)) is { } member && !HasSameNull(member, declared));
+        return isDifferent ? ["CS8766", "CS8767"] : [];
+
+        static bool HasSameNull(ISymbol one, ISymbol other) => (one, other) switch
         {
-            for (var current = type; current is { }; current = current.BaseType) yield return current;
-        }
+            (IPropertySymbol a, IPropertySymbol b) => SymbolEqualityComparer.IncludeNullability.Equals(a.Type, b.Type),
+            (IMethodSymbol a, IMethodSymbol b) =>
+                a.Arity > 0
+             || SymbolEqualityComparer.IncludeNullability.Equals(a.ReturnType, b.ReturnType)
+             && a.Parameters.Zip(b.Parameters, static (x, y) => SymbolEqualityComparer.IncludeNullability.Equals(x.Type, y.Type)).All(static z => z),
+            _ => true,
+        };
     }
 
     // The members of the source the target gets, methods included.
@@ -192,10 +212,10 @@ public class InheritFromGenerator : IIncrementalGenerator
         return source.GetMembers().Where(z => z.DeclaringSyntaxReferences.Any(reference => reference.GetSyntax().FirstAncestorOrSelf<MemberDeclarationSyntax>() is { } declaration && declarations.Contains(declaration)));
     }
 
-    private static bool Implements(Compilation compilation, ISymbol member, ISymbol declared)
+    private static bool Implements(ISymbol member, ISymbol declared)
     {
         // What an interface leaves to others is public where it is copied to.
-        var isPublic = member is { DeclaredAccessibility: Accessibility.Public, IsStatic: false } && member.Name == declared.Name;
+        var isPublic = member.DeclaredAccessibility == Accessibility.Public && member.IsStatic == declared.IsStatic && member.Name == declared.Name;
         return (member, declared) switch
         {
             (IPropertySymbol property, IPropertySymbol other) =>
@@ -203,7 +223,7 @@ public class InheritFromGenerator : IIncrementalGenerator
              || isPublic
              && AreSame(property.Parameters, other.Parameters)
              && SymbolEqualityComparer.Default.Equals(property.Type, other.Type)
-             && ( other.GetMethod is null || property.GetMethod is { DeclaredAccessibility: Accessibility.Public } && InheritFromMembers.Fits(compilation, property, other.Type) )
+             && ( other.GetMethod is null || property.GetMethod is { DeclaredAccessibility: Accessibility.Public } )
              && ( other.SetMethod is null || property.SetMethod is { DeclaredAccessibility: Accessibility.Public } setter && setter.IsInitOnly == other.SetMethod.IsInitOnly ),
             (IEventSymbol @event, IEventSymbol other) =>
                 @event.ExplicitInterfaceImplementations.Contains(other, SymbolEqualityComparer.Default) || isPublic && SymbolEqualityComparer.Default.Equals(@event.Type, other.Type),
@@ -238,6 +258,7 @@ public class InheritFromGenerator : IIncrementalGenerator
               .Where(static attribute => attribute.AttributeClass is { Name: "ExperimentalAttribute", ContainingNamespace: { Name: "CodeAnalysis", ContainingNamespace.Name: "Diagnostics" } })
               .Select(static attribute => attribute.ConstructorArguments is [{ Value: string id }] ? id : "")
               .Where(SyntaxFacts.IsValidIdentifier),
+            .. WarningsOfNull(compilation, target, sources),
         ];
         return [.. codes.Distinct(StringComparer.Ordinal)];
 
@@ -261,14 +282,17 @@ public class InheritFromGenerator : IIncrementalGenerator
     private static MemberDeclarationSyntax[] WithImports(Compilation compilation, INamedTypeSymbol target, AttributeData attribute, INamedTypeSymbol source) =>
         [.. CopiedDeclarations(compilation, target, attribute, source).Where(member => CopiedDeclaration.HasCode(member) || CopiedDeclaration.HasUnknownName(member, compilation))];
 
-    // The namespaces the source is in, where they have extension methods or something that can't be named in full yet.
+    // The namespaces the source is in, where they have extension methods or something that can't be named in full yet. Those the target is in too are
+    // found without a directive, and further away than the others, as they are for the source.
     private static IEnumerable<string> ImportsAround(Compilation compilation, INamedTypeSymbol target, AttributeData attribute, INamedTypeSymbol source)
     {
         var members = WithImports(compilation, target, attribute, source);
         if (members.Length == 0) yield break;
         var hasUnknownName = members.Any(member => CopiedDeclaration.HasUnknownName(member, compilation));
+        var ofTarget = target.ContainingNamespace.ToDisplayString() + ".";
         for (var space = compilation.GetCompilationNamespace(source.ContainingNamespace); space is { IsGlobalNamespace: false }; space = space.ContainingNamespace)
         {
+            if (ofTarget.StartsWith(space.ToDisplayString() + ".", StringComparison.Ordinal)) yield break;
             if (hasUnknownName || space.GetTypeMembers().Any(static z => z.MightContainExtensionMethods)) yield return "using " + space.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ";";
         }
     }
@@ -307,7 +331,7 @@ public class InheritFromGenerator : IIncrementalGenerator
         {
             ReportNotCopied(diagnostics, target, attribute, source);
             var members = InheritFromMembers.Copied(compilation, target, attribute);
-            foreach (var member in members) writer.Line(FromMetadata(compilation, member, hasBase));
+            foreach (var member in members) writer.Line(FromMetadata(compilation, target, member, hasBase));
             return members.Length > 0;
         }
 
@@ -327,14 +351,18 @@ public class InheritFromGenerator : IIncrementalGenerator
     {
         if (target.IsStatic || !target.IsRecord && ( target.IsAbstract || !InheritFromMembers.CanBeMadeWithoutArguments(target.InstanceConstructors) )) return;
         var self = ContainingTypes.SelfReference(target);
+        var copied = InheritFromMembers.Copied(compilation, target, attribute).ToImmutableHashSet(SymbolEqualityComparer.Default);
         writer.Line(AccessibilityOfWith(target, source) + " " + self + " With(" + source.FullyQualifiedNullable() + " value) => " + ( target.IsRecord ? "this with" : "new " + self ));
         writer.Initializer(
             [
-                .. target.IsRecord ? [] : InheritFromMembers.Kept(compilation, target, attribute).Select(static z => z.Identifier() + " = this." + z.Identifier()),
-                .. InheritFromMembers.Taken(compilation, target, attribute).Select(z => z.Identifier() + " = " + ValueFor(z) + "." + z.Identifier()),
+                .. target.IsRecord ? [] : InheritFromMembers.Kept(compilation, target, attribute).Select(z => z.Identifier() + " = this." + z.Identifier() + ( IsNullForItself(z) ? "!" : "" )),
+                .. InheritFromMembers.Taken(compilation, target, attribute).Select(z => z.Identifier() + " = " + ValueFor(z) + "." + z.Identifier() + ( copied.Contains(z) && IsNullForItself(z) ? "!" : "" )),
             ],
             ";"
         );
+
+        // [MaybeNull] and [DisallowNull] say that who reads the member can get a null that it can't be set to.
+        bool IsNullForItself(ISymbol member) => !InheritFromMembers.Fits(compilation, member, member);
 
         // An interface can have a member from two that it extends.
         string ValueFor(ISymbol member) =>
@@ -345,7 +373,7 @@ public class InheritFromGenerator : IIncrementalGenerator
                 : "value";
     }
 
-    // A method can't be seen where the type of its parameter can't.
+    // A method can't be seen where the type of its parameter can't: the compiler's rules (CS0051).
     private static string AccessibilityOfWith(INamedTypeSymbol target, INamedTypeSymbol source)
     {
         INamedTypeSymbol[] named = [.. Named(source).Where(static z => z.DeclaredAccessibility is not ( Accessibility.Public or Accessibility.NotApplicable ))];
@@ -367,7 +395,8 @@ public class InheritFromGenerator : IIncrementalGenerator
                     Accessibility.Internal => isInternal,
                     Accessibility.Private => IsWithin(type, false),
                     Accessibility.Protected => IsWithin(type, true),
-                    Accessibility.ProtectedAndInternal => isInternal && IsWithin(type, true),
+                    // One place has to be enough for both.
+                    Accessibility.ProtectedAndInternal => IsWithin(type, true, Accessibility.Private, Accessibility.ProtectedAndInternal),
                     Accessibility.ProtectedOrInternal => isInternal || IsWithin(type, true) || places.Any(z => z.Accessibility == Accessibility.ProtectedOrInternal && DerivesFrom(z.Container, type.ContainingType)),
                     Accessibility.Public or Accessibility.NotApplicable => true,
                     _ => true,
@@ -375,9 +404,10 @@ public class InheritFromGenerator : IIncrementalGenerator
             );
 
             // Whether only code in the type's container sees the method, or for a protected type also code in what derives from it.
-            bool IsWithin(INamedTypeSymbol type, bool isProtected) => places.Any(
-                z => z.Accessibility == Accessibility.Private && ContainingTypes.SelfAndAround(z.Container).Any(container => isProtected ? DerivesFrom(container, type.ContainingType) : IsSame(container, type.ContainingType))
-                  || isProtected && z.Accessibility is Accessibility.Protected or Accessibility.ProtectedAndInternal && DerivesFrom(z.Container, type.ContainingType)
+            bool IsWithin(INamedTypeSymbol type, bool isProtected, params Accessibility[] accessibilities) => places.Any(
+                z => ( accessibilities.Length == 0 || accessibilities.Contains(z.Accessibility) )
+                 && ( z.Accessibility == Accessibility.Private && ContainingTypes.SelfAndAround(z.Container).Any(container => isProtected ? DerivesFrom(container, type.ContainingType) : IsSame(container, type.ContainingType))
+                  || isProtected && z.Accessibility is Accessibility.Protected or Accessibility.ProtectedAndInternal && DerivesFrom(z.Container, type.ContainingType) )
             );
         }
 
@@ -418,32 +448,39 @@ public class InheritFromGenerator : IIncrementalGenerator
     }
 
     // A property or field with its type, attributes, required and init. Metadata has no initializer and no comment.
-    private static string FromMetadata(Compilation compilation, ISymbol member, bool hasBase)
+    private static string FromMetadata(Compilation compilation, INamedTypeSymbol target, ISymbol member, bool hasBase)
     {
-        string[] attributes = [.. member.GetAttributes().Where(z => IsCopied(compilation, z)).Select(AttributeText.Of)];
-        var lines = attributes.Length == 0 ? "" : "[" + string.Join(", ", attributes) + "]\n";
+        string[] attributes = [.. InheritFromMembers.AttributesOf(member).Where(z => IsCopied(compilation, z)).Select(AttributeText.Of)];
+        var isOverride = member.IsOverride && hasBase;
+        var start = ( attributes.Length == 0 ? "" : "[" + string.Join(", ", attributes) + "]\n" ) + "public " + ( isOverride ? "override " : InheritFromMembers.HidesBase(compilation, target, member.Name) ? "new " : "" );
         return member switch
         {
-            IPropertySymbol property => lines
-                                      + "public "
-                                      + ( property.IsOverride && hasBase ? "override " : "" )
+            IPropertySymbol property => start
                                       + ( property.IsRequired ? "required " : "" )
                                       + property.Type.FullyQualifiedNullable()
                                       + " "
                                       + property.Identifier()
                                       + " { "
-                                      + AccessorAccessibility(property.GetMethod!)
+                                      + AccessorAccessibility(target, property.GetMethod!)
                                       + "get; "
-                                      + AccessorAccessibility(property.SetMethod!)
+                                      + AccessorAccessibility(target, property.SetMethod!)
                                       + ( property.SetMethod!.IsInitOnly ? "init; }" : "set; }" ),
-            IFieldSymbol field => lines + "public " + ( field.IsRequired ? "required " : "" ) + field.Type.FullyQualifiedNullable() + " " + field.Identifier() + ";",
+            IFieldSymbol field => start + ( field.IsRequired ? "required " : "" ) + field.Type.FullyQualifiedNullable() + " " + field.Identifier() + ";",
             _ => throw new InvalidOperationException("Only properties and fields are copied from metadata."),
         };
     }
 
-    // The property is public, so a public accessor says nothing.
-    private static string AccessorAccessibility(IMethodSymbol accessor) =>
-        accessor.DeclaredAccessibility == Accessibility.Public ? "" : SyntaxFacts.GetText(accessor.DeclaredAccessibility) + " ";
+    // The property is public, so a public accessor says nothing. Nothing derives from a sealed type.
+    private static string AccessorAccessibility(INamedTypeSymbol target, IMethodSymbol accessor)
+    {
+        var accessibility = (accessor.DeclaredAccessibility, target.IsSealed && !accessor.IsOverride) switch
+        {
+            (Accessibility.Protected or Accessibility.ProtectedAndInternal, true) => Accessibility.Private,
+            (Accessibility.ProtectedOrInternal, true) => Accessibility.Internal,
+            var (declared, _) => declared,
+        };
+        return accessibility == Accessibility.Public ? "" : SyntaxFacts.GetText(accessibility) + " ";
+    }
 
     private static bool IsCopied(Compilation compilation, AttributeData attribute) =>
         attribute.AttributeClass is { TypeKind: not TypeKind.Error } type

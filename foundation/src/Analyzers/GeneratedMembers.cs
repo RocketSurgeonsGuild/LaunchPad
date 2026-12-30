@@ -224,24 +224,52 @@ internal static class InheritFromMembers
     {
         if (Source(attribute) is not { } source) return [];
         var excluded = Excluded(source, attribute);
-        var settable = Settable(compilation, target).ToDictionary(static z => z.Member.Name, static z => TypeOf(z.Member), StringComparer.Ordinal);
+        var settable = Settable(compilation, target).ToDictionary(static z => z.Member.Name, static z => z.Member, StringComparer.Ordinal);
         return
         [
             .. Visible(compilation, target, source, source, [])
               .Where(z => IsData(z) && !excluded.Contains(z.Name) && CanRead(compilation, target, source, z))
-              .Where(z => settable.TryGetValue(z.Name, out var type) && Fits(compilation, z, type))
+              // What is copied is the same on both sides.
+              .Where(z => settable.TryGetValue(z.Name, out var member) && ( SymbolEqualityComparer.Default.Equals(z, member) || Fits(compilation, z, member) ))
               .OrderBy(static z => z is IFieldSymbol),
         ];
     }
 
-    /// <summary>Whether the value of a property or field can be assigned to the type, without a warning about null either.</summary>
-    public static bool Fits(Compilation compilation, ISymbol member, ITypeSymbol to)
+    /// <summary>Whether the value of a property or field can be assigned to the other one, without a warning about null either.</summary>
+    public static bool Fits(Compilation compilation, ISymbol member, ISymbol to) =>
+        compilation.HasImplicitConversion(TypeOf(member), TypeOf(to)) && KeepsNull(TypeRead(member), TypeSet(to));
+
+    // [MaybeNull] string is string? to those who read it, and [AllowNull] string to those who set it.
+    private static ITypeSymbol TypeRead(ISymbol member) => WithNull(TypeOf(member), AttributesOf(member), "MaybeNullAttribute", "NotNullAttribute");
+
+    private static ITypeSymbol TypeSet(ISymbol member) => WithNull(TypeOf(member), AttributesOf(member), "AllowNullAttribute", "DisallowNullAttribute");
+
+    /// <summary>The attributes of a property or field. In metadata, those that say what can be null are on the accessors of a property.</summary>
+    public static ImmutableArray<AttributeData> AttributesOf(ISymbol member)
     {
-        var from = TypeOf(member);
-        // [MaybeNull] string is string? to those who read it.
-        if (from.IsReferenceType && member.GetAttributes().Any(static z => z.AttributeClass is { Name: "MaybeNullAttribute" })) from = from.WithNullableAnnotation(NullableAnnotation.Annotated);
-        return compilation.HasImplicitConversion(from, to) && KeepsNull(from, to);
+        var attributes = member.GetAttributes();
+        if (member is not IPropertySymbol property) return attributes;
+        ImmutableArray<AttributeData> ofAccessors = [.. property.GetMethod?.GetReturnTypeAttributes() ?? [], .. property.SetMethod?.Parameters.LastOrDefault()?.GetAttributes() ?? []];
+        return
+        [
+            .. attributes,
+            .. ofAccessors.Where(
+                z => z.AttributeClass is { Name: "MaybeNullAttribute" or "NotNullAttribute" or "AllowNullAttribute" or "DisallowNullAttribute" } type
+                 && IsOfCompiler(z)
+                 && attributes.All(other => !SymbolEqualityComparer.Default.Equals(other.AttributeClass, type))
+            ),
+        ];
     }
+
+    // LaunchPad's validation has a [NotNull] too, which says nothing to the compiler.
+    private static bool IsOfCompiler(AttributeData attribute) =>
+        attribute.AttributeClass?.ContainingNamespace is { Name: "CodeAnalysis", ContainingNamespace: { Name: "Diagnostics", ContainingNamespace.Name: "System" } };
+
+    private static ITypeSymbol WithNull(ITypeSymbol type, ImmutableArray<AttributeData> attributes, string canBeNull, string isNotNull) =>
+        type.IsValueType ? type
+        : attributes.Any(z => z.AttributeClass?.Name == canBeNull && IsOfCompiler(z)) ? type.WithNullableAnnotation(NullableAnnotation.Annotated)
+        : attributes.Any(z => z.AttributeClass?.Name == isNotNull && IsOfCompiler(z)) ? type.WithNullableAnnotation(NullableAnnotation.NotAnnotated)
+        : type;
 
     // Whether what is null in the one can be null in the other: neither the value, nor what is in it.
     private static bool KeepsNull(ITypeSymbol from, ITypeSymbol to)
@@ -280,14 +308,14 @@ internal static class InheritFromMembers
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var member in target.GetMembers())
         {
-            if (seen.Add(member.Name) && IsSettable(member)) yield return (member, 0);
+            if (seen.Add(member.Name) && IsSettable(member, false)) yield return (member, 0);
         }
 
         foreach (var attribute in Attributes(target))
         {
             foreach (var member in Copied(compilation, target, attribute))
             {
-                if (seen.Add(member.Name) && IsSettable(member)) yield return (member, 1);
+                if (seen.Add(member.Name) && IsSettable(member, true)) yield return (member, 1);
             }
         }
 
@@ -301,16 +329,23 @@ internal static class InheritFromMembers
         var @base = AddedBase(compilation, target) ?? target.BaseType;
         foreach (var member in @base is null ? [] : Visible(compilation, target, @base, target, seen))
         {
-            if (IsSettable(member)) yield return (member, 2);
+            if (IsSettable(member, false)) yield return (member, 2);
         }
 
-        bool IsSettable(ISymbol member) => IsData(member) && !IsForNobody(member) && member switch
+        // The setter of a copy is the target's own, whoever can call that of the source.
+        bool IsSettable(ISymbol member, bool isCopy) => IsData(member) && !IsForNobody(member) && member switch
         {
+            IPropertySymbol { SetMethod: { } } when isCopy => true,
             IPropertySymbol property => Accessor(property, static z => z.SetMethod) is { } setter && compilation.IsSymbolAccessibleWithin(setter, target, target),
             IFieldSymbol field => !field.IsReadOnly,
             _ => false,
         };
     }
+
+    /// <summary>Whether a property, field or event of this name hides something the target has from its base class.</summary>
+    public static bool HidesBase(Compilation compilation, INamedTypeSymbol target, string name) =>
+        ( AddedBase(compilation, target) ?? target.BaseType ) is { } @base
+     && SelfAndBases(@base).SelectMany(z => z.GetMembers(name)).Any(z => compilation.IsSymbolAccessibleWithin(z, target, target));
 
     private static IEnumerable<string> Names(MemberDeclarationSyntax declaration) => declaration switch
     {

@@ -50,7 +50,7 @@ internal sealed class CopiedDeclaration
     {
         var declaration = new CopiedDeclaration(member, compilation.GetSemanticModel(member.SyntaxTree), source, target, hasBase);
         declaration.NameTypes();
-        declaration.ChangeModifiers();
+        declaration.ChangeModifiers(compilation);
         if (member is BaseFieldDeclarationSyntax { Declaration.Variables: { Count: > 1 } variables }) declaration.LeaveOut(variables, excluded);
         declaration.LeaveOutConditions();
         return declaration.Write(indentation, endOfLine);
@@ -237,37 +237,55 @@ internal sealed class CopiedDeclaration
     }
 
     // An abstract member becomes one with a value, a sealed type has no virtual ones, and one that overrides the base class needs that class.
-    private void ChangeModifiers()
+    private void ChangeModifiers(Compilation compilation)
     {
+        var isOverride = _member.Modifiers.Any(SyntaxKind.OverrideKeyword) && ( _hasBase || OverridesObject() );
+        // It can hide something else here than where it is copied from.
+        var hides = !isOverride
+         && _member switch
+         {
+             PropertyDeclarationSyntax { ExplicitInterfaceSpecifier: null } property => InheritFromMembers.HidesBase(compilation, _target, property.Identifier.ValueText),
+             BaseFieldDeclarationSyntax field => field.Declaration.Variables.Any(z => InheritFromMembers.HidesBase(compilation, _target, z.Identifier.ValueText)),
+             _ => false,
+         };
         foreach (var modifier in _member.Modifiers)
         {
             var isLeftOut = modifier.IsKind(SyntaxKind.AbstractKeyword)
              || modifier.IsKind(SyntaxKind.VirtualKeyword) && _target.IsSealed
              || IsOfStruct(modifier)
-             || !_hasBase && IsAboutBase(modifier) && !OverridesObject()
-             || _source.TypeKind == TypeKind.Interface && modifier.IsKind(SyntaxKind.NewKeyword);
-            if (isLeftOut)
-            {
-                LeaveOut(modifier);
-            }
-            // Nothing derives from a sealed type.
-            else if (modifier.IsKind(SyntaxKind.ProtectedKeyword) && _target.IsSealed && !_member.Modifiers.Any(SyntaxKind.OverrideKeyword))
-            {
-                if (_member.Modifiers.Any(SyntaxKind.InternalKeyword) || _member.Modifiers.Any(SyntaxKind.PrivateKeyword)) LeaveOut(modifier);
-                else _changes.Add(new(modifier.Span, "private"));
-            }
+             || IsAboutBase(modifier) && !isOverride && !( modifier.IsKind(SyntaxKind.NewKeyword) && ( hides || _hasBase && _source.TypeKind != TypeKind.Interface ) );
+            if (isLeftOut) LeaveOut(modifier);
+            else if (!isOverride) HideProtected(modifier, _member.Modifiers);
         }
 
         if (_member is BasePropertyDeclarationSyntax { AccessorList: { } accessors })
         {
-            foreach (var modifier in accessors.Accessors.SelectMany(static z => z.Modifiers).Where(IsOfStruct)) LeaveOut(modifier);
+            foreach (var accessor in accessors.Accessors)
+            {
+                foreach (var modifier in accessor.Modifiers)
+                {
+                    if (IsOfStruct(modifier)) LeaveOut(modifier);
+                    else if (!isOverride) HideProtected(modifier, accessor.Modifiers);
+                }
+            }
         }
+
+        if (hides && !_member.Modifiers.Any(SyntaxKind.NewKeyword)) _changes.Add(new(new(AfterAttributes().SpanStart, 0), "new "));
 
         // What an interface declares is public without saying so.
         if (_source.TypeKind != TypeKind.Interface || _member.Modifiers.Any(static z => SyntaxFacts.IsAccessibilityModifier(z.Kind()))) return;
         if (_member is PropertyDeclarationSyntax { ExplicitInterfaceSpecifier: { } } or MethodDeclarationSyntax { ExplicitInterfaceSpecifier: { } } or EventDeclarationSyntax { ExplicitInterfaceSpecifier: { } }) return;
-        var start = _member.AttributeLists.Count == 0 ? _member.GetFirstToken() : _member.AttributeLists.Last().GetLastToken().GetNextToken();
-        _changes.Add(new(new(start.SpanStart, 0), "public "));
+        _changes.Add(new(new(AfterAttributes().SpanStart, 0), "public "));
+    }
+
+    private SyntaxToken AfterAttributes() => _member.AttributeLists.Count == 0 ? _member.GetFirstToken() : _member.AttributeLists.Last().GetLastToken().GetNextToken();
+
+    // Nothing derives from a sealed type, and the compiler warns about what is there for such a type.
+    private void HideProtected(SyntaxToken modifier, SyntaxTokenList modifiers)
+    {
+        if (!_target.IsSealed || !modifier.IsKind(SyntaxKind.ProtectedKeyword)) return;
+        if (modifiers.Any(SyntaxKind.InternalKeyword) || modifiers.Any(SyntaxKind.PrivateKeyword)) LeaveOut(modifier);
+        else _changes.Add(new(modifier.Span, "private"));
     }
 
     private void LeaveOut(SyntaxToken modifier) => _changes.Add(new(TextSpan.FromBounds(modifier.SpanStart, modifier.GetNextToken().SpanStart), ""));
