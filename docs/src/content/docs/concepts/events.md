@@ -463,9 +463,10 @@ public static partial class PaymentEvents;
 ```
 
 In an ASP.NET Core application, reference [Keryx](https://github.com/RocketSurgeonsGuild/Keryx) beside [Azure's library](#azure-service-bus), and
-the [LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus`, which receives, and
-`Rocket.Surgery.LaunchPad.Events.Consumers`, for the handlers. A worker, or a library that has the event host, references the first of them in place
-of Azure's library, and the SDK adds the second. Without the SDK, reference both and Keryx yourself. The `DbContext` is the one the handlers save their changes with, whose [inbox](#handled-once) has each event handled once.
+the [LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus`, which receives,
+`Rocket.Surgery.LaunchPad.Events.Consumers`, for the handlers, and beside a database provider the inbox,
+`Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework`. A worker, or a library that has the event host, references the first of them in place
+of Azure's library, and the SDK adds the others. Without the SDK, reference all three and Keryx yourself. The `DbContext` is the one the handlers save their changes with, whose [inbox](#handled-once) has each event handled once.
 It can be left out when the application has only one. The identity needs the role **Azure Service Bus Data Receiver**.
 
 Each event has **one handler**. Declare a request derived from `Received<TEvent>`, with the handler beside it:

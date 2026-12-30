@@ -64,7 +64,7 @@ public class ReceivedEventTests() : EventHostTest()
         await Verify(result);
     }
 
-    // It keeps no event, sent or received, so it needs neither a DbContext nor the package of the outbox and the inbox.
+    // It keeps no event, sent or received, so it needs neither a DbContext nor the packages of the outbox and the inbox.
     [Test]
     public async Task Should_Need_No_DbContext_To_Receive_Without_An_Inbox()
     {
