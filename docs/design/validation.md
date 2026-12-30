@@ -207,7 +207,7 @@ Check:  hk check
 src/Foundation/Validation/           runtime: builder and validator interfaces, result types, rule attributes, built-in rule methods
 src/Analyzers/Validation/            generator, analyzers, code fixes, in LaunchPad's one analyzer assembly (ADR-0004)
 src/Analyzers/GeneratedMembers.cs    the [Mutable] and [InheritFrom] member models the generators share
-src/Validation.{AspNetCore,Blazor,Grpc,HotChocolate}/   the integrations, replacing src/ZeroAlloc.*
+Validation.{AspNetCore,Blazor,Grpc,HotChocolate}        the integrations, each in the folder of its area, replacing src/ZeroAlloc.*
 test/Validation.Tests/               behaviour of generated validators
 test/Validation.Analyzers.Tests/     generator snapshots and diagnostics
 docs/adr/0013-launchpad-owns-validation.md
