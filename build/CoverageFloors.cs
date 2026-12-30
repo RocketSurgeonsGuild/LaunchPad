@@ -87,6 +87,16 @@ public static partial class CoverageFloors
             ? (int.Parse(match.Groups[1].ValueSpan, CultureInfo.InvariantCulture), int.Parse(match.Groups[2].ValueSpan, CultureInfo.InvariantCulture))
             : (0, 0);
 
+    /// <summary>The packages of the solution that have code: the SDKs are MSBuild files alone. A project is named after its assembly.</summary>
+    /// <param name="solution">The solution (<c>.slnx</c>).</param>
+    public static IReadOnlyList<string> Packages(XDocument solution) =>
+    [
+        .. solution.Descendants("Project")
+                   .Select(static project => Path.GetFileNameWithoutExtension(project.Attribute("Path")!.Value))
+                   .Where(static name => name.StartsWith("Rocket.Surgery.LaunchPad.", StringComparison.Ordinal)
+                       && !$"{name}.".StartsWith("Rocket.Surgery.LaunchPad.Sdk.", StringComparison.Ordinal)),
+    ];
+
     /// <summary>Raises each floor to what is covered now, and gives a new assembly one. None is lowered or removed.</summary>
     /// <param name="floors">The floors.</param>
     /// <param name="measured">The coverage.</param>
@@ -105,7 +115,12 @@ public static partial class CoverageFloors
     /// <summary>What is wrong, one line for each: nothing when every assembly has a floor that fits what is covered.</summary>
     /// <param name="floors">The floors.</param>
     /// <param name="measured">The coverage.</param>
-    public static IEnumerable<string> Problems(IReadOnlyDictionary<string, CoverageFloor> floors, IReadOnlyCollection<AssemblyCoverage> measured)
+    /// <param name="packages">The packages there are, which all have to be in the report.</param>
+    public static IEnumerable<string> Problems(
+        IReadOnlyDictionary<string, CoverageFloor> floors,
+        IReadOnlyCollection<AssemblyCoverage> measured,
+        IReadOnlyCollection<string> packages
+    )
     {
         foreach (var coverage in measured)
         {
@@ -119,8 +134,11 @@ public static partial class CoverageFloors
             if (Compare(coverage.Assembly, "branches", coverage.BranchPercent, floor.Branches, coverage.Floor.Branches) is { } branches) yield return branches;
         }
 
-        foreach (var assembly in floors.Keys.Except(measured.Select(static coverage => coverage.Assembly), StringComparer.Ordinal).Order(StringComparer.Ordinal))
-            yield return $"{assembly} has a floor and isn't in the report: no test loads it, or its project was renamed and the floor wasn't.";
+        var reported = measured.Select(static coverage => coverage.Assembly).ToHashSet(StringComparer.Ordinal);
+        foreach (var package in packages.Where(package => !reported.Contains(package)).Order(StringComparer.Ordinal))
+            yield return $"{package} isn't in the coverage report: no test project references it.";
+        foreach (var assembly in floors.Keys.Where(assembly => !reported.Contains(assembly)).Except(packages, StringComparer.Ordinal).Order(StringComparer.Ordinal))
+            yield return $"{assembly} has a floor and is no package. Rename the floor with its project, or remove it.";
     }
 
     private static string? Compare(string assembly, string what, double percent, int floor, int possible) =>

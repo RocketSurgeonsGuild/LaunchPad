@@ -35,7 +35,8 @@ public sealed class CoverageFloorsModule(SharedSettings sharedSettings, TestSett
         if (Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY") is { Length: > 0 } summary)
             await File.AppendAllTextAsync(summary, $"### Coverage\n\n{table}\n", cancellationToken);
 
-        var problems = CoverageFloors.Problems(floors, measured).ToArray();
+        var packages = CoverageFloors.Packages(XDocument.Load(Path.Combine(sharedSettings.RootDirectory.Path, "LaunchPad.slnx")));
+        var problems = CoverageFloors.Problems(floors, measured, packages).ToArray();
         if (problems is []) return measured;
 
         // In the coverage artifact, to copy over the one in the repository.

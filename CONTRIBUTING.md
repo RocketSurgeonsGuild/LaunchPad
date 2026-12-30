@@ -32,9 +32,10 @@ when
 - it covers less than its floor. Add a test for what is no longer covered.
 - it has no floor, as a new package doesn't.
 - its floor is out of date: at least 2 percent lower than the one it would get now, which is what is covered less half a percent, rounded down.
-- a floor belongs to no package, as after a rename. Rename the floor with the package.
+- a floor belongs to no package, as after a rename. Rename the floor with the package. `test/Repository.Tests` finds this one as well.
+- it isn't in the report at all, as no test project references it.
 
-For the last three the error ends with what the file has to say, and the `coverage` artifact of the run has it as `coverage-floors.json`. It never
+Where a floor is missing or out of date the error ends with what the file has to say, and the `coverage` artifact of the run has it as `coverage-floors.json`. It never
 lowers a floor. Lowering one, or removing that of a package that is gone, is an edit of the file by hand, which a reviewer sees; say in the pull
 request why. Take the numbers from CI: a run on a dev machine may leave out the tests that need Docker, so `mise run build` only warns there.
 
