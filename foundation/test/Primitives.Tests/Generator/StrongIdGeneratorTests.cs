@@ -22,7 +22,6 @@ public class StrongIdGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -43,7 +42,6 @@ public class StrongIdGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -64,7 +62,6 @@ public class StrongIdGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 }

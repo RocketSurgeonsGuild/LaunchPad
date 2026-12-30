@@ -35,7 +35,8 @@ public static class JsonContextManifest
             }
         }
 
-        var used = new HashSet<string>(Reserved, StringComparer.Ordinal);
+        // System.Text.Json declares a property of the name it is given, so a keyword is taken as well.
+        var used = new HashSet<string>(Reserved.Concat(CSharpNames.Keywords), StringComparer.Ordinal);
         var entries = ImmutableArray.CreateBuilder<JsonContextEntry>();
         foreach (var pair in listed)
         {
@@ -58,9 +59,9 @@ public static class JsonContextManifest
         builder.AppendLine("#nullable enable");
         builder.AppendLine("#pragma warning disable");
         var indent = "";
-        if (!string.IsNullOrWhiteSpace(rootNamespace))
+        if (CSharpNames.Namespace(rootNamespace) is { } @namespace)
         {
-            builder.Append("namespace ").AppendLine(rootNamespace);
+            builder.Append("namespace ").AppendLine(@namespace);
             builder.AppendLine("{");
             indent = "    ";
         }
@@ -123,93 +124,22 @@ public static class JsonContextManifest
         }
     }
 
+    // Its constructor is a reference to Foundation's in every assembly but Foundation itself.
     private static bool IsManifestAttribute(MetadataReader metadata, CustomAttribute attribute)
     {
-        switch (attribute.Constructor.Kind)
+        if (attribute.Constructor.Kind == HandleKind.MethodDefinition)
         {
-            case HandleKind.MemberReference:
-                var parent = metadata.GetMemberReference((MemberReferenceHandle)attribute.Constructor).Parent;
-                if (parent.Kind != HandleKind.TypeReference) return false;
-                var reference = metadata.GetTypeReference((TypeReferenceHandle)parent);
-                return metadata.GetString(reference.Name) == AttributeName && metadata.GetString(reference.Namespace) == AttributeNamespace;
-            case HandleKind.MethodDefinition:
-                var definition = metadata.GetTypeDefinition(metadata.GetMethodDefinition((MethodDefinitionHandle)attribute.Constructor).GetDeclaringType());
-                return metadata.GetString(definition.Name) == AttributeName && metadata.GetString(definition.Namespace) == AttributeNamespace;
-            case HandleKind.ModuleDefinition:
-                break;
-            case HandleKind.TypeReference:
-                break;
-            case HandleKind.TypeDefinition:
-                break;
-            case HandleKind.FieldDefinition:
-                break;
-            case HandleKind.Parameter:
-                break;
-            case HandleKind.InterfaceImplementation:
-                break;
-            case HandleKind.Constant:
-                break;
-            case HandleKind.CustomAttribute:
-                break;
-            case HandleKind.DeclarativeSecurityAttribute:
-                break;
-            case HandleKind.StandaloneSignature:
-                break;
-            case HandleKind.EventDefinition:
-                break;
-            case HandleKind.PropertyDefinition:
-                break;
-            case HandleKind.MethodImplementation:
-                break;
-            case HandleKind.ModuleReference:
-                break;
-            case HandleKind.TypeSpecification:
-                break;
-            case HandleKind.AssemblyDefinition:
-                break;
-            case HandleKind.AssemblyFile:
-                break;
-            case HandleKind.AssemblyReference:
-                break;
-            case HandleKind.ExportedType:
-                break;
-            case HandleKind.GenericParameter:
-                break;
-            case HandleKind.MethodSpecification:
-                break;
-            case HandleKind.GenericParameterConstraint:
-                break;
-            case HandleKind.ManifestResource:
-                break;
-            case HandleKind.Document:
-                break;
-            case HandleKind.MethodDebugInformation:
-                break;
-            case HandleKind.LocalScope:
-                break;
-            case HandleKind.LocalVariable:
-                break;
-            case HandleKind.LocalConstant:
-                break;
-            case HandleKind.ImportScope:
-                break;
-            case HandleKind.CustomDebugInformation:
-                break;
-            case HandleKind.NamespaceDefinition:
-                break;
-            case HandleKind.UserString:
-                break;
-            case HandleKind.String:
-                break;
-            case HandleKind.Blob:
-                break;
-            case HandleKind.Guid:
-                break;
-            default:
-                return false;
+            var definition = metadata.GetTypeDefinition(metadata.GetMethodDefinition((MethodDefinitionHandle)attribute.Constructor).GetDeclaringType());
+            return IsManifest(definition.Name, definition.Namespace);
         }
 
-        return false;
+        if (attribute.Constructor.Kind != HandleKind.MemberReference) return false;
+        var parent = metadata.GetMemberReference((MemberReferenceHandle)attribute.Constructor).Parent;
+        if (parent.Kind != HandleKind.TypeReference) return false;
+        var reference = metadata.GetTypeReference((TypeReferenceHandle)parent);
+        return IsManifest(reference.Name, reference.Namespace);
+
+        bool IsManifest(StringHandle name, StringHandle @namespace) => metadata.GetString(name) == AttributeName && metadata.GetString(@namespace) == AttributeNamespace;
     }
 
     // Decodes the attribute's arguments as text: a typeof argument is stored as its serialized type name.
@@ -261,8 +191,12 @@ public static class SerializedTypeName
         public string ToCSharp()
         {
             // Generic arguments belong to the segments of a nested chain by each segment's arity: Outer`1+Inner`1[[A],[B]] is Outer<A>.Inner<B>.
-            var segments = name.Split('+');
+            // The first segment has the namespace, and any part of it can be a keyword.
             var result = new StringBuilder("global::");
+            var segments = name.Split('+');
+            var last = segments[0].LastIndexOf('.');
+            if (last >= 0) result.Append(string.Join(".", segments[0][..last].Split('.').Select(CSharpNames.Escape))).Append('.');
+            segments[0] = segments[0][( last + 1 )..];
             var next = 0;
             for (var s = 0; s < segments.Length; s++)
             {
@@ -271,11 +205,11 @@ public static class SerializedTypeName
                 var tick = segment.IndexOf('`');
                 if (tick < 0)
                 {
-                    result.Append(segment);
+                    result.Append(CSharpNames.Escape(segment));
                     continue;
                 }
 
-                result.Append(segment, 0, tick);
+                result.Append(CSharpNames.Escape(segment[..tick]));
                 var arity = int.Parse(segment[( tick + 1 )..], System.Globalization.CultureInfo.InvariantCulture);
                 if (next + arity > arguments.Count) throw new FormatException("Too few generic arguments.");
                 result.Append('<');

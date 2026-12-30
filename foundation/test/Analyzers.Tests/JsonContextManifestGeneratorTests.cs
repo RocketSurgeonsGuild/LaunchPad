@@ -19,7 +19,6 @@ public class JsonContextManifestGeneratorTests() : GeneratorTest()
                                using System.Collections.Generic;
                                using Keryx;
                                using Rocket.Surgery.LaunchPad.Foundation;
-                               using Rocket.Surgery.LaunchPad.Foundation;
 
                                namespace Sample.Core
                                {
@@ -59,8 +58,7 @@ public class JsonContextManifestGeneratorTests() : GeneratorTest()
                                }
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
 
         await Verify(result).UseFileName($"{nameof(JsonContextManifestGeneratorTests)}.{nameof(Should_List_Requests_Responses_Patches_And_Opted_In_Types)}");
     }
@@ -72,8 +70,7 @@ public class JsonContextManifestGeneratorTests() : GeneratorTest()
                           .WithGenerator<JsonContextManifestGenerator>()
                           .AddReferences(typeof(Keryx.IRequest<>))
                           .AddSources("namespace Sample.Core { public record Request : Keryx.IRequest<int>; }")
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
 
         await Verify(result).UseFileName($"{nameof(JsonContextManifestGeneratorTests)}.{nameof(Should_Write_Nothing_Without_LaunchPad_Foundation)}");
     }
@@ -117,8 +114,7 @@ public class JsonContextManifestGeneratorTests() : GeneratorTest()
                                }
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
@@ -154,8 +150,7 @@ public class JsonContextManifestGeneratorTests() : GeneratorTest()
                                }
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
@@ -199,6 +194,7 @@ public class JsonContextManifestGeneratorTests() : GeneratorTest()
                                """,
                                // What LaunchPad writes into the project, which the harness doesn't show this generator.
                                """
+                               #nullable enable
                                namespace Rocket.Surgery.LaunchPad.Events
                                {
                                    internal enum EventTransport { ServerSentEvents }
@@ -209,8 +205,7 @@ public class JsonContextManifestGeneratorTests() : GeneratorTest()
                                }
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
@@ -249,8 +244,7 @@ public class JsonContextManifestGeneratorTests() : GeneratorTest()
                                }
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }

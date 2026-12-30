@@ -682,7 +682,8 @@ whatever its type.
 
 - **`[ETag]`** on a response member: the Minimal API and controller servers send it as the `ETag` header of a successful answer, in
   quotes. A string is sent as it is (a value that already is an entity tag, `"abc"` or `W/"abc"`, keeps its quotes), a `byte[]` in base
-  64, and any other type formatted with the invariant culture (a date or time in its round-trip format, `O`, which has no spaces). A null
+  64, and any other type formatted with the invariant culture (a date or time in its round-trip format, `O`, which has no spaces, and a
+  `DateTime` is read back with the kind it was written with, UTC for one, whatever the time zone of the server is). A null
   or empty one sends no header. The member stays part of the response, so gRPC and GraphQL callers, and a list of items, have it too.
 - **`[IfMatch]`** on a request member: the HTTP servers read it from the `If-Match` header, without the quotes and the weak prefix, and
   parse it as the member's type with the invariant culture (a `byte[]` from base 64). A header that lists several entity tags gives the
@@ -920,7 +921,7 @@ Link: </v1/rockets?page=1&pageSize=3>; rel="first", </v1/rockets?page=1&pageSize
 
 - A cursor page links `rel="next"` with the request's `after` set to `Next`, and sends no `Link` on the last page, whose `Next` is null.
   The cursor is whatever the handler can resume from, such as the key of the last item; the caller treats it as opaque.
-- An offset page links `first` and `last`, and `prev` and `next` where there is one.
+- An offset page links `first` and `last`, and `prev` and `next` where there is one. The last page is the one `OffsetPages.Count` gives.
 - A link is the request's own path and query string with the page member set, so it keeps the request's other query parameters and its
   API version. The member is the one that implements `ICursorPageRequest.After` or `IOffsetPageRequest.Page`, or failing that the member
   named `After` or `Page`, by its query string name.
@@ -1514,7 +1515,6 @@ filters don't apply. `foundation/test/Api/Aot` publishes such a server with `Pub
 | LPAD1010 | Error    | The host isn't `partial` (Minimal API: `static partial`). Has a code fix.                                  |
 | LPAD1014 | Warning  | A gRPC request or response has no `[DataContract]` or `[ProtoContract]`.                                   |
 | LPAD1015 | Warning  | A stream operation on a GraphQL host is skipped.                                                           |
-| LPAD1016 | Info     | An operation is skipped because Keryx can't dispatch it on that host.                                      |
 | LPAD1017 | Error    | The host's transport can't be inferred, or its library isn't referenced.                                   |
 | LPAD1019 | Error    | A query operation is listed on a mutation host.                                                            |
 | LPAD1020 | Error    | An `Input` type has no parameterless `Create()` returning the request.                                     |
@@ -1549,7 +1549,8 @@ filters don't apply. `foundation/test/Api/Aot` publishes such a server with `Pub
 | LPAD1059 | Error    | An authorization setting is blank, or it, a route, an audience or a header's name can't be read.           |
 | LPAD1060 | Error    | An operation or its host allows anyone, but its request has an access rule.                                |
 
-LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren't reused.
+LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed, and LPAD1016 to the support for
+other mediators. The IDs aren't reused.
 
 ## Limitations
 

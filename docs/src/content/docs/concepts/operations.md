@@ -55,8 +55,7 @@ the contracts project nor a mediator, and a route or name the server changes rea
 
 The **mediator** is the library that dispatches a request to its handler. LaunchPad's API generators, packages and samples use one,
 [Keryx](https://github.com/RocketSurgeonsGuild/Keryx), and the generators write code against it directly: a request implements Keryx's
-`IRequest<TResponse>`, `IRequest` or `IStreamRequest<TItem>`, and a generated server sends it through Keryx's `ISender`. LaunchPad no longer
-has mediator profiles, the descriptions that let the generators work with several mediator libraries
+`IRequest<TResponse>`, `IRequest` or `IStreamRequest<TItem>`, and a generated server sends it through Keryx's `ISender`
 ([ADR-0012](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0012-keryx-is-the-mediator.md)). The
 [API generators guide](../../guides/api-generators/#the-mediator) shows how requests and handlers are written.
 

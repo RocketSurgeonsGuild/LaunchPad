@@ -33,8 +33,12 @@ internal static class GrpcEmit
 
     public static CodeType WireRequest(HostModel host, OperationModel operation) => operation.RequestIsMessage ? Type(operation.WireType) : Message(host, operation.WireType);
 
-    public static CodeType WireResponse(HostModel host, OperationModel operation) =>
-        operation.ResponseIsMessage ? Type(operation.ResponseTypeNotNull!) : Message(host, operation.ResponseTypeNotNull!);
+    /// <summary>What carries a response, or one item of a stream, which is null where the request says it can be.</summary>
+    public static CodeType WireResponse(HostModel host, OperationModel operation)
+    {
+        var type = operation is { Kind: RequestKind.Stream, Union: null } ? operation.StreamItemType! : operation.ResponseTypeNotNull!;
+        return operation.ResponseIsMessage ? Type(type) : Message(host, type);
+    }
 
     /// <summary>A contract method's return type and parameters (<c>request</c>, <c>context</c>).</summary>
     public static (CodeType ReturnType, IReadOnlyList<CodeParameter> Parameters) Signature(HostModel host, OperationModel operation, bool withDefault)
@@ -66,7 +70,7 @@ internal static class GrpcEmit
                                 .Append(MessageClass());
         return Interface(ContractName(host), Modifiers(Accessibility(host.Accessibility)), members)
               .AddAttributeLists(Attribute("global::ProtoBuf.Grpc.Configuration.Service", Arg(Literal(PackageName(host) + "." + ServiceName(host)))), GeneratedCode("Rocket.Surgery.LaunchPad.Api", version))
-              .Summary($"The gRPC contract of <see cref=\"{host.Name}\" />: service <c>{PackageName(host)}.{ServiceName(host)}</c>, one operation per listed request.");
+              .Summary($"The gRPC contract of <see cref=\"{Identifiers.Escape(host.Name)}\" />: service <c>{PackageName(host)}.{ServiceName(host)}</c>, one operation per listed request.");
     }
 
     private static CodeTypeDeclaration MessageClass() =>

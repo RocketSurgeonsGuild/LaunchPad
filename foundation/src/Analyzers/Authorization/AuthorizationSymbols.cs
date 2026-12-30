@@ -14,7 +14,7 @@ internal sealed class RequestTypes(ImmutableHashSet<ISymbol> requests)
     /// <summary>Null when the compilation doesn't reference the mediator.</summary>
     public static RequestTypes? Find(Compilation compilation)
     {
-        var requests = MediatorLibraries.Keryx.Requests.SelectMany(kind => compilation.GetTypesByMetadataName(kind.MetadataName)).ToImmutableHashSet<ISymbol>(SymbolEqualityComparer.Default);
+        var requests = KeryxMediator.Requests.SelectMany(kind => compilation.GetTypesByMetadataName(kind.MetadataName)).ToImmutableHashSet<ISymbol>(SymbolEqualityComparer.Default);
         return requests.IsEmpty ? null : new(requests);
     }
 

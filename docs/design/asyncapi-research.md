@@ -69,7 +69,7 @@ A Keryx notification never leaves the process. [`IPublisher`](https://github.com
 
 Three consequences for an event:
 
-- An operation host cannot list a notification: `[Operation<T>]` knows [three request interfaces](../../foundation/src/Shared/MediatorLibraries.cs#L25-L33) and reports anything else.
+- An operation host cannot list a notification: `[Operation<T>]` knows [three request interfaces](../../foundation/src/Shared/KeryxMediator.cs) and reports anything else.
 - A notification is not in the [JSON context manifest](../../foundation/src/Analyzers/Json/JsonContextManifestGenerator.cs#L81-L116) unless it says `[IncludeInJsonContext]` or tracks its properties. An event type would have the same problem, and without JSON metadata it can be neither sent nor described under [ADR-0007](../adr/0007-no-json-reflection.md).
 - Keryx's manifest lists the types a host [handles](https://github.com/RocketSurgeonsGuild/Keryx/blob/88bda754661414620a3a903012551c86ba81bbc2/src/Keryx/Internal/KeryxHandlerAttribute.cs#L11-L80), not those it publishes. What an application sends must be declared. [ADR-0003](../adr/0003-explicit-operation-hosts.md) already rejects scanning for marked requests.
 

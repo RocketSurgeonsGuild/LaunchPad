@@ -16,8 +16,8 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers;
 ///         like a hand-written controller's, and each action carries <c>[ProducesResponseType]</c> for ApiExplorer and OpenAPI.
 ///     </para>
 ///     <para>
-///         The mediator is resolved inside the action rather than taken as a parameter: some senders are internal to the project,
-///         and a public action can't take an internal parameter type.
+///         The mediator is resolved inside the action rather than taken as a parameter, so the action's parameters are the request's members and
+///         nothing else.
 ///     </para>
 /// </remarks>
 [Generator]
@@ -30,8 +30,9 @@ public sealed class ControllerGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var hosts = HostPipeline.Hosts(context, HostKind.Controller);
-        context.RegisterSourceOutput(hosts, static (output, models) => Emit(output, models));
+        var readings = HostPipeline.Readings(context, HostKind.Controller);
+        context.RegisterSourceOutput(HostPipeline.Hosts(readings), static (output, models) => Emit(output, models));
+        context.RegisterSourceOutput(readings, static (output, hosts) => HostDiagnostics.ReportHttp(output, hosts));
     }
 
     private static void Emit(SourceProductionContext output, EquatableArray<HostModel> hosts)
@@ -44,32 +45,15 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         var groupVersions = ServerEmit.GroupVersions(hosts);
         // Endpoint names are global to an application: an operation listed on two hosts gets its host noun in front.
         var duplicateNames = hosts.SelectMany(h => h.Operations.Select(o => o.EndpointName)).GroupBy(n => n).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
-        var hintNames = new HintNames();
         foreach (var host in hosts)
         {
-            foreach (var diagnostic in host.Diagnostics) output.ReportDiagnostic(diagnostic.ToDiagnostic());
-            if (host.Profile is null) continue;
-            ServerEmit.ReportUnmappedVersions(output, host);
-            ServerEmit.ReportDeprecatedWithoutVersioning(output, host);
-            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".Controller.g.cs"), Write(host, host.Profile, duplicateNames, groupVersions, output));
-        }
-
-        foreach (var (Key, Items) in hosts.SelectMany(h => h.Operations.Select(o => (Host: h, Operation: o)))
-                                       .GroupBy(x => (x.Operation.Verb, Route: "/" + x.Host.Route(x.Operation).ToLowerInvariant()))
-                                       .Where(g => g.Select(x => x.Host.Name).Distinct().Count() > 1)
-                                       .Select(g => (g.Key, Items: g.ToArray())))
-        {
-            var items = Items;
-            output.ReportDiagnostic(
-                DiagnosticInfo.Create(ApiDiagnostics.DuplicateRoute, items[1].Operation.Location, ServerEmit.Verb(Key.Verb), Key.Route, items[0].Host.Name, items[1].Host.Name)
-                              .ToDiagnostic()
-            );
+            if (!host.HasMediator) continue;
+            output.AddSource(HintNames.Of(host.FullyQualifiedName, "Controller"), Write(host, duplicateNames, groupVersions, output));
         }
     }
 
     private static string Write(
         HostModel host,
-        ProfileModel profile,
         HashSet<string> duplicateNames,
         IReadOnlyDictionary<string, IReadOnlyList<string>> groupVersions,
         SourceProductionContext output
@@ -78,16 +62,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         var actions = new List<CodeMember>(ServerEmit.VersionsMember(host, groupVersions));
         foreach (var operation in host.Operations)
         {
-            if (ServerDispatch.ServiceType(profile, operation) is not { } service)
-            {
-                output.ReportDiagnostic(
-                    DiagnosticInfo.Create(ApiDiagnostics.FeatureSkipped, operation.Location, operation.Name, host.Name, $"the {profile.Name} profile cannot dispatch {ServerEmit.KindName(operation.Kind)} operations")
-                                  .ToDiagnostic()
-                );
-                continue;
-            }
-
-            actions.Add(Action(host, profile, operation, service, duplicateNames.Contains(operation.EndpointName), groupVersions));
+            actions.Add(Action(host, operation, duplicateNames.Contains(operation.EndpointName), groupVersions));
             // The action's OpenAPI transformer, a nested type its [ApiOpenApi<T>] convention names.
             if (OpenApiEmit.NeedsTransformer(host, operation))
             {
@@ -119,16 +94,14 @@ public sealed class ControllerGenerator : IIncrementalGenerator
 
     private static CodeMethod Action(
         HostModel host,
-        ProfileModel profile,
         OperationModel operation,
-        string service,
         bool prefixName,
         IReadOnlyDictionary<string, IReadOnlyList<string>> groupVersions
     )
     {
-        var send = ServerDispatch.Send(profile, operation, Id("__request"), Id(Ct));
-        // A stream is returned synchronously unless producing it awaits (Keryx's Stream never does).
-        var isAsync = operation.Kind != RequestKind.Stream || send.Awaited;
+        var send = ServerDispatch.Send(operation, Ct);
+        // A stream is returned as it is, so its action has nothing to await.
+        var isAsync = operation.Kind != RequestKind.Stream;
         var result = operation.Kind is RequestKind.Unary or RequestKind.Infer ? Generic($"{Mvc}.ActionResult", Type(operation.ResponseTypeNotNull!)) : Type($"{Mvc}.IActionResult");
         var modifiers = isAsync ? Modifiers(SyntaxKind.PublicKeyword, SyntaxKind.AsyncKeyword) : Modifiers(SyntaxKind.PublicKeyword);
 
@@ -137,10 +110,10 @@ public sealed class ControllerGenerator : IIncrementalGenerator
                   .Concat(ServerEmit.KeepPrivate(operation, Generated, Id("HttpContext")))
                   .Concat(EntityTagChecks(operation))
                   .Concat(ServerEmit.BuildRequest(operation, Generated))
-                             .Append(Var(ServerDispatch.SenderParameter, GetRequiredService(Type(service), Member(Id("HttpContext"), "RequestServices"))))
-                             .Concat(DispatchAndResult(profile, operation, send));
+                             .Append(Var(ServerDispatch.SenderParameter, GetRequiredService(Type(ServerDispatch.SenderType), Member(Id("HttpContext"), "RequestServices"))))
+                             .Concat(DispatchAndResult(operation, send));
         var name = prefixName ? Naming.HostNoun(host.Name) + operation.EndpointName : operation.EndpointName;
-        return Method(modifiers, isAsync ? Task(result) : result, operation.Name, Parameters(ServerEmit.Parameters(operation, null, Ct).Select(p => p.Parameter)), body)
+        return Method(modifiers, isAsync ? Task(result) : result, operation.Name, Parameters(ServerEmit.Parameters(operation, false, Ct).Select(p => p.Parameter)), body)
               .WithAttributeLists(ActionAttributes(host, operation, name))
               .Summary($"Handles <c>{ServerEmit.Verb(operation.Verb)} /{Xml(host.Route(operation))}</c> by sending <see cref=\"{Cref(operation.RequestType)}\" />.");
     }
@@ -266,7 +239,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         return Attribute($"{Mvc}.ProducesResponseType", [.. arguments]);
     }
 
-    private static IEnumerable<CodeStatement> DispatchAndResult(ProfileModel profile, OperationModel operation, (CodeExpression Call, bool Awaited) send)
+    private static IEnumerable<CodeStatement> DispatchAndResult(OperationModel operation, CodeExpression send)
     {
         if (operation is { Union: { }, Kind: RequestKind.Stream })
         {
@@ -291,13 +264,13 @@ public sealed class ControllerGenerator : IIncrementalGenerator
                                             )
                                         )
                                     );
-            yield return Return(New(Generic($"{Generated}.NdjsonUnionResult", Type(operation.StreamItemType!), Type(operation.ResponseTypeNotNull!)), ServerDispatch.Stream(send), map));
+            yield return Return(New(Generic($"{Generated}.NdjsonUnionResult", Type(operation.StreamItemType!), Type(operation.ResponseTypeNotNull!)), send, map));
             yield break;
         }
 
         if (operation.Union is { })
         {
-            yield return Var("__response", Await(send.Call));
+            yield return Var("__response", Await(send));
             foreach (var statement in ServerEmit.UnionResult(
                          operation,
                          value => value is null ? [Return(New(Type($"{Mvc}.NoContentResult")))] : [.. Answer(operation, value, Success(operation, value, value))],
@@ -314,10 +287,10 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         switch (operation.Kind)
         {
             case RequestKind.Stream:
-                yield return Return(New(Generic($"{Generated}.NdjsonResult", Type(operation.ResponseTypeNotNull!)), ServerDispatch.Stream(send)));
+                yield return Return(New(Generic($"{Generated}.NdjsonResult", Type(operation.StreamItemType!)), send));
                 yield break;
             case RequestKind.Void:
-                yield return Statement(Await(send.Call));
+                yield return Statement(Await(send));
                 yield return Return(New(Type($"{Mvc}.NoContentResult")));
                 yield break;
             case RequestKind.Unary:
@@ -326,7 +299,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
                 break;
         }
 
-        yield return Var("__response", Await(send.Call));
+        yield return Var("__response", Await(send));
         var value = operation.ResponseIsNullableValueType ? Member(Id("__response"), "Value") : Id("__response");
         var success = Success(operation, value, Id("__response"));
         if (operation is { ResponseNullable: true } && ( operation.ETagMember is { } || operation.RetryAfterMember is { } || operation.Paging != PageKind.None ))
@@ -378,7 +351,6 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         202 => New(Type($"{Mvc}.AcceptedResult"), Cast(Type("string?"), Null), value),
         _ => New(Type($"{Mvc}.OkObjectResult"), value),
     };
-
 
     private const string ControllerHelpers = """
 // <auto-generated/>

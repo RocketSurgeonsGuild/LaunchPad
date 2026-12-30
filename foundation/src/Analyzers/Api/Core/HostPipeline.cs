@@ -8,17 +8,32 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Hosts are found with ForAttributeWithMetadataName, which only yields their metadata names, so that step is cached per syntax tree.
+///         Hosts are found with ForAttributeWithMetadataName. Roslyn remembers which nodes of an unchanged file match, but gives each of them to
+///         the transform again after every edit, as what the transform reads from the semantic model may have changed anywhere. So the transform
+///         yields only the host's metadata name, which an edit rarely changes.
 ///     </para>
 ///     <para>
-///         The hosts are then read against the current compilation. A transform on the attribute alone would miss an edit to a listed request
-///         type in another file. Only the listed types are looked up, so the step is cheap, and its output is equatable: emission re-runs only
-///         when an operation actually changed.
+///         The hosts are then read against the current compilation, after every edit too: a transform on the attribute alone would miss an edit to
+///         a listed request type in another file. Only the listed types are looked up, so the step is cheap. What it yields is compared by its
+///         value, and what follows it runs only when that changed.
+///     </para>
+///     <para>
+///         <see cref="Readings" /> says where things are, for the diagnostics, and so changes when a line is typed above a host.
+///         <see cref="Hosts(IncrementalValueProvider{EquatableArray{HostReading}})" /> has no positions, and is what files are written from.
 ///     </para>
 /// </remarks>
 internal static class HostPipeline
 {
-    public static IncrementalValueProvider<EquatableArray<HostModel>> Hosts(IncrementalGeneratorInitializationContext context, params HostKind[] kinds)
+    /// <summary>The models of the hosts of a transport, for a generator that reports nothing about them.</summary>
+    public static IncrementalValueProvider<EquatableArray<HostModel>> Hosts(IncrementalGeneratorInitializationContext context, params HostKind[] kinds) =>
+        Hosts(Readings(context, kinds));
+
+    /// <summary>The models of the hosts that were read, which files are written from.</summary>
+    public static IncrementalValueProvider<EquatableArray<HostModel>> Hosts(IncrementalValueProvider<EquatableArray<HostReading>> readings) =>
+        readings.Select(static (hosts, _) => hosts.Select(static reading => reading.Host).ToEquatableArray()).WithTrackingName("HostModels");
+
+    /// <summary>The hosts of a transport, with their diagnostics and the positions of what they list.</summary>
+    public static IncrementalValueProvider<EquatableArray<HostReading>> Readings(IncrementalGeneratorInitializationContext context, params HostKind[] kinds)
     {
         var names = context.SyntaxProvider.ForAttributeWithMetadataName(KnownNames.OperationAttribute, IsClass, HostName)
                            .Collect()
@@ -31,14 +46,14 @@ internal static class HostPipeline
                          (pair, cancellationToken) =>
                          {
                              var ((hostNames, compilation), documentation) = pair;
-                             if (hostNames.IsEmpty) return EquatableArray<HostModel>.Empty;
-                             var profile = ProfileResolver.Resolve(compilation);
+                             if (hostNames.IsEmpty) return EquatableArray<HostReading>.Empty;
+                             var hasMediator = ServerDispatch.HasMediator(compilation);
                              var referenced = Documentation.ById(documentation);
                              return hostNames
                                    .Select(name => compilation.GetTypeByMetadataName(name))
                                    .OfType<INamedTypeSymbol>()
                                    .Where(host => kinds.Contains(HostInference.Infer(host, compilation).Kind))
-                                   .Select(host => HostReader.Read(host, compilation, profile, referenced, cancellationToken))
+                                   .Select(host => HostReader.Read(host, compilation, hasMediator, referenced, cancellationToken))
                                    .ToArray()
                                    .ResolveCreatedLocations()
                                    .ToEquatableArray();
@@ -46,7 +61,6 @@ internal static class HostPipeline
                      )
                     .WithTrackingName("Hosts");
     }
-
 
     private static bool IsClass(SyntaxNode node, CancellationToken _) => node is ClassDeclarationSyntax;
 

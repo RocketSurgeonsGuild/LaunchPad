@@ -109,9 +109,9 @@ namespace /*Namespace*/
 
     /// <summary>
     ///     The handler's or action's parameters as syntax: route, query (no body), header and service members, the body, then the sender
-    ///     (when <paramref name="service" /> is given) and the cancellation token.
+    ///     (when <paramref name="withSender" /> is set) and the cancellation token.
     /// </summary>
-    public static IEnumerable<(CodeParameter Parameter, bool HasTryParse, bool IsOptional)> Parameters(OperationModel operation, string? service, string cancellationToken)
+    public static IEnumerable<(CodeParameter Parameter, bool HasTryParse, bool IsOptional)> Parameters(OperationModel operation, bool withSender, string cancellationToken)
     {
         foreach (var member in operation.Members)
         {
@@ -132,7 +132,7 @@ namespace /*Namespace*/
         }
 
         if (operation.HasBody) yield return (ApiSyntax.Parameter(Type(operation.WireType), "__body", Attribute("global::Microsoft.AspNetCore.Mvc.FromBody")), false, false);
-        if (service is { }) yield return (ApiSyntax.Parameter(Type(service), ServerDispatch.SenderParameter, Attribute("global::Microsoft.AspNetCore.Mvc.FromServices")), false, false);
+        if (withSender) yield return (ApiSyntax.Parameter(Type(ServerDispatch.SenderType), ServerDispatch.SenderParameter, Attribute("global::Microsoft.AspNetCore.Mvc.FromServices")), false, false);
         yield return (ApiSyntax.Parameter(Type(CancellationTokenType), cancellationToken), false, false);
     }
 
@@ -302,255 +302,6 @@ namespace /*Namespace*/
     /// <summary>Every version a host's operations are served under, in order of appearance.</summary>
     public static IReadOnlyList<string> Versions(HostModel host) => host.Operations.Select(o => Version(host, o)).OfType<string>().Distinct().ToArray();
 
-    /// <summary>LPAD1024 for a host whose operations have versions that nothing maps.</summary>
-    public static void ReportUnmappedVersions(Microsoft.CodeAnalysis.SourceProductionContext output, HostModel host)
-    {
-        // A version in the path needs nothing; one in the query string needs Asp.Versioning.
-        if (host.HasApiVersioning || !host.VersionInQueryString) return;
-        foreach (var operation in host.Operations.Where(o => Version(host, o) is { }))
-        {
-            output.ReportDiagnostic(DiagnosticInfo.Create(ApiDiagnostics.VersionNotMapped, operation.Location, operation.Name, Version(host, operation)!).ToDiagnostic());
-        }
-    }
-
-    /// <summary>LPAD1054 for each operation of a host whose request is <c>[Deprecated]</c>, when the server can't send its headers.</summary>
-    public static void ReportDeprecatedWithoutVersioning(Microsoft.CodeAnalysis.SourceProductionContext output, HostModel host)
-    {
-        if (host.WritesVersionHeaders) return;
-        foreach (var operation in host.Operations.Where(o => o.DeprecatedOn is { }))
-        {
-            output.ReportDiagnostic(DiagnosticInfo.Create(ApiDiagnostics.DeprecatedWithoutVersioning, operation.Location, host.Name, operation.Name).ToDiagnostic());
-        }
-    }
-
-    /// <summary>
-    ///     The entity tag helpers every HTTP transport's <c>ApiFormat</c> has: reading an <c>If-Match</c> header and writing an <c>ETag</c> one.
-    /// </summary>
-    public const string EntityTagHelpers = """
-        /// <summary>
-        ///     The opaque value of an <c>If-Match</c> header: its first entity tag, without its quotes and weak prefix. None for no header, an
-        ///     empty one and <c>*</c>, which matches any current value; a value that isn't quoted is returned as it is.
-        /// </summary>
-        public static string? EntityTag(string? header)
-        {
-            if (header is null) return null;
-            var value = header.Trim();
-            if (value.Length == 0 || value == "*") return null;
-            if (value.StartsWith("W/", global::System.StringComparison.Ordinal)) value = value.Substring(2);
-            if (value.Length == 0 || value[0] != '"') return value;
-            var end = value.IndexOf('"', 1);
-            return end < 0 ? value.Substring(1) : value.Substring(1, end - 1);
-        }
-
-        /// <summary>The entity tag of an <c>If-Match</c> header read as base 64; none for no header, <c>*</c> or a value that isn't base 64.</summary>
-        public static byte[]? EntityTagBytes(string? header)
-        {
-            var tag = EntityTag(header);
-            if (tag is null) return null;
-            var bytes = new byte[(tag.Length + 3) / 4 * 3];
-            return global::System.Convert.TryFromBase64String(tag, bytes, out var written) ? global::System.MemoryExtensions.AsSpan(bytes, 0, written).ToArray() : null;
-        }
-
-        /// <summary>The entity tag of an <c>If-Match</c> header parsed with the invariant culture; none for no header, <c>*</c> or a value that doesn't parse.</summary>
-        public static T? EntityTagValue<T>(string? header) where T : struct, global::System.ISpanParsable<T> =>
-            EntityTag(header) is { } tag && T.TryParse(tag, global::System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : null;
-
-        /// <summary>The entity tag of an <c>If-Match</c> header parsed with the invariant culture; none for no header, <c>*</c> or a value that doesn't parse.</summary>
-        public static T? EntityTagObject<T>(string? header) where T : class, global::System.ISpanParsable<T> =>
-            EntityTag(header) is { } tag && T.TryParse(tag, global::System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : null;
-
-        /// <summary>Whether an <c>If-Match</c> header has no entity tag, or one that parses as <typeparamref name="T" /> with the invariant culture.</summary>
-        public static bool IsEntityTagOf<T>(string? header) where T : global::System.ISpanParsable<T> =>
-            EntityTag(header) is not { } tag || T.TryParse(tag, global::System.Globalization.CultureInfo.InvariantCulture, out _);
-
-        /// <summary>Whether an <c>If-Match</c> header has no entity tag, or one that is base 64.</summary>
-        public static bool IsBase64EntityTag(string? header) => EntityTag(header) is null || EntityTagBytes(header) is { };
-
-        /// <summary>Sends an opaque value as the <c>ETag</c> header, quoted unless it already is an entity tag; none for null or empty.</summary>
-        public static void SetETag(global::Microsoft.AspNetCore.Http.HttpResponse response, string? value)
-        {
-            if (string.IsNullOrEmpty(value)) return;
-            var quoted = value[0] == '"' || value.StartsWith("W/", global::System.StringComparison.Ordinal) && value.Length > 2 && value[2] == '"';
-            response.Headers["ETag"] = quoted ? value : string.Concat("\"", value, "\"");
-        }
-
-        /// <summary>Sends the entity tag of a value the application keeps as bytes (a row version) as the <c>ETag</c> header, in base 64; none for null or empty.</summary>
-        public static void SetETag(global::Microsoft.AspNetCore.Http.HttpResponse response, byte[]? value)
-        {
-            if (value is { Length: > 0 }) SetETag(response, global::System.Convert.ToBase64String(value));
-        }
-
-        /// <summary>Sends the entity tag of a value the application keeps (a counter, a timestamp) as the <c>ETag</c> header, formatted with the invariant culture.</summary>
-        public static void SetETag<T>(global::Microsoft.AspNetCore.Http.HttpResponse response, T value) where T : global::System.ISpanFormattable
-        {
-            if (value is not null) SetETag(response, EntityTagText(value));
-        }
-
-        /// <summary>Sends the entity tag of a value the application keeps (a counter, a timestamp) as the <c>ETag</c> header, formatted with the invariant culture; none for null.</summary>
-        public static void SetETag<T>(global::Microsoft.AspNetCore.Http.HttpResponse response, T? value) where T : struct, global::System.ISpanFormattable
-        {
-            if (value is { } found) SetETag(response, EntityTagText(found));
-        }
-
-        // A date or time in its round-trip format, which has no spaces (an entity tag can't hold one) and parses back with the invariant culture.
-        private static string EntityTagText<T>(T value) where T : global::System.ISpanFormattable =>
-            value.ToString(
-                value is global::System.DateTimeOffset or global::System.DateTime or global::System.DateOnly or global::System.TimeOnly ? "O" : null,
-                global::System.Globalization.CultureInfo.InvariantCulture
-            );
-""";
-
-    /// <summary>
-    ///     The <c>Retry-After</c> helpers every HTTP transport's <c>ApiFormat</c> has: a <c>[RetryAfter]</c> member, a whole number of seconds or a
-    ///     <c>TimeSpan</c>, sent in seconds.
-    /// </summary>
-    public const string RetryAfterHelpers = """
-        /// <summary>Sends a number of seconds as the <c>Retry-After</c> header; none for null, and 0 for a negative one.</summary>
-        public static void SetRetryAfter(global::Microsoft.AspNetCore.Http.HttpResponse response, long? seconds)
-        {
-            if (seconds is not { } value) return;
-            response.Headers["Retry-After"] = (value < 0 ? 0 : value).ToString(global::System.Globalization.CultureInfo.InvariantCulture);
-        }
-
-        /// <summary>Sends a <c>TimeSpan</c> as the <c>Retry-After</c> header, in whole seconds rounded up; none for null.</summary>
-        public static void SetRetryAfter(global::Microsoft.AspNetCore.Http.HttpResponse response, global::System.TimeSpan? delay) =>
-            SetRetryAfter(response, delay is { } value ? (long)global::System.Math.Ceiling(value.TotalSeconds) : null);
-""";
-
-    /// <summary>
-    ///     The <c>Link</c> helpers every HTTP transport's <c>ApiFormat</c> has: the RFC 8288 links of a page of Foundation's, each the request's
-    ///     own path and query string with the parameter that names the page set, so the links keep its other query parameters and its API version.
-    /// </summary>
-    public const string PageLinkHelpers = """
-        /// <summary>Sends the <c>Link</c> header of a cursor page: <c>rel="next"</c> to the page after it; none on the last page.</summary>
-        public static void SetCursorPageLinks(global::Microsoft.AspNetCore.Http.HttpContext context, string parameter, string? next)
-        {
-            if (next is null) return;
-            global::Microsoft.AspNetCore.Http.HeaderDictionaryExtensions.Append(context.Response.Headers, "Link", PageLink(context.Request, parameter, next, "next"));
-        }
-
-        /// <summary>
-        ///     Sends the <c>Link</c> header of an offset page: <c>first</c> and <c>last</c>, <c>prev</c> unless it is the first page and <c>next</c>
-        ///     unless it is the last.
-        /// </summary>
-        public static void SetOffsetPageLinks(global::Microsoft.AspNetCore.Http.HttpContext context, string parameter, int page, int pageSize, long totalCount)
-        {
-            var last = pageSize > 0 && totalCount > 0 ? (totalCount + pageSize - 1) / pageSize : 1;
-            var links = new global::System.Collections.Generic.List<string> { PageLink(context.Request, parameter, "1", "first") };
-            if (page > 1) links.Add(PageLink(context.Request, parameter, global::System.Math.Min(page - 1, last).ToString(global::System.Globalization.CultureInfo.InvariantCulture), "prev"));
-            if (page < last) links.Add(PageLink(context.Request, parameter, (page + 1).ToString(global::System.Globalization.CultureInfo.InvariantCulture), "next"));
-            links.Add(PageLink(context.Request, parameter, last.ToString(global::System.Globalization.CultureInfo.InvariantCulture), "last"));
-            global::Microsoft.AspNetCore.Http.HeaderDictionaryExtensions.Append(context.Response.Headers, "Link", string.Join(", ", links));
-        }
-
-        // <path?query>; rel="relation": the request's path and query string, with the parameter set to the value where it was, or added last.
-        private static string PageLink(global::Microsoft.AspNetCore.Http.HttpRequest request, string parameter, string value, string relation)
-        {
-            var link = new global::System.Text.StringBuilder("<").Append(request.PathBase.Add(request.Path).ToUriComponent());
-            var separator = '?';
-            var set = false;
-            foreach (var pair in request.Query)
-            {
-                var name = global::System.Uri.EscapeDataString(pair.Key);
-                if (string.Equals(pair.Key, parameter, global::System.StringComparison.OrdinalIgnoreCase))
-                {
-                    if (set) continue;
-                    link.Append(separator).Append(name).Append('=').Append(global::System.Uri.EscapeDataString(value));
-                    separator = '&';
-                    set = true;
-                    continue;
-                }
-
-                foreach (var item in pair.Value)
-                {
-                    link.Append(separator).Append(name).Append('=').Append(global::System.Uri.EscapeDataString(item ?? ""));
-                    separator = '&';
-                }
-            }
-
-            if (!set) link.Append(separator).Append(global::System.Uri.EscapeDataString(parameter)).Append('=').Append(global::System.Uri.EscapeDataString(value));
-            return link.Append(">; rel=\"").Append(relation).Append('"').ToString();
-        }
-""";
-
-    /// <summary>
-    ///     The conditional GET helpers every HTTP transport's <c>ApiFormat</c> has: the <c>Cache-Control</c> of a GET whose response has an
-    ///     <c>[ETag]</c> member, and whether its <c>If-None-Match</c> matches the entity tag, so it answers 304.
-    /// </summary>
-    public const string ConditionalGetHelpers = """
-        /// <summary>
-        ///     Sends <c>Cache-Control: private, no-cache</c>, so the client keeps the response and asks again with <c>If-None-Match</c>. A
-        ///     <c>Cache-Control</c> the application or the handler set stays.
-        /// </summary>
-        public static void SetRevalidate(global::Microsoft.AspNetCore.Http.HttpResponse response)
-        {
-            if (string.IsNullOrEmpty(response.Headers.CacheControl.ToString())) response.Headers.CacheControl = "private, no-cache";
-        }
-
-        /// <summary>
-        ///     Whether the request's <c>If-None-Match</c> matches the <c>ETag</c> the response carries, compared weakly (a <c>W/</c> prefix on
-        ///     either side is ignored): <c>*</c>, or any entity tag of its list.
-        /// </summary>
-        public static bool IsNotModified(global::Microsoft.AspNetCore.Http.HttpRequest request, global::Microsoft.AspNetCore.Http.HttpResponse response)
-        {
-            // Several If-None-Match headers are one list, joined with commas.
-            var header = request.Headers.IfNoneMatch.ToString();
-            if (header.Length == 0) return false;
-            var current = EntityTag(response.Headers.ETag.ToString());
-            var position = 0;
-            while (position < header.Length)
-            {
-                var c = header[position];
-                if (c == ',' || char.IsWhiteSpace(c))
-                {
-                    position++;
-                    continue;
-                }
-
-                if (c == '*') return true;
-                if (string.CompareOrdinal(header, position, "W/", 0, 2) == 0) position += 2;
-                string tag;
-                if (position < header.Length && header[position] == '"')
-                {
-                    // A quoted entity tag ends at the next quote; it can hold a comma.
-                    var end = header.IndexOf('"', position + 1);
-                    if (end < 0) end = header.Length;
-                    tag = header.Substring(position + 1, end - position - 1);
-                    position = end + 1;
-                }
-                else
-                {
-                    var end = header.IndexOf(',', position);
-                    if (end < 0) end = header.Length;
-                    tag = header.Substring(position, end - position).Trim();
-                    position = end;
-                }
-
-                if (!string.IsNullOrEmpty(current) && string.Equals(tag, current, global::System.StringComparison.Ordinal)) return true;
-            }
-
-            return false;
-        }
-""";
-
-    /// <summary>The helper of a GET whose request has an access rule, which every HTTP transport's <c>ApiFormat</c> has.</summary>
-    public const string PrivateGetHelpers = """
-        /// <summary>
-        ///     Sends <c>Cache-Control: private</c> with whatever the endpoint answers, so a cache that others share keeps none of it. It is set as the
-        ///     response starts, and a <c>Cache-Control</c> the application or the handler set by then stays.
-        /// </summary>
-        public static void KeepPrivate(global::Microsoft.AspNetCore.Http.HttpResponse response) =>
-            response.OnStarting(
-                static state =>
-                {
-                    var headers = ((global::Microsoft.AspNetCore.Http.HttpResponse)state).Headers;
-                    if (string.IsNullOrEmpty(headers.CacheControl.ToString())) headers.CacheControl = "private";
-                    return global::System.Threading.Tasks.Task.CompletedTask;
-                },
-                response
-            );
-""";
-
     /// <summary><c>ApiFormat.KeepPrivate(context.Response);</c> for a GET whose request has an access rule, before anything is answered; else nothing.</summary>
     public static IEnumerable<CodeStatement> KeepPrivate(OperationModel operation, string generatedNamespace, CodeExpression context)
     {
@@ -558,11 +309,11 @@ namespace /*Namespace*/
     }
 
     /// <summary>The helpers each HTTP transport's <c>ApiFormat</c> gets in place of its <c>/*EntityTagHelpers*/</c> marker.</summary>
-    public static string ResponseHeaderHelpers => EntityTagHelpers.TrimEnd() + "\n\n" + RetryAfterHelpers.TrimEnd() + "\n\n" + PageLinkHelpers.TrimEnd() + "\n\n" + ConditionalGetHelpers.TrimEnd() + "\n\n" + PrivateGetHelpers.TrimEnd();
+    public static string ResponseHeaderHelpers { get; } = string.Join("\n\n", new[] { "EntityTags", "RetryAfter", "PageLinks", "ConditionalGet", "PrivateGet" }.Select(HelperSources.Members));
 
     /// <summary>
     ///     The statement that sends the <c>Link</c> header of a paged response, or none: <c>ApiFormat.SetCursorPageLinks(context, "after",
-    ///     value.Next)</c> or <c>ApiFormat.SetOffsetPageLinks(context, "page", value.Page, value.PageSize, value.TotalCount)</c>.
+    ///     value.Next)</c> or <c>ApiFormat.SetOffsetPageLinks(context, "page", value.Page, OffsetPages.Count(value.TotalCount, value.PageSize))</c>.
     /// </summary>
     public static IEnumerable<CodeStatement> SetPageLinks(OperationModel operation, string format, CodeExpression context, CodeExpression value)
     {
@@ -573,7 +324,13 @@ namespace /*Namespace*/
                 break;
             case PageKind.Offset:
                 yield return Statement(
-                    Invoke(Member(format, "SetOffsetPageLinks"), context, Literal(operation.PageParameter!), Member(value, "Page"), Member(value, "PageSize"), Member(value, "TotalCount"))
+                    Invoke(
+                        Member(format, "SetOffsetPageLinks"),
+                        context,
+                        Literal(operation.PageParameter!),
+                        Member(value, "Page"),
+                        Invoke(Member("global::Rocket.Surgery.LaunchPad.Foundation.OffsetPages", "Count"), Member(value, "TotalCount"), Member(value, "PageSize"))
+                    )
                 );
                 break;
             case PageKind.None:
