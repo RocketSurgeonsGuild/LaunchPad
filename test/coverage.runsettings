@@ -7,7 +7,8 @@
           <Format>Cobertura</Format>
           <CodeCoverage>
             <EnableStaticManagedInstrumentation>True</EnableStaticManagedInstrumentation>
-            <EnableDynamicManagedInstrumentation>True</EnableDynamicManagedInstrumentation>
+            <!-- Static instrumentation covers all of it. The dynamic one, which only Intel machines have, is a profiler that slows down every test process. -->
+            <EnableDynamicManagedInstrumentation>False</EnableDynamicManagedInstrumentation>
             <Attributes>
               <Exclude>
                 <Attribute>^System\.CodeDom\.Compiler\.GeneratedCodeAttribute$</Attribute>
