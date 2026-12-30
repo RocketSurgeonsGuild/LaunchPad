@@ -15,6 +15,8 @@ public class CoverageFloorTests
 
     private static Dictionary<string, CoverageFloor> Floors(int lines, int branches) => new() { [One] = new(lines, branches) };
 
+    private static AssemblyCoverage Lines(int covered, int all) => new(One, covered, all, 0, 0);
+
     // That each of them has a floor is for the pipeline to say, after the tests: it knows what the floor is.
     [Test]
     public async Task Should_Find_The_Packages_That_Have_Code()
@@ -62,20 +64,50 @@ public class CoverageFloorTests
 
     [Test]
     [Arguments(80, 70)]
-    [Arguments(82, 72)]
+    [Arguments(85, 75)]
     public async Task Should_Accept_Coverage_At_Its_Floor_Or_A_Little_Above(int lines, int branches) =>
         await CoverageFloors.Problems(Floors(80, 70), [Coverage(lines, branches)], [One]).Should().BeEmpty();
 
     [Test]
     public async Task Should_Name_The_Assembly_That_Is_Below_Its_Floor()
     {
-        await CoverageFloors.Problems(Floors(80, 70), [new(One, 799, 1000, 700, 1000)], [One]).Single().Should().BeEqualTo($"{One} is below its floor: 79.9% of its lines are covered, and the floor is 80%.");
-        await CoverageFloors.Problems(Floors(80, 70), [Coverage(80, 69)], [One]).Single().Should().BeEqualTo($"{One} is below its floor: 69.0% of its branches are covered, and the floor is 70%.");
+        await CoverageFloors.Problems(Floors(80, 70), [new(One, 799, 1000, 700, 1000)], [One]).Single().Text.Should().BeEqualTo($"{One} is below its floor: 79.9% of its lines are covered, and the floor is 80%.");
+        await CoverageFloors.Problems(Floors(80, 70), [Coverage(80, 69)], [One]).Single().Text.Should().BeEqualTo($"{One} is below its floor: 69.0% of its branches are covered, and the floor is 70%.");
     }
 
+    // Two times two of a hundred lines may be chance, and two percent more is out of date.
     [Test]
-    public async Task Should_Ask_To_Raise_A_Floor_When_Coverage_Has_Risen() =>
-        await CoverageFloors.Problems(Floors(80, 70), [Coverage(83, 70)], [One]).Single().Should().BeEqualTo($"The floor of {One} is out of date: 83.0% of its lines are covered, so raise it from 80% to 82%.");
+    public async Task Should_Ask_To_Raise_A_Floor_When_Coverage_Has_Risen()
+    {
+        var problem = CoverageFloors.Problems(Floors(80, 70), [Coverage(86, 70)], [One]).Single();
+
+        await problem.Text.Should().BeEqualTo($"The floor of {One} is out of date: 86.0% of its lines are covered, so raise it from 80% to 84%.");
+        await problem.IsOutOfDate.Should().BeTrue();
+        await CoverageFloors.Problems(Floors(80, 70), [Coverage(79, 70)], [One]).Single().IsOutOfDate.Should().BeFalse();
+    }
+
+    // Half a percent, and at least two lines.
+    [Test]
+    [Arguments(8054, 10000, 80)]
+    [Arguments(8049, 10000, 79)]
+    [Arguments(35, 37, 89)]
+    [Arguments(1, 37, 0)]
+    [Arguments(0, 0, 0)]
+    public async Task Should_Leave_Room_Below_What_Is_Covered(int covered, int all, int floor) => await Lines(covered, all).Floor.Lines.Should().BeEqualTo(floor);
+
+    [Test]
+    public async Task Should_Accept_Two_Lines_More_Or_Less_In_An_Assembly_Of_Any_Size()
+    {
+        foreach (var all in Enumerable.Range(5, 400))
+        {
+            for (var covered = 0; covered <= all; covered++)
+            {
+                var floors = new Dictionary<string, CoverageFloor> { [One] = Lines(covered, all).Floor };
+                foreach (var next in new[] { covered - 2, covered - 1, covered, covered + 1, covered + 2 }.Where(lines => lines >= 0 && lines <= all))
+                    await CoverageFloors.Problems(floors, [Lines(next, all)], [One]).Should().BeEmpty();
+            }
+        }
+    }
 
     [Test]
     public async Task Should_Name_An_Assembly_Without_A_Floor_And_A_Floor_Without_An_Assembly()
@@ -84,21 +116,21 @@ public class CoverageFloorTests
         var problems = CoverageFloors.Problems(Floors(80, 70), [Coverage(80, 70, renamed)], [renamed]).ToArray();
 
         await problems.Length.Should().BeEqualTo(2);
-        await problems[0].Should().Contain($"{renamed} has no floor");
-        await problems[1].Should().Contain($"{One} has a floor and is no package");
+        await problems[0].Text.Should().Contain($"{renamed} has no floor");
+        await problems[1].Text.Should().Contain($"{One} has a floor and is no package");
     }
 
     [Test]
     public async Task Should_Name_A_Package_That_No_Test_Loads() =>
-        await CoverageFloors.Problems(Floors(80, 70), [], [One]).Single().Should().BeEqualTo($"{One} isn't in the coverage report: no test project references it.");
+        await CoverageFloors.Problems(Floors(80, 70), [], [One]).Single().Text.Should().BeEqualTo($"{One} isn't in the coverage report: no test project references it.");
 
     [Test]
     public async Task Should_Raise_Floors_And_Never_Lower_One()
     {
         var raised = CoverageFloors.Raise(Floors(80, 70), [Coverage(90, 60), Coverage(100, 0, "Rocket.Surgery.LaunchPad.New")]);
 
-        await raised[One].Should().BeEqualTo(new CoverageFloor(89, 70));
-        await raised["Rocket.Surgery.LaunchPad.New"].Should().BeEqualTo(new CoverageFloor(99, 0));
+        await raised[One].Should().BeEqualTo(new CoverageFloor(88, 70));
+        await raised["Rocket.Surgery.LaunchPad.New"].Should().BeEqualTo(new CoverageFloor(98, 0));
         // What is raised is accepted, and is read back as it was written.
         await CoverageFloors.Problems(raised, [Coverage(90, 70), Coverage(100, 0, "Rocket.Surgery.LaunchPad.New")], [One]).Should().BeEmpty();
         await CoverageFloors.Write(CoverageFloors.Read(CoverageFloors.Write(raised))).Should().BeEqualTo(CoverageFloors.Write(raised));

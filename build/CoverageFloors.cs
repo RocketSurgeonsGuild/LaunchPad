@@ -23,12 +23,30 @@ public sealed record AssemblyCoverage(string Assembly, int CoveredLines, int Lin
     public double LinePercent => Percent(CoveredLines, Lines);
     public double BranchPercent => Percent(CoveredBranches, Branches);
 
-    /// <summary>The floor this coverage would have: half a percent below it, as what depends on timing differs a little between runs.</summary>
-    public CoverageFloor Floor => new(FloorOf(LinePercent), FloorOf(BranchPercent));
+    /// <summary>
+    ///     The floor this coverage would have. It leaves room for half a percent, and for at least two lines or branches, as what depends on timing
+    ///     differs a little between runs. In a small assembly one line is several percent.
+    /// </summary>
+    public CoverageFloor Floor => WithRoomFor(1);
+
+    /// <summary>What a floor is compared with to see whether it is out of date: a run that covers more by chance alone doesn't make it so.</summary>
+    public CoverageFloor LeastFloor => WithRoomFor(2);
 
     private static double Percent(int covered, int all) => all == 0 ? 100 : 100d * covered / all;
-    private static int FloorOf(double percent) => Math.Max(0, (int)Math.Floor(percent - 0.5));
+    private CoverageFloor WithRoomFor(int times) => new(FloorOf(CoveredLines, Lines, times), FloorOf(CoveredBranches, Branches, times));
+
+    // Nothing is no reason to ask for anything.
+    private static int FloorOf(int covered, int all, int times) =>
+        all == 0 ? 0 : Math.Max(0, (int)Math.Floor(100d * ( covered - times * Math.Max(2, all * 0.005) ) / all));
 }
+
+/// <summary>Something that is wrong with a floor.</summary>
+/// <param name="Text">What it is.</param>
+/// <param name="IsOutOfDate">
+///     The floor only has to be raised. Two pull requests that each cover a little more can bring that about together, so it is for the next one
+///     to say, and not for main.
+/// </param>
+public sealed record FloorProblem(string Text, bool IsOutOfDate = false);
 
 /// <summary>
 ///     The floors of <c>build/coverage-floors.json</c> and the coverage they are compared with (<c>CONTRIBUTING.md</c> says how one is changed).
@@ -112,11 +130,11 @@ public static partial class CoverageFloors
         return raised;
     }
 
-    /// <summary>What is wrong, one line for each: nothing when every assembly has a floor that fits what is covered.</summary>
+    /// <summary>What is wrong: nothing when every assembly has a floor that fits what is covered.</summary>
     /// <param name="floors">The floors.</param>
     /// <param name="measured">The coverage.</param>
     /// <param name="packages">The packages there are, which all have to be in the report.</param>
-    public static IEnumerable<string> Problems(
+    public static IEnumerable<FloorProblem> Problems(
         IReadOnlyDictionary<string, CoverageFloor> floors,
         IReadOnlyCollection<AssemblyCoverage> measured,
         IReadOnlyCollection<string> packages
@@ -126,24 +144,24 @@ public static partial class CoverageFloors
         {
             if (!floors.TryGetValue(coverage.Assembly, out var floor))
             {
-                yield return $"{coverage.Assembly} has no floor. {Text(coverage.LinePercent)}% of its lines and {Text(coverage.BranchPercent)}% of its branches are covered.";
+                yield return new($"{coverage.Assembly} has no floor. {Text(coverage.LinePercent)}% of its lines and {Text(coverage.BranchPercent)}% of its branches are covered.");
                 continue;
             }
 
-            if (Compare(coverage.Assembly, "lines", coverage.LinePercent, floor.Lines, coverage.Floor.Lines) is { } lines) yield return lines;
-            if (Compare(coverage.Assembly, "branches", coverage.BranchPercent, floor.Branches, coverage.Floor.Branches) is { } branches) yield return branches;
+            if (Compare(coverage.Assembly, "lines", coverage.LinePercent, floor.Lines, coverage.LeastFloor.Lines, coverage.Floor.Lines) is { } lines) yield return lines;
+            if (Compare(coverage.Assembly, "branches", coverage.BranchPercent, floor.Branches, coverage.LeastFloor.Branches, coverage.Floor.Branches) is { } branches) yield return branches;
         }
 
         var reported = measured.Select(static coverage => coverage.Assembly).ToHashSet(StringComparer.Ordinal);
         foreach (var package in packages.Where(package => !reported.Contains(package)).Order(StringComparer.Ordinal))
-            yield return $"{package} isn't in the coverage report: no test project references it.";
+            yield return new($"{package} isn't in the coverage report: no test project references it.");
         foreach (var assembly in floors.Keys.Where(assembly => !reported.Contains(assembly)).Except(packages, StringComparer.Ordinal).Order(StringComparer.Ordinal))
-            yield return $"{assembly} has a floor and is no package. Rename the floor with its project, or remove it.";
+            yield return new($"{assembly} has a floor and is no package. Rename the floor with its project, or remove it.");
     }
 
-    private static string? Compare(string assembly, string what, double percent, int floor, int possible) =>
-        percent < floor ? $"{assembly} is below its floor: {Text(percent)}% of its {what} are covered, and the floor is {floor}%."
-        : possible - floor >= Slack ? $"The floor of {assembly} is out of date: {Text(percent)}% of its {what} are covered, so raise it from {floor}% to {possible}%."
+    private static FloorProblem? Compare(string assembly, string what, double percent, int floor, int least, int possible) =>
+        percent < floor ? new($"{assembly} is below its floor: {Text(percent)}% of its {what} are covered, and the floor is {floor}%.")
+        : least - floor >= Slack ? new($"The floor of {assembly} is out of date: {Text(percent)}% of its {what} are covered, so raise it from {floor}% to {possible}%.", true)
         : null;
 
     /// <summary>A Markdown table of the coverage and the floors.</summary>

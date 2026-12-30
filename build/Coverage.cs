@@ -9,8 +9,8 @@ using Rocket.Surgery.ModularPipelines.Extensions.Modules;
 namespace Build;
 
 /// <summary>
-///     Compares the coverage of each package with its floor (<c>build/coverage-floors.json</c>), and fails on CI when one is below it, has none or
-///     has one that is out of date. On a dev machine it only says so, as a run there can leave out the tests that need Docker.
+///     Compares the coverage of each package with its floor (<c>build/coverage-floors.json</c>), and fails on CI when one is below it or has none,
+///     and in a pull request also when one is out of date. On a dev machine it only says so, as a run there can leave out the tests that need Docker.
 /// </summary>
 [DependsOn<GenerateCodeCoverageReportsModule>]
 public sealed class CoverageFloorsModule(SharedSettings sharedSettings, TestSettings testSettings) : Module<ImmutableList<AssemblyCoverage>>
@@ -42,8 +42,10 @@ public sealed class CoverageFloorsModule(SharedSettings sharedSettings, TestSett
         // In the coverage artifact, to copy over the one in the repository.
         var raised = CoverageFloors.Write(CoverageFloors.Raise(floors, measured));
         await File.WriteAllTextAsync(testSettings.CoverageDirectory.GetFile("coverage-floors.json").Path, raised, cancellationToken);
-        var message = $"{string.Join('\n', problems)}\n\nAdd a test for what is no longer covered. Where a floor is missing or out of date, build/coverage-floors.json becomes:\n{raised}";
-        if (isCI) throw new InvalidOperationException(message);
+        var message = $"{string.Join('\n', problems.Select(static problem => problem.Text))}\n\nAdd a test for what is no longer covered. Where a floor is missing or out of date, build/coverage-floors.json becomes:\n{raised}";
+        // A floor that only has to be raised stops the pull request, where that can be done, and neither main nor the merge queue.
+        var isPullRequest = Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME") is "pull_request";
+        if (isCI && ( isPullRequest || problems.Any(static problem => !problem.IsOutOfDate) )) throw new InvalidOperationException(message);
         CoverageLog.LogProblems(context.Logger, message);
         return measured;
     }
