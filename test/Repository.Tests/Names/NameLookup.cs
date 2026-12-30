@@ -20,6 +20,9 @@ internal enum NameUse
     /// <summary>The metadata name of a type.</summary>
     Type,
 
+    /// <summary>The name of a type without its namespace, which the code beside it doesn't have to say.</summary>
+    ShortType,
+
     /// <summary>An <c>AppContext</c> switch.</summary>
     Switch,
 

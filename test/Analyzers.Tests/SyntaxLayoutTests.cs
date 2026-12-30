@@ -21,8 +21,8 @@ public class SyntaxLayoutTests
                                                                       .GetMethod("ToText", [typeof(SyntaxNode), typeof(string)])!
                                                                       .CreateDelegate<Func<SyntaxNode, string, string>>();
 
-    // Below what the repository has, and far above what a search that has lost a folder finds. Raise it as the repository grows.
-    private const int FewestSources = 1400;
+    // Just below what the repository has (1,524), and above what is left without any one of its folders. Raise it as the repository grows.
+    private const int FewestSources = 1500;
 
     private static readonly string[] SourceFolders = ["src", "sample", "test"];
 

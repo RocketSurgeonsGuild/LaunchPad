@@ -36,14 +36,15 @@ public class RetiredFolderTests
     [Test]
     public async Task Should_Report_An_Entry_That_Leads_Nowhere()
     {
-        var folders = RetiredFolders.Read("src/A -> area/A\nsrc/B -> src/A/B\nsrc/B -> area/B");
+        var folders = RetiredFolders.Read("src/A -> area/A\nsrc/B -> src/A/B\nsrc/B -> area/B\nsrc/c -> src/C");
 
-        await RetiredFolders.Mistakes(folders, ["area/A/a.cs", "area/B/b.cs", "src/A/B/b.cs"])
+        await RetiredFolders.Mistakes(folders, ["area/A/a.cs", "area/B/b.cs", "src/A/B/b.cs", "src/C/c.cs"])
                             .Should()
                             .BeEquivalentTo(
                                  [
                                      "build/scripts/retired-folders.txt: src/A/B, where src/B moved, is in a folder that moved too",
                                      "build/scripts/retired-folders.txt: src/B is listed 2 times",
+                                     "build/scripts/retired-folders.txt: src/c and src/C differ only in case, so they are one folder on Windows and macOS",
                                  ]
                              );
         await Assert.That(() => RetiredFolders.Read("src/A area/A")).Throws<FormatException>();
@@ -121,6 +122,80 @@ public class RetiredFolderTests
         await ( await repository.Tracked(cancellationToken) ).Should().NotContain("src/A/same.cs");
     }
 
+    [Test]
+    public async Task Should_Keep_A_File_Of_An_Inner_Folder_Out_Of_Where_The_Outer_One_Moved(CancellationToken cancellationToken)
+    {
+        using var repository = await TemporaryRepository.Create(cancellationToken);
+        await repository.Commit(
+            cancellationToken,
+            ("src/Grpc/A.cs", "old"),
+            ("grpc/src/Grpc/A.cs", "new"),
+            ("src/Other/B.cs", "b"),
+            ("LaunchPad.slnx", ""),
+            // as Windows checks it out
+            (RetiredFolders.List, "src -> foundation/src\r\nsrc/Grpc -> grpc/src/Grpc\r\n")
+        );
+        repository.Write("src/Grpc/New.cs", "old, not added to Git yet");
+        repository.Write("grpc/src/Grpc/New.cs", "new");
+
+        var (exitCode, output) = await repository.Run("bash", RetiredFolders.Script, cancellationToken);
+
+        await exitCode.Should().BeEqualTo(1);
+        await output.Should().Contain("src/Grpc/A.cs: not moved, as grpc/src/Grpc/A.cs is another file");
+        await repository.Read("src/Grpc/A.cs").Should().BeEqualTo("old");
+        await repository.Read("src/Grpc/New.cs").Should().BeEqualTo("old, not added to Git yet");
+        await repository.Read("foundation/src/Other/B.cs").Should().BeEqualTo("b");
+    }
+
+    /// <summary>
+    ///     One file with two names, as in a folder whose name changed only in case on a disk that ignores case. A link shows it on every disk.
+    /// </summary>
+    [Test]
+    public async Task Should_Not_Remove_A_File_That_Is_Its_Own_Copy(CancellationToken cancellationToken)
+    {
+        using var repository = await TemporaryRepository.Create(cancellationToken);
+        await repository.Commit(cancellationToken, ("src/A/a.cs", "a"), ("LaunchPad.slnx", ""), (RetiredFolders.List, "src/A -> area/A\n"));
+        repository.Link("area", "src");
+
+        var (exitCode, output) = await repository.Run("bash", RetiredFolders.Script, cancellationToken);
+
+        await exitCode.Should().BeEqualTo(1);
+        await output.Should().Contain("src/A/a.cs: not moved, as area/A/a.cs is the same file on this disk");
+        await repository.Read("src/A/a.cs").Should().BeEqualTo("a");
+    }
+
+    [Test]
+    public async Task Should_Change_Nothing_While_A_Merge_Has_Conflicts(CancellationToken cancellationToken)
+    {
+        using var repository = await TemporaryRepository.Create(cancellationToken);
+        await repository.Commit(cancellationToken, ("src/A/a.cs", "a"), ("src/A/b.cs", "b"), ("area/A/c.cs", "c"), ("LaunchPad.slnx", ""), (RetiredFolders.List, "src/A -> area/A\n"));
+        await repository.Git("switch -q -c branch", cancellationToken);
+        await repository.Commit(cancellationToken, ("src/A/a.cs", "a changed"));
+        await repository.Git("switch -q main", cancellationToken);
+        await repository.Git("rm -q src/A/a.cs", cancellationToken);
+        await repository.Git("commit -q -m removed", cancellationToken);
+        await repository.Git("switch -q branch", cancellationToken);
+        await Assert.That(() => repository.Git("merge -q --no-edit main", cancellationToken)).Throws<InvalidOperationException>();
+
+        var (exitCode, output) = await repository.Run("bash", RetiredFolders.Script, cancellationToken);
+
+        await exitCode.Should().BeEqualTo(1);
+        await output.Should().Contain("The merge still has conflicts; resolve them first.");
+        await repository.Read("src/A/b.cs").Should().BeEqualTo("b");
+    }
+
+    [Test]
+    public async Task Should_Fail_Without_The_List(CancellationToken cancellationToken)
+    {
+        using var repository = await TemporaryRepository.Create(cancellationToken);
+        await repository.Git($"rm -q {RetiredFolders.List}", cancellationToken);
+
+        var (exitCode, output) = await repository.Run("bash", RetiredFolders.Script, cancellationToken);
+
+        await exitCode.Should().BeEqualTo(1);
+        await output.Should().Contain($"{RetiredFolders.List} is missing");
+    }
+
     // A repository of its own with the script in it, and a folder that moves on main while a branch is open.
     private sealed class TemporaryRepository : IDisposable
     {
@@ -142,6 +217,8 @@ public class RetiredFolderTests
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
             File.WriteAllText(file, text);
         }
+
+        public void Link(string path, string target) => Directory.CreateSymbolicLink(Path.Combine(_root.FullName, path), target);
 
         public async Task Commit(CancellationToken cancellationToken, params (string Path, string Text)[] files)
         {
@@ -188,6 +265,9 @@ public class RetiredFolderTests
             var start = new ProcessStartInfo(file, arguments) { WorkingDirectory = _root.FullName, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
             // Set in a Git hook, for the repository of the hook.
             foreach (var name in start.Environment.Keys.Where(z => z.StartsWith("GIT_", StringComparison.Ordinal)).ToArray()) start.Environment.Remove(name);
+            // Not the settings of whoever runs the tests.
+            start.Environment["GIT_CONFIG_GLOBAL"] = "/dev/null";
+            start.Environment["GIT_CONFIG_NOSYSTEM"] = "1";
             using var process = Process.Start(start)!;
             var error = process.StandardError.ReadToEndAsync(cancellationToken);
             var output = await process.StandardOutput.ReadToEndAsync(cancellationToken);

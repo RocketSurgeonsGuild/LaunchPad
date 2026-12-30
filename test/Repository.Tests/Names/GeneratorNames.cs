@@ -73,12 +73,47 @@ internal static partial class GeneratorNames
                 if (expression.Parent is InterpolationSyntax) continue;
                 foreach (var lookup in Read(model, expression, text)) yield return lookup;
             }
+            else if (expression is LiteralExpressionSyntax
+                  // the end of a longer name, whose namespace says whose it is
+                  && !( expression.Parent is ExpressionSyntax whole && Compute(model, whole) is { } )
+                  && ( ShortTypeName().IsMatch(text) || IsNameOfType(model, expression) ))
+            {
+                yield return At(expression, text, NameUse.ShortType);
+            }
         }
 
         foreach (var pattern in model.SyntaxTree.GetRoot().DescendantNodes().OfType<RecursivePatternSyntax>())
         {
             if (NamespaceByParts(pattern) is { } ns) yield return At(pattern, ns, NameUse.Namespace);
         }
+    }
+
+    // i is { Name: "IOptionalTracking" }, type.Name == "..." or type.Name is "..." or "...", where i and type are the symbol of a type
+    private static bool IsNameOfType(SemanticModel model, ExpressionSyntax literal)
+    {
+        if (literal.Parent is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.EqualsExpression or (int)SyntaxKind.NotEqualsExpression } comparison)
+        {
+            return IsName(comparison.Left == literal ? comparison.Right : comparison.Left);
+        }
+
+        var pattern = literal.Parent;
+        while (pattern?.Parent is BinaryPatternSyntax or UnaryPatternSyntax or ParenthesizedPatternSyntax) pattern = pattern.Parent;
+        return pattern?.Parent switch
+        {
+            IsPatternExpressionSyntax test => IsName(test.Expression),
+            SubpatternSyntax { ExpressionColon.Expression: IdentifierNameSyntax { Identifier.ValueText: "Name" or "MetadataName" }, Parent.Parent: RecursivePatternSyntax whole } => IsType(model.GetTypeInfo(whole)),
+            _ => false,
+        };
+
+        bool IsName(ExpressionSyntax other) =>
+            other switch
+            {
+                MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Name" or "MetadataName", Expression: var type } => IsType(model.GetTypeInfo(type)),
+                ConditionalAccessExpressionSyntax { WhenNotNull: MemberBindingExpressionSyntax { Name.Identifier.ValueText: "Name" or "MetadataName" }, Expression: var type } => IsType(model.GetTypeInfo(type)),
+                _ => false,
+            };
+
+        static bool IsType(Microsoft.CodeAnalysis.TypeInfo info) => info.ConvertedType?.Name is nameof(ITypeSymbol) or nameof(INamedTypeSymbol) || info.Type?.Name is nameof(ITypeSymbol) or nameof(INamedTypeSymbol);
     }
 
     private static IEnumerable<NameLookup> Read(SemanticModel model, ExpressionSyntax expression, string text)
@@ -170,15 +205,15 @@ internal static partial class GeneratorNames
             ConditionalAccessExpressionSyntax access => access.Expression,
             _ => null,
         };
-        return  other is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "AssemblyName" } 
-            ?  NameUse.Assembly 
-            :  receiver is null ? NameUse.Unknown : model.GetTypeInfo(receiver).Type?.Name switch
-        {
-            nameof(IAssemblySymbol) or nameof(AssemblyIdentity) => NameUse.Assembly,
-            nameof(INamespaceSymbol) or nameof(INamespaceOrTypeSymbol) => NameUse.Namespace,
-            nameof(ITypeSymbol) or nameof(INamedTypeSymbol) => NameUse.Type,
-            _ => NameUse.Unknown,
-        };
+        return other is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "AssemblyName" }
+            ? NameUse.Assembly
+            : receiver is null ? NameUse.Unknown : model.GetTypeInfo(receiver).Type?.Name switch
+            {
+                nameof(IAssemblySymbol) or nameof(AssemblyIdentity) => NameUse.Assembly,
+                nameof(INamespaceSymbol) or nameof(INamespaceOrTypeSymbol) => NameUse.Namespace,
+                nameof(ITypeSymbol) or nameof(INamedTypeSymbol) => NameUse.Type,
+                _ => NameUse.Unknown,
+            };
     }
 
     // What the name of a constant, a parameter or a member says it holds.
@@ -205,12 +240,22 @@ internal static partial class GeneratorNames
 
         if (expression.Parent is ArgumentSyntax { Parent: ArgumentListSyntax list } own)
         {
-            return  Use(model, expression) != NameUse.Namespace 
-                ?   []  
-                :  list.Arguments.Where(z => z != own && Parameter(model.GetSymbolInfo(list.Parent!).Symbol, z) is { Name: "name" })
+            return Use(model, expression) != NameUse.Namespace
+                ? []
+                : list.Arguments.Where(z => z != own && Parameter(model.GetSymbolInfo(list.Parent!).Symbol, z) is { Name: "name" })
                        .Select(z => Compute(model, z.Expression))
                        .OfType<string>()
                        .Where(z => !z.Contains(Hole, StringComparison.Ordinal));
+        }
+
+        // references.FirstOrDefault(a => a.Name == PrimitivesAssembly)?.GetTypeByMetadataName(DomainPrimitive)
+        if (expression.FirstAncestorOrSelf<LambdaExpressionSyntax>() is { Parent: ArgumentSyntax { Parent.Parent: InvocationExpressionSyntax { Parent: { } found } search } }
+         && found.DescendantNodes()
+                 .OfType<InvocationExpressionSyntax>()
+                 .FirstOrDefault(z => !search.Span.Contains(z.Span) && z.Expression is MemberBindingExpressionSyntax { Name.Identifier.ValueText: "GetTypeByMetadataName" }) is { ArgumentList.Arguments: [var wanted] }
+         && Compute(model, wanted.Expression) is { } inAssembly)
+        {
+            return [inAssembly];
         }
 
         SyntaxNode scope = expression;
@@ -316,6 +361,9 @@ internal static partial class GeneratorNames
 
     [GeneratedRegex(@"Rocket\.Surgery\.LaunchPad(?:\.g\.cs|\.[A-Za-z_]\w*(?:\+[A-Za-z_]\w*)*)*(?:`\d+)?")]
     private static partial Regex Name();
+
+    [GeneratedRegex(@"^[A-Z]\w*(?:Attribute|Joint)$")]
+    private static partial Regex ShortTypeName();
 
     [GeneratedRegex(@"(PackageReference to|reference|references) $")]
     private static partial Regex ToldToReference();

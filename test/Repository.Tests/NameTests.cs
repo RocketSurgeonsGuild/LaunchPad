@@ -16,6 +16,14 @@ public class NameTests
     [Test]
     public async Task Should_Look_Up_Only_Names_That_Exist() => await Wrong(Lookups.Value).Should().BeEmpty();
 
+    [Test]
+    public async Task Should_List_Only_Types_Of_Other_Libraries_That_Are_Looked_Up()
+    {
+        var lookedUp = Lookups.Value.Where(z => z.Use == NameUse.ShortType).Select(z => z.Name).ToHashSet(StringComparer.Ordinal);
+
+        await OtherLibraries.Types.Where(z => !lookedUp.Contains(z) || Known.Value.IsShortName(z)).Should().BeEmpty();
+    }
+
     /// <summary>
     ///     A name of every kind, and those that are written outside the shared constants, so that a change to how the names are read doesn't lose one.
     /// </summary>
@@ -29,6 +37,13 @@ public class NameTests
     [Arguments(NameUse.Assembly, "Rocket.Surgery.LaunchPad.Foundation", "JsonContextManifest.cs")]
     [Arguments(NameUse.Assembly, "Rocket.Surgery.LaunchPad.NodaTime", "PrimitiveSymbols.cs")]
     [Arguments(NameUse.Type, "Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed", "UnionResults.cs")]
+    [Arguments(NameUse.ShortType, "JsonContextTypeAttribute", "JsonContextManifest.cs")]
+    [Arguments(NameUse.ShortType, "SystemJsonTextJoint", "JsonOptionsUsage.cs")]
+    [Arguments(NameUse.ShortType, "NotEmptyAttribute", "SchemaRules.cs")]
+    [Arguments(NameUse.ShortType, "GenerationIgnoreAttribute", "SymbolExtensions.cs")]
+    [Arguments(NameUse.ShortType, "IOptionalTracking", "HostReader.cs")]
+    [Arguments(NameUse.ShortType, "IDomainPrimitive", "PrimitiveSymbols.cs")]
+    [Arguments(NameUse.ShortType, "CurrencyCodeAttribute", "PrimitiveSymbols.cs")]
     [Arguments(NameUse.Switch, "Rocket.Surgery.LaunchPad.AspNetCore.KeepJsonReflection", "JsonOptionsUsage.cs")]
     [Arguments(NameUse.File, "Rocket.Surgery.LaunchPad.Detection.targets", "Rocket.Surgery.LaunchPad.Mirror.props")]
     public async Task Should_Find_A_Name(object use, string name, string file) => await Lookups.Value.Where(z => z.Use == (NameUse)use && z.Name == name && Path.GetFileName(z.File) == file).Should().NotBeEmpty();
@@ -69,6 +84,21 @@ public class NameTests
         "== \"Rocket.Surgery.LaunchPad.Validation\"",
         "looks up the type IReceivedEvent: no project of the solution has that type in the namespace Rocket.Surgery.LaunchPad.Validation"
     )]
+    // the name of a type alone, and one without how many type parameters the type has
+    [Arguments("HostReader.cs", "Name: \"IOptionalTracking\"", "Name: \"IOptionalTracked\"", "looks up the short name IOptionalTracked: no project of the solution has a type with that name")]
+    [Arguments(
+        "JsonContextManifestGenerator.cs",
+        "\"Rocket.Surgery.LaunchPad.Foundation.CursorPage`1\"",
+        "\"Rocket.Surgery.LaunchPad.Foundation.CursorPage\"",
+        "looks up Rocket.Surgery.LaunchPad.Foundation.CursorPage: no project of the solution has"
+    )]
+    // a type that is looked for in an assembly it isn't in
+    [Arguments(
+        "PrimitivesReferenceAnalyzer.cs",
+        "PrimitivesAssembly = \"Rocket.Surgery.LaunchPad.Primitives\"",
+        "PrimitivesAssembly = \"Rocket.Surgery.LaunchPad.Foundation\"",
+        "it is in Rocket.Surgery.LaunchPad.Primitives, not in Rocket.Surgery.LaunchPad.Foundation"
+    )]
     public async Task Should_Say_Where_A_Wrong_Name_Is_Used(string file, string right, string wrong, string message)
     {
         var path = Files.Value.All.Keys.Single(z => Path.GetFileName(z) == file);
@@ -90,5 +120,5 @@ public class NameTests
            select $"{lookup.File}:{lookup.Line}: {lookup.Where} looks up {Kind(lookup.Use)}{lookup.Name}: {missing}",
     ];
 
-    private static string Kind(NameUse use) => use == NameUse.Unknown ? "" : $"the {use.ToString().ToLowerInvariant()} ";
+    private static string Kind(NameUse use) => use switch { NameUse.Unknown => "", NameUse.ShortType => "the short name ", NameUse.Package => throw new NotImplementedException(), NameUse.Assembly => throw new NotImplementedException(), NameUse.Namespace => throw new NotImplementedException(), NameUse.Type => throw new NotImplementedException(), NameUse.Switch => throw new NotImplementedException(), NameUse.File => throw new NotImplementedException(), _ => $"the {use.ToString().ToLowerInvariant()} " };
 }

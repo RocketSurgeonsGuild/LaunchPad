@@ -39,6 +39,7 @@ internal static class RetiredFolders
         foreach (var (old, @new) in folders)
         {
             if (!tracked.Any(z => IsIn(z, @new))) yield return $"{List}: nothing is in {@new}, where {old} is said to have moved";
+            if (string.Equals(old, @new, StringComparison.OrdinalIgnoreCase)) yield return $"{List}: {old} and {@new} differ only in case, so they are one folder on Windows and macOS";
             if (folders.Any(z => IsIn($"{@new}/", z.Old))) yield return $"{List}: {@new}, where {old} moved, is in a folder that moved too";
         }
 

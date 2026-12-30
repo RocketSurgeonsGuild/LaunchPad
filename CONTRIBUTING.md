@@ -30,7 +30,7 @@ is left to correct after a rename.
 
 A branch from before a folder moved can still have files at the old path once `main` is merged into it: Git moves the files both sides know,
 but not always a new one, and a new project keeps its old path in the solution. Those files belong to no project, or are built with the wrong
-settings. `test/Repository.Tests` fails for them. Run this after merging `main`, before you build:
+settings. `test/Repository.Tests` fails for them. Run this after merging `main`, once the merge has no conflicts left and before you build:
 
 ```bash
 build/scripts/move-retired-files.sh

@@ -78,10 +78,13 @@ internal sealed partial class KnownNames
             NameUse.Switch => _switches.Contains(lookup.Name) ? null : "no targets file of the solution sets that switch",
             NameUse.File => _files.Contains(lookup.Name) ? null : "no project of the solution has a file with that name",
             NameUse.Type => MissingType(lookup),
-            _ when !lookup.IsText && Uses(lookup.Name) is { Length: > 1 } uses =>
+            NameUse.ShortType => IsShortName(lookup.Name) || OtherLibraries.Types.Contains(lookup.Name)
+                ? null
+                : "no project of the solution has a type with that name; one of another library goes in OtherLibraries.cs",
+            NameUse.Unknown when !lookup.IsText && Uses(lookup.Name) is { Length: > 1 } uses =>
                 $"it is {string.Join(" and ", uses.Select(z => $"{z}".ToLowerInvariant()))}, and nothing says which is meant: keep it in a constant whose name ends with one of these words",
-            NameUse.Unknown => throw new NotImplementedException(),
-            _ => IsKnown(lookup.Name) ? null : "no project of the solution has a package, an assembly, a namespace or a type with that name",
+            NameUse.Unknown => ( lookup.IsText ? IsKnown(lookup.Name) : IsExactly(lookup.Name) ) ? null : "no project of the solution has a package, an assembly, a namespace or a type with that name",
+            _ => throw new ArgumentOutOfRangeException(nameof(lookup), lookup.Use, "not a use of a name"),
         };
 
     /// <summary>
@@ -97,9 +100,9 @@ internal sealed partial class KnownNames
     private string? MissingType(NameLookup lookup)
     {
         var assemblies = _types.Where(z => IsNamed(z.Type, lookup)).Select(z => z.Assembly).ToArray();
-        return  assemblies.Length == 0 
-            ?  lookup is { In: { } ns, InUse: NameUse.Namespace } ? $"no project of the solution has that type in the namespace {ns}" : "no project of the solution has that type" 
-            :  lookup is not { In: { } container, InUse: NameUse.Package or NameUse.Assembly } || assemblies.Contains(container)
+        return assemblies.Length == 0
+            ? lookup is { In: { } ns, InUse: NameUse.Namespace } ? $"no project of the solution has that type in the namespace {ns}" : "no project of the solution has that type"
+            : lookup is not { In: { } container, InUse: NameUse.Package or NameUse.Assembly } || assemblies.Contains(container)
             ? null
             : $"it is in {string.Join(" and ", assemblies.Distinct())}, not in {container}";
     }
@@ -112,6 +115,22 @@ internal sealed partial class KnownNames
         var name = lookup.Name.Contains('`', StringComparison.Ordinal) ? type : type.Split('`')[0];
         return lookup.InUse == NameUse.Namespace ? name == $"{lookup.In}.{lookup.Name}" : name == lookup.Name || name.EndsWith($".{lookup.Name}", StringComparison.Ordinal);
     }
+
+    /// <summary>
+    ///     Whether a type of the solution has the name, in any namespace.
+    /// </summary>
+    /// <param name="name">The name, with how many type parameters the type has where the code says it: <c>IOptionalTracking`1</c>.</param>
+    /// <returns><see langword="true" /> when there is one.</returns>
+    public bool IsShortName(string name) => _types.Any(z => z.Type.Split('.', '+')[^1] is var type && ( type == name || type.Split('`')[0] == name ));
+
+    // A name that is looked up is the metadata name: with how many type parameters a type has, and with the suffix of an attribute.
+    private bool IsExactly(string name) =>
+        _packages.Contains(name)
+     || _assemblies.Contains(name)
+     || _switches.Contains(name)
+     || _namespaces.Any(z => z.Namespace == name)
+     || _types.Any(z => z.Type == name)
+     || _members.Contains(name);
 
     // Generated code names a type without how many type parameters it has, an attribute without its suffix, and members.
     private bool IsKnown(string name) =>
