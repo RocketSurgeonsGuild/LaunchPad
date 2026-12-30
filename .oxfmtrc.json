@@ -17,6 +17,7 @@
     "apm.yml",
     "apm.lock.yaml",
     "**/AnalyzerReleases.*.md",
+    "package-lock.json",
     "README.md",
     "Readme.md",
     "docs/src/data/api/",

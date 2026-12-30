@@ -7,8 +7,8 @@ on:
             - next
         tags:
             - v*
-    # Whatever the base: a pull request stacked on another one is built and tested too. What deploys or publishes (docs, publish and
-    # publish-results.yml) checks that the base is main or next.
+    # Whatever the base: a pull request stacked on another one is built and tested too. What deploys or publishes for a pull request (docs and
+    # publish-results.yml) checks that the base is main or next; publish runs for version tags only.
     pull_request:
     merge_group:
         branches:
@@ -18,9 +18,9 @@ on:
 permissions:
     contents: read
 
-# A newer run for the same branch (or pull request head) cancels this one; tags and merge-queue refs are unique.
+# A newer run for the same branch or pull request cancels this one; tags and merge-queue refs are unique.
 concurrency:
-    group: build-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+    group: build-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
     cancel-in-progress: true
 
 jobs:

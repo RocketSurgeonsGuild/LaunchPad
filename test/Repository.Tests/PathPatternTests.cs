@@ -12,7 +12,7 @@ public partial class PathPatternTests
     private static readonly string[] Untracked =
     [
         "**/obj/**/*", "**/bin/**/*", ".git/**/*", ".vs/**/*", ".copilot/**/*", ".squad/**/*", ".copilot/", ".squad/", ".github/copilot-instructions.md",
-        "**/*.received.*", "!!**/*.received.*", "**/*.g.cs", "**/*.min.js", "docs/src/data/api/", "!!docs/src/data/api",
+        "**/*.received.*", "!!**/*.received.*", "**/*.g.cs", "docs/src/data/api/", "!!docs/src/data/api",
     ];
 
     [Test]
@@ -40,6 +40,19 @@ public partial class PathPatternTests
         await text.Should().Contain(pattern);
 
         await Unmatched(PathPatterns.Read(file, text.Replace(pattern, madeUp, StringComparison.Ordinal))).Should().BeEquivalentTo([message]);
+    }
+
+    [Test]
+    public async Task Should_Leave_Out_The_Folder_The_Api_Reference_Is_Written_To()
+    {
+        // Git tracks nothing in it, so the task that writes it says where it is.
+        var output = ApiReferenceOutput().Match(RepositoryFiles.Read(".config/mise.toml")).Groups[1].Value;
+
+        await output.Should().NotBeEmpty();
+        foreach (var file in new[] { "biome.json", ".oxfmtrc.json" })
+        {
+            await PathPatterns.All.Where(z => z.File == file && z.Matches($"{output}/index.json")).Should().NotBeEmpty();
+        }
     }
 
     [Test]
@@ -92,6 +105,9 @@ public partial class PathPatternTests
         let project = pattern.Use == PatternUse.TestProjects
         where !( project ? RepositoryFiles.SolutionProjects : RepositoryFiles.Tracked ).Any(pattern.Matches)
         select $"{pattern} matches no {( project ? "project of the solution" : "tracked file" )}";
+
+    [GeneratedRegex(@"api-reference [^""]*--output (\S+?)[\s""]")]
+    private static partial Regex ApiReferenceOutput();
 
     [GeneratedRegex("^(?:[^/.]+/)?((?:src|test)/.+)$")]
     private static partial Regex ProjectFile();
