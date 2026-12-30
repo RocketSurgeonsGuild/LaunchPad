@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (8,5)-(8,36),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1001,
       MessageFormat: {0} is not a {1} request: it implements neither IRequest<TResponse>, IRequest nor IStreamRequest<TItem>,
       Message: Sample.Contracts.Rockets.OrphanRocket.Request is not a Keryx request: it implements neither IRequest<TResponse>, IRequest nor IStreamRequest<TItem>,
       Category: LaunchPad.Api

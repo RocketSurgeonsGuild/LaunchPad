@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (23,34)-(23,51),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1029,
       MessageFormat: {0} implements GetRequest for the patch operation {1}, but {2} is not a {3} request with a response, so the patched request cannot be sent; implement the handler yourself, applying the patch with ApplyChanges,
       Message: EditRocketHandler implements GetRequest for the patch operation PatchRequest, but Sample.EditRocket.Request is not a Keryx request with a response, so the patched request cannot be sent; implement the handler yourself, applying the patch with ApplyChanges,
       Category: LaunchPad.Api

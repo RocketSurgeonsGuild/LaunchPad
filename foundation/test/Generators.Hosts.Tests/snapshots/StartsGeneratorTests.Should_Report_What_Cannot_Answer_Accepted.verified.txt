@@ -6,6 +6,7 @@
       Severity: Warning,
       WarningLevel: 1,
       Location: Input1.cs: (4,1)-(4,31),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1023,
       MessageFormat: {0} answers {1} without a Location: {2},
       Message: StartLaunch answers 202 Accepted without a Location: its response has no member for GetLaunchStatus's route value 'id',
       Category: LaunchPad.Api
@@ -16,6 +17,7 @@
       Severity: Warning,
       WarningLevel: 1,
       Location: Input1.cs: (5,1)-(5,33),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1023,
       MessageFormat: {0} answers {1} without a Location: {2},
       Message: StartUnlisted answers 202 Accepted without a Location: no Minimal API host exposes Sample.Contracts.GetUnlistedStatus.Request as a GET,
       Category: LaunchPad.Api
@@ -26,6 +28,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (6,1)-(6,30),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1047,
       MessageFormat: {0} is marked both [Starts] and [Creates]: a response either identifies a resource that exists now (201 Created) or work that finishes later (202 Accepted), so keep one,
       Message: Sample.Contracts.StartTwice.Response is marked both [Starts] and [Creates]: a response either identifies a resource that exists now (201 Created) or work that finishes later (202 Accepted), so keep one,
       Category: LaunchPad.Api
@@ -36,6 +39,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,1)-(7,30),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1048,
       MessageFormat: {0}.{1} is marked [RetryAfter], but it is a {2}: Retry-After is a number of seconds, so declare the member as a whole number of seconds (int or long) or a TimeSpan,
       Message: Response.RetryAfter is marked [RetryAfter], but it is a string: Retry-After is a number of seconds, so declare the member as a whole number of seconds (int or long) or a TimeSpan,
       Category: LaunchPad.Api

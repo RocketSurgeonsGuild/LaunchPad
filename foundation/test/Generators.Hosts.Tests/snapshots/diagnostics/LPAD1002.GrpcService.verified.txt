@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (8,56)-(8,70),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1002,
       MessageFormat: Operation host {0} needs a mediator: {1},
       Message: Operation host RocketsService needs a mediator: the project does not reference Keryx,
       Category: LaunchPad.Api

@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (4,92)-(4,116),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4036,
       MessageFormat: {0} receives {1}, but {2}; derive the one request its handler takes: public sealed record Message({1} Event) : Received<{1}>(Event),
       Message: LaunchEvents receives RocketLaunched, but Sample.Host.Message can't be used: it has required members, which only the application could set; derive the one request its handler takes: public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event),
       Category: LaunchPad.Events

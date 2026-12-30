@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (8,5)-(8,68),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1059,
       MessageFormat: {0} sets {1} on {2}, but {3},
       Message: GetRocket sets Policy on RocketsEndpoints, but its value can't be read when the server is generated; use a literal, or a constant that no source generator writes,
       Category: LaunchPad.Api

@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (7,5)-(7,22),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4036,
       MessageFormat: {0} receives {1}, but {2}; derive the one request its handler takes: public sealed record Message({1} Event) : Received<{1}>(Event),
       Message: LaunchEvents receives Message, but no request is derived from Received<T> for it; derive the one request its handler takes: public sealed record Message(Message Event) : Received<Message>(Event),
       Category: LaunchPad.Events

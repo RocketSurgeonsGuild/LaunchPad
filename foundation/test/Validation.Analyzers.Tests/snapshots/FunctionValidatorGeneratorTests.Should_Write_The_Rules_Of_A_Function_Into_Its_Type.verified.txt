@@ -7,6 +7,7 @@
       WarningLevel: 1,
       Location: Input0.cs: (39,112)-(39,120),
       Description: A schema's pattern is an ECMA-262 (JavaScript) expression. The rule is checked, but no document can say so: write it with what both have, or pass a [GeneratedRegex] to Matches, which no document states.,
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3113,
       MessageFormat: The pattern '{0}' of '{1}' is left out of the OpenAPI and AsyncAPI documents: {2},
       Message: The pattern '^[A-Z]' of 'Name' is left out of the OpenAPI and AsyncAPI documents: a published pattern carries no options, and IgnoreCase changes what 'A-Z' matches,
       Category: LaunchPad.Validation
@@ -21,6 +22,7 @@
         WarningLevel: 1,
         Location: Input0.cs: (39,112)-(39,120),
         Description: A schema's pattern is an ECMA-262 (JavaScript) expression. The rule is checked, but no document can say so: write it with what both have, or pass a [GeneratedRegex] to Matches, which no document states.,
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3113,
         MessageFormat: The pattern '{0}' of '{1}' is left out of the OpenAPI and AsyncAPI documents: {2},
         Message: The pattern '^[A-Z]' of 'Name' is left out of the OpenAPI and AsyncAPI documents: a published pattern carries no options, and IgnoreCase changes what 'A-Z' matches,
         Category: LaunchPad.Validation

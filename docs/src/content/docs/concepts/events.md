@@ -1141,29 +1141,4 @@ has a classifier, such as `[JsonUnion(TypeClassifier = typeof(JsonUnionTypeStruc
 
 ## Diagnostics
 
-| ID       | Reported when                                                                                             |
-| -------- | --------------------------------------------------------------------------------------------------------- |
-| LPAD4001 | an event host is not a top-level static partial class; the code fix makes it one                          |
-| LPAD4002 | the project doesn't reference the package of the host's transport                                         |
-| LPAD4003 | a host lists an event to send, or to receive, twice                                                       |
-| LPAD4004 | an event's name has other characters than letters, digits, `.`, `_` and `-`, or is `open` or `error`      |
-| LPAD4005 | two events of a host have the same name                                                                   |
-| LPAD4006 | a listed type can't be an event, such as an array or a type the host can't name                           |
-| LPAD4007 | a version is not a number like `2.1` or a date like `2024-12-01`, with or without a status (`-beta`)      |
-| LPAD4008 | two hosts have the same route                                                                             |
-| LPAD4009 | a host lists no event, or a class lists events without `[EventHost]` (a warning)                          |
-| LPAD4010 | a host allows anonymous clients and asks for authorization                                                |
-| LPAD4011 | a host has an attribute that limits who may connect, such as `[Authorize]`, which has no effect there     |
-| LPAD4012 | a setting of a host or an event is empty, blank or can't be read when the host is generated               |
-| LPAD4020 | two events of a SignalR host have names that differ only in case                                          |
-| LPAD4030 | a Service Bus host that sends names no `DbContext`, and the application has none or several               |
-| LPAD4031 | the type a host names as its `DbContext` isn't one the application can have                               |
-| LPAD4032 | an event's name can't be the name of a topic                                                              |
-| LPAD4033 | two events have the same topic, or two Service Bus hosts send, or receive, one event                      |
-| LPAD4034 | a host has a setting its transport doesn't use, such as `Policy` over Service Bus                         |
-| LPAD4036 | a received event has no request derived from `Received<TEvent>` that can be used; the code fix writes one |
-| LPAD4037 | a received event has several requests derived from `Received<TEvent>`                                     |
-| LPAD4038 | a host that receives names no `Subscription`, or one that can't be the name of a subscription             |
-| LPAD4039 | a host receives an event over a transport that only sends                                                 |
-| LPAD4040 | a host that only receives names no `DbContext` for its inbox, and the application has none or several     |
-| LPAD4041 | the project doesn't reference the package of the inbox                                                    |
+[Events](../../diagnostics/events/) has every diagnostic from LPAD4001 to LPAD4041, with what is wrong and how to fix it.

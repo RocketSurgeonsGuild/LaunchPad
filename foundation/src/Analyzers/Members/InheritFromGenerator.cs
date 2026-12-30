@@ -73,7 +73,7 @@ public class InheritFromGenerator : IIncrementalGenerator
     {
         if (!declaration.Modifiers.Any(SyntaxKind.PartialKeyword))
         {
-            diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(declaration.Identifier.GetLocation()), target.MetadataName()));
+            diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(declaration.Identifier.GetLocation()), target.ToDisplayString()));
             return null;
         }
 

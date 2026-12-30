@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,50)-(7,95),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4007,
       MessageFormat: {0} lists {1} with the version '{2}'; a version is a number like "2" or "2.1", or a date like "2024-12-01", with an optional status like "2.1-beta",
       Message: LaunchEvents lists RocketLaunched with the version '2024-13-01'; a version is a number like "2" or "2.1", or a date like "2024-12-01", with an optional status like "2.1-beta",
       Category: LaunchPad.Events
@@ -16,6 +17,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,98)-(7,139),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4007,
       MessageFormat: {0} lists {1} with the version '{2}'; a version is a number like "2" or "2.1", or a date like "2024-12-01", with an optional status like "2.1-beta",
       Message: LaunchEvents lists CountdownHeld with the version '2024-12'; a version is a number like "2" or "2.1", or a date like "2024-12-01", with an optional status like "2.1-beta",
       Category: LaunchPad.Events
@@ -26,6 +28,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,142)-(7,187),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4007,
       MessageFormat: {0} lists {1} with the version '{2}'; a version is a number like "2" or "2.1", or a date like "2024-12-01", with an optional status like "2.1-beta",
       Message: LaunchEvents lists Retired with the version '2.1-beta.'; a version is a number like "2" or "2.1", or a date like "2024-12-01", with an optional status like "2.1-beta",
       Category: LaunchPad.Events

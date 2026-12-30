@@ -22,6 +22,7 @@
     >
         <Error
             Code="LPADSDK0001"
+            HelpLink="https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/build/#lpadsdk0001"
             Text="LaunchPad requires $(LaunchPadMinimumTargetFramework) or later, and $(MSBuildProjectName) targets $(TargetFramework). Target $(LaunchPadMinimumTargetFramework) or later, or remove the LaunchPad SDK from the project."
         />
     </Target>

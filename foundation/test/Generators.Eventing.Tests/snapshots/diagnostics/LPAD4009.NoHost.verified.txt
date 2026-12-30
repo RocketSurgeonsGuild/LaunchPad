@@ -6,6 +6,7 @@
       Severity: Warning,
       WarningLevel: 1,
       Location: Input1.cs: (7,56)-(7,68),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4009,
       MessageFormat: {0} {1}, so it does nothing; an event host has an [EventHost], and a [Sends<T>] or [Receives<T>] for each of its events,
       Message: LaunchEvents lists events but has no [EventHost], so it does nothing; an event host has an [EventHost], and a [Sends<T>] or [Receives<T>] for each of its events,
       Category: LaunchPad.Events

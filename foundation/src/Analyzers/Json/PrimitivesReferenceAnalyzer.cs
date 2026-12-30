@@ -24,14 +24,16 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Json;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class PrimitivesReferenceAnalyzer : DiagnosticAnalyzer
 {
-    public static DiagnosticDescriptor PrimitivesNotReferenced { get; } = new(
+    public static readonly DiagnosticDescriptor PrimitivesNotReferenced = new(
         "LPAD2024",
         "Domain primitives without a reference to Primitives",
         "{0} uses the domain primitives of {1} with {2}, but doesn't reference Rocket.Surgery.LaunchPad.Primitives, so it gets none of the Joints that describe domain primitives to them; add a PackageReference to Rocket.Surgery.LaunchPad.Primitives",
         "LaunchPad.Primitives.Usage",
         DiagnosticSeverity.Error,
         true,
-        "The Primitives Joints are written only into an application that references Rocket.Surgery.LaunchPad.Primitives itself. Without them every domain primitive is an empty schema in an OpenAPI document, and HotChocolate, Entity Framework Core and Dapper can't map one."
+        "The Primitives Joints are written only into an application that references Rocket.Surgery.LaunchPad.Primitives itself. Without them every domain primitive is an empty schema in an OpenAPI document, and HotChocolate, Entity Framework Core and Dapper can't map one.",
+        helpLinkUri: HelpLinks.Of("LPAD2024"),
+        customTags: WellKnownDiagnosticTags.CompilationEnd
     );
 
     private const string PrimitivesAssembly = "Rocket.Surgery.LaunchPad.Primitives";

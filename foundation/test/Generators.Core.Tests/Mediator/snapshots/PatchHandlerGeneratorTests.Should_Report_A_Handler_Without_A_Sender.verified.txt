@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (23,34)-(23,51),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1025,
       MessageFormat: {0} implements GetRequest for the patch operation {1}, but has no constructor parameter, field or property of type {2} to send the patched request through,
       Message: EditRocketHandler implements GetRequest for the patch operation PatchRequest, but has no constructor parameter, field or property of type Keryx.ISender to send the patched request through,
       Category: LaunchPad.Api

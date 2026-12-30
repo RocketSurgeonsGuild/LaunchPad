@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (23,34)-(23,51),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1027,
       MessageFormat: HandlePatch of {0} cannot be generated: GetRequest returns {1}, not a Task<{2}> or ValueTask<{2}>,
       Message: HandlePatch of EditRocketHandler cannot be generated: GetRequest returns Sample.EditRocket.Request, not a Task<Sample.EditRocket.Request> or ValueTask<Sample.EditRocket.Request>,
       Category: LaunchPad.Api

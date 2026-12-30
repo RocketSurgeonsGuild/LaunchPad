@@ -25,7 +25,8 @@ public sealed class DesignTimeFactoryAnalyzer : DiagnosticAnalyzer
         "LaunchPad.EntityFramework",
         DiagnosticSeverity.Warning,
         true,
-        "dotnet ef takes a DbContext from the application, with everything its joints configure, unless there is an IDesignTimeDbContextFactory for it. A factory that is needed makes the options with a JointDbContextOptionsBuilder, which applies the joints."
+        "dotnet ef takes a DbContext from the application, with everything its joints configure, unless there is an IDesignTimeDbContextFactory for it. A factory that is needed makes the options with a JointDbContextOptionsBuilder, which applies the joints.",
+        helpLinkUri: HelpLinks.Of("LPAD5001")
     );
 
     /// <inheritdoc />

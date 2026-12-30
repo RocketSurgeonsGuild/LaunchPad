@@ -9,6 +9,7 @@
       Severity: Warning,
       WarningLevel: 1,
       Location: Input1.cs: (10,5)-(10,36),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1014,
       MessageFormat: {0} is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
       Message: Sample.Contracts.Rockets.DeleteRocket.Request is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
       Category: LaunchPad.Api
@@ -19,6 +20,7 @@
       Severity: Warning,
       WarningLevel: 1,
       Location: Input1.cs: (6,5)-(6,33),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1014,
       MessageFormat: {0} is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
       Message: Sample.Contracts.Rockets.GetRocket.Request is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
       Category: LaunchPad.Api
@@ -29,6 +31,7 @@
       Severity: Warning,
       WarningLevel: 1,
       Location: Input1.cs: (6,5)-(6,33),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1014,
       MessageFormat: {0} is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
       Message: Sample.Contracts.Rockets.RocketModel? is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
       Category: LaunchPad.Api
@@ -39,6 +42,7 @@
       Severity: Warning,
       WarningLevel: 1,
       Location: Input1.cs: (7,5)-(7,35),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1014,
       MessageFormat: {0} is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
       Message: Sample.Contracts.Rockets.ListRockets.Request is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
       Category: LaunchPad.Api
@@ -49,6 +53,7 @@
       Severity: Warning,
       WarningLevel: 1,
       Location: Input1.cs: (7,5)-(7,35),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1014,
       MessageFormat: {0} is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
       Message: Sample.Contracts.Rockets.RocketModel is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
       Category: LaunchPad.Api
@@ -59,6 +64,7 @@
       Severity: Warning,
       WarningLevel: 1,
       Location: Input1.cs: (8,5)-(8,36),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1014,
       MessageFormat: {0} is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
       Message: Sample.Contracts.Rockets.CreateRocket.Request is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
       Category: LaunchPad.Api
@@ -69,6 +75,7 @@
       Severity: Warning,
       WarningLevel: 1,
       Location: Input1.cs: (8,5)-(8,36),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1014,
       MessageFormat: {0} is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
       Message: Sample.Contracts.Rockets.CreateRocket.Response is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
       Category: LaunchPad.Api
@@ -79,6 +86,7 @@
       Severity: Warning,
       WarningLevel: 1,
       Location: Input1.cs: (9,5)-(9,34),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1014,
       MessageFormat: {0} is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
       Message: Sample.Contracts.Rockets.EditRocket.Request is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
       Category: LaunchPad.Api
@@ -89,6 +97,7 @@
       Severity: Warning,
       WarningLevel: 1,
       Location: Input1.cs: (9,5)-(9,34),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1014,
       MessageFormat: {0} is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
       Message: Sample.Contracts.Rockets.RocketModel is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
       Category: LaunchPad.Api
@@ -102,6 +111,7 @@
         Severity: Warning,
         WarningLevel: 1,
         Location: Input1.cs: (10,5)-(10,36),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1014,
         MessageFormat: {0} is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
         Message: Sample.Contracts.Rockets.DeleteRocket.Request is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
         Category: LaunchPad.Api
@@ -112,6 +122,7 @@
         Severity: Warning,
         WarningLevel: 1,
         Location: Input1.cs: (6,5)-(6,33),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1014,
         MessageFormat: {0} is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
         Message: Sample.Contracts.Rockets.GetRocket.Request is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
         Category: LaunchPad.Api
@@ -122,6 +133,7 @@
         Severity: Warning,
         WarningLevel: 1,
         Location: Input1.cs: (6,5)-(6,33),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1014,
         MessageFormat: {0} is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
         Message: Sample.Contracts.Rockets.RocketModel? is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
         Category: LaunchPad.Api
@@ -132,6 +144,7 @@
         Severity: Warning,
         WarningLevel: 1,
         Location: Input1.cs: (7,5)-(7,35),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1014,
         MessageFormat: {0} is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
         Message: Sample.Contracts.Rockets.ListRockets.Request is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
         Category: LaunchPad.Api
@@ -142,6 +155,7 @@
         Severity: Warning,
         WarningLevel: 1,
         Location: Input1.cs: (7,5)-(7,35),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1014,
         MessageFormat: {0} is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
         Message: Sample.Contracts.Rockets.RocketModel is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
         Category: LaunchPad.Api
@@ -152,6 +166,7 @@
         Severity: Warning,
         WarningLevel: 1,
         Location: Input1.cs: (8,5)-(8,36),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1014,
         MessageFormat: {0} is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
         Message: Sample.Contracts.Rockets.CreateRocket.Request is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
         Category: LaunchPad.Api
@@ -162,6 +177,7 @@
         Severity: Warning,
         WarningLevel: 1,
         Location: Input1.cs: (8,5)-(8,36),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1014,
         MessageFormat: {0} is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
         Message: Sample.Contracts.Rockets.CreateRocket.Response is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
         Category: LaunchPad.Api
@@ -172,6 +188,7 @@
         Severity: Warning,
         WarningLevel: 1,
         Location: Input1.cs: (9,5)-(9,34),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1014,
         MessageFormat: {0} is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
         Message: Sample.Contracts.Rockets.EditRocket.Request is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
         Category: LaunchPad.Api
@@ -182,6 +199,7 @@
         Severity: Warning,
         WarningLevel: 1,
         Location: Input1.cs: (9,5)-(9,34),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1014,
         MessageFormat: {0} is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
         Message: Sample.Contracts.Rockets.RocketModel is sent over gRPC but has no [DataContract] or [ProtoContract] with ordered members,
         Category: LaunchPad.Api

@@ -43,7 +43,7 @@ namespace Sample.Core.Operations.Rockets
         await result.TryGetResult<InheritFromGenerator>(out var output).Should().BeTrue();
         var diagnostic = await output!.Diagnostics.Should().HaveSingleItem();
         await diagnostic.Id.Should().BeEqualTo("LPAD0001");
-        await diagnostic.ToString().Should().Contain("Type Sample.Core.Operations.Rockets.CreateRocket+Request must be made partial.");
+        await diagnostic.ToString().Should().Contain("Type Sample.Core.Operations.Rockets.CreateRocket.Request must be made partial");
 
         await Verify(result);
     }
@@ -82,7 +82,7 @@ namespace Sample.Core.Operations.Rockets
         await result.TryGetResult<InheritFromGenerator>(out var output).Should().BeTrue();
         var diagnostic = await output!.Diagnostics.Should().HaveSingleItem();
         await diagnostic.Id.Should().BeEqualTo("LPAD0001");
-        await diagnostic.ToString().Should().Contain("Type Sample.Core.Operations.Rockets.CreateRocket must be made partial.");
+        await diagnostic.ToString().Should().Contain("Type Sample.Core.Operations.Rockets.CreateRocket must be made partial");
 
         await Verify(result);
     }
@@ -250,7 +250,6 @@ namespace Sample.Core.Operations.Rockets
         await Verify(result);
     }
 
-#if !ROSLYN4_0
     [Test]
     public async Task Should_Inherit_Using_Generic_Type_Arguments()
     {
@@ -292,7 +291,6 @@ namespace Sample.Core.Operations.Rockets
 
         await Verify(result);
     }
-#endif
 
     [Test]
     public async Task Should_Generate_With_Method_For_Record_That_Inherits()
@@ -468,7 +466,6 @@ namespace Sample.Core.Operations.Rockets
         await Verify(result);
     }
 
-#if !ROSLYN4_0
     [Test]
     public async Task Should_Inherit_From_Same_And_Other_Assembly()
     {
@@ -510,7 +507,6 @@ namespace Sample.Core.Operations.Rockets
 
         await Verify(result);
     }
-#endif
 
     [Test]
     public async Task Should_Report_Members_That_Cannot_Be_Copied_From_Other_Assembly()
