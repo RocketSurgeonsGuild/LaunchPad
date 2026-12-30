@@ -14,7 +14,4 @@
         <ProjectReference Include="..\AspNetCore\Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
         <ProjectReference Include="..\Authorization\Rocket.Surgery.LaunchPad.Authorization.csproj" />
     </ItemGroup>
-    <ItemGroup>
-        <InternalsVisibleTo Include="Authorization.AspNetCore.Tests" />
-    </ItemGroup>
 </Project>

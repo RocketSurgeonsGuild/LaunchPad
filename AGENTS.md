@@ -123,6 +123,8 @@ A project's settings come from its **kind** (`LaunchPadProjectKind`, `eng/Projec
 - `LaunchPadOpenApiXmlComments=false`: without ASP.NET Core's XML comment generator, for a test that calls `AddOpenApi` (packages never have it).
 - `LaunchPadJointUsings=false`, `LaunchPadNotNullUsing=false`: without those global usings.
 
+The assemblies that see a package's internals are named in its own project file (`InternalsVisibleTo`), each only where the solution doesn't build without it, and never in a file several packages share (`InternalsTests` in `foundation/test/Repository.Tests`). Prefer removing a small use of another package's internals to opening them.
+
 The `build`, `buildMultiTargeting` and `buildTransitive` folders of a package are packed without the project saying so.
 
 | Path                 | Contents                                                                                                                             |
