@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 using Rocket.Surgery.LaunchPad.EntityFramework.Events;
 
@@ -148,6 +149,47 @@ public class EventsDatabaseTests(TestDatabase database) : OutboxTest(database)
         await ( await host.WithContext(context => context.Set<OutboxLease>().CountAsync(Cancellation)) ).Should().BeEqualTo(0);
     }
 
+    // Once for each context, however many outboxes and inboxes it has and however often it is asked.
+    [Test]
+    public async Task Should_Warn_Once_Of_A_Database_LaunchPad_Is_Not_Tested_On()
+    {
+        using var host = Build(
+            new FakeSender(),
+            services: services =>
+            {
+                services.ConfigureDbContext<LaunchContext>(options => options.ReplaceService<IDatabaseProvider, Unknown>());
+                services.AddInboxEvent<LaunchContext, Launched>("crew", nameof(Launched));
+                services.AddDbContext<SecondContext>(options => options.UseSqlite(ConnectionString).ReplaceService<IDatabaseProvider, Unknown>());
+                services.AddInboxEvent<SecondContext, Held>("crew", nameof(Held));
+            }
+        );
+
+        await host.StartAsync(Cancellation);
+        var check = host.Services.GetRequiredService<EventsDatabase<LaunchContext>>();
+        await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => check.EnsureAsync(Cancellation)));
+        await host.StopAsync(Cancellation);
+
+        var warnings = Untested.ToArray();
+        await warnings.Length.Should().BeEqualTo(2);
+        await warnings.Count(warning => warning.Contains($"of {typeof(LaunchContext)} use Tests.Unknown,", StringComparison.Ordinal)).Should().BeEqualTo(1);
+        await warnings.Count(warning => warning.Contains($"of {typeof(SecondContext)} use Tests.Unknown,", StringComparison.Ordinal)).Should().BeEqualTo(1);
+    }
+
+    // The category is in the docs, and is that of every context.
+    [Test]
+    public async Task Should_Leave_The_Warning_To_The_Applications_Logging()
+    {
+        using var host = Build(
+            new FakeSender(),
+            services: services => services.ConfigureDbContext<LaunchContext>(options => options.ReplaceService<IDatabaseProvider, Unknown>())
+                                          .AddLogging(logging => logging.AddFilter("Rocket.Surgery.LaunchPad.EntityFramework.Events.EventsDatabase", LogLevel.None))
+        );
+
+        await host.Services.GetRequiredService<EventsDatabase<LaunchContext>>().EnsureAsync(Cancellation);
+
+        await Untested.Should().BeEmpty();
+    }
+
     /// <summary>All connections of an application share one cache, and with it their locks.</summary>
     private IHost BuildShared(IInterceptor? interceptor, Action<IServiceCollection>? services = null, bool sends = true)
     {
@@ -182,6 +224,14 @@ public class EventsDatabaseTests(TestDatabase database) : OutboxTest(database)
             Interlocked.Increment(ref _count);
             return new(result);
         }
+    }
+
+    /// <summary>SQLite's provider with a name nobody knows.</summary>
+    private sealed class Unknown : IDatabaseProvider
+    {
+        public string Name => "Tests.Unknown";
+
+        public bool IsConfigured(IDbContextOptions options) => true;
     }
 
     private sealed class SecondContext(DbContextOptions<SecondContext> options) : DbContext(options);
