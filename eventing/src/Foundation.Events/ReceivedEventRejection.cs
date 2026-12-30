@@ -18,7 +18,9 @@ public sealed class ReceivedEventRejection : IUnprocessableEntityResult<Outcome>
         ArgumentNullException.ThrowIfNull(problem);
         return new Reject(RejectReasons.Invalid)
         {
-            Description = string.Join("; ", problem.Errors.Select(error => error.Key.Length == 0 ? string.Join(' ', error.Value) : $"{error.Key}: {string.Join(' ', error.Value)}")),
+            Description = string.Join("; ", problem.Errors.Select(errors => errors.Key.Length == 0 ? Messages(errors.Value) : $"{errors.Key}: {Messages(errors.Value)}")),
         };
     }
+
+    private static string Messages(ValidationError[] errors) => string.Join(' ', errors.Select(error => error.Message));
 }

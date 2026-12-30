@@ -126,6 +126,7 @@ internal sealed record DependencyModel(string Type, string Name, bool IsCancella
 /// <param name="Body">The method's body, indented from its braces.</param>
 /// <param name="Manifest">The rules as the manifest states them.</param>
 /// <param name="Nested">How the member is validated with a validator of its own, if the rules say so.</param>
+/// <param name="Finds">The statements that find the collections in an item of the member that have rules for each of their items.</param>
 internal sealed record ContributedMemberModel(
     string Member,
     string Type,
@@ -134,7 +135,8 @@ internal sealed record ContributedMemberModel(
     bool ReadsValue,
     string Body,
     EquatableArray<string> Manifest,
-    NestedModel? Nested
+    NestedModel? Nested,
+    string Finds
 );
 
 /// <summary>

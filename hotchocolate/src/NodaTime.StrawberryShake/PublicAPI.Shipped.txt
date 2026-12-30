@@ -1,5 +1,4 @@
 #nullable enable
-override Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.DurationSerializer.Format(NodaTime.Duration runtimeValue) -> string!
 override Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.DurationSerializer.Parse(string! serializedValue) -> NodaTime.Duration
 override Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.NodaTimeStringScalarSerializer<TRuntime>.Format(TRuntime runtimeValue) -> string!
 override Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.NodaTimeStringScalarSerializer<TRuntime>.Parse(string! serializedValue) -> TRuntime

@@ -28,17 +28,29 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
         var readings = HostPipeline.Readings(context, GraphQLTransport.Instance);
         // HotChocolate has the directives since 16.
         var hasDirectives = context.CompilationProvider.Select(static (compilation, _) => compilation.GetTypeByMetadataName($"{Directives}.RequiresScopesAttribute") is { });
-        context.RegisterSourceOutput(HostPipeline.Hosts(readings).Combine(hasDirectives), static (output, models) => Emit(output, models.Left, models.Right));
+        var hasFailures = context.CompilationProvider.Select(static (compilation, _) => compilation.GetTypeByMetadataName(ValidationErrorsName) is { });
+        context.RegisterSourceOutput(
+            HostPipeline.Hosts(readings).Combine(hasDirectives.Combine(hasFailures)),
+            static (output, models) => Emit(output, models.Left, models.Right.Left, models.Right.Right)
+        );
         context.RegisterSourceOutput(readings, static (output, hosts) => Report(output, hosts));
     }
 
+    private const string ValidationErrorsName = "Rocket.Surgery.LaunchPad.Validation.ValidationErrors";
     private const string Directives = "HotChocolate.Types.Composite";
     private const string Generated = "global::Rocket.Surgery.LaunchPad.Api.Generated.GraphQL";
 
-    private static void Emit(SourceProductionContext output, EquatableArray<GraphQLHost> hosts, bool hasDirectives)
+    private static void Emit(SourceProductionContext output, EquatableArray<GraphQLHost> hosts, bool hasDirectives, bool hasFailures)
     {
         // The helpers use the transport's library, so only a project with a host of this kind gets them.
-        if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.GraphQLHelpers.g.cs", GraphQLHelpers);
+        if (!hosts.IsEmpty)
+        {
+            output.AddSource(
+                "Rocket.Surgery.LaunchPad.Api.Generated.GraphQLHelpers.g.cs",
+                GraphQLHelpers.Replace("__FAILURES__", hasFailures ? FailuresCase : "")
+            );
+        }
+
         var fields = Fields(hosts);
         for (var i = 0; i < hosts.Length; i++)
         {
@@ -272,16 +284,27 @@ namespace Rocket.Surgery.LaunchPad.Api.Generated.GraphQL
             return new global::HotChocolate.GraphQLException(error.Build());
         }
 
-        // The errors of a validation problem, by property name: HotChocolate writes a dictionary of objects, and any other dictionary as its
-        // type name.
+        // The errors of a validation problem, by the path of their member: HotChocolate writes a dictionary of objects, and any other dictionary
+        // or object as its type name.
         private static object? Extension(object? value)
         {
-            if (value is not global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<string, string[]>> errors) return value;
             var extension = new global::System.Collections.Generic.Dictionary<string, object?>(global::System.StringComparer.Ordinal);
-            foreach (var error in errors) extension[error.Key] = error.Value;
-            return extension;
+            switch (value)
+            {
+                case global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<string, string[]>> messages:
+                    foreach (var message in messages) extension[message.Key] = message.Value;
+                    return extension;
+__FAILURES__                default: return value;
+            }
         }
     }
 }
+""";
+
+    // Only where the project has Foundation, whose cases they are.
+    private const string FailuresCase = """
+                case global::System.Collections.Generic.IReadOnlyDictionary<string, global::Rocket.Surgery.LaunchPad.Foundation.ValidationError[]> errors:
+                    return global::Rocket.Surgery.LaunchPad.Validation.ValidationErrors.ToExtension(errors);
+
 """;
 }
