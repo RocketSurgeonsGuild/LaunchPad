@@ -28,7 +28,10 @@ public interface IIdempotentRequest<in TRequest, TResponse>
     /// <returns>The hash, as base 64.</returns>
     string Hash(TRequest request, JsonSerializerOptions options);
 
-    /// <summary>The response to a key sent again with a different request: the response's <c>UnprocessableEntity</c> case, or its <c>Problem</c> case.</summary>
+    /// <summary>
+    ///     The response to a key sent again with a different request, or to one that is not taken: the response's <c>UnprocessableEntity</c> case, or
+    ///     its <c>Problem</c> case.
+    /// </summary>
     /// <param name="problem">The problem.</param>
     /// <returns>The response.</returns>
     TResponse KeyReused(UnprocessableEntity problem);

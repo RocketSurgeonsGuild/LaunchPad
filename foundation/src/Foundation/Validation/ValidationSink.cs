@@ -19,6 +19,8 @@ namespace Rocket.Surgery.LaunchPad.Validation;
 [EditorBrowsable(EditorBrowsableState.Advanced)]
 public struct ValidationSink(IValidationMessageProvider? messages = null)
 {
+    // 0 for a sink made without the constructor.
+    private readonly int _max = ValidationLimits.Current.MaxFailures;
     private readonly IValidationMessageProvider? _messages = messages;
     private ImmutableArray<ValidationFailure>.Builder? _failures;
 
@@ -33,9 +35,21 @@ public struct ValidationSink(IValidationMessageProvider? messages = null)
     public bool HasErrors { get; private set; }
 
     /// <summary>
-    ///     The number of failures added so far, of any severity. A chain that stops at its first failure compares it before and after a rule.
+    ///     Whether there were more failures than <see cref="ValidationLimits.MaxFailures" />, so the result ends with an entry that says so.
     /// </summary>
-    public readonly int Count => _failures?.Count ?? 0;
+    public bool IsCut { get; private set; }
+
+    /// <summary>
+    ///     Whether nothing that is still to be checked can change the answer: the value is rejected, and no more failures fit in the result. The
+    ///     generated validators ask before each member and each item of a collection.
+    /// </summary>
+    public readonly bool IsDone => IsCut && HasErrors;
+
+    /// <summary>
+    ///     The number of failures added so far, of any severity, those included that didn't fit in the result. A chain that stops at its first
+    ///     failure compares it before and after a rule.
+    /// </summary>
+    public int Count { get; private set; }
 
     /// <summary>
     ///     The value of a message's placeholder.
@@ -91,19 +105,39 @@ public struct ValidationSink(IValidationMessageProvider? messages = null)
         params ReadOnlySpan<KeyValuePair<string, object?>> arguments
     )
     {
+        // No one will read the message: only the first error still finds a place in a result that is full.
+        if (IsCut && ( HasErrors || severity != ValidationSeverity.Error ))
+        {
+            Count++;
+            return;
+        }
+
         var message = ValidationMessage.Format(_messages?.GetTemplate(code, template) ?? template, arguments);
         Add(new ValidationFailure(Combine(Path, member), code, message, severity, [.. arguments]));
     }
 
     /// <summary>
-    ///     Adds a failure that is already made. Its path is taken as it is.
+    ///     Adds a failure that is already made. Its path is taken as it is. Where the result is full it is left out, unless it is the first error:
+    ///     that one takes the place of a warning.
     /// </summary>
     /// <param name="failure">The failure.</param>
     public void Add(ValidationFailure failure)
     {
         ArgumentNullException.ThrowIfNull(failure);
-        ( _failures ??= ImmutableArray.CreateBuilder<ValidationFailure>() ).Add(failure);
-        HasErrors |= failure.Severity == ValidationSeverity.Error;
+        Count++;
+        var isError = failure.Severity == ValidationSeverity.Error;
+        _failures ??= ImmutableArray.CreateBuilder<ValidationFailure>();
+        if (_failures.Count < ( _max > 0 ? _max : ValidationLimits.Current.MaxFailures ))
+        {
+            _failures.Add(failure);
+        }
+        else
+        {
+            IsCut = true;
+            if (isError && !HasErrors) _failures[^1] = failure;
+        }
+
+        HasErrors |= isError;
     }
 
     /// <summary>
@@ -114,15 +148,29 @@ public struct ValidationSink(IValidationMessageProvider? messages = null)
     {
         foreach (var failure in result.Failures)
         {
-            Add(failure with { Path = Combine(Path, failure.Path) });
+            // The entry that says the other result was cut is not a failure: this one ends with its own.
+            if (failure.Code == ValidationLimits.MoreFailures)
+            {
+                IsCut = true;
+            }
+            else
+            {
+                Add(failure with { Path = Combine(Path, failure.Path) });
+            }
         }
     }
 
     /// <summary>
     ///     The result of the validation.
     /// </summary>
-    /// <returns>Every failure added.</returns>
-    public readonly ValidationResult ToResult() => _failures is null ? ValidationResult.Valid : new(_failures.ToImmutable());
+    /// <returns>Every failure added, or as many as there may be and an entry that says that there are more (<see cref="ValidationLimits.MoreFailures" />).</returns>
+    public readonly ValidationResult ToResult()
+    {
+        if (_failures is null) return ValidationResult.Valid;
+        if (!IsCut) return new(_failures.ToImmutable());
+        var message = _messages?.GetTemplate(ValidationLimits.MoreFailures, ValidationLimits.MoreFailuresMessage);
+        return new(_failures.ToImmutable().Add(ValidationLimits.More(HasErrors ? ValidationSeverity.Error : ValidationSeverity.Warning, message)));
+    }
 
     private static string Combine(string prefix, string member) =>
         prefix.Length == 0 ? member

@@ -19,6 +19,7 @@ namespace Sample
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidatePlanetModel_Name(global::Sample.PlanetModel __instance, string __value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             {
                 bool __rule0(global::Sample.PlanetModel model, string name) => model.Moons >= 0;
                 if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.NotEmpty(__value))

@@ -102,7 +102,8 @@ internal static class HostReader
             operations.ToEquatableArray(),
             // The version headers are written with Asp.Versioning.Http's policy managers and reporter, on either HTTP transport.
             kind is HostKind.MinimalApi or HostKind.Controller && compilation.GetTypeByMetadataName("Asp.Versioning.IReportApiVersions") is { },
-            compilation.GetTypeByMetadataName(AccessStatements.RequireAccessOf) is { }
+            compilation.GetTypeByMetadataName(AccessStatements.RequireAccessOf) is { },
+            compilation.GetTypeByMetadataName(OpenApiEmit.ThrownFailures) is { }
         );
         return new(model, diagnostics.ToEquatableArray(), LocationInfo.From(host) ?? LocationInfo.None, locations.ToEquatableArray());
     }

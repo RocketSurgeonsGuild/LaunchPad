@@ -17,7 +17,7 @@ namespace Rocket.Surgery.LaunchPad.OpenApi.Joints;
 [DovetailExport]
 [AfterJoint<OpenApiJoint>]
 [DovetailCategory(DovetailCategory.Application)]
-public class ValidationOpenApiJoint : IServiceJoint
+public sealed class ValidationOpenApiJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services) =>

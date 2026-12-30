@@ -108,15 +108,24 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         // The version headers go first, so every answer of the action carries them: an error case and a stream as well.
         var body = ServerEmit.VersionHeaders(host, operation, groupVersions, Generated, Id("HttpContext"))
                   .Concat(ServerEmit.KeepPrivate(operation, Generated, Id("HttpContext")))
+                  .Concat(ReadCheck(operation))
                   .Concat(EntityTagChecks(operation))
                   .Concat(ServerEmit.BuildRequest(operation, Generated))
                              .Append(Var(ServerDispatch.SenderParameter, GetRequiredService(Type(ServerDispatch.SenderType), Member(Id("HttpContext"), "RequestServices"))))
                              .Concat(DispatchAndResult(operation, send));
         var name = prefixName ? Naming.HostNoun(host.Name) + operation.EndpointName : operation.EndpointName;
-        return Method(modifiers, isAsync ? Task(result) : result, operation.Name, Parameters(ServerEmit.Parameters(operation, false, Ct).Select(p => p.Parameter)), body)
+        return Method(modifiers, isAsync ? Task(result) : result, operation.Name, Parameters(ServerEmit.Parameters(operation, false, Ct, $"{Generated}.RequestBody").Select(p => p.Parameter)), body)
               .WithAttributeLists(ActionAttributes(host, operation, name))
               .Summary($"Handles <c>{ServerEmit.Verb(operation.Verb)} /{Xml(host.Route(operation))}</c> by sending <see cref=\"{Cref(operation.RequestType)}\" />.");
     }
+
+    // [ApiController] answers 400 for what MVC can't read before the action runs, unless the application turns that off for its own actions
+    // (ApiBehaviorOptions.SuppressModelStateInvalidFilter). A generated one never sends a request that wasn't read.
+    private static IEnumerable<CodeStatement> ReadCheck(OperationModel operation) =>
+        Binds(operation) ? [If(Not(Member(Id("ModelState"), "IsValid")), Block(Return(Invoke(Id("ValidationProblem"), Id("ModelState")))))] : [];
+
+    private static bool Binds(OperationModel operation) =>
+        operation.HasBody || operation.Members.Any(m => m.Source is BindingSource.Route or BindingSource.Query or BindingSource.Header);
 
     // A required entity tag that isn't there (no header, or *) is a 428 Precondition Required, as problem details. An entity tag that doesn't
     // convert to its member's type is a 400 with ValidationProblemDetails, as MVC answers a value it can't bind.
@@ -171,16 +180,6 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         if (operation.HttpDescription is { } description) yield return Attribute("global::Microsoft.AspNetCore.Http.EndpointDescription", Arg(Literal(description)));
         if (operation.Tags.Length > 0) yield return Attribute("global::Microsoft.AspNetCore.Http.Tags", [.. operation.Tags.Select(t => Arg(Literal(t)))]);
         foreach (var attribute in ServerEmit.AuthorizationAttributes(host, operation, Generated)) yield return attribute;
-        // A required entity tag of a request with a body is a non-nullable member MVC would validate as missing from the body: its key is the
-        // member's name, or its JSON name when the application validates with System.Text.Json's names.
-        if (operation.HasBody && operation.Members.Where(m => m.IsRequiredEntityTag).ToArray() is { Length: > 0 } required)
-        {
-            yield return Attribute(
-                $"{Generated}.IfMatchHeader",
-                [.. required.SelectMany(m => new[] { m.Name, Identifiers.JsonCamelCase(m.Name) }).Distinct(StringComparer.Ordinal).Select(key => Arg(Literal(key)))]
-            );
-        }
-
         if (host.UsesAspVersioning && ServerEmit.Version(host, operation) is { } version) yield return Attribute("global::Asp.Versioning.MapToApiVersion", Arg(Literal(version)));
         foreach (var produces in Produces(operation)) yield return produces;
         if (!host.HasOpenApi) yield break;
@@ -210,7 +209,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         }
 
         // [ApiController] answers 400 with ValidationProblemDetails when a value can't be bound.
-        var binds = operation.HasBody || operation.Members.Any(m => m.Source is BindingSource.Route or BindingSource.Query or BindingSource.Header);
+        var binds = Binds(operation);
         if (binds) yield return ProducesResponseType(Type($"{Mvc}.ValidationProblemDetails"), 400, "application/problem+json");
 
         // A required entity tag that isn't there answers 428.
@@ -374,24 +373,47 @@ namespace Rocket.Surgery.LaunchPad.Api.Generated.Mvc
 /*EntityTagHelpers*/    }
 
     /// <summary>
-    ///     Keeps the <c>[IfMatch]</c> members of a request's body out of MVC's validation of the body: they come from the <c>If-Match</c>
-    ///     header, which the action applies after binding, so a required one would otherwise be answered 400 before the action answers 428.
-    ///     It runs before <c>[ApiController]</c>'s check of the model state.
+    ///     <c>[FromBody]</c> for the request of a generated action: MVC reads the body and answers 400 for one it can't read, and doesn't
+    ///     validate what it read. The mediator does, and answers 422; MVC knows only some of the rules, would answer 400 for them and for a
+    ///     member that comes from the route or a header, and throws for a positional record whose properties have DataAnnotations.
     /// </summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
-    [global::System.AttributeUsage(global::System.AttributeTargets.Method)]
-    internal sealed class IfMatchHeaderAttribute(params string[] keys)
-        : global::System.Attribute, global::Microsoft.AspNetCore.Mvc.Filters.IActionFilter, global::Microsoft.AspNetCore.Mvc.Filters.IOrderedFilter
+    [global::System.AttributeUsage(global::System.AttributeTargets.Parameter)]
+    internal sealed class RequestBodyAttribute
+        : global::Microsoft.AspNetCore.Mvc.FromBodyAttribute, global::Microsoft.AspNetCore.Mvc.ModelBinding.IBinderTypeProviderMetadata, global::Microsoft.AspNetCore.Mvc.ModelBinding.IModelNameProvider
     {
-        // ModelStateInvalidFilter's order is -2000.
-        public int Order => -3000;
+        // The request needs its body, whatever MvcOptions.AllowEmptyInputInBodyModelBinding says, and the OpenAPI document says so.
+        public RequestBodyAttribute() => EmptyBodyBehavior = global::Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Disallow;
 
-        public void OnActionExecuting(global::Microsoft.AspNetCore.Mvc.Filters.ActionExecutingContext context)
+        public global::System.Type BinderType => typeof(RequestBodyBinder);
+
+        // An error about the whole body is one of the request, not of the action's parameter.
+        string? global::Microsoft.AspNetCore.Mvc.ModelBinding.IModelNameProvider.Name => "";
+    }
+
+    /// <summary>Reads the body with MVC's own binder, and tells MVC to leave the validation of the request out.</summary>
+    [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
+    internal sealed class RequestBodyBinder(
+        global::Microsoft.Extensions.Options.IOptions<global::Microsoft.AspNetCore.Mvc.MvcOptions> options,
+        global::Microsoft.AspNetCore.Mvc.Infrastructure.IHttpRequestStreamReaderFactory readers,
+        global::Microsoft.Extensions.Logging.ILoggerFactory loggers
+    ) : global::Microsoft.AspNetCore.Mvc.ModelBinding.IModelBinder
+    {
+        private readonly global::Microsoft.AspNetCore.Mvc.ModelBinding.Binders.BodyModelBinder _binder = new(options.Value.InputFormatters, readers, loggers, options.Value);
+
+        public async global::System.Threading.Tasks.Task BindModelAsync(global::Microsoft.AspNetCore.Mvc.ModelBinding.ModelBindingContext bindingContext)
         {
-            foreach (var key in keys) context.ModelState.Remove(key);
+            await _binder.BindModelAsync(bindingContext);
+            if (bindingContext.Result is { IsModelSet: true, Model: { } model })
+            {
+                bindingContext.ValidationState.Add(model, new() { SuppressValidation = true });
+            }
+            else if (bindingContext.ModelState[""] is not { Errors.Count: > 0 })
+            {
+                // The error of the member that can't be read is there. Without this one MVC says that the action's parameter is required.
+                bindingContext.ModelState.AddModelError("", "The request body can't be read.");
+            }
         }
-
-        public void OnActionExecuted(global::Microsoft.AspNetCore.Mvc.Filters.ActionExecutedContext context) { }
     }
 
     /// <summary>

@@ -9,8 +9,8 @@ using Rocket.Surgery.LaunchPad.Validation.Rules;
 namespace Analyzers.Tests;
 
 /// <summary>
-///     Validation as a union case: what makes the <c>UnprocessableEntity</c> case of a validated request's response, and LPAD1045 for a
-///     validated request whose response can't carry the failures.
+///     Validation as a union case: what makes the <c>UnprocessableEntity</c> case of a validated request's response. A response without one is
+///     in <see cref="ValidatedResponseTests" />.
 /// </summary>
 public class ValidationResultGeneratorTests() : GeneratorTest()
 {
@@ -83,42 +83,6 @@ public class ValidationResultGeneratorTests() : GeneratorTest()
     public async Task Should_Write_No_Registrations_Without_The_Joint()
     {
         var result = await Validation.AddSources(Requests).CompileAsync(TestContext.CancellationToken);
-
-        await Verify(result);
-    }
-
-    [Test]
-    public async Task Should_Report_A_Validated_Request_Whose_Response_Cannot_Carry_The_Failures()
-    {
-        var result = await Validation
-                          .AddSources(
-                               Joint,
-                               """
-                               #nullable enable
-                               using Keryx;
-                               using Rocket.Surgery.LaunchPad.Foundation;
-                               using Rocket.Surgery.LaunchPad.Validation.Rules;
-
-                               namespace Sample.Core
-                               {
-                                   public record RocketModel(System.Guid Id, string Name);
-
-                                   [System.Runtime.CompilerServices.Union]
-                                   public readonly struct RocketResult : System.Runtime.CompilerServices.IUnion
-                                   {
-                                       public RocketResult(RocketModel value) => Value = value;
-                                       public RocketResult(NotFound value) => Value = value;
-                                       public object? Value { get; }
-                                   }
-
-                                   public static class GetRocket { [Validate] public sealed record Request([property: NotEmpty] string Name) : IRequest<RocketModel>; }
-                                   public static class EditRocket { [Validate] public sealed record Request([property: NotEmpty] string Name) : IRequest<RocketResult>; }
-                                   public static class ListRockets { [Validate] public sealed record Request([property: NotEmpty] string Name) : IStreamRequest<RocketModel>; }
-                                   public static class DeleteRocket { [Validate] public sealed record Request([property: NotEmpty] string Name) : IRequest; }
-                               }
-                               """
-                           )
-                          .CompileAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }

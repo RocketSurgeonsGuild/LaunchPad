@@ -338,7 +338,7 @@ public class GeneratorCachingTests
                 )
             ),
             new(typeof(IdempotentRequestGenerator), "LPAD1049", Wrong("public record AddRocket([property: IdempotencyKey] int Key) : IRequest<RocketModel>;")),
-            new(typeof(ValidationResultGenerator), "LPAD1045", Wrong("[Validate] public record AddRocket([property: NotEmpty] string Name) : IRequest<RocketModel>;")),
+            new(typeof(ValidatorGenerator), "LPAD1045", Wrong("[Validate] public record AddRocket([property: NotEmpty] string Name) : IRequest<RocketModel>;")),
             new(typeof(ServerSentEventsGenerator), "LPAD1030", Wrong("[EventHost(EventTransport.ServerSentEvents)] [Sends<CountdownHeld>] public static partial class LaunchEvents;")),
             new(typeof(ServerSentEventsGenerator), "LPAD4008", Wrong("[EventHost(EventTransport.ServerSentEvents)] [Sends<CountdownHeld>] public static partial class LaunchEvents; [EventHost(EventTransport.ServerSentEvents, Group = \"launch\")] [Sends<CountdownHeld>] public static partial class PadEvents;")),
             new(typeof(SignalRGenerator), "LPAD4008", Wrong("[EventHost(EventTransport.SignalR)] [Sends<CountdownHeld>] public static partial class LaunchEvents; [EventHost(EventTransport.SignalR, Group = \"launch\")] [Sends<CountdownHeld>] public static partial class PadEvents;")),

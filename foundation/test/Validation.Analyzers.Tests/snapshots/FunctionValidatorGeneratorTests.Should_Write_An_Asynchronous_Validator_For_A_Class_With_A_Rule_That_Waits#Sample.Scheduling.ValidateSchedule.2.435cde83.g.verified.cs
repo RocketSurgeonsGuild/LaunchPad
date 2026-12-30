@@ -19,6 +19,7 @@ namespace Sample
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateSchedule_2(global::Sample.Schedule __instance, global::System.Threading.CancellationToken cancellationToken, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             {
                 bool __rule0(global::Sample.Schedule __discard0) => !cancellationToken.IsCancellationRequested;
                 if (!__rule0(__instance))

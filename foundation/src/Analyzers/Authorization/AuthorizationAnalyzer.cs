@@ -34,7 +34,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
         AuthorizationDiagnostics.RuleMissing, AuthorizationDiagnostics.RefusalWithoutCase, AuthorizationDiagnostics.NameNotValid, AuthorizationDiagnostics.RuleNotAsked,
         AuthorizationDiagnostics.PatchWithoutRules, AuthorizationDiagnostics.CheckExcluded, AuthorizationDiagnostics.BehaviorBeforeCheck, AuthorizationDiagnostics.PackageMissing,
         AuthorizationDiagnostics.AnonymousWithRule, AuthorizationDiagnostics.ForeignAttribute, AuthorizationDiagnostics.LibraryRuleMissing, AuthorizationDiagnostics.LibraryBehaviorBeforeCheck,
-        AuthorizationDiagnostics.LibraryRuleNotAsked, AuthorizationDiagnostics.LibraryForeignAttribute,
+        AuthorizationDiagnostics.LibraryRuleNotAsked, AuthorizationDiagnostics.LibraryForeignAttribute, AuthorizationDiagnostics.TooManyAlternatives,
     ];
 
     /// <inheritdoc />
@@ -289,6 +289,11 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
                         SymbolEqualityComparer.Default.Equals(first.On, request) ? "" : $" of its base class {Name(first.On)}"
                     )
                 );
+            }
+
+            if (ScopeAlternatives.Of(rules.Select(rule => AccessStatements.Model(rule.Attribute))).IsCut)
+            {
+                report(Diagnostic.Create(AuthorizationDiagnostics.TooManyAlternatives, At(request), Name(request), ScopeAlternatives.Most));
             }
 
             if (!rules.IsEmpty && RefusalCases.ResponseOf(request) is { } response && RefusalCases.Read(response) is not { Unauthorized: { }, Forbidden: { } })

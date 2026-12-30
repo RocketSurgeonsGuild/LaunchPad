@@ -13,7 +13,7 @@ namespace Rocket.Surgery.LaunchPad.HotChocolate.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Application)]
-public class HotChocolateJoint : IServiceJoint
+public sealed class HotChocolateJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services)
