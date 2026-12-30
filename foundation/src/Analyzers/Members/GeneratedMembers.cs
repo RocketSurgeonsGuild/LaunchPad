@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Rocket.Surgery.LaunchPad.Analyzers.Core;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Members;
 
@@ -196,7 +197,7 @@ internal static class InheritFromMembers
              && @base.IsRecord == target.IsRecord
              && !compilation.HasImplicitConversion(target, source)
              && compilation.IsSymbolAccessibleWithin(@base, target)
-             && CanBeMadeWithoutArguments(@base.InstanceConstructors.Where(z => compilation.IsSymbolAccessibleWithin(z, target, @base))))
+             && CanBeMadeWithoutArguments(compilation, target, @base))
             {
                 return @base;
             }
@@ -207,12 +208,22 @@ internal static class InheritFromMembers
 
     private static bool HasBase(INamedTypeSymbol type) => type.BaseType is { SpecialType: not ( SpecialType.System_Object or SpecialType.System_ValueType ) };
 
-    /// <summary>Whether one of the constructors can be called without arguments, and the compiler knows which.</summary>
-    public static bool CanBeMadeWithoutArguments(IEnumerable<IMethodSymbol> constructors)
+    /// <summary>Whether <paramref name="target" /> can call one of the constructors of a type without arguments, and the compiler knows which.</summary>
+    public static bool CanBeMadeWithoutArguments(Compilation compilation, INamedTypeSymbol target, INamedTypeSymbol type)
     {
-        IMethodSymbol[] candidates = [.. constructors.Where(static z => z.Parameters.All(static parameter => parameter.IsOptional || parameter.IsParams))];
+        IMethodSymbol[] candidates =
+        [
+            .. type.InstanceConstructors.Where(z => z.Parameters.All(static parameter => parameter.IsOptional || parameter.IsParams) && compilation.IsSymbolAccessibleWithin(z, target, type)),
+        ];
         var ofAnyNumber = candidates.Count(static z => z.Parameters.Any(static parameter => parameter.IsParams));
-        return candidates.Any(static z => z.Parameters.IsEmpty) || candidates.Length - ofAnyNumber == 1 || candidates.Length == 1;
+        if (candidates.Any(static z => z.Parameters.IsEmpty) || candidates.Length - ofAnyNumber == 1 || candidates.Length == 1) return true;
+        if (candidates is [] || target.DeclaringSyntaxReferences is not [{ } reference, ..] || reference.GetSyntax() is not TypeDeclarationSyntax declaration) return false;
+
+        // What makes one of several better than the others is the compiler's to know. An abstract class has a constructor it would take all the same.
+        var position = declaration.OpenBraceToken.IsKind(SyntaxKind.None) ? declaration.Identifier.SpanStart : declaration.OpenBraceToken.SpanStart;
+        var creation = SyntaxFactory.ParseExpression("new " + type.FullyQualified() + "()");
+        var made = compilation.GetSemanticModel(declaration.SyntaxTree).GetSpeculativeSymbolInfo(position, creation, SpeculativeBindingOption.BindAsExpression);
+        return made.Symbol is { } || made.CandidateReason is CandidateReason.NotCreatable;
     }
 
     /// <summary>

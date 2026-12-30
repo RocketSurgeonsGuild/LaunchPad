@@ -47,7 +47,7 @@ internal static class BindingReader
             }
 
             // [IdempotencyKey] is the Idempotency-Key header. A key that isn't a string is LPAD1049, reported where the request is declared
-            // (foundation/src/Analyzers/Idempotency): over HTTP it binds as any other header.
+            // (foundation/src/Analyzers/Mediator): over HTTP it binds as any other header.
             var isIdempotencyKey = Has(attribute, KnownNames.IdempotencyKeyAttribute);
             // An explicit attribute wins; then a route token; then the verb decides between body and query.
             var source = Has(attribute, KnownNames.ApiIgnoreAttribute) ? BindingSource.Ignored

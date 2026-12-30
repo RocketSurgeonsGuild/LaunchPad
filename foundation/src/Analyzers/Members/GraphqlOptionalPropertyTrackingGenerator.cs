@@ -17,7 +17,8 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
     private sealed record OptionalsModel(
         string HintName,
         GeneratedFileFrame Frame,
-        bool IsStruct,
+        UnknownTypeImports Imports,
+        bool HasLayout,
         string CreatedType,
         string Construction,
         EquatableArray<string> Members,
@@ -56,8 +57,14 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
         if (TrackingInterfaces.PropertyTrackingTarget(targetSymbol) is not { } propertyTrackingSymbol) return null;
 
         var excludedProperties = InheritFromMembers.Excluded(targetSymbol).Concat(InheritFromMembers.Excluded(propertyTrackingSymbol)).ToImmutableHashSet();
-        var symbolMemberNames = symbol.MemberNames.Concat(InheritFromMembers.SettableProperties(compilation, symbol).Select(static z => z.Name)).ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
         var targetSymbolInheritedMembers = InheritFromMembers.SettableProperties(compilation, targetSymbol);
+        ImmutableArray<IPropertySymbol> ownMembers = [.. targetSymbol.SettableProperties(), .. targetSymbolInheritedMembers];
+        // What [InheritFrom] gives the input is set where the tracking type has it too. A member that is tracked is optional: the compiler reports that
+        // the input has it twice, as its value would be lost otherwise.
+        var symbolMemberNames = symbol
+                               .MemberNames
+                               .Concat(InheritFromMembers.SettableProperties(compilation, symbol).Select(static z => z.Name).Where(name => ownMembers.Any(z => z.Name.Equals(name, StringComparison.OrdinalIgnoreCase))))
+                               .ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
         var propertyTrackingSymbolInheritedMembers = InheritFromMembers.SettableProperties(compilation, propertyTrackingSymbol);
         var memberNamesSet = targetSymbol
                             .MemberNames
@@ -67,15 +74,13 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
                             .Except(excludedProperties)
                             .ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var existingMembers = targetSymbol
-                             .SettableProperties()
+        var existingMembers = ownMembers
                              .Where(z => symbolMemberNames.Contains(z.Name))
                              .ToImmutableArray();
 
         var targetMembers = Enumerable
                            .Empty<IPropertySymbol>()
-                           .Concat(targetSymbol.SettableProperties())
-                           .Concat(targetSymbolInheritedMembers)
+                           .Concat(ownMembers)
                            .Concat(propertyTrackingSymbol.SettableProperties())
                            .Concat(propertyTrackingSymbolInheritedMembers);
         var missingProperties = targetSymbol
@@ -128,9 +133,8 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
 
         var arguments = constructor is null
             ? ""
-            : string.Join(", ", constructor.Parameters.Select(z => Identifiers.Escape(memberNamesSet.TryGetValue(z.Name, out var name) ? name : z.Name)));
+            : string.Join(", ", constructor.Parameters.Select(z => ReadInCreate(Identifiers.Escape(memberNamesSet.TryGetValue(z.Name, out var name) ? name : z.Name))));
 
-        var isStruct = isRecord && symbol.IsValueType;
         var accessors = symbol is { IsValueType: true, IsReadOnly: true } ? " { get; init; }" : " { get; set; }";
         var members = new List<string>();
         foreach (var property in missingProperties)
@@ -145,29 +149,44 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
             var type = TryGetAssigned(property.Type, out var assigned) ? assigned : property.Type;
             var name = property.Identifier();
             members.Add("public global::HotChocolate.Optional<" + OptionalType(type, nullableValue: true) + "> " + name + accessors);
-            var read = name == "value" ? "this." + name : name;
+            var read = ReadInCreate(name);
             // The optional value of a struct or enum is nullable, and a client can send null: assigning that would leave no Assigned<T> at all.
-            changes.Add(new(name, read, read + ( type.IsValueWithoutNull() ? ".Value ?? default" : ".Value" )));
+            var value = type switch
+            {
+                // One that another generator writes can be a struct or an enum.
+                IErrorTypeSymbol { NullableAnnotation: not NullableAnnotation.Annotated } => ".Value ?? default!",
+                _ when type.IsValueWithoutNull() => ".Value ?? default",
+                _ => ".Value",
+            };
+            changes.Add(new(name, read, read + value));
         }
 
         var diagnostics = new List<DiagnosticInfo>();
-        var hasAttributes = !GeneratedFileFrame.HasPartOfAttribute(symbol) && TrackingInterfaces.PropertyTrackingTarget(symbol) is null;
+        var isTracking = TrackingInterfaces.PropertyTrackingTarget(symbol) is { };
+        var hasAttributes = !GeneratedFileFrame.HasPartOfAttribute(symbol) && !isTracking;
         var target = targetSymbol.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualifiedNullable();
         var model = new OptionalsModel(
             HintNames.Of(symbol, declaration, "Optionals"),
             GeneratedFileFrame.Read(symbol, declaration, hasAttributes, diagnostics),
-            isStruct,
+            FileImports.OfUnknownTypes(compilation, symbol, [.. missingProperties, .. writeableProperties], (targetSymbol, symbol), (TrackingInterfaces.PropertyTrackingTarget(targetSymbol), targetSymbol)),
+            // The part that tracks changes has it already.
+            isRecord && symbol.IsValueType && !isTracking,
             target,
             "new " + target + "(" + arguments + ")",
             members.ToEquatableArray(),
-            existingMembers.Select(static z => z.Identifier() + " = " + z.Identifier()).ToEquatableArray(),
+            existingMembers.Select(static z => z.Identifier() + " = " + ReadInCreate(z.Identifier())).ToEquatableArray(),
             changes.ToEquatableArray(),
             targetIsRecord
         );
         return new(model, diagnostics.ToEquatableArray());
 
-        bool CanCall(IMethodSymbol? accessor) => accessor is null || compilation.IsSymbolAccessibleWithin(accessor, targetSymbol);
+        // The tracking type changes the request, and Create, which is the input's, sets what the tracking type has itself.
+        bool CanCall(IMethodSymbol? accessor) =>
+            accessor is null || compilation.IsSymbolAccessibleWithin(accessor, SymbolEqualityComparer.Default.Equals(accessor.ContainingType, targetSymbol) ? symbol : targetSymbol);
     }
+
+    // Create has a variable of this name.
+    private static string ReadInCreate(string name) => name == "value" ? "this." + name : name;
 
     // Assigned<T>, which a tracking type can also declare by hand.
     private static bool TryGetAssigned(ITypeSymbol type, [NotNullWhen(true)] out ITypeSymbol? value)
@@ -188,7 +207,7 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
     {
         var writer = new SourceWriter(GeneratedFileFrame.EndOfLine);
         // the properties' fields are in this part and the type's own in the other: no field order between them (CS0282)
-        writer.OpenFile(model.Frame, attributes: model.IsStruct ? "[global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Auto)]" : null);
+        writer.OpenFile(model.Frame, model.Imports.Header, model.Imports.Namespace, model.HasLayout ? "[global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Auto)]" : null);
         foreach (var member in model.Members)
         {
             writer.Line(Helpers.CompilerAttributesText);

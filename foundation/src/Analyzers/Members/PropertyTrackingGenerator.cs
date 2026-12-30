@@ -4,7 +4,6 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Rocket.Surgery.LaunchPad.Analyzers.Core;
 
-
 namespace Rocket.Surgery.LaunchPad.Analyzers.Members;
 
 /// <summary>
@@ -18,6 +17,7 @@ public class PropertyTrackingGenerator : IIncrementalGenerator
     private sealed record TrackingModel(
         string HintName,
         GeneratedFileFrame Frame,
+        UnknownTypeImports Imports,
         bool IsStruct,
         bool IsReadOnly,
         bool IsRecord,
@@ -140,6 +140,7 @@ public class PropertyTrackingGenerator : IIncrementalGenerator
         var model = new TrackingModel(
             HintNames.Of(symbol, declaration, "PropertyTracking"),
             GeneratedFileFrame.Read(symbol, declaration, !GeneratedFileFrame.HasPartOfAttribute(symbol), diagnostics),
+            FileImports.OfUnknownTypes(compilation, symbol, [.. writeableProperties, .. missingMembers, .. constructor?.Parameters ?? []], (targetSymbol, symbol)),
             isStruct,
             isReadOnly,
             isRecord,
@@ -172,7 +173,7 @@ public class PropertyTrackingGenerator : IIncrementalGenerator
         var (isStruct, isReadOnly, isRecord, target) = (model.IsStruct, model.IsReadOnly, model.IsRecord, model.Target);
         var writer = new SourceWriter(GeneratedFileFrame.EndOfLine);
         // the tracking properties' fields are in this part and the type's own in the other: no field order between them (CS0282)
-        writer.OpenFile(model.Frame, attributes: isStruct ? "[global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Auto)]" : null);
+        writer.OpenFile(model.Frame, model.Imports.Header, model.Imports.Namespace, isStruct ? "[global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Auto)]" : null);
 
         // the compiler attributes go first, before an attribute a member already has (the JSON converter of a tracking property)
         foreach (var (name, _, assigned, converter) in model.Tracked)

@@ -2,7 +2,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Rocket.Surgery.LaunchPad.Analyzers.Core.Code;
 
-
 namespace Rocket.Surgery.LaunchPad.Analyzers.Core;
 
 /// <summary>
