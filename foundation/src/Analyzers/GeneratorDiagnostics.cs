@@ -22,6 +22,15 @@ internal static class GeneratorDiagnostics
         true
     );
 
+    public static DiagnosticDescriptor NothingToCopyFrom { get; } = new(
+        "LPAD0009",
+        "InheritFrom can't copy from this type",
+        "InheritFrom can't copy from {0}: name a class, a record, a struct or an interface, with its type arguments if it is generic",
+        "LaunchPad",
+        DiagnosticSeverity.Error,
+        true
+    );
+
     public static DiagnosticDescriptor ParameterMustBeSameTypeOfObject { get; } = new(
         "LPAD0005",
         "The given declaration must match",

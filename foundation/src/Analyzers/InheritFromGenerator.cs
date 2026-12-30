@@ -1,500 +1,18 @@
-using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers;
 
 /// <summary>
-///     A generator that is used to copy properties, fields and methods from one type onto another.
+///     Copies the members of one type onto each partial class or record marked <c>[InheritFrom(typeof(T))]</c> or <c>[InheritFrom&lt;T&gt;]</c>,
+///     and writes a <c>With(T value)</c> that takes their values from a <c>T</c>. A type of the same project is copied as it is written, methods and
+///     comments included; of one from another assembly only the properties and fields can be, from its metadata.
 /// </summary>
+/// <remarks>Which members are copied, and which of them <c>With</c> sets, is decided in GeneratedMembers.cs.</remarks>
 [Generator]
 public class InheritFromGenerator : IIncrementalGenerator
 {
-    // A type can get several parts, and only one of them can have the attributes of a generated type.
-    private static bool IsFirstPart(INamedTypeSymbol targetSymbol, AttributeData[] attributes) =>
-        targetSymbol.GetAttributes().First(InheritFromMembers.IsInheritFrom).ApplicationSyntaxReference is { } first
-     && attributes.Any(z => z.ApplicationSyntaxReference is { } written && written.SyntaxTree == first.SyntaxTree && written.Span == first.Span);
-
-    // The part a declaration gets, or null for one that can't have it.
-    private static GeneratedFile? GenerateInheritance(
-        List<DiagnosticInfo> diagnostics,
-        Compilation compilation,
-        TypeDeclarationSyntax declaration,
-        INamedTypeSymbol targetSymbol,
-        AttributeData[] attributes
-    )
-    {
-        if (!declaration.Modifiers.Any(z => z.IsKind(SyntaxKind.PartialKeyword)))
-        {
-            diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(declaration.Identifier.GetLocation()), targetSymbol.MetadataName()));
-            return null;
-        }
-
-        var isRecord = declaration is RecordDeclarationSyntax;
-
-        var classToInherit =
-            ( isRecord
-                ? (TypeDeclarationSyntax)RecordDeclaration(Token(SyntaxKind.RecordKeyword), declaration.Identifier)
-                : ClassDeclaration(declaration.Identifier) )
-           .WithModifiers(TokenList(declaration.Modifiers.Select(z => z.WithoutTrivia())))
-           .WithOpenBraceToken(Token(SyntaxKind.OpenBraceToken))
-           .WithCloseBraceToken(Token(SyntaxKind.CloseBraceToken))
-           .WithAttributeLists(IsFirstPart(targetSymbol, attributes) ? SingletonList(Helpers.CompilerGenerated) : default);
-
-        var namespaces = declaration.SyntaxTree.GetCompilationUnitRoot().Usings;
-
-        foreach (var attribute in attributes)
-        {
-            if (InheritFromMembers.Source(attribute) is not { } inheritFromSymbol) continue;
-
-            ImmutableArray<MemberDeclarationSyntax> inheritableMembers;
-            TypeSyntax inheritFromTypeSyntax;
-            if (InheritFromMembers.IsFromOtherAssembly(targetSymbol, inheritFromSymbol))
-            {
-                inheritableMembers = GetInheritableMembersFromMetadata(diagnostics, compilation, attribute, targetSymbol, inheritFromSymbol);
-                inheritFromTypeSyntax = ParseTypeName(inheritFromSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
-                classToInherit = AddInheritableMembersFromMetadata(
-                    classToInherit,
-                    inheritableMembers,
-                    compilation,
-                    targetSymbol,
-                    inheritFromSymbol
-                );
-            }
-            else
-            {
-                if (inheritFromSymbol is not { DeclaringSyntaxReferences: [var inheritFromSyntaxIntermediate, ..,], }) continue;
-                if (inheritFromSyntaxIntermediate.GetSyntax() is not TypeDeclarationSyntax inheritFromSyntax) continue;
-                namespaces = namespaces.AddDistinctUsingStatements(inheritFromSyntax.SyntaxTree.GetCompilationUnitRoot().Usings);
-
-                inheritableMembers = InheritFromMembers.Declarations(inheritFromSymbol, attribute);
-                inheritFromTypeSyntax = IdentifierName(inheritFromSymbol.Identifier());
-                classToInherit = AddInheritableMembers(
-                    classToInherit,
-                    inheritableMembers,
-                    compilation,
-                    declaration,
-                    targetSymbol,
-                    inheritFromSymbol
-                );
-            }
-
-            switch (classToInherit)
-            {
-                case ClassDeclarationSyntax classDeclarationSyntax:
-                    classToInherit = AddWithMethod(
-                        classDeclarationSyntax,
-                        declaration,
-                        inheritableMembers,
-                        inheritFromTypeSyntax
-                    );
-                    break;
-                case RecordDeclarationSyntax recordDeclarationSyntax:
-                    classToInherit = AddWithMethod(
-                        recordDeclarationSyntax,
-                        declaration,
-                        inheritableMembers,
-                        inheritFromTypeSyntax
-                    );
-                    break;
-                default:
-                    break;
-            }
-        }
-
-        GeneratedFileFrame.ReportNotPartial(targetSymbol, diagnostics);
-        MemberDeclarationSyntax member = classToInherit;
-        foreach (var container in ContainingTypes.Declarations(targetSymbol).Reverse()) member = ( (TypeDeclarationSyntax)ParseMemberDeclaration(container + " { }")! ).AddMembers(member);
-        if (!targetSymbol.ContainingNamespace.IsGlobalNamespace)
-        {
-            member = NamespaceDeclaration(ParseName(targetSymbol.ContainingNamespace.ToDisplayString())).WithMembers(SingletonList(member));
-        }
-
-        var cu = CompilationUnit(List<ExternAliasDirectiveSyntax>(), List(namespaces), List<AttributeListSyntax>(), SingletonList(member))
-           .AddSharedTrivia();
-
-        // A declaration can have both attributes, and each has its own file.
-        var content = attributes is [{ AttributeClass.IsGenericType: true }, ..] ? "GenericInheritFrom" : "InheritFrom";
-        return new(HintNames.Of(targetSymbol, declaration, content), SyntaxLayout.ToText(cu));
-    }
-
-    private static TypeDeclarationSyntax AddInheritableMembers(
-        TypeDeclarationSyntax classToInherit,
-        ImmutableArray<MemberDeclarationSyntax> members,
-        Compilation compilation,
-        TypeDeclarationSyntax declaration,
-        INamedTypeSymbol targetSymbol,
-        INamedTypeSymbol inheritFromSymbol
-    )
-    {
-        if (!compilation.HasImplicitConversion(targetSymbol, inheritFromSymbol)) classToInherit = classToInherit.AddMembers([.. members]);
-
-        return inheritFromSymbol
-              .DeclaringSyntaxReferences.Select(z => z.GetSyntax())
-              .OfType<TypeDeclarationSyntax>()
-              .Aggregate(
-                   classToInherit,
-                   (current1, type) => ( type.BaseList?.Types ?? SeparatedList<BaseTypeSyntax>() )
-                                      .Where(item => declaration.BaseList?.Types.Any(z => z.IsEquivalentTo(item)) != true)
-                                      .Aggregate(
-                                           // are attributes needed?
-                                           // current1.AddAttributeLists(type.AttributeLists.ToArray())
-                                           current1,
-                                           (current, item) => ( current.AddBaseListTypes(item) as TypeDeclarationSyntax )!
-                                       )
-               );
-    }
-
-    private static readonly SymbolDisplayFormat TypeFormat =
-        SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
-
-    /// <summary>
-    ///     Rebuilds the members of a type from another assembly, which has no syntax in this compilation. Properties and fields are rebuilt
-    ///     as declarations (type, nullability, <c>required</c>, <c>init</c>, attributes); what metadata does not hold (initializers, bodies)
-    ///     is not. Any other public member the source type declares is reported with LPAD0002 instead of being copied.
-    /// </summary>
-    private static ImmutableArray<MemberDeclarationSyntax> GetInheritableMembersFromMetadata(
-        List<DiagnosticInfo> diagnostics,
-        Compilation compilation,
-        AttributeData attribute,
-        INamedTypeSymbol targetSymbol,
-        INamedTypeSymbol inheritFromSymbol
-    )
-    {
-        var excludeMembers = InheritFromMembers.Excluded(inheritFromSymbol, attribute);
-        var members = ImmutableArray.CreateBuilder<MemberDeclarationSyntax>();
-        foreach (var member in inheritFromSymbol.GetMembers())
-        {
-            if (excludeMembers.Contains(member.Name)) continue;
-            switch (member)
-            {
-                case IPropertySymbol property when InheritFromMembers.IsCopiedFromMetadata(property):
-                    members.Add(CreateProperty(compilation, property));
-                    continue;
-                case IFieldSymbol field when InheritFromMembers.IsCopiedFromMetadata(field):
-                    members.Add(CreateField(compilation, field));
-                    continue;
-                case IPropertySymbol or IFieldSymbol or IEventSymbol or IMethodSymbol { MethodKind: MethodKind.Ordinary, }:
-                    if (member is not { DeclaredAccessibility: Accessibility.Public, CanBeReferencedByName: true, } || InheritFromMembers.IsCompilerGenerated(member))
-                        continue;
-                    diagnostics.Add(
-                        DiagnosticInfo.Create(
-                            GeneratorDiagnostics.MemberCannotBeCopiedFromMetadata,
-                            LocationInfo.From(attribute),
-                            member.Name,
-                            inheritFromSymbol.ToDisplayString(),
-                            targetSymbol.ToDisplayString()
-                        )
-                    );
-                    continue;
-                default:
-                    // constructors, accessors, operators and nested types are not copied, the same as from syntax
-                    continue;
-            }
-        }
-
-        return members.ToImmutable();
-    }
-
-    private static PropertyDeclarationSyntax CreateProperty(Compilation compilation, IPropertySymbol property)
-    {
-        var modifiers = new List<SyntaxToken> { Token(SyntaxKind.PublicKeyword), };
-        if (property.IsRequired) modifiers.Add(Token(SyntaxKind.RequiredKeyword));
-
-        return PropertyDeclaration(ParseTypeName(property.Type.ToDisplayString(TypeFormat)), EscapedIdentifier(property.Name))
-              .WithAttributeLists(CreateAttributeLists(compilation, property.GetAttributes()))
-              .WithModifiers(TokenList(modifiers))
-              .WithAccessorList(
-                   AccessorList(
-                       List(
-                           [
-                               CreateAccessor(SyntaxKind.GetAccessorDeclaration, property.GetMethod!),
-                               CreateAccessor(
-                                   property.SetMethod!.IsInitOnly ? SyntaxKind.InitAccessorDeclaration : SyntaxKind.SetAccessorDeclaration,
-                                   property.SetMethod
-                               ),
-                           ]
-                       )
-                   )
-               );
-
-        static AccessorDeclarationSyntax CreateAccessor(SyntaxKind kind, IMethodSymbol accessor) =>
-            AccessorDeclaration(kind)
-               .WithModifiers(TokenList(AccessibilityModifiers(accessor.DeclaredAccessibility)))
-               .WithSemicolonToken(Token(SyntaxKind.SemicolonToken));
-    }
-
-    private static FieldDeclarationSyntax CreateField(Compilation compilation, IFieldSymbol field)
-    {
-        var modifiers = new List<SyntaxToken> { Token(SyntaxKind.PublicKeyword), };
-        if (field.IsRequired) modifiers.Add(Token(SyntaxKind.RequiredKeyword));
-
-        return FieldDeclaration(
-                   VariableDeclaration(ParseTypeName(field.Type.ToDisplayString(TypeFormat)))
-                      .WithVariables(SingletonSeparatedList(VariableDeclarator(EscapedIdentifier(field.Name))))
-               )
-              .WithAttributeLists(CreateAttributeLists(compilation, field.GetAttributes()))
-              .WithModifiers(TokenList(modifiers));
-    }
-
-    private static SyntaxToken EscapedIdentifier(string name) =>
-        Identifier(Identifiers.Escape(name));
-
-    private static IEnumerable<SyntaxToken> AccessibilityModifiers(Accessibility accessibility) => accessibility switch
-    {
-        Accessibility.Protected => [Token(SyntaxKind.ProtectedKeyword),],
-        Accessibility.Internal => [Token(SyntaxKind.InternalKeyword),],
-        Accessibility.Private => [Token(SyntaxKind.PrivateKeyword),],
-        Accessibility.ProtectedOrInternal => [Token(SyntaxKind.ProtectedKeyword), Token(SyntaxKind.InternalKeyword),],
-        Accessibility.ProtectedAndInternal => [Token(SyntaxKind.PrivateKeyword), Token(SyntaxKind.ProtectedKeyword),],
-        // public is the property's accessibility, so a public accessor has no modifier
-        Accessibility.Public or Accessibility.NotApplicable => [],
-        _ => [],
-    };
-
-    private static SyntaxList<AttributeListSyntax> CreateAttributeLists(Compilation compilation, ImmutableArray<AttributeData> attributes)
-    {
-        var copied = attributes
-                    .Where(
-                         z => z.AttributeClass is { TypeKind: not TypeKind.Error, } attributeClass
-                          // the compiler's own attributes (nullable, required member, ...) are written again by the compiler from the declaration
-                          && attributeClass.ContainingNamespace.ToDisplayString() != "System.Runtime.CompilerServices"
-                          && attributeClass.Name is not ( "ExcludeFromGenerationAttribute" or "GenerationIgnoreAttribute" )
-                          && compilation.IsSymbolAccessibleWithin(attributeClass, compilation.Assembly)
-                          && z.ConstructorArguments.All(a => a.Kind != TypedConstantKind.Error)
-                          && z.NamedArguments.All(a => a.Value.Kind != TypedConstantKind.Error)
-                     )
-                    .Select(
-                         z => Attribute(
-                             ParseName(z.AttributeClass!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)),
-                             z is { ConstructorArguments.Length: 0, NamedArguments.Length: 0, }
-                                 ? null
-                                 : AttributeArgumentList(
-                                     SeparatedList(
-                                         z
-                                            .ConstructorArguments.Select(a => AttributeArgument(ParseExpression(a.ToCSharpString())))
-                                            .Concat(
-                                                 z.NamedArguments.Select(
-                                                     a => AttributeArgument(ParseExpression(a.Value.ToCSharpString()))
-                                                        .WithNameEquals(NameEquals(IdentifierName(a.Key)))
-                                                 )
-                                             )
-                                     )
-                                 )
-                         )
-                     )
-                    .ToArray();
-
-        return copied is { Length: 0, } ? List<AttributeListSyntax>() : SingletonList(AttributeList(SeparatedList(copied)));
-    }
-
-    private static TypeDeclarationSyntax AddInheritableMembersFromMetadata(
-        TypeDeclarationSyntax classToInherit,
-        ImmutableArray<MemberDeclarationSyntax> members,
-        Compilation compilation,
-        INamedTypeSymbol targetSymbol,
-        INamedTypeSymbol inheritFromSymbol
-    )
-    {
-        if (!compilation.HasImplicitConversion(targetSymbol, inheritFromSymbol)) classToInherit = classToInherit.AddMembers([.. members]);
-
-        var baseTypes = new List<INamedTypeSymbol>();
-        // a base class only when the receiving type has none of its own
-        if (inheritFromSymbol.BaseType is { SpecialType: not ( SpecialType.System_Object or SpecialType.System_ValueType ), } baseType
-         && targetSymbol.BaseType is null or { SpecialType: SpecialType.System_Object, })
-        {
-            baseTypes.Add(baseType);
-        }
-
-        baseTypes.AddRange(
-            inheritFromSymbol
-               .Interfaces
-               // a record's IEquatable<T> of itself is the compiler's
-               .Where(
-                    z => !( inheritFromSymbol.IsRecord
-                         && z is { Name: "IEquatable", TypeArguments: [var argument,], }
-                         && SymbolEqualityComparer.Default.Equals(argument, inheritFromSymbol) )
-                )
-               .Where(z => !targetSymbol.AllInterfaces.Contains(z, SymbolEqualityComparer.Default))
-        );
-
-        return baseTypes
-              .Where(z => compilation.IsSymbolAccessibleWithin(z, compilation.Assembly))
-              .Aggregate(
-                   classToInherit,
-                   (current, type) => (TypeDeclarationSyntax)current.AddBaseListTypes(SimpleBaseType(ParseTypeName(type.ToDisplayString(TypeFormat))))
-               );
-    }
-
-    private static TypeDeclarationSyntax AddWithMethod(
-        ClassDeclarationSyntax classToInherit,
-        TypeDeclarationSyntax declaration,
-        ImmutableArray<MemberDeclarationSyntax> members,
-        TypeSyntax inheritFromType
-    )
-    {
-        var sourceAssignmentMembers = declaration
-                                     .Members
-                                     .OfType<PropertyDeclarationSyntax>()
-                                     .Select(
-                                          m => AssignmentExpression(
-                                              SyntaxKind.SimpleAssignmentExpression,
-                                              IdentifierName(m.Identifier.Text),
-                                              MemberAccessExpression(
-                                                  SyntaxKind.SimpleMemberAccessExpression,
-                                                  ThisExpression(),
-                                                  IdentifierName(m.Identifier.Text)
-                                              )
-                                          )
-                                      )
-                                     .Concat(
-                                          declaration
-                                             .Members.OfType<FieldDeclarationSyntax>()
-                                             .SelectMany(
-                                                  m => m.Declaration.Variables.Select(
-                                                      z => AssignmentExpression(
-                                                          SyntaxKind.SimpleAssignmentExpression,
-                                                          IdentifierName(z.Identifier.Text),
-                                                          MemberAccessExpression(
-                                                              SyntaxKind.SimpleMemberAccessExpression,
-                                                              ThisExpression(),
-                                                              IdentifierName(z.Identifier.Text)
-                                                          )
-                                                      )
-                                                  )
-                                              )
-                                      )
-                                     .Cast<ExpressionSyntax>()
-                                     .ToArray();
-
-        var valueAssignmentMembers = members
-                                    .OfType<PropertyDeclarationSyntax>()
-                                    .Select(
-                                         m => AssignmentExpression(
-                                             SyntaxKind.SimpleAssignmentExpression,
-                                             IdentifierName(m.Identifier.Text),
-                                             MemberAccessExpression(
-                                                 SyntaxKind.SimpleMemberAccessExpression,
-                                                 IdentifierName("value"),
-                                                 IdentifierName(m.Identifier.Text)
-                                             )
-                                         )
-                                     )
-                                    .Concat(
-                                         classToInherit
-                                            .Members
-                                            .OfType<FieldDeclarationSyntax>()
-                                            .SelectMany(
-                                                 m => m.Declaration.Variables.Select(
-                                                     z => AssignmentExpression(
-                                                         SyntaxKind.SimpleAssignmentExpression,
-                                                         IdentifierName(z.Identifier.Text),
-                                                         MemberAccessExpression(
-                                                             SyntaxKind.SimpleMemberAccessExpression,
-                                                             IdentifierName("value"),
-                                                             IdentifierName(z.Identifier.Text)
-                                                         )
-                                                     )
-                                                 )
-                                             )
-                                     )
-                                    .Cast<ExpressionSyntax>()
-                                    .ToArray();
-
-
-        return classToInherit.AddMembers(
-            MethodDeclaration(IdentifierName(declaration.Identifier.Text), Identifier("With"))
-               .WithModifiers(TokenList(Token(SyntaxKind.PublicKeyword)))
-               .WithParameterList(
-                    ParameterList(
-                        SingletonSeparatedList(
-                            Parameter(Identifier("value")).WithType(inheritFromType)
-                        )
-                    )
-                )
-               .WithExpressionBody(
-                    ArrowExpressionClause(
-                        ObjectCreationExpression(IdentifierName(declaration.Identifier.Text))
-                           .WithInitializer(
-                                InitializerExpression(SyntaxKind.ObjectInitializerExpression, SeparatedList<ExpressionSyntax>())
-                                   .AddExpressions(sourceAssignmentMembers)
-                                   .AddExpressions(valueAssignmentMembers)
-                            )
-                    )
-                )
-               .WithSemicolonToken(Token(SyntaxKind.SemicolonToken))
-        );
-    }
-
-    private static TypeDeclarationSyntax AddWithMethod(
-        RecordDeclarationSyntax syntax,
-        TypeDeclarationSyntax declaration,
-        ImmutableArray<MemberDeclarationSyntax> members,
-        TypeSyntax inheritFromType
-    )
-    {
-        var valueAssignmentMembers = members
-                                    .OfType<PropertyDeclarationSyntax>()
-                                    .Select(
-                                         m => AssignmentExpression(
-                                             SyntaxKind.SimpleAssignmentExpression,
-                                             IdentifierName(m.Identifier.Text),
-                                             MemberAccessExpression(
-                                                 SyntaxKind.SimpleMemberAccessExpression,
-                                                 IdentifierName("value"),
-                                                 IdentifierName(m.Identifier.Text)
-                                             )
-                                         )
-                                     )
-                                    .Concat(
-                                         declaration
-                                            .Members
-                                            .OfType<FieldDeclarationSyntax>()
-                                            .SelectMany(
-                                                 m => m.Declaration.Variables.Select(
-                                                     z => AssignmentExpression(
-                                                         SyntaxKind.SimpleAssignmentExpression,
-                                                         IdentifierName(z.Identifier.Text),
-                                                         MemberAccessExpression(
-                                                             SyntaxKind.SimpleMemberAccessExpression,
-                                                             IdentifierName("value"),
-                                                             IdentifierName(z.Identifier.Text)
-                                                         )
-                                                     )
-                                                 )
-                                             )
-                                     )
-                                    .Cast<ExpressionSyntax>()
-                                    .ToArray();
-
-
-        return syntax.AddMembers(
-            MethodDeclaration(IdentifierName(syntax.Identifier.Text), Identifier("With"))
-               .WithModifiers(TokenList(Token(SyntaxKind.PublicKeyword)))
-               .WithParameterList(
-                    ParameterList(
-                        SingletonSeparatedList(
-                            Parameter(Identifier("value")).WithType(inheritFromType)
-                        )
-                    )
-                )
-               .WithExpressionBody(
-                    ArrowExpressionClause(
-                        WithExpression(
-                            ThisExpression(),
-                            InitializerExpression(
-                                SyntaxKind.WithInitializerExpression,
-                                SeparatedList(valueAssignmentMembers)
-                            )
-                        )
-                    )
-                )
-               .WithSemicolonToken(Token(SyntaxKind.SemicolonToken))
-        );
-    }
-
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -521,7 +39,7 @@ public class InheritFromGenerator : IIncrementalGenerator
     private static Reading<GeneratedFile>? Generate(GeneratorAttributeSyntaxContext syntaxContext)
     {
         var diagnostics = new List<DiagnosticInfo>();
-        var file = GenerateInheritance(
+        var file = GeneratePart(
             diagnostics,
             syntaxContext.SemanticModel.Compilation,
             (TypeDeclarationSyntax)syntaxContext.TargetNode,
@@ -544,7 +62,253 @@ public class InheritFromGenerator : IIncrementalGenerator
         foreach (var attributes in declarations)
         {
             if (attributes.Key is not ( ClassDeclarationSyntax or RecordDeclarationSyntax )) continue;
-            if (GenerateInheritance([], compilation, attributes.Key, type, [.. attributes]) is { } file) yield return file.Text;
+            if (GeneratePart([], compilation, attributes.Key, type, [.. attributes]) is { } file) yield return file.Text;
         }
     }
+
+    // The part a declaration gets, or null for one that can't have it.
+    private static GeneratedFile? GeneratePart(List<DiagnosticInfo> diagnostics, Compilation compilation, TypeDeclarationSyntax declaration, INamedTypeSymbol target, AttributeData[] attributes)
+    {
+        if (!declaration.Modifiers.Any(SyntaxKind.PartialKeyword))
+        {
+            diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(declaration.Identifier.GetLocation()), target.MetadataName()));
+            return null;
+        }
+
+        var distinct = InheritFromMembers.Attributes(target);
+        var sources = new List<(AttributeData Attribute, INamedTypeSymbol Source)>();
+        foreach (var attribute in attributes)
+        {
+            if (InheritFromMembers.Source(attribute) is not { } source)
+            {
+                // The compiler reports a type it doesn't find.
+                if (InheritFromMembers.Named(attribute) is { TypeKind: not TypeKind.Error } named)
+                    diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.NothingToCopyFrom, LocationInfo.From(attribute), named.ToDisplayString()));
+            }
+            else if (distinct.Any(z => IsSame(z, attribute)))
+            {
+                sources.Add((attribute, source));
+            }
+        }
+
+        GeneratedFileFrame.ReportNotPartial(target, diagnostics);
+        var bases = sources.SelectMany(z => BaseTypes(compilation, target, z.Attribute, z.Source)).Distinct(StringComparer.Ordinal).ToArray();
+
+        var writer = new SourceWriter(GeneratedFileFrame.EndOfLine);
+        writer.Line("#nullable enable");
+        writer.Line("#pragma warning disable " + SyntaxExtensions.DisabledWarningsText);
+        var imports = sources.SelectMany(z => Imports(compilation, target, z.Attribute, z.Source)).Distinct(StringComparer.Ordinal).ToArray();
+        foreach (var import in imports) writer.Line(import);
+        if (imports.Length > 0) writer.Line();
+        if (!target.ContainingNamespace.IsGlobalNamespace) writer.Open("namespace " + target.ContainingNamespace.ToDisplayString());
+        var containers = ContainingTypes.Declarations(target);
+        foreach (var container in containers) writer.Open(container);
+
+        // A type can get several parts, and only one of them can have the attributes of a generated type.
+        if (target.GetAttributes().FirstOrDefault(InheritFromMembers.IsInheritFrom) is { } first && attributes.Any(z => IsSame(z, first))) writer.Line(Helpers.CompilerGeneratedText);
+        writer.Open(
+            GeneratedFileFrame.Modifiers(declaration.Modifiers) + ( target.IsRecord ? "record " : "class " ) + ContainingTypes.SelfReference(target) + ( bases.Length == 0 ? "" : " : " + string.Join(", ", bases) )
+        );
+        var isFirst = true;
+        foreach (var (attribute, source) in sources)
+        {
+            if (!isFirst) writer.Line();
+            isFirst = false;
+            if (WriteMembers(writer, diagnostics, compilation, target, attribute, source)) writer.Line();
+            WriteWith(writer, compilation, target, attribute, source);
+        }
+
+        writer.Close();
+        for (var i = 0; i < containers.Length; i++) writer.Close();
+        if (!target.ContainingNamespace.IsGlobalNamespace) writer.Close();
+        writer.Line("#pragma warning restore " + SyntaxExtensions.DisabledWarningsText);
+        writer.Line("#nullable restore");
+
+        // A declaration can have both attributes, and each has its own file.
+        var content = attributes is [{ AttributeClass.IsGenericType: true }, ..] ? "GenericInheritFrom" : "InheritFrom";
+        return new(HintNames.Of(target, declaration, content), writer.ToString());
+    }
+
+    private static bool IsSame(AttributeData one, AttributeData other) =>
+        one.ApplicationSyntaxReference is { } written && other.ApplicationSyntaxReference is { } otherWritten && written.SyntaxTree == otherWritten.SyntaxTree && written.Span == otherWritten.Span;
+
+    // What the target gets to derive from: the base class of the source, if it has none itself, and the interfaces it doesn't have yet.
+    private static IEnumerable<string> BaseTypes(Compilation compilation, INamedTypeSymbol target, AttributeData attribute, INamedTypeSymbol source)
+    {
+        if (compilation.HasImplicitConversion(target, source)) yield break;
+        if (InheritFromMembers.AddedBase(compilation, target) is { } @base && SymbolEqualityComparer.Default.Equals(@base, source.BaseType)) yield return @base.FullyQualifiedNullable();
+        foreach (var type in source.Interfaces)
+        {
+            // A record's IEquatable<T> of itself is the compiler's.
+            if (source.IsRecord && type is { Name: "IEquatable", TypeArguments: [var argument] } && SymbolEqualityComparer.Default.Equals(argument, source)) continue;
+            if (!CanImplement(compilation, target, attribute, source, type)) continue;
+            if (!target.AllInterfaces.Contains(type, SymbolEqualityComparer.Default) && compilation.IsSymbolAccessibleWithin(type, target)) yield return type.FullyQualifiedNullable();
+        }
+    }
+
+    // Methods and members an interface declares for itself can't be copied from metadata. One the attribute excludes is for the target to write, as the
+    // compiler says.
+    private static bool CanImplement(Compilation compilation, INamedTypeSymbol target, AttributeData attribute, INamedTypeSymbol source, INamedTypeSymbol type)
+    {
+        if (!InheritFromMembers.IsFromOtherAssembly(target, source)) return true;
+        var excluded = InheritFromMembers.Excluded(source, attribute);
+        var copied = InheritFromMembers.Copied(compilation, target, attribute);
+        var @base = InheritFromMembers.AddedBase(compilation, target) ?? target.BaseType;
+        return new[] { type }
+              .Concat(type.AllInterfaces)
+              .SelectMany(static z => z.GetMembers())
+              .Where(static z => z.IsAbstract && z is IPropertySymbol or IEventSymbol or IMethodSymbol { AssociatedSymbol: null })
+              .All(
+                   member => source.FindImplementationForInterfaceMember(member) is not { } implementation
+                          || excluded.Contains(member.Name)
+                          || copied.Contains(implementation, SymbolEqualityComparer.Default)
+                          || implementation.ContainingType.TypeKind == TypeKind.Interface
+                          || @base is { } && compilation.HasImplicitConversion(@base, implementation.ContainingType)
+                          || target.GetMembers().Any(z => z.Name == member.Name || z.Name.EndsWith("." + member.Name, StringComparison.Ordinal))
+               );
+    }
+
+    // The namespaces the file of the source imports, for the extension methods the copied code calls. Every type is named in full.
+    private static IEnumerable<string> Imports(Compilation compilation, INamedTypeSymbol target, AttributeData attribute, INamedTypeSymbol source)
+    {
+        return InheritFromMembers.IsFromOtherAssembly(target, source) || compilation.HasImplicitConversion(target, source)
+            ? []
+            : InheritFromMembers
+              .Declarations(source, attribute)
+              .Where(CopiedDeclaration.HasCode)
+              .SelectMany(static member => member.Ancestors())
+              .Distinct()
+              .SelectMany(
+                   static node => node switch
+                   {
+                       CompilationUnitSyntax file => file.Usings,
+                       BaseNamespaceDeclarationSyntax space => space.Usings,
+                       _ => default,
+                   }
+               )
+              .Where(static directive => directive.Alias is null && directive.GlobalKeyword.IsKind(SyntaxKind.None))
+              .Select(directive => (directive.StaticKeyword.IsKind(SyntaxKind.None) ? "using " : "using static ", compilation.GetSemanticModel(directive.SyntaxTree).GetSymbolInfo(directive.NamespaceOrType).Symbol))
+              .Where(static z => z.Symbol is { })
+              .Select(static z => z.Item1 + z.Symbol!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ";");
+    }
+
+    private static bool WriteMembers(SourceWriter writer, List<DiagnosticInfo> diagnostics, Compilation compilation, INamedTypeSymbol target, AttributeData attribute, INamedTypeSymbol source)
+    {
+        if (compilation.HasImplicitConversion(target, source)) return false;
+        var hasBase = source.BaseType is null or { SpecialType: SpecialType.System_Object or SpecialType.System_ValueType }
+         || compilation.HasImplicitConversion(InheritFromMembers.AddedBase(compilation, target) ?? target, source.BaseType);
+        if (InheritFromMembers.IsFromOtherAssembly(target, source))
+        {
+            ReportNotCopied(diagnostics, target, attribute, source);
+            var members = InheritFromMembers.Copied(compilation, target, attribute);
+            foreach (var member in members) writer.Line(FromMetadata(compilation, member, hasBase));
+            return members.Length > 0;
+        }
+
+        var excluded = InheritFromMembers.Excluded(source, attribute);
+        var declarations = InheritFromMembers.Declarations(source, attribute);
+        foreach (var member in declarations)
+        {
+            // The declaration keeps its own layout, and a string of several lines what is in it.
+            writer.Raw(writer.Indentation + CopiedDeclaration.Text(member, compilation, source, target, hasBase, excluded, writer.Indentation, GeneratedFileFrame.EndOfLine)).Line();
+        }
+
+        return declarations.Length > 0;
+    }
+
+    // With takes no less than it can: it is as accessible as the type of its value lets it be.
+    private static void WriteWith(SourceWriter writer, Compilation compilation, INamedTypeSymbol target, AttributeData attribute, INamedTypeSymbol source)
+    {
+        if (target.IsStatic || !target.IsRecord && ( target.IsAbstract || !target.InstanceConstructors.Any(static z => z.Parameters.All(static parameter => parameter.IsOptional)) )) return;
+        var self = ContainingTypes.SelfReference(target);
+        writer.Line(AccessibilityOfWith(target, source) + " " + self + " With(" + source.FullyQualifiedNullable() + " value) => " + ( target.IsRecord ? "this with" : "new " + self ));
+        writer.Initializer(
+            [
+                .. target.IsRecord ? [] : InheritFromMembers.Kept(compilation, target, attribute).Select(static z => z.Identifier() + " = this." + z.Identifier()),
+                .. InheritFromMembers.Taken(compilation, target, attribute).Select(static z => z.Identifier() + " = value." + z.Identifier()),
+            ],
+            ";"
+        );
+    }
+
+    // A method can't be seen where the type of its parameter can't.
+    private static string AccessibilityOfWith(INamedTypeSymbol target, INamedTypeSymbol source)
+    {
+        var around = new HashSet<ISymbol>(ContainingTypes.Around(target), SymbolEqualityComparer.Default);
+        var ofSource = Least(source);
+        return ofSource == Accessibility.Public || ofSource >= Least(target) ? "public" : ofSource == Accessibility.Private ? "private" : "internal";
+
+        // Of the type, those around it and its type arguments, but for the types both are in.
+        Accessibility Least(INamedTypeSymbol type) =>
+            ContainingTypes.SelfAndAround(type)
+                           .Where(z => !around.Contains(z))
+                           .Select(
+                                static z => z.DeclaredAccessibility switch
+                                {
+                                    Accessibility.Public => Accessibility.Public,
+                                    Accessibility.Internal or Accessibility.ProtectedOrInternal => Accessibility.Internal,
+                                    Accessibility.NotApplicable => throw new NotImplementedException(),
+                                    Accessibility.Private => throw new NotImplementedException(),
+                                    Accessibility.ProtectedAndInternal => throw new NotImplementedException(),
+                                    Accessibility.Protected => throw new NotImplementedException(),
+                                    _ => Accessibility.Private,
+                                }
+                            )
+                           .Concat(type.TypeArguments.OfType<INamedTypeSymbol>().Select(Least))
+                           .DefaultIfEmpty(Accessibility.Public)
+                           .Min();
+    }
+
+    // Any public member that is not rebuilt from metadata is reported (LPAD0002).
+    private static void ReportNotCopied(List<DiagnosticInfo> diagnostics, INamedTypeSymbol target, AttributeData attribute, INamedTypeSymbol source)
+    {
+        var excluded = InheritFromMembers.Excluded(source, attribute);
+        foreach (var member in source.GetMembers())
+        {
+            // Constructors, accessors, operators and nested types are not copied, the same as from syntax.
+            if (member is not ( IPropertySymbol or IFieldSymbol or IEventSymbol or IMethodSymbol { MethodKind: MethodKind.Ordinary } )) continue;
+            if (member is not { DeclaredAccessibility: Accessibility.Public, CanBeReferencedByName: true } || InheritFromMembers.IsCompilerGenerated(member) || excluded.Contains(member.Name)) continue;
+            if (member is IPropertySymbol property && InheritFromMembers.IsCopiedFromMetadata(property) || member is IFieldSymbol field && InheritFromMembers.IsCopiedFromMetadata(field)) continue;
+            diagnostics.Add(
+                DiagnosticInfo.Create(GeneratorDiagnostics.MemberCannotBeCopiedFromMetadata, LocationInfo.From(attribute), member.Name, source.ToDisplayString(), target.ToDisplayString())
+            );
+        }
+    }
+
+    // A property or field with its type, attributes, required and init. Metadata has no initializer and no comment.
+    private static string FromMetadata(Compilation compilation, ISymbol member, bool hasBase)
+    {
+        string[] attributes = [.. member.GetAttributes().Where(z => IsCopied(compilation, z)).Select(AttributeText.Of)];
+        var lines = attributes.Length == 0 ? "" : "[" + string.Join(", ", attributes) + "]\n";
+        return member switch
+        {
+            IPropertySymbol property => lines
+                                      + "public "
+                                      + ( property.IsOverride && hasBase ? "override " : "" )
+                                      + ( property.IsRequired ? "required " : "" )
+                                      + property.Type.FullyQualifiedNullable()
+                                      + " "
+                                      + property.Identifier()
+                                      + " { "
+                                      + AccessorAccessibility(property.GetMethod!)
+                                      + "get; "
+                                      + AccessorAccessibility(property.SetMethod!)
+                                      + ( property.SetMethod!.IsInitOnly ? "init; }" : "set; }" ),
+            IFieldSymbol field => lines + "public " + ( field.IsRequired ? "required " : "" ) + field.Type.FullyQualifiedNullable() + " " + field.Identifier() + ";",
+            _ => throw new InvalidOperationException("Only properties and fields are copied from metadata."),
+        };
+    }
+
+    // The property is public, so a public accessor says nothing.
+    private static string AccessorAccessibility(IMethodSymbol accessor) =>
+        accessor.DeclaredAccessibility == Accessibility.Public ? "" : SyntaxFacts.GetText(accessor.DeclaredAccessibility) + " ";
+
+    private static bool IsCopied(Compilation compilation, AttributeData attribute) =>
+        attribute.AttributeClass is { TypeKind: not TypeKind.Error } type
+     // The compiler writes its own (nullable, required member, ...) again from the declaration.
+     && type.ContainingNamespace.ToDisplayString() != "System.Runtime.CompilerServices"
+     && type.Name is not ( "ExcludeFromGenerationAttribute" or "GenerationIgnoreAttribute" )
+     && compilation.IsSymbolAccessibleWithin(type, compilation.Assembly)
+     && attribute.ConstructorArguments.All(static z => z.Kind != TypedConstantKind.Error)
+     && attribute.NamedArguments.All(static z => z.Value.Kind != TypedConstantKind.Error);
 }

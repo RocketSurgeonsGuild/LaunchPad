@@ -60,7 +60,7 @@ public class PropertyTrackingGenerator : IIncrementalGenerator
         var isReadOnly = isStruct && symbol.IsReadOnly;
         var targetMembers = targetSymbol.SettableProperties().ToImmutableArray();
         var excludedProperties = InheritFromMembers.Excluded(targetSymbol).ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
-        var inheritedMembers = InheritFromMembers.Settable(compilation, targetSymbol);
+        var inheritedMembers = InheritFromMembers.SettableProperties(compilation, targetSymbol);
         var symbolMemberNames = symbol.MemberNames.Except(excludedProperties).ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
         var targetSymbolMemberNames =
             targetSymbol.MemberNames.Except(excludedProperties).ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);

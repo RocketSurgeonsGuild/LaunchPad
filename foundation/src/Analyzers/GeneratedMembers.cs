@@ -2,6 +2,7 @@
 // what another generator writes, works out the same members for itself: one definition, so they agree on which members a type gets.
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers;
@@ -12,11 +13,27 @@ internal static class InheritFromMembers
     public static bool IsInheritFrom(AttributeData attribute) =>
         attribute.AttributeClass is { Name: "InheritFromAttribute", ContainingNamespace: var ns, } && ns.ToDisplayString() == "Rocket.Surgery.LaunchPad.Foundation";
 
-    /// <summary>The type the attribute copies from: its type argument, or the type its constructor is given.</summary>
-    public static INamedTypeSymbol? Source(AttributeData attribute) => attribute switch
+    /// <summary>The attributes of a type, one for each type it copies from: naming one again changes nothing.</summary>
+    public static ImmutableArray<AttributeData> Attributes(INamedTypeSymbol target)
     {
-        { AttributeClass.TypeArguments: [INamedTypeSymbol argument,], } => argument,
-        { ConstructorArguments: [{ Kind: TypedConstantKind.Type, Value: INamedTypeSymbol argument, },], } => argument,
+        var sources = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+        return [.. target.GetAttributes().Where(attribute => IsInheritFrom(attribute) && ( Source(attribute) is not { } source || sources.Add(source) ))];
+    }
+
+    /// <summary>
+    ///     The type the attribute copies from: its type argument, or the type its constructor is given. Null for one that has no members to copy,
+    ///     and for a generic type without its type arguments.
+    /// </summary>
+    public static INamedTypeSymbol? Source(AttributeData attribute) =>
+        Named(attribute) is INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct or TypeKind.Interface } source && !ContainingTypes.SelfAndAround(source).Any(static z => z.IsUnboundGenericType)
+            ? source
+            : null;
+
+    /// <summary>What the attribute names, whatever it is.</summary>
+    public static ITypeSymbol? Named(AttributeData attribute) => attribute switch
+    {
+        { AttributeClass.TypeArguments: [var argument], } => argument,
+        { ConstructorArguments: [{ Kind: TypedConstantKind.Type, Value: ITypeSymbol argument, },], } => argument,
         _ => null,
     };
 
@@ -94,7 +111,8 @@ internal static class InheritFromMembers
 
     /// <summary>
     ///     The members one <c>[InheritFrom]</c> copies from a type of the same assembly, as they are written there. A positional record's properties
-    ///     are declared by its parameters, which are not copied, and neither are nested types.
+    ///     are declared by its parameters, which are not copied. Neither are nested types, constructors and operators, nor what an interface or an
+    ///     abstract class leaves to others to write, except a property, which gets a value of its own.
     /// </summary>
     public static ImmutableArray<MemberDeclarationSyntax> Declarations(INamedTypeSymbol source, AttributeData attribute)
     {
@@ -105,7 +123,17 @@ internal static class InheritFromMembers
               .DeclaringSyntaxReferences.Select(static z => z.GetSyntax())
               .OfType<TypeDeclarationSyntax>()
               .SelectMany(static z => z.Members)
-              .Where(z => z is not TypeDeclarationSyntax && ( z is not PropertyDeclarationSyntax property || !excluded.Contains(property.Identifier.ValueText) )),
+              .Where(
+                   z => z switch
+                   {
+                       BaseFieldDeclarationSyntax field => field.Declaration.Variables.Any(variable => !excluded.Contains(variable.Identifier.ValueText)),
+                       PropertyDeclarationSyntax property => !excluded.Contains(property.Identifier.ValueText) && !( property.Modifiers.Any(SyntaxKind.StaticKeyword) && property.Modifiers.Any(SyntaxKind.AbstractKeyword) ),
+                       EventDeclarationSyntax @event => !excluded.Contains(@event.Identifier.ValueText),
+                       MethodDeclarationSyntax method => !excluded.Contains(method.Identifier.ValueText) && ( method.Body is { } || method.ExpressionBody is { } || method.Modifiers.Any(SyntaxKind.PartialKeyword) || method.Modifiers.Any(SyntaxKind.ExternKeyword) ),
+                       IndexerDeclarationSyntax indexer => indexer.ExpressionBody is { } || indexer.AccessorList?.Accessors.All(static accessor => accessor.Body is { } || accessor.ExpressionBody is { }) == true,
+                       _ => false,
+                   }
+               ),
         ];
     }
 
@@ -117,9 +145,9 @@ internal static class InheritFromMembers
     public static ImmutableArray<ISymbol> Copied(Compilation compilation, INamedTypeSymbol target, AttributeData attribute)
     {
         if (Source(attribute) is not { } source || compilation.HasImplicitConversion(target, source)) return [];
+        var excluded = Excluded(source, attribute);
         if (IsFromOtherAssembly(target, source))
         {
-            var excluded = Excluded(source, attribute);
             return
             [
                 .. source
@@ -135,6 +163,7 @@ internal static class InheritFromMembers
               .GetMembers()
               .Where(
                    z => z is IPropertySymbol { IsStatic: false, IsIndexer: false } or IFieldSymbol { IsStatic: false, IsConst: false, AssociatedSymbol: null }
+                     && !excluded.Contains(z.Name)
                      && z.DeclaringSyntaxReferences.Any(
                             reference => reference.GetSyntax().FirstAncestorOrSelf<MemberDeclarationSyntax>() is { } declaration && declarations.Contains(( declaration.SyntaxTree, declaration.Span ))
                         )
@@ -143,13 +172,117 @@ internal static class InheritFromMembers
     }
 
     /// <summary>
+    ///     The base class a type gets from the types it copies from, or null: it has one of its own, or none of them has one it can derive from.
+    /// </summary>
+    public static INamedTypeSymbol? AddedBase(Compilation compilation, INamedTypeSymbol target)
+    {
+        if (HasBase(target)) return null;
+        foreach (var attribute in Attributes(target))
+        {
+            if (Source(attribute) is { TypeKind: TypeKind.Class } source
+             && HasBase(source)
+             && source.BaseType is { } @base
+             && @base.IsRecord == target.IsRecord
+             && !compilation.HasImplicitConversion(target, source)
+             && compilation.IsSymbolAccessibleWithin(@base, target)
+             && @base.InstanceConstructors.Any(z => z.Parameters.All(static parameter => parameter.IsOptional) && compilation.IsSymbolAccessibleWithin(z, target, @base)))
+            {
+                return @base;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool HasBase(INamedTypeSymbol type) => type.BaseType is { SpecialType: not ( SpecialType.System_Object or SpecialType.System_ValueType ) };
+
+    /// <summary>
+    ///     The names of the properties and fields the <c>With</c> of one <c>[InheritFrom]</c> takes from the value it is given, properties first:
+    ///     what the source has, its base classes and interfaces included, that <paramref name="target" /> can read there and set on itself.
+    /// </summary>
+    public static ImmutableArray<ISymbol> Taken(Compilation compilation, INamedTypeSymbol target, AttributeData attribute)
+    {
+        if (Source(attribute) is not { } source) return [];
+        var excluded = Excluded(source, attribute);
+        var settable = Settable(compilation, target).ToDictionary(static z => z.Member.Name, static z => TypeOf(z.Member), StringComparer.Ordinal);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        return
+        [
+            .. Hierarchy(source)
+              .Where(z => IsData(z) && seen.Add(z.Name) && !excluded.Contains(z.Name))
+              .Where(z => compilation.IsSymbolAccessibleWithin(z is IPropertySymbol property ? (ISymbol?)property.GetMethod ?? property : z, target, source))
+              .Where(z => z is not IPropertySymbol { GetMethod: null })
+              .Where(z => settable.TryGetValue(z.Name, out var type) && compilation.HasImplicitConversion(TypeOf(z), type))
+              .OrderBy(static z => z is IFieldSymbol),
+        ];
+    }
+
+    /// <summary>
+    ///     The properties and fields a class keeps in the <c>With</c> of one <c>[InheritFrom]</c>, which makes a new one: all it can set but those it
+    ///     takes from the value. What it copied from there and can't read there, such as the field behind a property, isn't kept either, as the
+    ///     value's own property sets it.
+    /// </summary>
+    public static ImmutableArray<ISymbol> Kept(Compilation compilation, INamedTypeSymbol target, AttributeData attribute)
+    {
+        var fromValue = Taken(compilation, target, attribute).Concat(Copied(compilation, target, attribute)).Select(static z => z.Name).ToImmutableHashSet(StringComparer.Ordinal);
+        return [.. Settable(compilation, target).Where(z => !fromValue.Contains(z.Member.Name)).OrderBy(static z => z.Depth).ThenBy(static z => z.Member is IFieldSymbol).Select(static z => z.Member)];
+    }
+
+    // What the type can set on itself once it has its copies: its own members (0), the copied ones (1) and those of its base classes (2).
+    private static IEnumerable<(ISymbol Member, int Depth)> Settable(Compilation compilation, INamedTypeSymbol target)
+    {
+        // A member hides one of the same name further up, also where it can't be set.
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var member in target.GetMembers())
+        {
+            if (IsData(member) && seen.Add(member.Name) && IsSettable(member)) yield return (member, 0);
+        }
+
+        foreach (var attribute in Attributes(target))
+        {
+            foreach (var member in Copied(compilation, target, attribute))
+            {
+                if (IsData(member) && seen.Add(member.Name) && IsSettable(member)) yield return (member, 1);
+            }
+        }
+
+        var @base = AddedBase(compilation, target) ?? target.BaseType;
+        foreach (var member in @base is null ? [] : Hierarchy(@base))
+        {
+            if (!IsData(member) || !compilation.IsSymbolAccessibleWithin(member, target, target) || !seen.Add(member.Name) || !IsSettable(member)) continue;
+            if (compilation.IsSymbolAccessibleWithin(member is IPropertySymbol property ? property.SetMethod! : member, target, target)) yield return (member, 2);
+        }
+
+        static bool IsSettable(ISymbol member) => member is IPropertySymbol { SetMethod: { } } or IFieldSymbol { IsReadOnly: false };
+    }
+
+    // The members of a type and of those it has members from, its own first.
+    private static IEnumerable<ISymbol> Hierarchy(INamedTypeSymbol type)
+    {
+        for (var current = type; current is { SpecialType: not ( SpecialType.System_Object or SpecialType.System_ValueType ) }; current = current.BaseType)
+        {
+            foreach (var member in current.GetMembers()) yield return member;
+        }
+
+        if (type.TypeKind != TypeKind.Interface) yield break;
+        foreach (var member in type.AllInterfaces.SelectMany(static z => z.GetMembers())) yield return member;
+    }
+
+    // A property or a field that holds something of an instance and has a name to set it by.
+    private static bool IsData(ISymbol member) =>
+        member is IPropertySymbol { IsStatic: false, IsIndexer: false, RefKind: RefKind.None, CanBeReferencedByName: true }
+            or IFieldSymbol { IsStatic: false, IsConst: false, IsFixedSizeBuffer: false, RefKind: RefKind.None, AssociatedSymbol: null, CanBeReferencedByName: true };
+
+    private static ITypeSymbol TypeOf(ISymbol member) => member is IPropertySymbol property ? property.Type : ( (IFieldSymbol)member ).Type;
+
+    /// <summary>
     ///     The properties with a setter a type has through its <c>[InheritFrom]</c> attributes and doesn't declare: those that are copied, or that it
     ///     has from the source as its base class.
     /// </summary>
-    public static ImmutableArray<IPropertySymbol> Settable(Compilation compilation, INamedTypeSymbol target)
+    public static ImmutableArray<IPropertySymbol> SettableProperties(Compilation compilation, INamedTypeSymbol target)
     {
         var properties = ImmutableArray.CreateBuilder<IPropertySymbol>();
-        foreach (var attribute in target.GetAttributes().Where(IsInheritFrom))
+        foreach (var attribute in Attributes(target))
         {
             if (Source(attribute) is not { } source) continue;
             var excluded = Excluded(source, attribute);

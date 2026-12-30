@@ -1,33 +1,17 @@
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers;
 
 internal static class SymbolExtensions
 {
-    public static SyntaxList<UsingDirectiveSyntax> AddDistinctUsingStatements(
-        this SyntaxList<UsingDirectiveSyntax> usingDirectiveSyntax,
-        SyntaxList<UsingDirectiveSyntax> namespaces
-    )
-    {
-        foreach (var additionalUsing in namespaces)
-        {
-            if (ContainsUsing(usingDirectiveSyntax, additionalUsing.Name?.ToString())) continue;
-            usingDirectiveSyntax = usingDirectiveSyntax.Add(additionalUsing);
-        }
+    /// <summary>The type from the global namespace on: <c>global::System.Uri</c>, or its keyword.</summary>
+    public static string FullyQualified(this ITypeSymbol symbol) => symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-        return usingDirectiveSyntax;
-    }
+    /// <summary>The same with the <c>?</c> of each reference type that can be null.</summary>
+    public static string FullyQualifiedNullable(this ITypeSymbol symbol) => symbol.ToDisplayString(NullableFormat);
 
-    private static bool ContainsUsing(SyntaxList<UsingDirectiveSyntax> usingDirectiveSyntax, string? name)
-    {
-        foreach (var usingDirective in usingDirectiveSyntax)
-        {
-            if (usingDirective.Name?.ToString() == name) return true;
-        }
-
-        return false;
-    }
+    private static readonly SymbolDisplayFormat NullableFormat =
+        SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
     /// <summary>The instance properties a type declares that have a setter and aren't excluded from generation.</summary>
     public static IEnumerable<IPropertySymbol> SettableProperties(this ITypeSymbol type) =>
