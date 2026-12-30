@@ -60,6 +60,17 @@ public class ValidationHotChocolateJointTests
         await ( await ( await result.Errors.Should().NotBeNull() )!.Should().HaveSingleItem() ).Code.Should().NotBeEqualTo(ValidationErrorFilter.ValidationCode);
     }
 
+    // Thrown with a message and no failures: there is no failure to make an error of.
+    [Test]
+    public async Task Reports_A_Validation_Exception_Without_Failures()
+    {
+        var executor = await Executor();
+
+        var result = ( await executor.ExecuteAsync("""{ echo(name: "silent") }""") ).ExpectOperationResult();
+
+        await ( await result.Errors.Should().NotBeNull() )!.Should().HaveSingleItem();
+    }
+
     // A request that is accepted with a warning: the data is the resolver's, and the warning travels as an extension of the result.
     [Test]
     public async Task Sends_The_Warnings_Of_An_Accepted_Request_As_An_Extension()
@@ -105,6 +116,8 @@ public class ValidationHotChocolateJointTests
                     );
                 case "boom":
                     throw new InvalidOperationException("boom");
+                case "silent":
+                    throw new ValidationFailedException("Not today");
                 case "warn":
                     notices.Add(new ValidationResult([new("Name", "Lowercase", "Name should start with a capital", ValidationSeverity.Warning),]));
                     return name;
