@@ -64,6 +64,40 @@ public static partial class ListCrafts
     }
 }
 
+public static partial class ListCrew
+{
+    [RequireScope("rockets:read")]
+    [RequireAnyScope("crew:read", "crew:write")]
+    public sealed record Request : IRequest<TaggedCraftResult>;
+
+    private static TaggedCraftResult Handle(Request request) => new TaggedCraft("crew", 1);
+}
+
+public static partial class GetPlans
+{
+    [RequirePolicy("Director")]
+    public sealed record Request : IRequest<TaggedCraftResult>;
+
+    private static TaggedCraftResult Handle(Request request) => new TaggedCraft("plans", 1);
+}
+
+public static partial class ListParts
+{
+    [RequireAnyScope("a1", "a2", "a3", "a4", "a5")]
+    [RequireAnyScope("b1", "b2", "b3", "b4")]
+    public sealed record Request : IRequest<TaggedCraftResult>;
+
+    private static TaggedCraftResult Handle(Request request) => new TaggedCraft("parts", 1);
+}
+
+public static partial class GetNews
+{
+    [AllowAnonymousRequest]
+    public sealed record Request : IRequest<TaggedCraftResult>;
+
+    private static TaggedCraftResult Handle(Request request) => new TaggedCraft("news", 1);
+}
+
 public static partial class GetWeather
 {
     [AllowAnonymousRequest]
@@ -78,6 +112,10 @@ public static partial class GetWeather
 [Operation<GetTaggedCraft.Request>(Route = "tagged", Verb = "GET")]
 [Operation<ListCrafts.Request>(Route = "", Verb = "GET")]
 [Operation<GetWeather.Request>(Route = "weather", Verb = "GET")]
+[Operation<ListCrew.Request>(Route = "stacked", Verb = "GET")]
+[Operation<GetPlans.Request>(Route = "policy", Verb = "GET")]
+[Operation<ListParts.Request>(Route = "parts", Verb = "GET", AuthenticationSchemes = ["Key"])]
+[Operation<GetNews.Request>(Route = "news", Verb = "GET", AllowAnonymous = true)]
 public static partial class CraftsEndpoints;
 
 [OperationHost(Group = "crafts-controller")]
@@ -86,6 +124,10 @@ public static partial class CraftsEndpoints;
 [Operation<GetTaggedCraft.Request>(Route = "tagged", Verb = "GET", Name = "GetTaggedCraftAction")]
 [Operation<ListCrafts.Request>(Route = "", Verb = "GET", Name = "ListCraftsAction")]
 [Operation<GetWeather.Request>(Route = "weather", Verb = "GET", Name = "GetWeatherAction")]
+[Operation<ListCrew.Request>(Route = "stacked", Verb = "GET", Name = "ListCrewAction")]
+[Operation<GetPlans.Request>(Route = "policy", Verb = "GET", Name = "GetPlansAction")]
+[Operation<ListParts.Request>(Route = "parts", Verb = "GET", Name = "ListPartsAction", AuthenticationSchemes = ["Key"])]
+[Operation<GetNews.Request>(Route = "news", Verb = "GET", Name = "GetNewsAction", AllowAnonymous = true)]
 public partial class CraftsController;
 
 [Operation<LaunchRocket.Request>]

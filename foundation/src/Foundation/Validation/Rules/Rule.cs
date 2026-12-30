@@ -1,4 +1,5 @@
 using System.Collections;
+using System.ComponentModel;
 using System.Text.RegularExpressions;
 
 namespace Rocket.Surgery.LaunchPad.Validation.Rules;
@@ -63,7 +64,7 @@ public static class Rule
     /// <summary>The collection has at most <paramref name="max" /> items.</summary>
     [RuleDefaults("MaxLength", "{Name} must have at most {Max} items")]
     public static bool MaxLength<T>(T value, int max)
-        where T : IEnumerable? => value is null || Count(value, max + 1) <= max;
+        where T : IEnumerable? => value is null || Count(value, Past(max)) <= max;
 
     /// <summary>The string has between <paramref name="min" /> and <paramref name="max" /> characters.</summary>
     [RuleDefaults("Length", "{Name} must be between {Min} and {Max} characters long")]
@@ -72,7 +73,7 @@ public static class Rule
     /// <summary>The collection has between <paramref name="min" /> and <paramref name="max" /> items.</summary>
     [RuleDefaults("Length", "{Name} must have between {Min} and {Max} items")]
     public static bool Length<T>(T value, int min, int max)
-        where T : IEnumerable? => value is null || Count(value, max + 1) is var count && count >= min && count <= max;
+        where T : IEnumerable? => value is null || Count(value, Past(max)) is var count && count >= min && count <= max;
 
     /// <summary>The value equals <paramref name="other" />.</summary>
     [RuleDefaults("Equal", "{Name} must be equal to {Other}")]
@@ -142,12 +143,29 @@ public static class Rule
     public static bool ExclusiveBetween<T>(T? value, T min, T max)
         where T : struct, IComparable<T> => value is not { } actual || ( actual.CompareTo(min) > 0 && actual.CompareTo(max) < 0 );
 
-    /// <summary>The string matches a regular expression.</summary>
-    [RuleDefaults("Matches", "{Name} is not in the expected format")]
+    /// <summary>
+    ///     The string matches a regular expression.
+    /// </summary>
+    /// <exception cref="RegexMatchTimeoutException">
+    ///     The pattern takes longer than it may (<see cref="ValidationLimits.MaxPatternTime" />), so nothing is known about the string.
+    /// </exception>
     public static bool Matches(string? value, Regex pattern)
     {
         ArgumentNullException.ThrowIfNull(pattern);
-        return value is null || pattern.IsMatch(value);
+        return value is null
+         || ( ValidationLimits.IsMatch(pattern, value) ?? throw new RegexMatchTimeoutException(value, pattern.ToString(), ValidationLimits.Current.MaxPatternTime) );
+    }
+
+    /// <summary>
+    ///     The check of the <c>Matches</c> rule: a pattern that takes longer than it may (<see cref="ValidationLimits.MaxPatternTime" />) has failed.
+    ///     An answer of <see langword="false" /> can so mean that nothing is known. In your own code use <see cref="Matches" />, which throws then.
+    /// </summary>
+    [RuleDefaults("Matches", "{Name} is not in the expected format")]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static bool MatchesInTime(string? value, Regex pattern)
+    {
+        ArgumentNullException.ThrowIfNull(pattern);
+        return value is null || ValidationLimits.IsMatch(pattern, value) is true;
     }
 
     /// <summary>The string has the shape of an email address: one <c>@</c>, with something on both sides of it.</summary>
@@ -193,6 +211,9 @@ public static class Rule
     /// <inheritdoc cref="PrecisionScale(decimal,int,int)" />
     [RuleDefaults("PrecisionScale", "{Name} must have at most {Precision} digits, {Scale} of them decimals")]
     public static bool PrecisionScale(decimal? value, int precision, int scale) => value is not { } actual || PrecisionScale(actual, precision, scale);
+
+    // One item more than there may be, where there can be more.
+    private static int Past(int max) => max == int.MaxValue ? max : max + 1;
 
     // The number of items, counted no further than the limit: a rule never needs to know how far past its bound a sequence goes.
     private static int Count(IEnumerable value, int limit)

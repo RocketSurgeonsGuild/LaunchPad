@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 
-using Rocket.Surgery.LaunchPad.AspNetCore.OpenApi;
+using Rocket.Surgery.LaunchPad.AspNetCore;
 using Rocket.Surgery.LaunchPad.OpenApi.Joints;
 
 using Scalar.AspNetCore;
 
-namespace Rocket.Surgery.LaunchPad.AspNetCore.Joints;
+namespace Rocket.Surgery.LaunchPad.Scalar.Joints;
 
 /// <summary>
 ///     Serves the application's OpenAPI documents at <c>/openapi/{documentName}.json</c> and the Scalar viewer at <c>/scalar</c>, in every
@@ -22,7 +22,8 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 ///         (<c>LaunchPadEnableScalar=false</c>) and maps the documents it chooses.
 ///     </para>
 ///     <para>
-///         The viewer opens the first document it lists, so the OpenAPI documents come first whatever order the joints ran in.
+///         The viewer opens the first document it lists, so the OpenAPI documents come first whatever order the joints ran in,
+///         and of those the ones that have an endpoint.
 ///     </para>
 /// </remarks>
 /// <seealso cref="IServiceJoint" />
@@ -31,7 +32,7 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 [DovetailExport]
 [AfterJoint<OpenApiJoint>]
 [DovetailCategory(DovetailCategory.Application)]
-public class ScalarJoint : IServiceJoint, IHostCreatedJoint<WebApplication>
+public sealed class ScalarJoint : IServiceJoint, IHostCreatedJoint<WebApplication>
 {
     /// <summary>
     ///     The order of the endpoints the joint maps: after the application's own, which have the order 0, so an application's own
@@ -55,7 +56,7 @@ public class ScalarJoint : IServiceJoint, IHostCreatedJoint<WebApplication>
            .MapScalarApiReference(
                 static (options, httpContext) =>
                 {
-                    options.AddDocuments(httpContext.RequestServices.GetRequiredService<OpenApiDocumentNames>().Names);
+                    options.AddDocuments(httpContext.RequestServices.GetRequiredService<OpenApiDocumentNames>().InViewer(httpContext.RequestServices));
                     options.AddDocuments(
                         httpContext.RequestServices.GetServices<ApiDocument>().Select(static document => new ScalarDocument(document.Title, RoutePattern: document.Url))
                     );

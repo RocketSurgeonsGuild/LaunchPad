@@ -25,7 +25,7 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Application)]
-public class SystemJsonTextJoint : IServiceJoint
+public sealed class SystemJsonTextJoint : IServiceJoint
 {
     /// <summary>The <see cref="AppContext" /> switch that keeps ASP.NET Core's reflection resolver in the HTTP JSON options.</summary>
     public const string KeepReflectionSwitch = "Rocket.Surgery.LaunchPad.AspNetCore.KeepJsonReflection";

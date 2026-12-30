@@ -33,11 +33,13 @@ public class ProblemErrorsTests
     [Test]
     public async Task Should_List_The_Failures_Of_A_Validation_Case()
     {
-        var problem = new UnprocessableEntity("Invalid") { Errors = new Dictionary<string, string[]> { ["PageSize"] = ["PageSize must be between 1 and 100"] } };
+        var problem = new UnprocessableEntity("Invalid") { Errors = new Dictionary<string, ValidationError[]> { ["PageSize"] = [new("InclusiveBetween", "PageSize must be between 1 and 100")] } };
 
         var error = ProblemErrors.ToGraphQLException(problem).Errors.Single();
 
         var errors = (IReadOnlyDictionary<string, object?>)error.Extensions!["errors"]!;
-        await ( (string[])errors["PageSize"]! ).Should().BeEquivalentTo(["PageSize must be between 1 and 100"]);
+        var failure = (IReadOnlyDictionary<string, object?>)( (object[])errors["PageSize"]! ).Single();
+        await failure["code"].Should().BeEqualTo("InclusiveBetween");
+        await failure["message"].Should().BeEqualTo("PageSize must be between 1 and 100");
     }
 }

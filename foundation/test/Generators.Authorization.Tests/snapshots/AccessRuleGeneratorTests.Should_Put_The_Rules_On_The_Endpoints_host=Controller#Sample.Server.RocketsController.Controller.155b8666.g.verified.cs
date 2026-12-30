@@ -16,7 +16,6 @@ using AuthorizeAttribute = global::Microsoft.AspNetCore.Authorization.AuthorizeA
 using CancellationToken = global::System.Threading.CancellationToken;
 using ControllerBase = global::Microsoft.AspNetCore.Mvc.ControllerBase;
 using EndpointNameAttribute = global::Microsoft.AspNetCore.Routing.EndpointNameAttribute;
-using FromBodyAttribute = global::Microsoft.AspNetCore.Mvc.FromBodyAttribute;
 using FromRouteAttribute = global::Microsoft.AspNetCore.Mvc.FromRouteAttribute;
 using GeneratedCodeAttribute = global::System.CodeDom.Compiler.GeneratedCodeAttribute;
 using Guid = global::System.Guid;
@@ -31,6 +30,7 @@ using ObjectResult = global::Microsoft.AspNetCore.Mvc.ObjectResult;
 using OkObjectResult = global::Microsoft.AspNetCore.Mvc.OkObjectResult;
 using ProblemDetails = global::Microsoft.AspNetCore.Mvc.ProblemDetails;
 using ProducesResponseTypeAttribute = global::Microsoft.AspNetCore.Mvc.ProducesResponseTypeAttribute;
+using RequestBodyAttribute = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.RequestBodyAttribute;
 using RouteAttribute = global::Microsoft.AspNetCore.Mvc.RouteAttribute;
 using TagsAttribute = global::Microsoft.AspNetCore.Http.TagsAttribute;
 using Task = global::System.Threading.Tasks.Task;
@@ -58,6 +58,11 @@ namespace Sample.Server
         public async Task<ActionResult<global::Sample.Contracts.Rockets.RocketModel>> GetRocket([FromRoute(Name = "id")] Guid @id, CancellationToken __cancellationToken)
         {
             ApiFormat.KeepPrivate(HttpContext.Response);
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
+
             var __wire = new global::Sample.Contracts.Rockets.GetRocket.Request(@id);
             var __request = __wire;
             var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
@@ -71,6 +76,7 @@ namespace Sample.Server
             public static Task TransformAsync(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
             {
                 ApiOpenApi.Authenticate(operation);
+                ApiOpenApi.Access(operation, new string[] { }, new string[] { "rockets:read" });
                 return Task.CompletedTask;
             }
         }
@@ -100,6 +106,7 @@ namespace Sample.Server
             public static Task TransformAsync(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
             {
                 ApiOpenApi.Authenticate(operation);
+                ApiOpenApi.Access(operation, new string[] { }, new string[] { "rockets:read" }, new string[] { "rockets:admin" });
                 return Task.CompletedTask;
             }
         }
@@ -115,8 +122,13 @@ namespace Sample.Server
         [ProducesResponseType(typeof(ProblemDetails), 403, "application/problem+json")]
         [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
         [ApiOpenApi<__CreateRocketOpenApi>]
-        public async Task<ActionResult<global::Sample.Contracts.Rockets.RocketModel>> CreateRocket([FromBody] global::Sample.Contracts.Rockets.CreateRocket.Request __body, CancellationToken __cancellationToken)
+        public async Task<ActionResult<global::Sample.Contracts.Rockets.RocketModel>> CreateRocket([RequestBody] global::Sample.Contracts.Rockets.CreateRocket.Request __body, CancellationToken __cancellationToken)
         {
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
+
             var __wire = __body;
             var __request = __wire;
             var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
@@ -133,6 +145,7 @@ namespace Sample.Server
             public static Task TransformAsync(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
             {
                 ApiOpenApi.Authenticate(operation);
+                ApiOpenApi.Access(operation, new string[] { }, new string[] { "rockets:write" });
                 return Task.CompletedTask;
             }
         }
@@ -150,8 +163,13 @@ namespace Sample.Server
         [ProducesResponseType(typeof(ProblemDetails), 403, "application/problem+json")]
         [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
         [ApiOpenApi<__EditRocketOpenApi>]
-        public async Task<ActionResult<global::Sample.Contracts.Rockets.RocketModel>> EditRocket([FromRoute(Name = "id")] Guid @id, [FromBody] global::Sample.Contracts.Rockets.EditRocket.Request __body, CancellationToken __cancellationToken)
+        public async Task<ActionResult<global::Sample.Contracts.Rockets.RocketModel>> EditRocket([FromRoute(Name = "id")] Guid @id, [RequestBody] global::Sample.Contracts.Rockets.EditRocket.Request __body, CancellationToken __cancellationToken)
         {
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
+
             var __wire = __body;
             __wire = __wire with
             {
@@ -169,6 +187,7 @@ namespace Sample.Server
             public static Task TransformAsync(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
             {
                 ApiOpenApi.Authenticate(operation);
+                ApiOpenApi.Access(operation, new string[] { "Badge" }, new string[] { });
                 return Task.CompletedTask;
             }
         }
@@ -186,6 +205,11 @@ namespace Sample.Server
         [ApiOpenApi<__DeleteRocketOpenApi>]
         public async Task<IActionResult> DeleteRocket([FromRoute(Name = "id")] Guid @id, CancellationToken __cancellationToken)
         {
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
+
             var __wire = new global::Sample.Contracts.Rockets.DeleteRocket.Request(@id);
             var __request = __wire;
             var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
@@ -199,6 +223,7 @@ namespace Sample.Server
             public static Task TransformAsync(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
             {
                 ApiOpenApi.Authenticate(operation);
+                ApiOpenApi.Access(operation, new string[] { }, new string[] { });
                 return Task.CompletedTask;
             }
         }

@@ -302,7 +302,7 @@ public sealed class ExclusiveBetweenAttribute(object min, object max) : RuleAttr
 ///     the value only. One ECMA-262 can't express is left out of them (LPAD3113).
 /// </remarks>
 [PublicAPI]
-[ValidationRule(typeof(Rule), nameof(Rule.Matches))]
+[ValidationRule(typeof(Rule), nameof(Rule.MatchesInTime))]
 public sealed class MatchesAttribute([StringSyntax(StringSyntaxAttribute.Regex)] string pattern)
     : RuleAttribute
 {

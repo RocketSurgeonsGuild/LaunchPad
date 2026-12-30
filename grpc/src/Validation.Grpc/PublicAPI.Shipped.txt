@@ -1,6 +1,6 @@
 #nullable enable
-Rocket.Surgery.LaunchPad.Grpc.Joints.ValidationGrpcJoint
-Rocket.Surgery.LaunchPad.Grpc.Joints.ValidationGrpcJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
-Rocket.Surgery.LaunchPad.Grpc.Joints.ValidationGrpcJoint.ValidationGrpcJoint() -> void
-Rocket.Surgery.LaunchPad.Grpc.Rivets.ValidationExports
-static Rocket.Surgery.LaunchPad.Grpc.Rivets.ValidationExports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!
+Rocket.Surgery.LaunchPad.Validation.Grpc.Joints.ValidationGrpcJoint
+Rocket.Surgery.LaunchPad.Validation.Grpc.Joints.ValidationGrpcJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.Validation.Grpc.Joints.ValidationGrpcJoint.ValidationGrpcJoint() -> void
+Rocket.Surgery.LaunchPad.Validation.Grpc.Rivets.ValidationExports
+static Rocket.Surgery.LaunchPad.Validation.Grpc.Rivets.ValidationExports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!
