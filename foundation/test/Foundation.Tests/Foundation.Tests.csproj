@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
+        <ProjectReference Include="..\TestSupport\TestSupport.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference
+            Include="../../src/Analyzers/Rocket.Surgery.LaunchPad.Analyzers.csproj"
+            PrivateAssets="none"
+            OutputItemType="Analyzer"
+            ReferenceOutputAssembly="false"
+        />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- AutoRegisterOptions declares [Optionary] options; Dovetail registers what Optionary generates -->
+        <PackageReference Include="Optionary" />
+    </ItemGroup>
+    <ItemGroup>
+        <Compile Include="$(SharedTests)ContainerTest.cs" Link="Shared/ContainerTest.cs" />
+        <Compile Include="$(SharedTests)JointContext.cs" Link="Shared/JointContext.cs" />
+        <Using Include="Rocket.Surgery.LaunchPad.Testing" />
+    </ItemGroup>
+</Project>

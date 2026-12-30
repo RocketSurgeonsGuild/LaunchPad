@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <UseDovetail>true</UseDovetail>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\Spatial\Rocket.Surgery.LaunchPad.Spatial.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <Compile Include="$(SharedTests)JointContext.cs" Link="Shared/JointContext.cs" />
+        <Compile Include="$(SharedTests)Destructuring.cs" Link="Shared/Destructuring.cs" />
+        <Using Include="Rocket.Surgery.LaunchPad.Testing" />
+    </ItemGroup>
+</Project>

@@ -18,7 +18,7 @@ The types of a package are in the namespace of its ID, or one below it, its join
 `Rocket.Surgery.LaunchPad.Validation.Blazor` is in the namespace `Rocket.Surgery.LaunchPad.Validation.Blazor`, so a `using` says which
 package a type comes from. There are two exceptions:
 
-- `Rocket.Surgery.LaunchPad.Foundation.Events` and `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving` share the namespace
+- `Rocket.Surgery.LaunchPad.Events` and `Rocket.Surgery.LaunchPad.Events.Consumers` share the namespace
   `Rocket.Surgery.LaunchPad.Events`, as an application uses their types together.
 - `Rocket.Surgery.LaunchPad.Foundation` holds what several packages build on in the namespace of its feature:
   `Rocket.Surgery.LaunchPad.Validation` for validation, and `Rocket.Surgery.LaunchPad.EntityFramework` for the options of a `DbContext` in its
@@ -36,7 +36,7 @@ The packages of events don't follow the rule yet: `ServerSentEvents`, `SignalR` 
 | the `WebApplication` host model                            | `Rocket.Surgery.LaunchPad.AspNetCore`, `.OpenApi`, `.Scalar`, and `.AspNetCore.Mvc` unless `PublishAot` or `IsAotCompatible`   |
 | `.AspNetCore` or `.AspNetCore.Mvc` of LaunchPad, elsewhere | `.OpenApi`, so that the operations of its hosts are in the [OpenAPI documents](../../guides/api-generators/#openapi-documents) |
 | `NodaTime`                                                 | `.NodaTime`, and `.NodaTime.HotChocolate` / `.NodaTime.StrawberryShake` with those libraries                                   |
-| `NetTopologySuite`                                         | `.Spatial`, and `.StrawberryShake.Spatial` with StrawberryShake                                                                |
+| `NetTopologySuite`                                         | `.Spatial`, and `.Spatial.StrawberryShake` with StrawberryShake                                                                |
 | LaunchPad's validation (always)                            | the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                                                 |
 | `HotChocolate`                                             | `.HotChocolate`                                                                                                                |
 | `StrawberryShake`                                          | `.StrawberryShake`                                                                                                             |

@@ -1,0 +1,14 @@
+#nullable enable
+override Rocket.Surgery.LaunchPad.Spatial.StrawberryShake.CoordinatesSerializer.Parse(System.Text.Json.JsonElement serializedValue) -> System.Text.Json.JsonElement
+override Rocket.Surgery.LaunchPad.Spatial.StrawberryShake.PositionSerializer.Parse(System.Text.Json.JsonElement serializedValue) -> NetTopologySuite.Geometries.Coordinate!
+Rocket.Surgery.LaunchPad.Spatial.StrawberryShake.CoordinatesSerializer
+Rocket.Surgery.LaunchPad.Spatial.StrawberryShake.CoordinatesSerializer.CoordinatesSerializer() -> void
+Rocket.Surgery.LaunchPad.Spatial.StrawberryShake.GeometrySerializer
+Rocket.Surgery.LaunchPad.Spatial.StrawberryShake.GeometrySerializer.GeometrySerializer(Microsoft.Extensions.Options.IOptions<System.Text.Json.JsonSerializerOptions!>! options) -> void
+Rocket.Surgery.LaunchPad.Spatial.StrawberryShake.Joints.SpatialStrawberryShakeJoint
+Rocket.Surgery.LaunchPad.Spatial.StrawberryShake.Joints.SpatialStrawberryShakeJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.Spatial.StrawberryShake.Joints.SpatialStrawberryShakeJoint.SpatialStrawberryShakeJoint() -> void
+Rocket.Surgery.LaunchPad.Spatial.StrawberryShake.PositionSerializer
+Rocket.Surgery.LaunchPad.Spatial.StrawberryShake.PositionSerializer.PositionSerializer() -> void
+Rocket.Surgery.LaunchPad.Spatial.StrawberryShake.Rivets.Exports
+static Rocket.Surgery.LaunchPad.Spatial.StrawberryShake.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!

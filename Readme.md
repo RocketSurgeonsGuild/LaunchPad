@@ -76,7 +76,7 @@ lists what the SDK adds for each technology.
 | Rocket.Surgery.LaunchPad.NodaTime.HotChocolate                                    | not published yet                                                       | NodaTime scalars for HotChocolate                                                                                                         |
 | Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake                                 | not published yet                                                       | NodaTime scalar serializers for StrawberryShake                                                                                           |
 | [Rocket.Surgery.LaunchPad.Spatial][nuget-spatial]                                 | [![nuget-spatial-badge]][nuget-spatial]                                 | NetTopologySuite GeoJSON and WKT serialization and a Serilog policy                                                                       |
-| [Rocket.Surgery.LaunchPad.StrawberryShake.Spatial][nuget-strawberryshake-spatial] | [![nuget-strawberryshake-spatial-badge]][nuget-strawberryshake-spatial] | NetTopologySuite serializers for StrawberryShake                                                                                          |
+| Rocket.Surgery.LaunchPad.Spatial.StrawberryShake | not published yet | NetTopologySuite serializers for StrawberryShake                                                                                          |
 | Rocket.Surgery.LaunchPad.OpenApi | not published yet | OpenAPI documents of an application's endpoints and generated operations, with its validation rules; an application can leave it out |
 | Rocket.Surgery.LaunchPad.Scalar                                                   | not published yet                                                       | The OpenAPI documents of each audience and version, and the Scalar viewer for them and other packages' documents, in every environment     |
 | Rocket.Surgery.LaunchPad.AsyncApi | not published yet | An AsyncAPI document of each audience and version of an application's events, served, listed in Scalar and written by the build |
@@ -142,5 +142,3 @@ LaunchPad's own validation is part of `Rocket.Surgery.LaunchPad.Foundation` ([#3
 [nuget-spatial-badge]: https://img.shields.io/nuget/v/Rocket.Surgery.LaunchPad.Spatial.svg?logo=nuget&style=flat
 [nuget-strawberryshake]: https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.StrawberryShake/
 [nuget-strawberryshake-badge]: https://img.shields.io/nuget/v/Rocket.Surgery.LaunchPad.StrawberryShake.svg?logo=nuget&style=flat
-[nuget-strawberryshake-spatial]: https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.StrawberryShake.Spatial/
-[nuget-strawberryshake-spatial-badge]: https://img.shields.io/nuget/v/Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.svg?logo=nuget&style=flat

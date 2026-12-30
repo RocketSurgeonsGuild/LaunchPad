@@ -8,4 +8,6 @@
         <ProjectReference Include="..\..\src\Events\Rocket.Surgery.LaunchPad.Events.csproj" />
         <Compile Include="$(SharedTests)TestLogs.cs" Link="Shared/TestLogs.cs" />
     </ItemGroup>
+    <ItemGroup>
+    </ItemGroup>
 </Project>

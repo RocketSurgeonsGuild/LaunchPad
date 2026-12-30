@@ -144,6 +144,7 @@ second column.
 | `AspNetCore.FluentValidation.OpenApi`     | `OpenApi`, which writes the rules into the OpenAPI schemas                                                                                                              |
 | `AspNetCore.Spatial`                      | `Spatial`                                                                                                                                                               |
 | `Spatial.NewtonsoftJson`                  | `Spatial`, with System.Text.Json                                                                                                                                        |
+| `StrawberryShake.Spatial`                 | `Spatial.StrawberryShake`, with the namespace of that name and `SpatialStrawberryShakeJoint` as its joint                                                               |
 | `Foundation.NewtonsoftJson`               | None: [System.Text.Json only](#json-without-reflection)                                                                                                                 |
 | `AspNetCore.NewtonsoftJson`               | None                                                                                                                                                                    |
 | `Mapping`                                 | None: [AutoMapper is no longer supported](#automapper-and-azure-functions-are-gone)                                                                                     |
@@ -154,8 +155,8 @@ second column.
 | `Testing`                                 | None: [see testing](#testing)                                                                                                                                           |
 | `AspNetCore.Testing`                      | None: [see testing](#testing)                                                                                                                                           |
 
-These keep their ID: `Foundation`, `Hosting`, `AspNetCore`, `Grpc`, `HotChocolate`, `StrawberryShake`,
-`StrawberryShake.Spatial`, `Spatial` and `Analyzers`. Each changed with the rest of 2.0, and `Spatial` is not deprecated.
+These keep their ID: `Foundation`, `Hosting`, `AspNetCore`, `Grpc`, `HotChocolate`, `StrawberryShake`, `Spatial`
+and `Analyzers`. Each changed with the rest of 2.0, and `Spatial` is not deprecated.
 
 `Primitives` also keeps its ID, but it is a different package. The `2.0.1-beta` builds of it held core types (the problem details
 exceptions, NodaTime JSON support, options helpers); those are now in `Foundation` and `NodaTime`. The 2.0 `Primitives` is the

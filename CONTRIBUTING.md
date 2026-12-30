@@ -31,7 +31,7 @@ packages and tests of the area and every project they build on, and no other.
 | `samples.slnf`      | the samples and their tests, with every package they use                                               |
 
 `foundation.slnf` leaves out the tests in `foundation/test` that reference another area, and the applications and libraries only they use, as they
-bring in most of the solution. Among them are `Analyzers.Tests`, most of the `Generators.*.Tests`, `Api.Functional.Tests`, `Extensions.Tests` and
+bring in most of the solution. Among them are `Analyzers.Tests`, most of the `Generators.*.Tests`, `Api.Functional.Tests` and
 `Authorization.AspNetCore.Tests`, so a change to a generator or an analyzer isn't tested by the filter alone. Open `LaunchPad.slnx` for those, and run its tests before you push a change to
 `foundation`, which every area builds on. CI always builds, tests and packs the whole solution. `sample/Sample.Sdk` has a solution of its own and is in no
 filter.
@@ -45,6 +45,16 @@ mise run filters
 It asks MSBuild what each project references, since the LaunchPad SDK adds references to the samples that no project file has, and lists the projects
 it leaves out of `foundation.slnf`. `foundation/test/Repository.Tests` fails when a filter is out of date or was edited by hand. With the filters beside it,
 `dotnet format` and `dotnet sln` have to be told which solution to use: `dotnet format LaunchPad.slnx`, `dotnet sln LaunchPad.slnx add <project>`.
+
+## Naming a test project
+
+A test project is named after the package it tests: the package's ID without `Rocket.Surgery.LaunchPad.`, and `.Tests`. `Spatial.Tests` tests
+`Rocket.Surgery.LaunchPad.Spatial`, all of it, its Serilog and JSON support included. A test project that covers several packages is named after
+the feature they share: `RequestLogging.Tests` tests the request log, which is in `AspNetCore` and `AspNetCore.Mvc`. So you find a package's tests by
+its name. Three packages have theirs elsewhere: the analyzers of Primitives in `Primitives.Tests`, the MSBuild task of Foundation in `Analyzers.Tests`
+and every SDK in `Sdk.Tests`.
+
+It is in the `test` folder of the area its package is in, its folder has the same name, and so has its namespace.
 
 ## Checking a branch
 

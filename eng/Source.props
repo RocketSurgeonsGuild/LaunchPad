@@ -33,8 +33,8 @@
         <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.Restful" />
         <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.Pages" />
         <InternalsVisibleTo Include="AspNetCore.Tests" />
-        <InternalsVisibleTo Include="Serilog.AspNetCore.Tests" />
-        <InternalsVisibleTo Include="Extensions.Tests" />
+        <InternalsVisibleTo Include="RequestLogging.Tests" />
+        <InternalsVisibleTo Include="Foundation.Tests" />
         <InternalsVisibleTo Include="Sample.Pages.Tests" />
     </ItemGroup>
 </Project>

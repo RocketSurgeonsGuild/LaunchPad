@@ -20,7 +20,7 @@
         <ProjectReference
             Include="$(FoundationTests)TestSupport/TestSupport.csproj" />
         <ProjectReference
-            Include="$(HotChocolateSource)StrawberryShake.Spatial/Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.csproj" />
+            Include="$(HotChocolateSource)Spatial.StrawberryShake/Rocket.Surgery.LaunchPad.Spatial.StrawberryShake.csproj" />
         <ProjectReference
             Include="$(HotChocolateSource)StrawberryShake/Rocket.Surgery.LaunchPad.StrawberryShake.csproj" />
         <ProjectReference

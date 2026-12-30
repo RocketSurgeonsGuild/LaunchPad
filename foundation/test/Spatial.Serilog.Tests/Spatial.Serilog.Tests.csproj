@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-    <PropertyGroup>
-        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
-        <UseDovetail>true</UseDovetail>
-    </PropertyGroup>
-    <ItemGroup>
-        <ProjectReference Include="..\..\src\Spatial\Rocket.Surgery.LaunchPad.Spatial.csproj" />
-    </ItemGroup>
-</Project>

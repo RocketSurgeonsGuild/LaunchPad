@@ -26,7 +26,7 @@
       "hotchocolate\\src\\HotChocolate\\Rocket.Surgery.LaunchPad.HotChocolate.csproj",
       "hotchocolate\\src\\NodaTime.HotChocolate\\Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.csproj",
       "hotchocolate\\src\\NodaTime.StrawberryShake\\Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.csproj",
-      "hotchocolate\\src\\StrawberryShake.Spatial\\Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.csproj",
+      "hotchocolate\\src\\Spatial.StrawberryShake\\Rocket.Surgery.LaunchPad.Spatial.StrawberryShake.csproj",
       "hotchocolate\\src\\StrawberryShake\\Rocket.Surgery.LaunchPad.StrawberryShake.csproj",
       "hotchocolate\\src\\Validation.HotChocolate\\Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj",
       "openapi\\src\\OpenApi\\Rocket.Surgery.LaunchPad.OpenApi.csproj",
