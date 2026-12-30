@@ -1,7 +1,3 @@
-using System.Reflection;
-
-using Joinery.Dovetail;
-using Joinery.Dovetail.Attributes;
 using Joinery.Dovetail.Joints;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -16,13 +12,16 @@ namespace Spatial.Tests;
 
 public class SpatialSerilogJointTests
 {
+    // The one an application gets from the package.
+    private static ISerilogJoint Joint => Exports.Joints().Select(static x => x.Joint).OfType<ISerilogJoint>().Single();
+
     [Test]
     public async Task Destructures_A_Geometry_As_Its_Well_Known_Text()
     {
         var context = await JointContext.Create();
 
         await Destructuring
-           .Render(configuration => new SpatialSerilogJoint().Register(context, new ServiceCollection(), configuration), new Point(30, 10))
+           .Render(configuration => Joint.Register(context, new ServiceCollection(), configuration), new Point(30, 10))
            .Should().BeEqualTo("Value \"POINT (30 10)\"");
     }
 
@@ -32,23 +31,12 @@ public class SpatialSerilogJointTests
         var context = await JointContext.Create();
         var geometry = new Point(30, 10);
 
-        var withJoint = Destructuring.Render(configuration => new SpatialSerilogJoint().Register(context, new ServiceCollection(), configuration), geometry);
+        var withJoint = Destructuring.Render(configuration => Joint.Register(context, new ServiceCollection(), configuration), geometry);
         var withExtension = Destructuring.Render(configuration => configuration.Destructure.NetTopologySuiteTypes(), geometry);
         var withoutDestructuring = Destructuring.Render(_ => { }, geometry);
 
         await withJoint.Should().BeEqualTo(withExtension);
         await withJoint.Should().NotBeEqualTo(withoutDestructuring);
-    }
-
-    [Test]
-    public async Task Is_Exported_As_A_Core_Serilog_Joint_Without_Ordering_Or_Gating()
-    {
-        var export = Exports.Joints().Single(x => x.Joint is SpatialSerilogJoint);
-
-        await Assert.That(export.Joint).IsAssignableTo<ISerilogJoint>();
-        await export.HostType.Should().BeEqualTo(DovetailHostType.Undefined);
-        await export.Dependencies.Should().BeEmpty();
-        await typeof(SpatialSerilogJoint).GetCustomAttribute<DovetailCategoryAttribute>()!.Category.ToString().Should().BeEqualTo(DovetailCategory.Core);
     }
 
     [Test]

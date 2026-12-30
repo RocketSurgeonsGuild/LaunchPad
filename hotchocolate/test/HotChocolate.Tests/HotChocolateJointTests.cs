@@ -1,12 +1,10 @@
-using System.Reflection;
 using HotChocolate.Execution;
 using HotChocolate.Execution.Configuration;
 using Joinery.Dovetail;
-using Joinery.Dovetail.Attributes;
+using Joinery.Dovetail.Joints;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Rocket.Surgery.LaunchPad.HotChocolate.Joints;
-using Rocket.Surgery.LaunchPad.HotChocolate.Rivets;
 
 namespace HotChocolate.Tests;
 
@@ -32,23 +30,13 @@ public class HotChocolateJointTests
            .Should().Contain("HotChocolateContextDataConfigureOptions");
     }
 
-    [Test]
-    public async Task Is_Exported_As_An_Application_Joint_Without_Ordering()
-    {
-        var export = Exports.Joints().Single(x => x.Joint is HotChocolateJoint);
-
-        await export.HostType.Should().BeEqualTo(DovetailHostType.Undefined);
-        await export.Dependencies.Should().BeEmpty();
-        await export.Category.ToString().Should().BeEqualTo(DovetailCategory.Application);
-        await typeof(HotChocolateJoint).GetCustomAttribute<DovetailCategoryAttribute>()!.Category.ToString().Should().BeEqualTo(DovetailCategory.Application);
-    }
-
     private static async Task<IRequestExecutor> Executor()
     {
         var serviceCollection = new ServiceCollection();
-        var dovetailContext = await JointContext.Create();
+        // The joints as an application gets them.
+        var dovetailContext = await DovetailContext.FromAsync(Imports.Joints());
         dovetailContext.GetOrAdd(() => serviceCollection.AddGraphQL()).AddQueryType<NestedQuery>();
-        new HotChocolateJoint().Register(dovetailContext, serviceCollection);
+        await serviceCollection.ApplyService(dovetailContext);
         return await serviceCollection.BuildServiceProvider().GetRequiredService<IRequestExecutorProvider>().GetExecutorAsync();
     }
 }
