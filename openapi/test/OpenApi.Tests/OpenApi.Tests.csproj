@@ -9,6 +9,8 @@
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <PackageReference Include="Joinery.Dovetail.Hosting" />
+        <!-- a generated operation, whose document has the rules of its request's attributes -->
+        <PackageReference Include="Keryx" />
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\src\OpenApi\Rocket.Surgery.LaunchPad.OpenApi.csproj" IncludeAssets="all" />

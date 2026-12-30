@@ -118,6 +118,7 @@ internal static class ValidatorEmitter
         WriteConstructor(context, writer);
         WriteValidate(context, writer);
         WriteMembers(context, writer);
+        WriteFindNested(context, writer);
         WriteManifest(model, writer);
         if (isOptions) WriteOptions(target, writer);
         WriteLazyValidators(context, writer);
@@ -514,6 +515,52 @@ internal static class ValidatorEmitter
         writer.Close();
     }
 
+    // IValidateMembers: the objects that are validated with the value, for a form. Nothing where there are none.
+    private static void WriteFindNested(Context context, SourceWriter writer)
+    {
+        var type = context.Model.Target.Type;
+        string[] calls = [.. context.Model.Sources.SelectMany(z => FindInherited(context, z)), .. FindHeld(context.Model), .. context.Model.Resolved.Where(static z => z.Name.Length > 0).SelectMany(z => FindInMember(context, z))];
+        if (calls.Length == 0) return;
+        writer.Line();
+        writer.Line("/// <inheritdoc />");
+        writer.Open($"void {Runtime}.IValidateMembers<{type}>.FindNested({type} value, {Runtime}.ValidatedFields fields)");
+        foreach (var call in calls)
+        {
+            writer.Line(call);
+        }
+
+        writer.Close();
+    }
+
+    private static bool HasItems(IEnumerable<string> rules) => rules.Any(static z => z.StartsWith("each ", StringComparison.Ordinal));
+
+    // The objects of a type this one derives from. One whose rules are all static was given no validator, so it validates no object with one.
+    private static IEnumerable<string> FindInherited(Context context, SourceRef source) =>
+        source.IsStatic
+            ? source.Members.Where(static z => HasItems(z.Rules)).Select(z => $"fields.Add({Literal(z.Member)}, (({source.Target})value).{Identifiers.Escape(z.Member)});")
+            : [$"(({Runtime}.IValidateMembers<{source.Target}>){context.Receiver(source)}).FindNested(value, fields);"];
+
+    // The objects a view model holds, and not those of the value it makes.
+    private static IEnumerable<string> FindHeld(MergedModel model) =>
+        model
+           .MutableRules.Where(static z => !z.IsStatic || HasItems(z.Rules))
+           .GroupBy(static z => z.Member, StringComparer.Ordinal)
+           .OrderBy(static z => z.Key, StringComparer.Ordinal)
+           .Select(z => $"fields.AddHeld({Literal(z.Key)}, value.{Identifiers.Escape(z.Key)}, {( model.MutableMembers.ContainsKey(z.Key) ? "true" : "false" )});");
+
+    private static IEnumerable<string> FindInMember(Context context, ResolvedMember member)
+    {
+        var name = Literal(member.Name);
+        var value = "value." + Identifiers.Escape(member.Name);
+        if (member.Nested is { } how)
+            yield return $"fields.Add<{how.Target}>({name}, {value}, {context.NestedFor(member.Name, how.Target, how.Validator, member.NestedLazy).Access});";
+
+        // A rule method of another validator that isn't static may validate the member's objects with a validator only it has.
+        if (!HasItems(member.Rules) && member.Carried.All(static z => z.Member.IsStatic)) yield break;
+        var finds = string.Concat(member.Contributed.Select(static z => z.Member.Finds));
+        yield return $"fields.Add({name}, {value}" + ( finds.Length == 0 ? ");" : ", static (__item, fields) => { " + finds + "});" );
+    }
+
     // The rule method of one member: the rules of its attributes, of the types it was copied from, and of the functions and classes.
     private static void WriteRuleMethod(Context context, ResolvedMember member, SourceWriter writer)
     {
@@ -544,7 +591,8 @@ internal static class ValidatorEmitter
                 ? $"public {@static}async {ValueTask}<{Sink}> {member.Method}({parameters}{Sink} sink, {Token} cancellationToken)"
                 : $"public {@static}void {member.Method}({parameters}ref {Sink} sink)"
         );
-        var first = true;
+        writer.Line(member.IsAsync ? "if (sink.IsDone) return sink;" : "if (sink.IsDone) return;");
+        var first = false;
         void Separate()
         {
             if (!first) writer.Line();
@@ -614,6 +662,7 @@ internal static class ValidatorEmitter
         {
             writer.Line("var index = 0;");
             writer.Open($"foreach (var item in {present})");
+            writer.Line("if (sink.IsDone) break;");
             if (nested.ItemCanBeNull) writer.Open("if (item is { } each)");
             writer.Line("var itemPath = sink.Enter(index);");
             writer.Line(Call(nested.ItemCanBeNull ? "each" : "item"));
@@ -685,6 +734,7 @@ internal static class ValidatorEmitter
                     ? $"{accessibility} {@static}async global::System.Threading.Tasks.ValueTask<{Sink}> {member.Method}({parameters}{Sink} __sink, {Token} __cancellationToken)"
                     : $"{accessibility} {@static}void {member.Method}({parameters}ref {Sink} __sink)"
             );
+            writer.Line(member.IsAsync ? "if (__sink.IsDone) return __sink;" : "if (__sink.IsDone) return;");
             // A line of a copied lambda keeps the indentation it was written with.
             foreach (var line in member.Body.TrimEnd('\n').Split('\n')) writer.Line(line);
 

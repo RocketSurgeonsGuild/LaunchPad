@@ -141,7 +141,7 @@ namespace Sample.Core.Operations.Rockets
             public string SerialNumber { get; set; }
             [ExcludeFromGeneration]
             public string Excluded { get; set; }
-            [GenerationIgnore]
+            [ExcludeFromGeneration]
             public string Excluded2 { get; set; }
         }
 

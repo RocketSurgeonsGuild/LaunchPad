@@ -1,4 +1,17 @@
 #nullable enable
-Rocket.Surgery.LaunchPad.AspNetCore.Blazor.LaunchPadValidator
-Rocket.Surgery.LaunchPad.AspNetCore.Blazor.LaunchPadValidator.Dispose() -> void
-Rocket.Surgery.LaunchPad.AspNetCore.Blazor.LaunchPadValidator.LaunchPadValidator() -> void
+Rocket.Surgery.LaunchPad.Validation.Blazor.LaunchPadValidator
+Rocket.Surgery.LaunchPad.Validation.Blazor.LaunchPadValidator.Dispose() -> void
+Rocket.Surgery.LaunchPad.Validation.Blazor.LaunchPadValidator.LaunchPadValidator() -> void
+Rocket.Surgery.LaunchPad.Validation.Blazor.ValidationNotice<TValue>
+Rocket.Surgery.LaunchPad.Validation.Blazor.ValidationNotice<TValue>.For.get -> System.Linq.Expressions.Expression<System.Func<TValue>!>?
+Rocket.Surgery.LaunchPad.Validation.Blazor.ValidationNotice<TValue>.For.set -> void
+Rocket.Surgery.LaunchPad.Validation.Blazor.ValidationNotice<TValue>.ValidationNotice() -> void
+Rocket.Surgery.LaunchPad.Validation.Blazor.ValidationNoticesBase
+Rocket.Surgery.LaunchPad.Validation.Blazor.ValidationNoticesBase.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+Rocket.Surgery.LaunchPad.Validation.Blazor.ValidationNoticesBase.AdditionalAttributes.set -> void
+Rocket.Surgery.LaunchPad.Validation.Blazor.ValidationNoticesBase.Dispose() -> void
+Rocket.Surgery.LaunchPad.Validation.Blazor.ValidationNoticesExtensions
+Rocket.Surgery.LaunchPad.Validation.Blazor.ValidationNoticeSummary
+Rocket.Surgery.LaunchPad.Validation.Blazor.ValidationNoticeSummary.ValidationNoticeSummary() -> void
+static Rocket.Surgery.LaunchPad.Validation.Blazor.ValidationNoticesExtensions.GetValidationNotices(this Microsoft.AspNetCore.Components.Forms.EditContext! editContext) -> System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Validation.ValidationFailure!>!
+static Rocket.Surgery.LaunchPad.Validation.Blazor.ValidationNoticesExtensions.GetValidationNotices(this Microsoft.AspNetCore.Components.Forms.EditContext! editContext, Microsoft.AspNetCore.Components.Forms.FieldIdentifier field) -> System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Validation.ValidationFailure!>!

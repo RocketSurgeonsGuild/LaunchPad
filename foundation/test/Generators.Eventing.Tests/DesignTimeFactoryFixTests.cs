@@ -306,7 +306,7 @@ public class DesignTimeFactoryFixTests() : GeneratorTest()
         project = files.Aggregate(project, (current, file) => current.AddDocument(file.Name, SourceText.From(file.Text)).Project);
 
         var compilation = ( await project.GetCompilationAsync() )!;
-        _ = compilation.ToImage();
+        AssertCompiles(compilation);
         var diagnostics = await compilation.WithAnalyzers([new DesignTimeFactoryAnalyzer()]).GetAllDiagnosticsAsync();
         await diagnostics.Where(d => d.Id == "AD0001").Should().BeEmpty();
         if (diagnostics.SingleOrDefault(d => d.Id == "LPAD5001") is not { } diagnostic) return null;
@@ -318,6 +318,12 @@ public class DesignTimeFactoryFixTests() : GeneratorTest()
         }
 
         return new(diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture), actions, files.ToDictionary(f => f.Name, f => f.Text));
+    }
+
+    private static void AssertCompiles(Compilation compilation)
+    {
+        var errors = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToArray();
+        if (errors.Length > 0) throw new InvalidOperationException(string.Join("\n", (object[])errors));
     }
 
     private sealed record Application
@@ -335,12 +341,12 @@ public class DesignTimeFactoryFixTests() : GeneratorTest()
     {
         public IEnumerable<string> Titles => Actions.Select(a => a.Title);
 
-        // The files after a fix, which has to leave an application that compiles.
+        // The files after a fix, which has to leave an application the compiler reports no error for. Nothing is emitted.
         public async Task<Dictionary<string, string>> Apply(string title)
         {
             var operations = await Actions.Single(a => a.Title == title).GetOperationsAsync(CancellationToken.None);
             var project = operations.OfType<ApplyChangesOperation>().Single().ChangedSolution.Projects.Single();
-            _ = ( await project.GetCompilationAsync() )!.ToImage();
+            AssertCompiles(( await project.GetCompilationAsync() )!);
             Dictionary<string, string> files = [];
             foreach (var document in project.Documents) files[document.Name] = ( await document.GetTextAsync() ).ToString();
             return files;

@@ -12,7 +12,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Members;
 ///     is validated by the validator LaunchPad's validation writes for it, with <c>T</c>'s rules.
 /// </summary>
 [Generator]
-public class MutableGenerator : IIncrementalGenerator
+public sealed class MutableGenerator : IIncrementalGenerator
 {
     private const string MutableAttribute = "Rocket.Surgery.LaunchPad.Foundation.MutableAttribute";
     private const string GenericMutableAttribute = "Rocket.Surgery.LaunchPad.Foundation.MutableAttribute`1";

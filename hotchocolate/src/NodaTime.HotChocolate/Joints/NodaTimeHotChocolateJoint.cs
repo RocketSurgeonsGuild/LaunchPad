@@ -19,7 +19,7 @@ namespace Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Application)]
-public class NodaTimeHotChocolateJoint : IServiceJoint
+public sealed class NodaTimeHotChocolateJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services) =>

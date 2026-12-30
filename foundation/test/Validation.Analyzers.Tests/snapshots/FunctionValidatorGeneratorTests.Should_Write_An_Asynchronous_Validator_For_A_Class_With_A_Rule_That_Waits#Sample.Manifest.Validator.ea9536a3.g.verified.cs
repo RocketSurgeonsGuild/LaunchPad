@@ -79,6 +79,13 @@ namespace Sample
             return sink.ToResult();
         }
 
+        /// <inheritdoc />
+        void global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Manifest>.FindNested(global::Sample.Manifest value, global::Rocket.Surgery.LaunchPad.Validation.ValidatedFields fields)
+        {
+            fields.Add<global::Sample.Booking>("Booking", value.Booking, _bookingValidator);
+            fields.Add<global::Sample.Booking>("Others", value.Others, _bookingValidator);
+        }
+
         /// <summary>
         ///     The rules of each member, as data.
         /// </summary>
@@ -114,6 +121,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static void EnsureName(string value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.NotEmpty(value))
             {
                 sink.Add("Name", "NotEmpty", "{Name} must not be empty", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Name"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value));
@@ -127,6 +136,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> EnsureBooking(global::Sample.Booking value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink, global::System.Threading.CancellationToken cancellationToken)
         {
+            if (sink.IsDone) return sink;
+
             if (value is { } present)
             {
                 var path = sink.Enter("Booking");
@@ -143,12 +154,15 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> EnsureOthers(global::Sample.Booking[] value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink, global::System.Threading.CancellationToken cancellationToken)
         {
+            if (sink.IsDone) return sink;
+
             if (value is { } present)
             {
                 var path = sink.Enter("Others");
                 var index = 0;
                 foreach (var item in present)
                 {
+                    if (sink.IsDone) break;
                     if (item is { } each)
                     {
                         var itemPath = sink.Enter(index);

@@ -18,7 +18,6 @@ using CancellationToken = global::System.Threading.CancellationToken;
 using ControllerBase = global::Microsoft.AspNetCore.Mvc.ControllerBase;
 using EndpointDescriptionAttribute = global::Microsoft.AspNetCore.Http.EndpointDescriptionAttribute;
 using EndpointNameAttribute = global::Microsoft.AspNetCore.Routing.EndpointNameAttribute;
-using FromBodyAttribute = global::Microsoft.AspNetCore.Mvc.FromBodyAttribute;
 using FromRouteAttribute = global::Microsoft.AspNetCore.Mvc.FromRouteAttribute;
 using GeneratedCodeAttribute = global::System.CodeDom.Compiler.GeneratedCodeAttribute;
 using Guid = global::System.Guid;
@@ -27,6 +26,7 @@ using HttpPutAttribute = global::Microsoft.AspNetCore.Mvc.HttpPutAttribute;
 using IApiOpenApiTransformer = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.IApiOpenApiTransformer;
 using OkObjectResult = global::Microsoft.AspNetCore.Mvc.OkObjectResult;
 using ProducesResponseTypeAttribute = global::Microsoft.AspNetCore.Mvc.ProducesResponseTypeAttribute;
+using RequestBodyAttribute = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.RequestBodyAttribute;
 using RouteAttribute = global::Microsoft.AspNetCore.Mvc.RouteAttribute;
 using TagsAttribute = global::Microsoft.AspNetCore.Http.TagsAttribute;
 using Task = global::System.Threading.Tasks.Task;
@@ -53,6 +53,11 @@ public partial class RocketsController : ControllerBase
     public async Task<ActionResult<global::Sample.Contracts.RocketModel>> GetRocket([FromRoute(Name = "id")] Guid @id, CancellationToken __cancellationToken)
     {
         ApiVersionHeaders.Report(HttpContext, "rockets", __apiVersions[0], __apiVersions);
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
         var __wire = new global::Sample.Contracts.GetRocket.Request(@id);
         var __request = __wire;
         var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
@@ -69,10 +74,15 @@ public partial class RocketsController : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), 400, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
     [ApiOpenApi<__RenameRocketOpenApi>]
-    public async Task<ActionResult<global::Sample.Contracts.RocketModel>> RenameRocket([FromRoute(Name = "id")] Guid @id, [FromBody] global::Sample.Contracts.RenameRocket.Request __body, CancellationToken __cancellationToken)
+    public async Task<ActionResult<global::Sample.Contracts.RocketModel>> RenameRocket([FromRoute(Name = "id")] Guid @id, [RequestBody] global::Sample.Contracts.RenameRocket.Request __body, CancellationToken __cancellationToken)
     {
         ApiVersionHeaders.Deprecate(HttpContext.Response, "2027-01-01", "2027-07-01", "https://example.com/rockets/rename");
         ApiVersionHeaders.Report(HttpContext, "rockets", __apiVersions[0], __apiVersions);
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
         var __wire = __body;
         __wire = __wire with
         {

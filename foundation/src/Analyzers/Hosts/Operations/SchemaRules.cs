@@ -13,7 +13,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         <c>[NotNull]</c> makes the member required; <c>[NotEmpty]</c> required and at least one character or item; <c>[MinLength]</c>,
+///         <c>[NotNull]</c> makes the member required and not null; <c>[NotEmpty]</c> that and at least one character or item; <c>[MinLength]</c>,
 ///         <c>[MaxLength]</c> and <c>[Length]</c> lengths (items for a collection); <c>[InclusiveBetween]</c>, <c>[ExclusiveBetween]</c>,
 ///         <c>[GreaterThan]</c>, <c>[GreaterThanOrEqualTo]</c>, <c>[LessThan]</c> and <c>[LessThanOrEqualTo]</c> bounds;
 ///         <c>[Matches]</c> a pattern, where ECMA-262 has one that means the same; <c>[EmailAddress]</c> the <c>email</c> format; <c>[Url]</c> the <c>uri</c> format.
@@ -24,7 +24,8 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations;
 ///         warning or information (<c>Severity</c>), which does not reject the value, and a comparison with another member
 ///         (<c>Member</c>). The rules a <c>Validate</c> function declares are not attributes: this generator can't see the validator
 ///         another generator writes, so they reach a document only through the schema transformer of
-///         Rocket.Surgery.LaunchPad.Validation.AspNetCore, which reads the rule manifest at run time.
+///         Rocket.Surgery.LaunchPad.OpenApi, which reads the rule manifest at run time. A rule that is added or changed here is added or
+///         changed there too: PublishedRuleTests compares what both say with what the rule accepts.
 ///     </para>
 /// </remarks>
 internal static class SchemaRules

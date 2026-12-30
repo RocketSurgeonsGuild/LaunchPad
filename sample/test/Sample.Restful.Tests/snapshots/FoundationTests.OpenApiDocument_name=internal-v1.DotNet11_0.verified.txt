@@ -46,18 +46,12 @@
           partner: {
             description: The launch partner,
             minLength: 1,
-            type: [
-              null,
-              string
-            ]
+            type: string
           },
           payload: {
             description: The launch partners payload,
             minLength: 1,
-            type: [
-              null,
-              string
-            ]
+            type: string
           },
           payloadWeightKg: {
             description: The payload weight,
@@ -603,11 +597,11 @@
               errors: {
                 additionalProperties: {
                   items: {
-                    type: string
+                    $ref: #/components/schemas/ValidationError
                   },
                   type: array
                 },
-                description: The errors, by property name.,
+                description: The errors, by the path of the member each is about: Stages[2].Thrust, or empty for the request as a whole.,
                 type: object
               }
             },
@@ -618,6 +612,27 @@
           }
         ],
         description: The request is well formed but fails validation: what a validator reports. HTTP 422, gRPC InvalidArgument, GraphQL BAD_USER_INPUT.
+      },
+      ValidationError: {
+        properties: {
+          arguments: {
+            additionalProperties: {
+              type: string
+            },
+            type: object
+          },
+          code: {
+            type: string
+          },
+          message: {
+            type: string
+          }
+        },
+        required: [
+          code,
+          message
+        ],
+        type: object
       },
       ValidationProblemDetails: {
         properties: {

@@ -14,7 +14,7 @@ namespace Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake;
 /// Reads and writes the ISO 8601 durations of the <c>Duration</c> scalar of HotChocolate 16: <c>[-]P[nW][nD][T[nH][nM][n[.f]S]]</c>, with an
 /// optional sign on each component. Years and months have no fixed length, so a duration with them is rejected.
 /// </remarks>
-public class DurationSerializer : ScalarSerializer<string, Duration>
+public sealed class DurationSerializer : ScalarSerializer<string, Duration>
 {
     /// <summary>
     /// Create a new DurationSerializer

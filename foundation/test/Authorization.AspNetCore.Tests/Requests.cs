@@ -124,4 +124,6 @@ public static partial class SendsFromItsOwnScope
 [JsonSerializable(typeof(Craft))]
 [JsonSerializable(typeof(TaggedCraft))]
 [JsonSerializable(typeof(RenameCraft.Request), TypeInfoPropertyName = "RenameCraftRequest")]
+// A stream, which the OpenAPI document describes.
+[JsonSerializable(typeof(IAsyncEnumerable<Craft>))]
 internal sealed partial class RequestsJsonContext : JsonSerializerContext;

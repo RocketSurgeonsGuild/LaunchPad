@@ -190,7 +190,7 @@ internal sealed class ChainReader(FunctionContext context, RuleScope scope, Rule
         };
         for (var i = 0; i < arguments.Expressions.Count && i < bound.Placeholders.Count; i++)
         {
-            if (arguments.Shown[i]) rule.Placeholders.Add((bound.Placeholders[i], arguments.Expressions[i]));
+            if (arguments.Shown[i] is { } shown) rule.Placeholders.Add((bound.Placeholders[i], shown));
         }
 
         Add(rule);

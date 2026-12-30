@@ -22,7 +22,7 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Application)]
-public class SerilogRequestLoggingJoint : IServiceJoint
+public sealed class SerilogRequestLoggingJoint : IServiceJoint
 {
     /// <summary>
     ///     Registers the specified context.

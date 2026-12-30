@@ -9,7 +9,7 @@ namespace Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake;
 /// <remarks>
 /// HotChocolate 16 renamed the <c>OffsetDateTime</c> scalar to <c>DateTime</c>.
 /// </remarks>
-public class OffsetDateTimeSerializer : NodaTimeStringScalarSerializer<OffsetDateTime>
+public sealed class OffsetDateTimeSerializer : NodaTimeStringScalarSerializer<OffsetDateTime>
 {
     /// <summary>
     /// Create a new OffsetDateTimeSerializer

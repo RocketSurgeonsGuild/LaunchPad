@@ -110,6 +110,13 @@ public class AuthorizationAnalyzerTests
     // LPAD6009
     [Arguments("static class A { [AllowAnonymousRequest, RequireSignedIn] public sealed record Request : IRequest<Result>; }", "LPAD6009 AllowAnonymousRequest")]
     [Arguments("[RequireSignedIn] abstract record Base; static class A { [AllowAnonymousRequest] public sealed record Request : Base, IRequest<Result>; }", "LPAD6009 AllowAnonymousRequest")]
+    // LPAD6013
+    [Arguments("""static class A { [RequireAnyScope("a1", "a2", "a3", "a4", "a5"), RequireAnyScope("b1", "b2", "b3", "b4")] public sealed record Request : IRequest<Result>; }""", "LPAD6013 Request")]
+    [Arguments("""static class A { [RequireAnyScope("a1", "a2", "a3", "a4"), RequireAnyScope("b1", "b2", "b3", "b4")] public sealed record Request : IRequest<Result>; }""", "")]
+    [Arguments("""[RequireAnyScope("a1", "a2", "a3", "a4", "a5")] abstract record Base; static class A { [RequireAnyScope("b1", "b2", "b3", "b4")] public sealed record Request : Base, IRequest<Result>; }""", "LPAD6013 Request")]
+    // The last one leaves four sets, in any order.
+    [Arguments("""static class A { [RequireAnyScope("a1", "a2", "a3", "a4", "a5"), RequireAnyScope("b1", "b2", "b3", "b4"), RequireAnyScope("a5")] public sealed record Request : IRequest<Result>; }""", "")]
+    [Arguments("""static class A { [RequireAnyScope("a1", "a2", "a3", "a4", "a5"), RequireAnyScope("b1", "b2", "b3", "b4"), RequireAnyScope("a5", "b1")] public sealed record Request : IRequest<Result>; }""", "")]
     // LPAD6014: once for each attribute, and nothing else about that request.
     [Arguments("static class A { [Authorize] public sealed record Request : IRequest<Result>; }", "LPAD6014 Authorize")]
     [Arguments("static class A { [Tenant, RequireSignedIn] public sealed record Request : IRequest<Result>; }", "LPAD6014 Tenant")]
@@ -324,6 +331,7 @@ public class AuthorizationAnalyzerTests
             [AllowAnonymousRequest] abstract record Open;
             static class OnGuarded { [AllowAnonymousRequest] public sealed record Request : Guarded, IRequest<Result>; }
             static class Foreign { [Authorize("Crew")] public sealed record Request : IRequest<Result>; }
+            static class Wide { [RequireAnyScope("a1", "a2", "a3", "a4", "a5"), RequireAnyScope("b1", "b2", "b3", "b4")] public sealed record Request : IRequest<Result>; }
             static class Edit
             {
                 [RequireScope("a", "b"), RequirePolicy("Crew")] public sealed record Full : IRequest<Result>;

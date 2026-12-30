@@ -5,22 +5,28 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Rocket.Surgery.LaunchPad.Analyzers.Authorization;
 using Rocket.Surgery.LaunchPad.Analyzers.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Hosts.Http;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Hosts;
 
 /// <summary>
 ///     Reports the host-level rules once per host, whatever its transport: the host must be partial (static for Minimal API), its transport must
-///     be inferable (with the transport's library referenced), and host settings must apply. The generators report an attribute that says who
-///     may call, from where or how often, and that the transport never reads (LPAD1058), except one that another generator writes, which only an
-///     analyzer sees.
+///     be inferable (with the transport's library referenced), host settings must apply, and a library's HTTP host needs OpenAPI for a document to
+///     describe its operations. The generators report an attribute that says who may call, from where or how often, and that the transport never
+///     reads (LPAD1058), except one that another generator writes, which only an analyzer sees.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class OperationHostAnalyzer : DiagnosticAnalyzer
 {
+    // Foundation's targets make it visible to the compiler, with and without the LaunchPad SDK.
+    private const string EnableOpenApiProperty = "build_property.LaunchPadEnableOpenApi";
+
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
     [
         ApiDiagnostics.HostMustBePartial, ApiDiagnostics.HostTransportUnknown, ApiDiagnostics.HostSettingNotApplicable, ApiDiagnostics.HostAuthorizationIgnored,
+        ApiDiagnostics.LibraryWithoutOpenApi,
     ];
 
     /// <inheritdoc />
@@ -73,6 +79,11 @@ public sealed class OperationHostAnalyzer : DiagnosticAnalyzer
             context.ReportDiagnostic(Diagnostic.Create(ApiDiagnostics.HostMustBePartial, location, ImmutableDictionary<string, string?>.Empty.Add("static", needsStatic ? "true" : "false"), host.Name, requirement));
         }
 
+        if (IsNotDescribed(kind, context.Compilation, context.Options.AnalyzerConfigOptionsProvider.GlobalOptions))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(ApiDiagnostics.LibraryWithoutOpenApi, location, host.Name, context.Compilation.AssemblyName));
+        }
+
         foreach (var (attribute, arguments) in HostAuthorization.IgnoredAttributes(host, kind, entries))
         {
             var application = attribute.ApplicationSyntaxReference;
@@ -102,6 +113,17 @@ public sealed class OperationHostAnalyzer : DiagnosticAnalyzer
             }
         }
     }
+
+    // The descriptions of a host's operations and the registration of their documents are written into the project that declares it, and only
+    // where that references OpenAPI. An application without OpenAPI has no documents at all, which is its own choice; in a library nothing shows.
+    private static bool IsNotDescribed(HostKind kind, Compilation compilation, AnalyzerConfigOptions options) =>
+        kind is HostKind.MinimalApi or HostKind.Controller
+     && compilation.GetTypeByMetadataName(OpenApiEmit.TransformerContext) is null
+     && !( options.TryGetValue(EnableOpenApiProperty, out var enabled) && enabled.Equals("false", StringComparison.OrdinalIgnoreCase) )
+     && !ProjectKind.IsApplication(compilation, options)
+     && !ProjectKind.IsTestProject(options)
+     // Without the mediator the host serves nothing (LPAD1002).
+     && Requests.HasMediator(compilation);
 
     // Whether another generator writes an attribute, or anything it derives from: without it the generators can't tell what the attribute is.
     private static bool IsGenerated(INamedTypeSymbol attribute, CancellationToken cancellationToken)

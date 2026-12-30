@@ -20,7 +20,6 @@ using CancellationToken = global::System.Threading.CancellationToken;
 using ControllerBase = global::Microsoft.AspNetCore.Mvc.ControllerBase;
 using CreatedResult = global::Microsoft.AspNetCore.Mvc.CreatedResult;
 using EndpointNameAttribute = global::Microsoft.AspNetCore.Routing.EndpointNameAttribute;
-using FromBodyAttribute = global::Microsoft.AspNetCore.Mvc.FromBodyAttribute;
 using FromQueryAttribute = global::Microsoft.AspNetCore.Mvc.FromQueryAttribute;
 using FromRouteAttribute = global::Microsoft.AspNetCore.Mvc.FromRouteAttribute;
 using GeneratedCodeAttribute = global::System.CodeDom.Compiler.GeneratedCodeAttribute;
@@ -32,6 +31,7 @@ using InvalidOperationException = global::System.InvalidOperationException;
 using OkObjectResult = global::Microsoft.AspNetCore.Mvc.OkObjectResult;
 using ProblemDetails = global::Microsoft.AspNetCore.Mvc.ProblemDetails;
 using ProducesResponseTypeAttribute = global::Microsoft.AspNetCore.Mvc.ProducesResponseTypeAttribute;
+using RequestBodyAttribute = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.RequestBodyAttribute;
 using RouteAttribute = global::Microsoft.AspNetCore.Mvc.RouteAttribute;
 using TagsAttribute = global::Microsoft.AspNetCore.Http.TagsAttribute;
 using Task = global::System.Threading.Tasks.Task;
@@ -58,6 +58,11 @@ namespace Sample.Server
         [ApiOpenApi<__GetRocketOpenApi>]
         public async Task<ActionResult<global::Sample.Contracts.Rockets.RocketModel>> GetRocket([FromRoute(Name = "id")] Guid @id, CancellationToken __cancellationToken)
         {
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
+
             var __wire = new global::Sample.Contracts.Rockets.GetRocket.Request(@id);
             var __request = __wire;
             var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
@@ -86,8 +91,8 @@ namespace Sample.Server
             /// <summary>Describes <c>GetRocket</c> in the OpenAPI document: what its endpoint metadata can't say.</summary>
             public static async Task TransformAsync(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
             {
-                await ApiOpenApi.Cases(operation, context, 403, new ApiOpenApiCase[] { new ApiOpenApiCase("Forbidden", "ForbiddenProblem", null, new ApiOpenApiMember[] { }) }, cancellationToken).ConfigureAwait(false);
-                await ApiOpenApi.Cases(operation, context, 404, new ApiOpenApiCase[] { new ApiOpenApiCase("RocketNotFound", "RocketNotFoundProblem", null, new ApiOpenApiMember[] { new ApiOpenApiMember("id", typeof(Guid), null) }) }, cancellationToken).ConfigureAwait(false);
+                await ApiOpenApi.Cases(operation, context, 403, new ApiOpenApiCase[] { new ApiOpenApiCase("Forbidden", "ForbiddenProblem", null, new ApiOpenApiMember[] { }) }, false, cancellationToken).ConfigureAwait(false);
+                await ApiOpenApi.Cases(operation, context, 404, new ApiOpenApiCase[] { new ApiOpenApiCase("RocketNotFound", "RocketNotFoundProblem", null, new ApiOpenApiMember[] { new ApiOpenApiMember("id", typeof(Guid), null) }) }, false, cancellationToken).ConfigureAwait(false);
             }
         }
 
@@ -101,8 +106,13 @@ namespace Sample.Server
         [ProducesResponseType(typeof(ProblemDetails), 409, "application/problem+json")]
         [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
         [ApiOpenApi<__CreateRocketOpenApi>]
-        public async Task<ActionResult<global::Sample.Contracts.Rockets.CreateRocket.Response>> CreateRocket([FromBody] global::Sample.Contracts.Rockets.CreateRocket.Request __body, CancellationToken __cancellationToken)
+        public async Task<ActionResult<global::Sample.Contracts.Rockets.CreateRocket.Response>> CreateRocket([RequestBody] global::Sample.Contracts.Rockets.CreateRocket.Request __body, CancellationToken __cancellationToken)
         {
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
+
             var __wire = __body;
             var __request = __wire;
             var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
@@ -132,8 +142,8 @@ namespace Sample.Server
             public static async Task TransformAsync(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
             {
                 ApiOpenApi.Location(operation);
-                await ApiOpenApi.Cases(operation, context, 409, new ApiOpenApiCase[] { new ApiOpenApiCase("NameConflict", "NameConflictProblem", null, new ApiOpenApiMember[] { new ApiOpenApiMember("name", typeof(string), null) }) }, cancellationToken).ConfigureAwait(false);
-                await ApiOpenApi.Cases(operation, context, 422, new ApiOpenApiCase[] { new ApiOpenApiCase("ValidationFailed", "ValidationFailedProblem", null, new ApiOpenApiMember[] { new ApiOpenApiMember("errors", typeof(string[]), null) }) }, cancellationToken).ConfigureAwait(false);
+                await ApiOpenApi.Cases(operation, context, 409, new ApiOpenApiCase[] { new ApiOpenApiCase("NameConflict", "NameConflictProblem", null, new ApiOpenApiMember[] { new ApiOpenApiMember("name", typeof(string), null) }) }, false, cancellationToken).ConfigureAwait(false);
+                await ApiOpenApi.Cases(operation, context, 422, new ApiOpenApiCase[] { new ApiOpenApiCase("ValidationFailed", "ValidationFailedProblem", null, new ApiOpenApiMember[] { new ApiOpenApiMember("errors", typeof(string[]), null) }) }, false, cancellationToken).ConfigureAwait(false);
             }
         }
 
@@ -150,8 +160,13 @@ namespace Sample.Server
         [ProducesResponseType(403)]
         [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
         [ApiOpenApi<__LaunchRocketOpenApi>]
-        public async Task<ActionResult<global::Sample.Contracts.Rockets.RocketModel>> LaunchRocket([FromRoute(Name = "id")] Guid @id, [FromBody] global::Sample.Contracts.Rockets.LaunchRocket.Request __body, CancellationToken __cancellationToken)
+        public async Task<ActionResult<global::Sample.Contracts.Rockets.RocketModel>> LaunchRocket([FromRoute(Name = "id")] Guid @id, [RequestBody] global::Sample.Contracts.Rockets.LaunchRocket.Request __body, CancellationToken __cancellationToken)
         {
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
+
             var __wire = __body;
             __wire = __wire with
             {
@@ -185,8 +200,8 @@ namespace Sample.Server
             public static async Task TransformAsync(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
             {
                 ApiOpenApi.Authenticate(operation);
-                await ApiOpenApi.Cases(operation, context, 404, new ApiOpenApiCase[] { new ApiOpenApiCase("RocketNotFound", "RocketNotFoundProblem", null, new ApiOpenApiMember[] { new ApiOpenApiMember("id", typeof(Guid), null) }) }, cancellationToken).ConfigureAwait(false);
-                await ApiOpenApi.Cases(operation, context, 422, new ApiOpenApiCase[] { new ApiOpenApiCase("NotReady", "NotReadyProblem", null, new ApiOpenApiMember[] { new ApiOpenApiMember("reason", typeof(string), null) }) }, cancellationToken).ConfigureAwait(false);
+                await ApiOpenApi.Cases(operation, context, 404, new ApiOpenApiCase[] { new ApiOpenApiCase("RocketNotFound", "RocketNotFoundProblem", null, new ApiOpenApiMember[] { new ApiOpenApiMember("id", typeof(Guid), null) }) }, false, cancellationToken).ConfigureAwait(false);
+                await ApiOpenApi.Cases(operation, context, 422, new ApiOpenApiCase[] { new ApiOpenApiCase("NotReady", "NotReadyProblem", null, new ApiOpenApiMember[] { new ApiOpenApiMember("reason", typeof(string), null) }) }, false, cancellationToken).ConfigureAwait(false);
             }
         }
 
@@ -200,8 +215,13 @@ namespace Sample.Server
         [ProducesResponseType(typeof(ProblemDetails), 404, "application/problem+json")]
         [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
         [ApiOpenApi<__ScheduleLaunchOpenApi>]
-        public async Task<ActionResult<global::Sample.Contracts.Rockets.RocketModel>> ScheduleLaunch([FromRoute(Name = "id")] Guid @id, [FromBody] global::Sample.Contracts.Rockets.ScheduleLaunch.Request __body, CancellationToken __cancellationToken)
+        public async Task<ActionResult<global::Sample.Contracts.Rockets.RocketModel>> ScheduleLaunch([FromRoute(Name = "id")] Guid @id, [RequestBody] global::Sample.Contracts.Rockets.ScheduleLaunch.Request __body, CancellationToken __cancellationToken)
         {
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
+
             var __wire = __body;
             __wire = __wire with
             {
@@ -234,8 +254,8 @@ namespace Sample.Server
             /// <summary>Describes <c>ScheduleLaunch</c> in the OpenAPI document: what its endpoint metadata can't say.</summary>
             public static async Task TransformAsync(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
             {
-                await ApiOpenApi.Cases(operation, context, 404, new ApiOpenApiCase[] { new ApiOpenApiCase("RocketNotFound", "RocketNotFoundProblem", null, new ApiOpenApiMember[] { new ApiOpenApiMember("id", typeof(Guid), null) }) }, cancellationToken).ConfigureAwait(false);
-                await ApiOpenApi.Cases(operation, context, 422, new ApiOpenApiCase[] { new ApiOpenApiCase("NotReady", "NotReadyProblem", null, new ApiOpenApiMember[] { new ApiOpenApiMember("reason", typeof(string), null) }) }, cancellationToken).ConfigureAwait(false);
+                await ApiOpenApi.Cases(operation, context, 404, new ApiOpenApiCase[] { new ApiOpenApiCase("RocketNotFound", "RocketNotFoundProblem", null, new ApiOpenApiMember[] { new ApiOpenApiMember("id", typeof(Guid), null) }) }, false, cancellationToken).ConfigureAwait(false);
+                await ApiOpenApi.Cases(operation, context, 422, new ApiOpenApiCase[] { new ApiOpenApiCase("NotReady", "NotReadyProblem", null, new ApiOpenApiMember[] { new ApiOpenApiMember("reason", typeof(string), null) }) }, false, cancellationToken).ConfigureAwait(false);
                 ApiSchemaRule.Body(operation, context, "window").Required().NotEmpty().MaxLength(40).Pattern("^[A-Za-z ]+$");
                 ApiSchemaRule.Body(operation, context, "crew").Minimum("1").Maximum("10");
                 ApiSchemaRule.Body(operation, context, "contact").Format("email");
@@ -252,6 +272,11 @@ namespace Sample.Server
         [ApiOpenApi<__GetLaunchPlanOpenApi>]
         public async Task<ActionResult<global::Sample.Contracts.Rockets.RocketModel>> GetLaunchPlan([FromQuery(Name = "name")] string @name, [FromQuery(Name = "take")] int @take, [FromQuery(Name = "site")] string? @site, [FromQuery(Name = "limit")] int @limit, CancellationToken __cancellationToken)
         {
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
+
             var __wire = new global::Sample.Contracts.Rockets.GetLaunchPlan.Request(@name, @take, @site, @limit);
             var __request = __wire;
             var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
