@@ -157,7 +157,7 @@ namespace Sample
         {
             if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.NotEqual(value, otherCity))
             {
-                sink.Add("Country", "NotEqual", "{Name} must not be equal to {Other}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Country"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Other", otherCity));
+                sink.Add("Country", "NotEqual", "{Name} must not be equal to {Other}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Country"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Other", "City"));
             }
         }
 
@@ -170,7 +170,7 @@ namespace Sample
         {
             if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.NotEqual(value, otherNotes))
             {
-                sink.Add("Region", "NotEqual", "{Name} must not be equal to {Other}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Region"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Other", otherNotes));
+                sink.Add("Region", "NotEqual", "{Name} must not be equal to {Other}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Region"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Other", "Notes"));
             }
         }
 

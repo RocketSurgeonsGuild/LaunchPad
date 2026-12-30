@@ -29,6 +29,7 @@ public static partial class LaunchRocket
         return request.Rocket switch
         {
             "missing" => new NotFound($"There is no rocket {request.Rocket}."),
+            "booked" => new UnprocessableEntity("The rocket can't launch.") { Errors = new Dictionary<string, ValidationError[]> { ["Rocket"] = [new("Booked", "The rocket is booked") { Arguments = new Dictionary<string, string> { ["Until"] = "Friday" } }] } },
             "broken" => throw new InvalidOperationException("The rocket broke."),
             _ => new Launch(Guid.NewGuid(), request.Rocket),
         };

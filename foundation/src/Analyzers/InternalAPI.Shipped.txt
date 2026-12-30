@@ -52,6 +52,7 @@ const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.ServiceContractAttr
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.StartsAttribute = "Rocket.Surgery.LaunchPad.Api.StartsAttribute" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.StartsGenericAttribute = "Rocket.Surgery.LaunchPad.Api.StartsAttribute`1" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OpenApiEmit.MarkerTool = "Rocket.Surgery.LaunchPad.Api" -> string!
+const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OpenApiEmit.ThrownFailures = "Rocket.Surgery.LaunchPad.Validation.AspNetCore.ValidationFailedProblemDetails" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OpenApiEmit.TransformerContext = "Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ServerDispatch.SenderParameter = "__sender" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ServerDispatch.SenderType = "global::Keryx.ISender" -> string!
@@ -681,6 +682,8 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.Accessibility.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.Accessibility.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.AnswersThrownFailures.get -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.AnswersThrownFailures.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.BaseRoute.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.CanExportProto.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.CanExportProto.init -> void
@@ -692,7 +695,7 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.DeclaresBaseType.get -> bo
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.DeclaresBaseType.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.DeclaresGraphQLType.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.DeclaresGraphQLType.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.Deconstruct(out string? Namespace, out string! Name, out string! FullyQualifiedName, out string! Accessibility, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind Kind, out string! Group, out string! RoutePrefix, out string? Version, out bool VersionInQueryString, out bool DeclaresBaseType, out string? DeclaredRoute, out bool DeclaresApiController, out bool DeclaresGraphQLType, out bool HasApiVersioning, out bool CanExportProto, out bool HasOpenApi, out bool HasMediator, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel!> Operations, out bool WritesVersionHeaders, out bool HasEndpointAccess) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.Deconstruct(out string? Namespace, out string! Name, out string! FullyQualifiedName, out string! Accessibility, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind Kind, out string! Group, out string! RoutePrefix, out string? Version, out bool VersionInQueryString, out bool DeclaresBaseType, out string? DeclaredRoute, out bool DeclaresApiController, out bool DeclaresGraphQLType, out bool HasApiVersioning, out bool CanExportProto, out bool HasOpenApi, out bool HasMediator, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel!> Operations, out bool WritesVersionHeaders, out bool HasEndpointAccess, out bool AnswersThrownFailures) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.DocumentName(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel! operation) -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.Equals(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel? other) -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.FullyQualifiedName.get -> string!
@@ -709,7 +712,7 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.HasMediator.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.HasOpenApi.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.HasOpenApi.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.HasVersionSegments.get -> bool
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.HostModel(string? Namespace, string! Name, string! FullyQualifiedName, string! Accessibility, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind Kind, string! Group, string! RoutePrefix, string? Version, bool VersionInQueryString, bool DeclaresBaseType, string? DeclaredRoute, bool DeclaresApiController, bool DeclaresGraphQLType, bool HasApiVersioning, bool CanExportProto, bool HasOpenApi, bool HasMediator, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel!> Operations, bool WritesVersionHeaders = false, bool HasEndpointAccess = false) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.HostModel(string? Namespace, string! Name, string! FullyQualifiedName, string! Accessibility, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind Kind, string! Group, string! RoutePrefix, string? Version, bool VersionInQueryString, bool DeclaresBaseType, string? DeclaredRoute, bool DeclaresApiController, bool DeclaresGraphQLType, bool HasApiVersioning, bool CanExportProto, bool HasOpenApi, bool HasMediator, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel!> Operations, bool WritesVersionHeaders = false, bool HasEndpointAccess = false, bool AnswersThrownFailures = false) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.Kind.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.Kind.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.Name.get -> string!

@@ -128,7 +128,7 @@ public class ValidationProblemDetailsJointTests
         }
     }
 
-    // The errors by the path of their member, each with its code, its severity and the values of its message's placeholders; the warning apart.
+    // The errors by the path of their member, each with its code and the values of its message's placeholders; the warning apart.
     [Test]
     public async Task Answers_A_Controller_With_The_Failures_Grouped_By_Path()
     {
@@ -146,7 +146,8 @@ public class ValidationProblemDetailsJointTests
         await details.Errors["Name"].Select(x => x.Code).Should().BeEquivalentTo(["MinLength", "Matches"], CollectionOrdering.Matching);
         await details.Errors["Name"][0].Message.Should().BeEqualTo("Name must be at least 3 characters long");
         await details.Errors["Name"][0].Arguments["Min"].Should().BeEqualTo("3");
-        await details.Errors["Name"][0].Severity.Should().BeEqualTo("Error");
+        // what the client sent is not sent back
+        await details.Errors["Name"][0].Arguments.Keys.Should().BeEquivalentTo(["Name", "Min"]);
         await details.Notices.Select(x => x.Path + ":" + x.Code + ":" + x.Severity).Should().BeEquivalentTo(["Crew:LessThanOrEqualTo:Warning"]);
     }
 

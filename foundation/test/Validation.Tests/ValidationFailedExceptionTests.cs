@@ -24,7 +24,7 @@ public class ValidationFailedExceptionTests
         var cause = new InvalidOperationException("cause");
         ValidationFailedException[] exceptions = [new(), new("message"), new("message", cause)];
 
-        await exceptions.Select(static it => it.Message).Should().BeEquivalentTo(["Validation failed.", "message", "message"]);
+        await exceptions.Select(static it => it.Message).Should().BeEquivalentTo(["Validation failed.", "message", "message"], CollectionOrdering.Matching);
         await exceptions[2].InnerException.Should().BeEqualTo(cause);
         foreach (var exception in exceptions)
         {

@@ -236,7 +236,7 @@ namespace Sample
         {
             if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.GreaterThanOrEqualTo(value, otherBuilt))
             {
-                sink.Add("Launched", "GreaterThanOrEqualTo", "{Name} must be greater than or equal to {Other}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Launched"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Other", otherBuilt));
+                sink.Add("Launched", "GreaterThanOrEqualTo", "{Name} must be greater than or equal to {Other}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Launched"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Other", "Built"));
             }
         }
 
