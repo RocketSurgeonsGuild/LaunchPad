@@ -163,24 +163,35 @@ public sealed record ValidatedRule(string Name, IReadOnlyList<string> Arguments,
             var escaped = argument[++i];
             switch (escaped)
             {
-                case 'n':
-                    text.Append('\n');
+                case 'x' when Digits(argument, i + 1, 4) is > 0 and var digits:
+                    text.Append((char)Code(argument, i + 1, digits));
+                    i += digits;
                     break;
-                case 'r':
-                    text.Append('\r');
-                    break;
-                case 't':
-                    text.Append('\t');
-                    break;
-                case '0':
-                    text.Append('\0');
-                    break;
-                case 'u' when i + 4 < argument.Length && ushort.TryParse(argument.AsSpan(i + 1, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var code):
-                    text.Append((char)code);
+                case 'u' when Digits(argument, i + 1, 4) == 4:
+                    text.Append((char)Code(argument, i + 1, 4));
                     i += 4;
                     break;
+                case 'U' when Digits(argument, i + 1, 8) == 8 && Rune.TryCreate(Code(argument, i + 1, 8), out var rune):
+                    text.Append(rune);
+                    i += 8;
+                    break;
                 default:
-                    text.Append(escaped);
+                    text.Append(
+                        escaped switch
+                        {
+                            '0' => '\0',
+                            'a' => '\a',
+                            'b' => '\b',
+                            'e' => '\e',
+                            'f' => '\f',
+                            'n' => '\n',
+                            'r' => '\r',
+                            't' => '\t',
+                            'v' => '\v',
+                            // a quote or a backslash
+                            _ => escaped,
+                        }
+                    );
                     break;
             }
         }
@@ -188,4 +199,14 @@ public sealed record ValidatedRule(string Name, IReadOnlyList<string> Arguments,
         value = text.ToString();
         return true;
     }
+
+    // How many hexadecimal digits follow, up to the most the escape has. The last character of the argument is its quote.
+    private static int Digits(string argument, int start, int most)
+    {
+        var count = 0;
+        while (count < most && start + count < argument.Length - 1 && char.IsAsciiHexDigit(argument[start + count])) count++;
+        return count;
+    }
+
+    private static uint Code(string argument, int start, int digits) => uint.Parse(argument.AsSpan(start, digits), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
 }

@@ -4,8 +4,6 @@
         <IsAotCompatible>true</IsAotCompatible>
         <PackageDescription>The Scalar viewer for an ASP.NET Core application's OpenAPI documents, mapped in every environment, with every document of each audience and version in it, and those other packages add.</PackageDescription>
         <PackageTags>$(PackageTags);dovetail;aspnetcore;openapi;scalar</PackageTags>
-        <!-- The types live in the Rocket.Surgery.LaunchPad.AspNetCore namespaces, beside ApiDocument, which it lists. -->
-        <RootNamespace>Rocket.Surgery.LaunchPad.AspNetCore</RootNamespace>
         <DovetailExportClassName>ScalarExports</DovetailExportClassName>
     </PropertyGroup>
     <ItemGroup>

@@ -14,7 +14,7 @@ namespace Rocket.Surgery.LaunchPad.StrawberryShake.Spatial;
 ///     serializer: without it StrawberryShake reads the unknown scalar as a string and fails on the array.
 /// </remarks>
 [PublicAPI]
-public class PositionSerializer() : ScalarSerializer<JsonElement, Coordinate>("Position")
+public sealed class PositionSerializer() : ScalarSerializer<JsonElement, Coordinate>("Position")
 {
     /// <inheritdoc />
     public override Coordinate Parse(JsonElement serializedValue)

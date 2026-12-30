@@ -20,9 +20,8 @@ public class TransformerTests
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
     [Test]
-    [Arguments(StatusCodes.Status201Created, "location")]
-    [Arguments(StatusCodes.Status401Unauthorized, "www-authenticate")]
-    [Arguments(StatusCodes.Status403Forbidden, "www-authenticate")]
+    [Arguments(StatusCodes.Status201Created, "Location")]
+    [Arguments(StatusCodes.Status401Unauthorized, "WWW-Authenticate")]
     public async Task Should_Describe_The_Header_Of_A_Response(int status, string header)
     {
         await using var app = await Start(static app => app.MapPost("/rockets", () => TypedResults.Ok()).Produces(201).Produces(401).Produces(403).Produces(404));
@@ -31,6 +30,8 @@ public class TransformerTests
         await responses[$"{status}"]!["headers"]!.AsObject().Select(static z => z.Key).Should().BeEquivalentTo([header]);
         await responses[$"{status}"]!["headers"]![header]!["schema"]!["type"]!.ToString().Should().BeEqualTo("string");
         await responses["200"]!["headers"].Should().BeNull();
+        // No rule of the endpoint names a scope that the header could ask for.
+        await responses["403"]!["headers"].Should().BeNull();
         await responses["404"]!["headers"].Should().BeNull();
     }
 
