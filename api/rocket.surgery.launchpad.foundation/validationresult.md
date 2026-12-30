@@ -2,10 +2,10 @@
 
 - Kind: `struct`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-beta.658`
+- Version: `2.0.1-beta.659`
 - Namespace: `Rocket.Surgery.LaunchPad.Validation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.0baac6807c8f5f52d9b884332e08415385d87b7e/src/Foundation/Validation/ValidationResult.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.4b0982dd59cf96ac5c7c737b910d0610262bbca3/src/Foundation/Validation/ValidationResult.cs)
 - Implements: `IEquatable<ValidationResult>`
 
 What validating a value found: every rule it did not meet. A result with no [ValidationSeverity.Error](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationseverity/fields.md) is valid, whatever warnings and information it carries.

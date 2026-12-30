@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Foundation.Events.Receiving](/LaunchPad/api/rocket.surgery.launchpad.foundation.events.receiving.md)
-- Version: `2.0.1-beta.658`
+- Version: `2.0.1-beta.659`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.0baac6807c8f5f52d9b884332e08415385d87b7e/src/Foundation.Events.Receiving/EventReceiver.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.4b0982dd59cf96ac5c7c737b910d0610262bbca3/src/Foundation.Events.Receiving/EventReceiver.cs)
 
 Makes what hands a received event to its handler. The code LaunchPad's analyzer writes for an event host calls it for each event the host receives.
 

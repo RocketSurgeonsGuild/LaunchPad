@@ -540,6 +540,7 @@ builder.Services.AddGraphQLServer().AddQueryType().AddMutationType().AddRocketMu
   which counts.
 - The summary (or XML documentation) is the field's description; `Policy`, `Roles` and `AllowAnonymous` become HotChocolate authorization,
   and `AuthenticationSchemes` is LPAD1056 (see [authorization](#authorization)).
+- A request with [access rules](../../concepts/authorization/#graphql) puts HotChocolate's `@requiresScopes` or `@authenticated` on its field.
 
 **Queries aren't generated.** They usually return `IQueryable` with paging, filtering and projections, which a mediator response can't; a
 `*Queries` host is LPAD1017. Write queries by hand.

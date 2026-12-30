@@ -617,6 +617,7 @@ leaves those names as they are.</li>
 which counts.</li>
 <li>The summary (or XML documentation) is the field’s description; <code dir="auto">Policy</code>, <code dir="auto">Roles</code> and <code dir="auto">AllowAnonymous</code> become HotChocolate authorization,
 and <code dir="auto">AuthenticationSchemes</code> is LPAD1056 (see <a href="#authorization">authorization</a>).</li>
+<li>A request with <a href="../../concepts/authorization/#graphql">access rules</a> puts HotChocolate’s <code dir="auto">@requiresScopes</code> or <code dir="auto">@authenticated</code> on its field.</li>
 </ul>
 <p><strong>Queries aren’t generated.</strong> They usually return <code dir="auto">IQueryable</code> with paging, filtering and projections, which a mediator response can’t; a
 <code dir="auto">*Queries</code> host is LPAD1017. Write queries by hand.</p>

@@ -402,6 +402,11 @@ the AOT compatible one. A package whose dependencies aren’t usable under nativ
 <td><strong>no</strong></td>
 <td>Hot Chocolate’s server isn’t usable under native AOT yet (below).</td>
 </tr>
+<tr>
+<td><code dir="auto">Rocket.Surgery.LaunchPad.Authorization.HotChocolate</code></td>
+<td><strong>no</strong></td>
+<td>The caller of access rules in GraphQL fields, for the same reason.</td>
+</tr>
 </tbody>
 </table>
 <p><code dir="auto">test/Api/Aot/Packages.Aot</code> roots the AOT compatible packages and publishes them with <code dir="auto">PublishAot</code> on every pull request that changes them.
