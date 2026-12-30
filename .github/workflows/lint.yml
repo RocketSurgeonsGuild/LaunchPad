@@ -57,8 +57,11 @@ jobs:
             # vanish, and the formatter deletes `using Rocket.Surgery.LaunchPad.Primitives;` and the `partial` of `Validate`.
             - name: 🔧 Build the generators
               run: |
-                  dotnet build src/Analyzers/Rocket.Surgery.LaunchPad.Analyzers.csproj
-                  dotnet build src/Primitives.Analyzers/Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj
+                  for project in Rocket.Surgery.LaunchPad.Analyzers Rocket.Surgery.LaunchPad.Primitives.Analyzers; do
+                      path="$(git ls-files ":(glob)**/$project.csproj")"
+                      if [ ! -f "$path" ]; then echo "::error::not one project is named $project: '$path'"; exit 1; fi
+                      dotnet build "$path"
+                  done
             # merge_group: hard gate only — no autofix in the merge queue.
             - name: 🧹 Lint (hk check) — merge_group
               if: github.event_name == 'merge_group'

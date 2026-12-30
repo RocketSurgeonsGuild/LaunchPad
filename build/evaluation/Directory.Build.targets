@@ -1,0 +1,6 @@
+<Project>
+    <!-- MSBuild itself is that of the SDK, which Microsoft.Build.Locator finds: a copy beside the script would be loaded instead. -->
+    <ItemGroup>
+        <PackageReference Update="Microsoft.Build;Microsoft.Build.Framework" ExcludeAssets="runtime" />
+    </ItemGroup>
+</Project>

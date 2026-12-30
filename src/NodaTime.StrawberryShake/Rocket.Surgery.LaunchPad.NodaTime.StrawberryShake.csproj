@@ -11,7 +11,7 @@
         <PackageReference Include="Joinery.Dovetail" />
     </ItemGroup>
     <ItemGroup>
-        <ProjectReference Include="..\NodaTime\Rocket.Surgery.LaunchPad.NodaTime.csproj" />
+        <ProjectReference Include="$(FoundationSource)NodaTime/Rocket.Surgery.LaunchPad.NodaTime.csproj" />
         <ProjectReference Include="..\StrawberryShake\Rocket.Surgery.LaunchPad.StrawberryShake.csproj" />
     </ItemGroup>
 </Project>

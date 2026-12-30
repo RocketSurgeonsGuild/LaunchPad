@@ -10,6 +10,6 @@
     <PackageReference Include="Aspire.Hosting.Testing" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\sample\Sample.AppHost\Sample.AppHost.csproj" />
+    <ProjectReference Include="$(SampleSource)Sample.AppHost/Sample.AppHost.csproj" />
   </ItemGroup>
 </Project>

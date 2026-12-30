@@ -17,6 +17,6 @@
     <PackageReference Include="Humanizer.Core" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
+    <ProjectReference Include="$(FoundationSource)Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" />
   </ItemGroup>
 </Project>

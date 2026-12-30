@@ -1,0 +1,14 @@
+<Project>
+    <!--
+        The projects of LaunchPad's packages: LaunchPadSourceProject, with the package ID (the name of the project file) as PackageName. Who
+        knows only the ID finds the project here, wherever its area is (eng/Paths.props, which is imported first).
+    -->
+    <ItemGroup>
+        <_LaunchPadSourceProjectFile
+            Include="$(FoundationSource)*/*.csproj;$(EventingSource)*/*.csproj;$(GrpcSource)*/*.csproj;$(HotChocolateSource)*/*.csproj;$(OpenApiSource)*/*.csproj;$(SdkSource)*/*.csproj"
+        />
+        <!-- two areas can be in one folder, which lists its projects twice -->
+        <LaunchPadSourceProject Include="@(_LaunchPadSourceProjectFile->Distinct())" PackageName="%(Filename)" />
+        <_LaunchPadSourceProjectFile Remove="@(_LaunchPadSourceProjectFile)" />
+    </ItemGroup>
+</Project>

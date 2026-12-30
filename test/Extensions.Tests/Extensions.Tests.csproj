@@ -4,7 +4,7 @@
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
-        <ProjectReference Include="..\..\src\Foundation.Events\Rocket.Surgery.LaunchPad.Foundation.Events.csproj" />
+        <ProjectReference Include="$(EventingSource)Foundation.Events/Rocket.Surgery.LaunchPad.Foundation.Events.csproj" />
         <ProjectReference Include="..\TestSupport\TestSupport.csproj" />
         <ProjectReference Include="..\..\src\Spatial\Rocket.Surgery.LaunchPad.Spatial.csproj" />
     </ItemGroup>
@@ -21,7 +21,7 @@
         <PackageReference Include="Optionary" />
     </ItemGroup>
     <ItemGroup>
-        <Compile Include="../Shared/ContainerTest.cs" Link="Shared/ContainerTest.cs" />
+        <Compile Include="$(SharedTests)ContainerTest.cs" Link="Shared/ContainerTest.cs" />
         <Using Include="Rocket.Surgery.LaunchPad.Testing" />
     </ItemGroup>
 </Project>

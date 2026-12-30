@@ -5,6 +5,6 @@
     <ItemGroup>
         <PackageReference Include="Keryx" />
         <!-- IEventPublisher, which the handlers publish their events with. -->
-        <ProjectReference Include="../../../../src/Foundation.Events/Rocket.Surgery.LaunchPad.Foundation.Events.csproj" />
+        <ProjectReference Include="$(EventingSource)Foundation.Events/Rocket.Surgery.LaunchPad.Foundation.Events.csproj" />
     </ItemGroup>
 </Project>

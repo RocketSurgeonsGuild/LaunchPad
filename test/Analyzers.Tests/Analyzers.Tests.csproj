@@ -5,7 +5,7 @@
     </PropertyGroup>
     <ItemGroup>
         <!-- The explicit generator benchmarks share their harness. -->
-        <Compile Include="../Shared/GeneratorBenchmark.cs" Link="Shared/GeneratorBenchmark.cs" />
+        <Compile Include="$(SharedTests)GeneratorBenchmark.cs" Link="Shared/GeneratorBenchmark.cs" />
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" PrivateAssets="all" />
         <PackageReference Include="Microsoft.CodeAnalysis.Common" PrivateAssets="all" />
         <PackageReference Include="Microsoft.CodeAnalysis.Features" PrivateAssets="all" />
@@ -18,13 +18,13 @@
         <!-- What the access rules of the test sources are. -->
         <ProjectReference Include="..\..\src\Authorization\Rocket.Surgery.LaunchPad.Authorization.csproj" />
         <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
-        <ProjectReference Include="..\..\src\Foundation.Events.Receiving\Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.csproj" />
+        <ProjectReference Include="$(EventingSource)Foundation.Events.Receiving/Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.csproj" />
         <PackageReference Include="Rocket.Surgery.Extensions.Testing.SourceGenerators" />
         <PackageReference Include="Verify.SourceGenerators" />
         <!-- the request interfaces the test sources implement; its generators do not run here -->
         <PackageReference Include="Keryx" ExcludeAssets="analyzers;build;buildTransitive" />
         <ProjectReference
-            Include="..\..\src\HotChocolate\Rocket.Surgery.LaunchPad.HotChocolate.csproj" />
+            Include="$(HotChocolateSource)HotChocolate/Rocket.Surgery.LaunchPad.HotChocolate.csproj" />
     </ItemGroup>
 
 </Project>

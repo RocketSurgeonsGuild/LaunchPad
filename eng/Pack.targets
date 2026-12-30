@@ -1,0 +1,37 @@
+<Project>
+    <!--
+        Packs the packages of PackedPackages.props in one build. A project that imports this sets LaunchPadPackProperties, the properties the
+        projects are packed with (where the packages go and their version), and calls the target PackLaunchPadPackages.
+    -->
+    <Import Project="Paths.props" />
+    <Import Project="SourceProjects.props" />
+    <Import Project="PackedPackages.props" />
+
+    <!-- Once for each package: its project, which there has to be exactly one of. -->
+    <Target Name="FindLaunchPadPackages" Outputs="%(LaunchPadPackedPackage.Identity)">
+        <PropertyGroup>
+            <_LaunchPadPackageName>%(LaunchPadPackedPackage.Identity)</_LaunchPadPackageName>
+        </PropertyGroup>
+        <ItemGroup>
+            <_LaunchPadPackageProject Remove="@(_LaunchPadPackageProject)" />
+            <_LaunchPadPackageProject Include="@(LaunchPadSourceProject->WithMetadataValue('PackageName', '$(_LaunchPadPackageName)'))" />
+        </ItemGroup>
+        <Error
+            Condition="'@(_LaunchPadPackageProject->Count())' == '0'"
+            Text="No project in the areas of eng/Paths.props is named $(_LaunchPadPackageName), which eng/PackedPackages.props lists."
+        />
+        <Error
+            Condition="'@(_LaunchPadPackageProject->Count())' != '1'"
+            Text="Several projects are named $(_LaunchPadPackageName), which eng/PackedPackages.props lists: @(_LaunchPadPackageProject, ', ')"
+        />
+        <ItemGroup>
+            <LaunchPadPackProject Include="@(_LaunchPadPackageProject)" />
+        </ItemGroup>
+    </Target>
+
+    <Target Name="PackLaunchPadPackages" DependsOnTargets="FindLaunchPadPackages">
+        <!-- Restore separately, with a global property of its own, so that Pack evaluates the projects again and sees what the restore wrote. -->
+        <MSBuild Projects="@(LaunchPadPackProject)" Targets="Restore" Properties="$(LaunchPadPackProperties);_LaunchPadPackRestore=true" />
+        <MSBuild Projects="@(LaunchPadPackProject)" Targets="Pack" Properties="$(LaunchPadPackProperties)" BuildInParallel="true" />
+    </Target>
+</Project>

@@ -34,7 +34,7 @@
         <PackageReference Include="Specular" />
         <!-- The camel case enum converters of a test's JSON contexts, which Rocket.Surgery.LaunchPad.Foundation brings through NuGet. -->
         <ProjectReference
-            Include="$(MSBuildThisFileDirectory)../src/Analyzers/Rocket.Surgery.LaunchPad.Analyzers.csproj"
+            Include="$(FoundationSource)Analyzers/Rocket.Surgery.LaunchPad.Analyzers.csproj"
             Condition="'$(MSBuildProjectName)' != 'Analyzers.Tests'"
             PrivateAssets="all"
             OutputItemType="Analyzer"

@@ -1,20 +1,37 @@
-<Project>
+<Project InitialTargets="_CheckSampleLaunchPadProjects">
     <!--
-        Registered by Directory.Build.props after LaunchPad's detection (src/Sdks/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Detection.targets)
-        and before ImplicitPackageReferences.targets of Dovetail's SDK. The LaunchPad packages the detection adds to a sample become
-        references to their projects: Rocket.Surgery.LaunchPad.AspNetCore.Mvc is src/AspNetCore.Mvc/Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj.
-        A project the sample references itself is left alone.
+        Registered by Directory.Build.props after LaunchPad's detection (Rocket.Surgery.LaunchPad.Detection.targets in the SDK's Sdk folder) and
+        before ImplicitPackageReferences.targets of Dovetail's SDK. The LaunchPad packages the detection adds to a sample become references to
+        their projects, which eng/SourceProjects.props finds by the ID of the package. A project the sample references itself is left alone.
     -->
+    <Import Project="$(LaunchPadRoot)eng/SourceProjects.props" />
     <ItemGroup>
         <!-- metadata, as an item condition can't read the item it is on: a property function there sees the text %(Identity) -->
-        <_SampleImplicitPackage
-            Include="@(DovetailSdkImplicitPackageReference)"
-            LaunchPad="$([System.String]::Copy('%(Identity)').StartsWith('Rocket.Surgery.LaunchPad.'))"
-            Folder="$([System.String]::Copy('%(Identity)').Replace('Rocket.Surgery.LaunchPad.', ''))"
-        />
+        <_SampleImplicitPackage Include="@(DovetailSdkImplicitPackageReference)" LaunchPad="$([System.String]::Copy('%(Identity)').StartsWith('Rocket.Surgery.LaunchPad.'))" />
         <_SampleLaunchPadPackage Include="@(_SampleImplicitPackage->WithMetadataValue('LaunchPad', 'True'))" />
         <DovetailSdkImplicitPackageReference Remove="@(_SampleLaunchPadPackage)" />
         <_SampleLaunchPadPackage Remove="@(ProjectReference->'%(Filename)')" />
-        <ProjectReference Include="@(_SampleLaunchPadPackage->'$(MSBuildThisFileDirectory)../src/%(Folder)/%(Identity).csproj')" />
+        <!-- the projects of those packages: all but the ones whose name is none of theirs -->
+        <_SampleOtherProject Include="@(LaunchPadSourceProject->'%(PackageName)')" PackageName="%(Identity)" />
+        <_SampleOtherProject Remove="@(_SampleLaunchPadPackage)" />
+        <_SampleLaunchPadProject Include="@(LaunchPadSourceProject)" />
+        <_SampleLaunchPadProject Remove="@(_SampleOtherProject)" MatchOnMetadata="PackageName" />
+        <ProjectReference Include="@(_SampleLaunchPadProject->'%(FullPath)')" />
     </ItemGroup>
+    <!-- Each package has exactly one project. A sample would build without a missing one and leave out what the package does. -->
+    <Target Name="_CheckSampleLaunchPadProjects">
+        <ItemGroup>
+            <_SampleMissingProject Include="@(_SampleLaunchPadPackage)" />
+            <_SampleMissingProject Remove="@(_SampleLaunchPadProject->'%(PackageName)')" />
+        </ItemGroup>
+        <Error
+            Condition="'@(_SampleMissingProject)' != ''"
+            Text="The LaunchPad SDK adds @(_SampleMissingProject, ', ') to $(MSBuildProjectName), and no project in the areas of eng/Paths.props has that name."
+        />
+        <!-- once for each package -->
+        <Error
+            Condition="'%(_SampleLaunchPadProject.PackageName)' != '' and '@(_SampleLaunchPadProject->Count())' != '1'"
+            Text="The LaunchPad SDK adds %(_SampleLaunchPadProject.PackageName) to $(MSBuildProjectName), and several projects have that name: @(_SampleLaunchPadProject, ', ')."
+        />
+    </Target>
 </Project>

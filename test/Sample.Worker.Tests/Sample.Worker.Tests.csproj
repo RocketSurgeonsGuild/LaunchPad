@@ -3,7 +3,7 @@
     <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\sample\Sample.Worker\Sample.Worker.csproj" />
-    <ProjectReference Include="..\TestSupport\TestSupport.csproj" />
+    <ProjectReference Include="$(SampleSource)Sample.Worker/Sample.Worker.csproj" />
+    <ProjectReference Include="$(FoundationTests)TestSupport/TestSupport.csproj" />
   </ItemGroup>
 </Project>

@@ -10,7 +10,7 @@
         <LaunchPadGenerateJsonContext>true</LaunchPadGenerateJsonContext>
     </PropertyGroup>
     <ItemGroup>
-        <ProjectReference Include="..\..\src\Authorization.AspNetCore\Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" IncludeAssets="all" />
+        <ProjectReference Include="$(FoundationSource)Authorization.AspNetCore/Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" IncludeAssets="all" />
         <ProjectReference Include="..\..\src\Authorization.HotChocolate\Rocket.Surgery.LaunchPad.Authorization.HotChocolate.csproj" IncludeAssets="all" />
         <PackageReference Include="HotChocolate.AspNetCore" />
         <PackageReference Include="Joinery.Dovetail.Hosting" />
@@ -28,7 +28,7 @@
         />
     </ItemGroup>
     <!-- What Foundation's package adds through NuGet for the operation host generators; a project reference doesn't import it. -->
-    <Import Project="..\..\src\Foundation\build\Rocket.Surgery.LaunchPad.Operations.targets" />
+    <Import Project="$(FoundationSource)Foundation/build/Rocket.Surgery.LaunchPad.Operations.targets" />
     <!-- Hot Chocolate's global using, whose Path collides with System.IO's in the code of Joinery.Dovetail.Hosting, as in Sample.Graphql. -->
     <Target Name="RemoveHotChocolateGlobalUsing" BeforeTargets="GenerateGlobalUsings">
         <ItemGroup>

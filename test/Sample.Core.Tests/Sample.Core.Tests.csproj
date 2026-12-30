@@ -6,11 +6,11 @@
         <LaunchPadGenerateJsonContext>true</LaunchPadGenerateJsonContext>
     </PropertyGroup>
     <ItemGroup>
-        <ProjectReference Include="..\..\sample\Sample.Core\Sample.Core.csproj" />
-        <ProjectReference Include="..\TestSupport\TestSupport.csproj" />
+        <ProjectReference Include="$(SampleSource)Sample.Core/Sample.Core.csproj" />
+        <ProjectReference Include="$(FoundationTests)TestSupport/TestSupport.csproj" />
     </ItemGroup>
     <ItemGroup>
-        <Compile Include="../Shared/ContainerTest.cs" Link="Shared/ContainerTest.cs" />
+        <Compile Include="$(SharedTests)ContainerTest.cs" Link="Shared/ContainerTest.cs" />
         <Using Include="Rocket.Surgery.LaunchPad.Testing" />
     </ItemGroup>
     <!--
@@ -22,7 +22,7 @@
     -->
     <ItemGroup>
         <ProjectReference
-            Include="..\..\src\Primitives.Analyzers\Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj"
+            Include="$(FoundationSource)Primitives.Analyzers/Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj"
             PrivateAssets="all"
             OutputItemType="Analyzer"
             ReferenceOutputAssembly="false"

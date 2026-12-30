@@ -12,6 +12,6 @@
     <ItemGroup>
         <!-- Its error filter gives a refusal that is thrown its code. -->
         <ProjectReference Include="..\HotChocolate\Rocket.Surgery.LaunchPad.HotChocolate.csproj" />
-        <ProjectReference Include="..\Authorization\Rocket.Surgery.LaunchPad.Authorization.csproj" />
+        <ProjectReference Include="$(FoundationSource)Authorization/Rocket.Surgery.LaunchPad.Authorization.csproj" />
     </ItemGroup>
 </Project>

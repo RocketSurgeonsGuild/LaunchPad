@@ -19,7 +19,7 @@
         <!-- dotnet ef needs it to add a migration -->
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
         <!-- The SDK can't tell that an application pushes to browsers, so it names this package itself -->
-        <ProjectReference Include="..\..\src\ServerSentEvents\Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
+        <ProjectReference Include="$(EventingSource)ServerSentEvents/Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
         <ProjectReference Include="..\Sample.Events\Sample.Events.csproj" />
     </ItemGroup>
 </Project>

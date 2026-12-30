@@ -3,18 +3,18 @@
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
     </PropertyGroup>
     <!-- the official schemas its OpenAPI documents are checked against -->
-    <Import Project="../Shared/OpenApi/OpenApiSchema.props" />
+    <Import Project="$(SharedTests)OpenApi/OpenApiSchema.props" />
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     </ItemGroup>
     <ItemGroup>
-        <ProjectReference Include="..\..\sample\Sample.Pages\Sample.Pages.csproj" />
+        <ProjectReference Include="$(SampleSource)Sample.Pages/Sample.Pages.csproj" />
         <ProjectReference
-            Include="..\TestSupport\TestSupport.csproj" />
+            Include="$(FoundationTests)TestSupport/TestSupport.csproj" />
     </ItemGroup>
     <ItemGroup>
         <!-- the sample data and page checks the web sample tests share; TestSupport references no sample -->
-        <Compile Include="../Shared/SampleData.cs" Link="Shared/SampleData.cs" />
-        <Compile Include="../Shared/RocketIndexPage.cs" Link="Shared/RocketIndexPage.cs" />
+        <Compile Include="$(SharedTests)SampleData.cs" Link="Shared/SampleData.cs" />
+        <Compile Include="$(SharedTests)RocketIndexPage.cs" Link="Shared/RocketIndexPage.cs" />
     </ItemGroup>
 </Project>

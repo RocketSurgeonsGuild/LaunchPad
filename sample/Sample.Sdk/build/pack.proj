@@ -1,7 +1,7 @@
 <!--
-    Packs Rocket.Surgery.LaunchPad.Sdk, Rocket.Surgery.LaunchPad.Sdk.Console, .Web and .Worker and the packages they add into artifacts/nuget-sample at the version the sample's <Sdk> elements and
-    #:sdk directive name, so this sample consumes LaunchPad exactly as published packages, never through a ProjectReference or an import
-    from src/.
+    Packs the LaunchPad SDKs this sample applies and every package they can add (eng/PackedPackages.props) into artifacts/nuget-sample at the
+    version the sample's <Sdk> elements and #:sdk directive name, so this sample consumes LaunchPad exactly as published packages, never through a
+    ProjectReference or an import from the source.
 
         dotnet msbuild build/pack.proj
 
@@ -18,41 +18,13 @@
         the generator stalled after the package was written, so the step ran until the job was cancelled. These packages only feed this
         sample's local feed, nothing ships from them.
     -->
-    <_LaunchPadSampleProperties>Configuration=Release;Version=$(LaunchPadSampleVersion);PackageOutputPath=$(LaunchPadSampleFeed);PackageIcon=;GenerateSBOM=false</_LaunchPadSampleProperties>
+    <LaunchPadPackProperties>Configuration=Release;Version=$(LaunchPadSampleVersion);PackageOutputPath=$(LaunchPadSampleFeed);PackageIcon=;GenerateSBOM=false</LaunchPadPackProperties>
   </PropertyGroup>
 
+  <!-- finds the projects of the packages wherever they are, and packs them -->
+  <Import Project="$(MSBuildThisFileDirectory)../../../eng/Pack.targets" />
   <ItemGroup>
-    <!-- the SDK, every package it can add to an application, and the LaunchPad packages those depend on -->
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\Sdks\LaunchPad\Rocket.Surgery.LaunchPad.Sdk.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\Sdks\Console\Rocket.Surgery.LaunchPad.Sdk.Console.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\Sdks\Web\Rocket.Surgery.LaunchPad.Sdk.Web.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\Sdks\Worker\Rocket.Surgery.LaunchPad.Sdk.Worker.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\Hosting\Rocket.Surgery.LaunchPad.Hosting.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\Analyzers\Rocket.Surgery.LaunchPad.Analyzers.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\AspNetCore\Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\AspNetCore.Mvc\Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\Scalar\Rocket.Surgery.LaunchPad.Scalar.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\Foundation.Events\Rocket.Surgery.LaunchPad.Foundation.Events.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\AzureServiceBus\Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\Foundation.Events.Receiving\Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\EntityFramework.Events\Rocket.Surgery.LaunchPad.EntityFramework.Events.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\AsyncApi\Rocket.Surgery.LaunchPad.AsyncApi.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\Authorization\Rocket.Surgery.LaunchPad.Authorization.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\Authorization.AspNetCore\Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\Authorization.HotChocolate\Rocket.Surgery.LaunchPad.Authorization.HotChocolate.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\NodaTime\Rocket.Surgery.LaunchPad.NodaTime.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\NodaTime.HotChocolate\Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\NodaTime.StrawberryShake\Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\Spatial\Rocket.Surgery.LaunchPad.Spatial.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\StrawberryShake\Rocket.Surgery.LaunchPad.StrawberryShake.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\StrawberryShake.Spatial\Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\HotChocolate\Rocket.Surgery.LaunchPad.HotChocolate.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\Grpc\Rocket.Surgery.LaunchPad.Grpc.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\Validation.AspNetCore\Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\Validation.Blazor\Rocket.Surgery.LaunchPad.Validation.Blazor.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\Validation.Grpc\Rocket.Surgery.LaunchPad.Validation.Grpc.csproj" />
-    <_LaunchPadSampleProject Include="$(MSBuildThisFileDirectory)..\..\..\src\Validation.HotChocolate\Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj" />
+    <LaunchPadPackedPackage Remove="@(LaunchPadPackedPackage->WithMetadataValue('Only', 'Tests'))" />
   </ItemGroup>
 
   <Target Name="Pack">
@@ -64,9 +36,7 @@
     <Delete Files="@(_LaunchPadSampleStalePackage)" />
     <RemoveDir Directories="@(_LaunchPadSampleStaleCacheDirectory)" />
 
-    <!-- Restore separately (with a distinct global property) so Pack runs against a fresh evaluation. -->
-    <MSBuild Projects="@(_LaunchPadSampleProject)" Targets="Restore" Properties="$(_LaunchPadSampleProperties);_LaunchPadSampleRestore=true" BuildInParallel="false" />
-    <MSBuild Projects="@(_LaunchPadSampleProject)" Targets="Pack" Properties="$(_LaunchPadSampleProperties)" BuildInParallel="true" />
+    <CallTarget Targets="PackLaunchPadPackages" />
 
     <Message Importance="high" Text="LaunchPad packages $(LaunchPadSampleVersion) -> $(LaunchPadSampleFeed)" />
   </Target>

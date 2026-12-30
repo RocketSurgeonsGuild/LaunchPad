@@ -57,7 +57,7 @@ internal static partial class BuildNames
         {
             _ when PackageCondition().IsMatch(before) => NameUse.Package,
             _ when AssemblyCondition().IsMatch(before) => NameUse.Assembly,
-            ("DovetailSdkImplicitPackageReference" or "PackageReference", "Include") => NameUse.Package,
+            ("DovetailSdkImplicitPackageReference" or "PackageReference" or "LaunchPadPackedPackage", "Include") => NameUse.Package,
             // a template is written where the assemblies in its References are referenced
             (_, "References") => NameUse.Assembly,
             (_, "Package") => NameUse.Package,

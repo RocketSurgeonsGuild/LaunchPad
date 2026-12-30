@@ -43,7 +43,7 @@
     <PropertyGroup Condition="'$(_SampleLaunchPadSdk)' == 'true'">
         <CustomAfterMicrosoftCommonTargets>$(CustomAfterMicrosoftCommonTargets);$(MSBuildThisFileDirectory)Directory.Serilog.targets</CustomAfterMicrosoftCommonTargets>
     </PropertyGroup>
-    <Import Project="$(MSBuildThisFileDirectory)../src/Sdks/LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Sdk.props" Condition="'$(_SampleLaunchPadSdk)' == 'true'" />
+    <Import Project="$(SdkSource)LaunchPad/Sdk/Rocket.Surgery.LaunchPad.Sdk.props" Condition="'$(_SampleLaunchPadSdk)' == 'true'" />
     <PropertyGroup Condition="'$(_SampleLaunchPadSdk)' == 'true'">
         <CustomAfterMicrosoftCommonTargets>$(CustomAfterMicrosoftCommonTargets);$(MSBuildThisFileDirectory)Directory.LaunchPadSdk.targets</CustomAfterMicrosoftCommonTargets>
     </PropertyGroup>

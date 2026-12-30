@@ -82,7 +82,7 @@ internal sealed class ThrowawayTree : IDisposable
     /// <summary>
     ///     The path of the Hosting project, for a project reference.
     /// </summary>
-    public static string HostingProject { get; } = Path.Combine(Repository.Root, "src", "Hosting", "Rocket.Surgery.LaunchPad.Hosting.csproj");
+    public static string HostingProject { get; } = RepositoryProjects.Find(Repository.Root, "Rocket.Surgery.LaunchPad.Hosting");
 
     /// <summary>
     ///     Writes a file.

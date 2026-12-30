@@ -1,16 +1,16 @@
 <Project>
     <ItemGroup Condition="'$(_SampleProject)' == 'true'">
         <!-- LaunchPad's analyzers and generators, which the Foundation package brings through NuGet; project references don't. -->
-        <ProjectReference Include="../../src/Analyzers/Rocket.Surgery.LaunchPad.Analyzers.csproj" PrivateAssets="none" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+        <ProjectReference Include="$(FoundationSource)Analyzers/Rocket.Surgery.LaunchPad.Analyzers.csproj" PrivateAssets="none" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     </ItemGroup>
     <!--
         The domain primitive and registry generators, which the Primitives package brings through NuGet to a project that references it; project
         references don't. Sample.Core declares the strong IDs, and the applications reference Primitives for its joints, which read the registry.
     -->
     <ItemGroup Condition="'$(_SampleProject)' == 'true' and @(ProjectReference->AnyHaveMetadataValue('Filename', 'Rocket.Surgery.LaunchPad.Primitives'))">
-        <ProjectReference Include="../../src/Primitives.Analyzers/Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj" PrivateAssets="all" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+        <ProjectReference Include="$(FoundationSource)Primitives.Analyzers/Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj" PrivateAssets="all" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     </ItemGroup>
     <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.targets', '$(MSBuildThisFileDirectory)../'))" />
     <!-- What Foundation's package adds through NuGet for the operation host generators (referenced XML documentation); project references don't import it. -->
-    <Import Project="$(MSBuildThisFileDirectory)../src/Foundation/build/Rocket.Surgery.LaunchPad.Operations.targets" Condition="'$(_SampleProject)' == 'true'" />
+    <Import Project="$(FoundationSource)Foundation/build/Rocket.Surgery.LaunchPad.Operations.targets" Condition="'$(_SampleProject)' == 'true'" />
 </Project>
