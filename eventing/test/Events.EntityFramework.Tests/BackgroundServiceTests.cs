@@ -40,7 +40,7 @@ public class BackgroundServiceTests
 
         // A service that runs has a task from the moment it is started.
         await host.Services.GetServices<IHostedService>()
-                  .Cast<BackgroundService>()
+                  .OfType<BackgroundService>()
                   .Where(service => service.ExecuteTask is { })
                   .Select(service => service.GetType().Name)
                   .Should()

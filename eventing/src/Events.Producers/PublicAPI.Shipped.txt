@@ -7,10 +7,16 @@ override Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.Equals(object? o
 override Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.ToString() -> string!
 Rocket.Surgery.LaunchPad.Events.EventCommit
-Rocket.Surgery.LaunchPad.Events.EventCommit.CommittedAsync() -> System.Threading.Tasks.ValueTask
+Rocket.Surgery.LaunchPad.Events.EventCommit.Committed() -> void
 Rocket.Surgery.LaunchPad.Events.EventCommit.EventId.get -> string!
 Rocket.Surgery.LaunchPad.Events.EventCommit.EventType.get -> System.Type!
 Rocket.Surgery.LaunchPad.Events.EventPublisherServiceCollectionExtensions
+Rocket.Surgery.LaunchPad.Events.EventPushOptions
+Rocket.Surgery.LaunchPad.Events.EventPushOptions.EventPushOptions() -> void
+Rocket.Surgery.LaunchPad.Events.EventPushOptions.QueueSize.get -> int
+Rocket.Surgery.LaunchPad.Events.EventPushOptions.QueueSize.set -> void
+Rocket.Surgery.LaunchPad.Events.EventPushOptions.StopTimeout.get -> System.TimeSpan
+Rocket.Surgery.LaunchPad.Events.EventPushOptions.StopTimeout.set -> void
 Rocket.Surgery.LaunchPad.Events.EventRefusedException
 Rocket.Surgery.LaunchPad.Events.EventRefusedException.EventRefusedException(string! message, System.Exception? innerException = null) -> void
 Rocket.Surgery.LaunchPad.Events.IEventOutbox<TEvent>
@@ -18,6 +24,7 @@ Rocket.Surgery.LaunchPad.Events.IEventOutbox<TEvent>.AddAsync(Rocket.Surgery.Lau
 Rocket.Surgery.LaunchPad.Events.IEventPublisher
 Rocket.Surgery.LaunchPad.Events.IEventPublisher.PublishAsync<TEvent>(TEvent event, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 Rocket.Surgery.LaunchPad.Events.IEventPusher<TEvent>
+Rocket.Surgery.LaunchPad.Events.IEventPusher<TEvent>.EventHost.get -> object!
 Rocket.Surgery.LaunchPad.Events.IEventPusher<TEvent>.PushAsync(Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>! published, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 Rocket.Surgery.LaunchPad.Events.IEventSender
 Rocket.Surgery.LaunchPad.Events.IEventSender.MaxSendDuration.get -> System.TimeSpan
@@ -116,7 +123,6 @@ Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.TraceState.get -> string?
 Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>.TraceState.init -> void
 Rocket.Surgery.LaunchPad.Events.Rivets.Exports
 Rocket.Surgery.LaunchPad.Events.SendingInstrumentation
-static Rocket.Surgery.LaunchPad.Events.EventCommit.AllCommittedAsync(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Events.EventCommit!>! commits) -> System.Threading.Tasks.ValueTask
 static Rocket.Surgery.LaunchPad.Events.EventPublisherServiceCollectionExtensions.AddLaunchPadEvents(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rocket.Surgery.LaunchPad.Events.OutboxMessage.Create<TEvent>(Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>! published, string! eventHost, string! eventName, System.Text.Json.JsonSerializerOptions! json) -> Rocket.Surgery.LaunchPad.Events.OutboxMessage!
 static Rocket.Surgery.LaunchPad.Events.OutboxRegistrationExtensions.TryAddOutbox(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! outbox, System.Func<System.IServiceProvider!, Rocket.Surgery.LaunchPad.Events.IOutboxStore!>! store) -> bool

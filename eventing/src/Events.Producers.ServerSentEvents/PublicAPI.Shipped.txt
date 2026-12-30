@@ -10,5 +10,6 @@ Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsOptio
 Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsOptions.KeepAliveInterval.set -> void
 Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsOptions.ServerSentEventsOptions() -> void
 Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsPusher<TClients, TEvent>
+Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsPusher<TClients, TEvent>.EventHost.get -> object!
 Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsPusher<TClients, TEvent>.PushAsync(Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>! published, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsPusher<TClients, TEvent>.ServerSentEventsPusher(TClients! clients, string! name) -> void

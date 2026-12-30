@@ -12,7 +12,8 @@ namespace Events.EntityFramework.Tests;
 /// <summary>A test with a database of its own and instances of an application on it.</summary>
 public abstract class OutboxTest(TestDatabase database)
 {
-    protected static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
+    // A push has no test context, as it doesn't run in that of the commit.
+    protected static CancellationToken Cancellation => TestContext.Current?.Execution.CancellationToken ?? CancellationToken.None;
 
     /// <summary>What differs between the databases.</summary>
     protected TestDatabase Database => database;
@@ -51,6 +52,9 @@ public abstract class OutboxTest(TestDatabase database)
     /// <summary>The store of an application's outbox, without the sender.</summary>
     internal static OutboxStore<LaunchContext> Store(IHost host) =>
         new(host.Services.GetRequiredService<IServiceScopeFactory>(), host.Services.GetRequiredService<EventsDatabase<LaunchContext>>(), host.Services.GetRequiredService<OutboxTables>());
+
+    /// <summary>Waits until everything that was committed so far is pushed, which happens in the background.</summary>
+    protected static Task Pushes(IHost host) => host.Services.GetRequiredService<EventPushQueue>().PushedAsync().WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
 
     protected static Task<int> Waiting(IHost host) => host.WithContext(context => context.Set<OutboxMessage>().CountAsync(Cancellation));
 }

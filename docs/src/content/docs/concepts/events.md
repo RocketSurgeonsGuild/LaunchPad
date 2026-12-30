@@ -120,17 +120,25 @@ published in.
 - **A push that fails doesn't fail the save.** The changes are committed by then, so `SaveChangesAsync` and `CommitAsync` succeed, the
   failure is logged as an error, and the span of that event host is marked as failed. A request that is cancelled after the commit doesn't
   stop the push either.
-- **The save or commit waits for the pushes**, and a transaction of your own keeps its database connection meanwhile. That is short, as a push
-  doesn't wait for clients, only for a SignalR [backplane](#several-instances). After 10 seconds for all
-  the events of a commit, what isn't pushed is given up and logged. The events are pushed in the order they were published.
-- **An event that is pushed at once has the same 10 seconds** on each event host. After them the publish fails with a `TimeoutException` that
-  names what pushed it, as it fails for any other push that does. The other event hosts still get the event. A push that was given up and
-  fails later is logged as an error.
+- **The save or commit doesn't wait for a push.** It puts the event in a queue and returns, so a slow SignalR
+  [backplane](#several-instances) keeps no database connection. Each event host has a queue of its own and pushes its events one after the
+  other, in the order they were published. A push that takes longer than 10 seconds is given up and logged as an error.
+- **A full queue gives the push up**, with a warning that names the event. The commit neither waits nor fails.
+- **An application that stops** pushes what is still in the queues, for five seconds at most. A warning says how many events it gave up.
+- **A publish that pushes at once waits for the push**, after what is in the queue of that event host, for 10 seconds at most. After them it
+  fails with a `TimeoutException` that names what should have pushed the event, as it fails for any other push that does. The other event
+  hosts still get the event. A push that was given up and fails later is logged as an error.
 - **A retry pushes once.** When an execution strategy runs a transaction again, only the attempt that commits counts.
 - **A commit that PostgreSQL turns into a rollback pushes nothing.** It does that after a statement in the transaction failed, without an
   error. So before a transaction with waiting events is committed, LaunchPad runs a `SELECT 1` in it, which fails in such a transaction.
   [SQL Server](#sql-server) and [SQLite](#sqlite) commit what the other statements did, so clients do get those events.
-- **Don't change an event after publishing it.** Clients get the object as it is at the commit; Service Bus gets it as it was published.
+- **Don't change an event after publishing it**, not even after the commit. Clients get the object as it is when it is pushed, and nothing
+  says when that is; Service Bus gets it as it was published.
+
+| `EventPushOptions` | Default   | Meaning                                                                                                          |
+| ------------------ | --------- | ---------------------------------------------------------------------------------------------------------------- |
+| `QueueSize`        | 1000      | How many events can wait in the queue of one event host                                                          |
+| `StopTimeout`      | 5 seconds | How long an application that stops waits for the events in the queues. The host's `ShutdownTimeout` includes it. |
 
 Some cases need care with transactions of your own. Where LaunchPad can't tell whether an event was committed, clients don't get it, and a
 warning is logged except where noted:
@@ -417,7 +425,7 @@ The outbox on Entity Framework Core is one implementation of what `Rocket.Surger
 database can have one, such as a document database whose documents hold their own events:
 
 - an `IEventOutbox<TEvent>` adds the event, made with `OutboxMessage.Create`, to what the application saves, and keeps the `EventCommit` it
-  is given with it. Call its `CommittedAsync()`, or `EventCommit.AllCommittedAsync()` for several, once the changes are committed, and never when they aren't: that is what
+  is given with it. Call its `Committed()` once the changes are committed, for several events in the order they were published, and never when they aren't: that is what
   [pushes the event to clients](#when-clients-get-an-event). It is null when no host does;
 - an `IEventTransaction`, registered as a scoped service, is optional. It makes an event no outbox keeps wait for a transaction that is open;
 - an `IOutboxStore` reads the committed messages, deletes the sent ones, and keeps the lease. Its messages can derive from `OutboxMessage`,

@@ -49,6 +49,7 @@ public partial class DocumentOutboxTests
         await Launch(services, "40", save: false);
         await Launch(services, "41", save: true);
 
+        await services.GetRequiredService<EventPushQueue>().PushedAsync().WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
         await clients.Pushed.Should().BeEquivalentTo(["39A", "41"], CollectionOrdering.Matching);
     }
 
@@ -184,11 +185,12 @@ public partial class DocumentOutboxTests
 
         public List<EventCommit> Commits { get; } = [];
 
-        public async Task Save()
+        public Task Save()
         {
             database.Documents[Document!.Id] = Document;
-            foreach (var commit in Commits) await commit.CommittedAsync();
+            foreach (var commit in Commits) commit.Committed();
             Commits.Clear();
+            return Task.CompletedTask;
         }
     }
 

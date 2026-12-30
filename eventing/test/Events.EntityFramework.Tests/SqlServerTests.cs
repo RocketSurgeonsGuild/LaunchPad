@@ -232,6 +232,7 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
 
         SqlConnection.ClearAllPools();
         await ( await Waiting(host) ).Should().BeEqualTo(1);
+        await Pushes(host);
         await pushed.All.Should().BeEquivalentTo(["39A"]);
     }
 

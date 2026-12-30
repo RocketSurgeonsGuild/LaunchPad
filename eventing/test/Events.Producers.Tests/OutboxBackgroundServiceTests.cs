@@ -21,7 +21,7 @@ public class OutboxBackgroundServiceTests
         var outbox = new Outbox();
         using var host = Build(services => services.TryAddOutbox("launches", _ => outbox));
 
-        await host.Services.GetServices<IHostedService>().Select(service => service.GetType()).Should().BeEquivalentTo([typeof(OutboxBackgroundService)]);
+        await host.Services.GetServices<IHostedService>().Select(service => service.GetType()).Should().BeEquivalentTo([typeof(EventPushQueue), typeof(OutboxBackgroundService)]);
         await host.Services.GetServices<IInboxCleaner>().Should().BeEmpty();
         await host.StartAsync(Cancellation);
         await outbox.Read.Task.WaitAsync(_limit, Cancellation);

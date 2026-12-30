@@ -627,6 +627,7 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
         await refused.Should().BeGreaterThanOrEqualTo(6);
         await ( await Pads(host) ).Should().BeEmpty();
         await ( await Handled(host) ).Should().BeEqualTo(0);
+        await Pushes(host);
         await clients.Pushed.Should().BeEmpty();
 
         await Receive(host, "1", Launch("again"));
@@ -886,12 +887,14 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
         using var host = Build(clients.Register);
 
         await Assert.That(() => Receive(host, "1", Publishing(host, new TimeoutException()))).Throws<TimeoutException>();
+        await Pushes(host);
         await clients.Pushed.Should().BeEmpty();
         await ( await Waiting(host) ).Should().BeEqualTo(0);
 
         await Receive(host, "1", Publishing(host, null));
         await Receive(host, "1", Publishing(host, null));
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["launched, 1 handled", "counted, 1 handled"]);
         await ( await Waiting(host) ).Should().BeEqualTo(1);
         await Logs.Of(LogLevel.Warning).Should().BeEmpty();
@@ -903,6 +906,7 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
                 await publisher.PublishAsync(new Launched("39A"), token);
                 await publisher.PublishAsync(new Counted(), token);
                 await context.SaveChangesAsync(token);
+                await Pushes(host);
                 await clients.Pushed.Should().BeEmpty();
                 return failure is { } ? throw failure : new Done();
             };
@@ -928,11 +932,13 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
             async (_, token, publisher) =>
             {
                 await publisher.PublishAsync(new Counted(), token);
+                await Pushes(host);
                 await clients.Pushed.Should().BeEmpty();
                 return new Done();
             }
         );
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["counted, 1 handled"]);
     }
 
