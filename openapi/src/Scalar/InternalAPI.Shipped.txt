@@ -1,9 +1,10 @@
 #nullable enable
-Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.OpenApiDocumentNames
-Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.OpenApiDocumentNames.Names.get -> System.Collections.Generic.IReadOnlyList<string!>!
-Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.OpenApiDocumentNames.OpenApiDocumentNames(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
-Rocket.Surgery.LaunchPad.AspNetCore.OptionaryConfigurationOptions
 Rocket.Surgery.LaunchPad.Scalar.AssemblyInfo
 Rocket.Surgery.LaunchPad.Scalar.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.Scalar.AssemblyInfo.Strings
-static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Rocket.Surgery.LaunchPad.Scalar.OpenApiDocumentNames
+Rocket.Surgery.LaunchPad.Scalar.OpenApiDocumentNames.InViewer(System.IServiceProvider! services) -> System.Collections.Generic.IReadOnlyList<string!>!
+Rocket.Surgery.LaunchPad.Scalar.OpenApiDocumentNames.Names.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rocket.Surgery.LaunchPad.Scalar.OpenApiDocumentNames.OpenApiDocumentNames(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.Scalar.OptionaryConfigurationOptions
+static Rocket.Surgery.LaunchPad.Scalar.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

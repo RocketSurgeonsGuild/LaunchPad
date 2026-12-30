@@ -24,7 +24,10 @@ public readonly struct IdempotencyEntry
     /// <summary>The stored response, or null while the request that first sent the key is still running.</summary>
     public ReadOnlyMemory<byte>? Response { get; }
 
-    /// <summary>The entry of a key whose first request is still running.</summary>
+    /// <summary>
+    ///     The entry of a key whose request is still running. No two are the same, so that a request knows its own entry from that of the same
+    ///     request sent again.
+    /// </summary>
     /// <param name="hash">The request's hash.</param>
     /// <returns>The entry.</returns>
     public static byte[] Running(string hash) => Write(hash, null);
@@ -108,6 +111,7 @@ public readonly struct IdempotencyEntry
             writer.WritePropertyName("response");
             if (response is { } value) writer.WriteRawValue(value.Span);
             else writer.WriteNullValue();
+            if (response is null) writer.WriteString("run", Guid.NewGuid());
             writer.WriteEndObject();
         }
 

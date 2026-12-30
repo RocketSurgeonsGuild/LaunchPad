@@ -68,6 +68,12 @@ namespace Sample
             return sink.ToResult();
         }
 
+        /// <inheritdoc />
+        void global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Pad>.FindNested(global::Sample.Pad value, global::Rocket.Surgery.LaunchPad.Validation.ValidatedFields fields)
+        {
+            fields.Add<global::Sample.Tower>("Tower", value.Tower, TowerValidator);
+        }
+
         /// <summary>
         ///     The rules of each member, as data.
         /// </summary>
@@ -103,6 +109,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> EnsureTower(global::Sample.Tower? value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink, global::System.Threading.CancellationToken cancellationToken)
         {
+            if (sink.IsDone) return sink;
+
             if (value is { } present)
             {
                 var path = sink.Enter("Tower");

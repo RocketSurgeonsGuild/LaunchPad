@@ -1,13 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
-        <PackageDescription>LaunchPad's validation for GraphQL servers: a rejected request reports one VALIDATION error per failure, with the path of the member, the rule's code and its placeholder values.</PackageDescription>
+        <PackageDescription>LaunchPad's validation for GraphQL servers: a rejected request is one error that lists every failure by the path of its member, with the rule's code, the message and its placeholder values.</PackageDescription>
         <PackageTags>$(PackageTags);dovetail;validation;hotchocolate;graphql</PackageTags>
-        <!--
-            The types live in the Rocket.Surgery.LaunchPad.HotChocolate namespaces, beside what they extend. The export class is named for
-            the package so it does not collide with HotChocolate's.
-        -->
-        <RootNamespace>Rocket.Surgery.LaunchPad.HotChocolate</RootNamespace>
         <DovetailExportClassName>ValidationExports</DovetailExportClassName>
     </PropertyGroup>
     <ItemGroup>

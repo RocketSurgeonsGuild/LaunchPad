@@ -100,8 +100,8 @@ public class InvalidRequestTests
 
         var error = ( await Send("") )["errors"]!.AsArray().Single()!;
 
-        await error["extensions"]!["code"]!.GetValue<string>().Should().BeEqualTo("VALIDATION");
-        await error["extensions"]!["propertyName"]!.GetValue<string>().Should().BeEqualTo("Name");
+        await error["extensions"]!["code"]!.GetValue<string>().Should().BeEqualTo("BAD_USER_INPUT");
+        await error["extensions"]!["errors"]!["Name"]!.AsArray().Count.Should().BeEqualTo(1);
         await Handlers(app).Should().BeEqualTo(0);
 
         await ( await Send("Falcon") )["errors"].Should().BeNull();
@@ -144,23 +144,30 @@ public class InvalidRequestTests
 
     private static int Handlers(WebApplication app) => app.Services.GetRequiredService<Handled>().Count;
 
-    private static async Task<WebApplication> Start()
+    internal static async Task<WebApplication> Start(Action<IServiceCollection>? configure = null)
     {
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
         builder.WebHost.UseTestServer();
         builder.Logging.SetMinimumLevel(LogLevel.Critical);
         builder.Services.AddSingleton<Handled>();
         builder.Services.AddSingleton<IValidator<WeighCraft.Request>, WeighCraftValidator>();
-        builder.Services.AddJsonTypeInfoResolver(CraftsJsonContext.Default);
+        builder.Services.AddJsonTypeInfoResolver(CraftsJsonContext.Default).AddJsonTypeInfoResolver(FlightsJsonContext.Default).AddJsonTypeInfoResolver(CargoJsonContext.Default);
+        builder.Services.AddHybridCache();
         builder.Services.AddControllers().AddApplicationPart(typeof(CraftsController).Assembly);
         builder.Services.AddCodeFirstGrpc();
-        builder.Services.AddGraphQLServer().AddQueryType<Query>().AddMutationType().AddCraftsMutations();
+        builder.Services.AddGraphQLServer().AddQueryType<Query>().AddMutationType().AddCraftsMutations().AddFlightsMutations().AddCargoMutations();
+        configure?.Invoke(builder.Services);
         var app = await builder.ConfigureDovetail(Cancellation);
         app.UseExceptionHandler();
         app.MapCraftsEndpoints();
+        app.MapFlightsEndpoints();
         app.MapControllers();
         app.MapCraftsService();
+        app.MapCargoEndpoints();
+        app.MapCargoService();
+        app.MapGrpcService<ProtoCargoService>();
         app.MapGraphQL();
+        app.MapOpenApi();
         await app.StartAsync(Cancellation);
         return app;
     }
