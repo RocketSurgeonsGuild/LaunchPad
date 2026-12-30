@@ -45,8 +45,7 @@ internal static class TestBuilder
         Create(services)
            .WithGenerator<ValidatorGenerator>()
            .AddSources(["#nullable enable\n" + source, .. others,])
-           .Build()
-           .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
+           .CompileAsync(TestContext.Current!.Execution.CancellationToken);
 
     /// <summary>Runs <typeparamref name="TAnalyzer" /> on <paramref name="source" />, and <typeparamref name="TFix" /> on what it reports.</summary>
     public static Task<GeneratorTestResults> Fix<TAnalyzer, TFix>(string source)
@@ -56,8 +55,7 @@ internal static class TestBuilder
            .AddSource("Input.cs", "#nullable enable\n" + source)
            .WithAnalyzer<TAnalyzer>()
            .WithCodeFix<TFix>()
-           .Build()
-           .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
+           .CompileAsync(TestContext.Current!.Execution.CancellationToken);
 
     /// <summary>
     ///     Runs the generator, then <typeparamref name="TAnalyzer" /> on what it wrote and <typeparamref name="TFix" /> on what that reports.
@@ -70,21 +68,7 @@ internal static class TestBuilder
            .AddSource("Input.cs", "#nullable enable\n" + source)
            .WithAnalyzer<TAnalyzer>()
            .WithCodeFix<TFix>()
-           .Build()
-           .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
-
-    /// <summary>Checks that what the generator wrote compiles without an error or a warning.</summary>
-    public static async Task ShouldCompileCleanly(this GeneratorTestResults result)
-    {
-        var problems = result.FinalCompilation
-                             .GetDiagnostics()
-                             .Where(static z => z.Severity >= DiagnosticSeverity.Warning)
-                             // assembly version unification, which the .NET SDK leaves out of every build too (NoWarn)
-                             .Where(static z => z.Id is not ( "CS1701" or "CS1702" ))
-                             .Select(static z => z.ToString())
-                             .ToArray();
-        await Assert.That(problems).IsEmpty();
-    }
+           .CompileAsync(TestContext.Current!.Execution.CancellationToken);
 
     /// <summary>
     ///     What a snapshot shows of an analyzer run: the LPAD diagnostics it reported, in source order, and each fix offered on them with the

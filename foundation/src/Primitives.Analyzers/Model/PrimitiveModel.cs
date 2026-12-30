@@ -32,9 +32,9 @@ internal sealed record PrimitiveModel(
 )
 {
     /// <summary>
-    ///     The type as written inside its own declaration.
+    ///     The type as written inside its own declaration: its name, with the <c>@</c> a keyword needs.
     /// </summary>
-    public string Self => Name;
+    public string Identifier => Emit.Names.TypeIdentifier(Name);
 
     public string ValueDisplay => Value?.Display ?? "object";
 }
@@ -131,6 +131,9 @@ internal sealed record MemberInfo(
     bool IsSmartEnum = false
 )
 {
+    /// <summary>The name as C# code writes it.</summary>
+    public string Identifier => Emit.Names.Identifier(Name);
+
     public string Parameter => char.ToLowerInvariant(Name[0]) + Name[1..] is var name && SyntaxFacts.IsReserved(name) ? "@" + name : name;
 }
 

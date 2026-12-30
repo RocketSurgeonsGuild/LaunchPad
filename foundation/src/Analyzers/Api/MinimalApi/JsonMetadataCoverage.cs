@@ -13,7 +13,8 @@ internal sealed record JsonCoverage(bool Required, EquatableArray<string> Types)
 }
 
 /// <summary>
-///     Warns when a project has a Minimal API operation whose body or response type no <c>JsonSerializerContext</c> declares.
+///     Warns when a project has a Minimal API operation whose body or response type, or an event host with an event, no <c>JsonSerializerContext</c>
+///     declares.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -24,8 +25,10 @@ internal sealed record JsonCoverage(bool Required, EquatableArray<string> Types)
 ///         alike (ADR 0007).
 ///     </para>
 ///     <para>
-///         The check runs for every project; <c>LaunchPadApiRequireJsonContext=false</c> turns it off. A type counts as declared when a context in the
-///         compilation or a referenced assembly declares it, or one of the types it reaches through public properties, collections or base types.
+///         The check runs in every project with a Minimal API or event host, whether it is published with native AOT or not; <c>LaunchPadApiRequireJsonContext=false</c>
+///         turns it off. Hand-written endpoints and controllers have analyzers of their own (<see cref="EndpointJsonMetadataAnalyzer" />).
+///         A type counts as declared when a context in the compilation or a referenced assembly declares it, or one of the types it reaches
+///         through public properties, collections or base types.
 ///         The primitive types LaunchPad's own context declares (<c>SystemTextJsonJoint</c>) need no declaration.
 ///     </para>
 /// </remarks>
@@ -49,14 +52,10 @@ internal static class JsonMetadataCoverage
         "global::System.Text.Json.Nodes.JsonNode", "global::System.Text.Json.Nodes.JsonObject", "global::System.Text.Json.Nodes.JsonArray",
     ];
 
-    public static IncrementalValueProvider<JsonCoverage> Provider(IncrementalGeneratorInitializationContext context) =>
-        context.AnalyzerConfigOptionsProvider
-               .Select(static (options, _) => IsRequired(options.GlobalOptions))
-               .Combine(context.CompilationProvider)
-               .Select(static (pair, cancellationToken) => pair.Left ? new(true, Covered(pair.Right, cancellationToken)) : JsonCoverage.NotRequired)
-               .WithTrackingName("JsonCoverage");
-
-    /// <summary>The same for a project that has <paramref name="hosts" /> only, so no other project looks through its references for contexts.</summary>
+    /// <summary>
+    ///     The types the contexts of the project and its references declare. Only a project that has <paramref name="hosts" /> looks for them: that
+    ///     goes through every type of every reference that uses System.Text.Json, which takes most of a generator's time.
+    /// </summary>
     public static IncrementalValueProvider<JsonCoverage> Provider<T>(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<EquatableArray<T>> hosts)
         where T : IEquatable<T> =>
         context.AnalyzerConfigOptionsProvider
@@ -64,47 +63,47 @@ internal static class JsonMetadataCoverage
                .Combine(hosts.Select(static (hosts, _) => !hosts.IsEmpty))
                .Combine(context.CompilationProvider)
                .Select(static (pair, cancellationToken) => pair.Left is (true, true) ? new(true, Covered(pair.Right, cancellationToken)) : JsonCoverage.NotRequired)
-               .WithTrackingName("EventJsonCoverage");
+               .WithTrackingName("JsonCoverage");
 
     /// <summary>Warns for each event a host sends that no context declares: publishing it would throw for want of a <c>JsonTypeInfo</c>.</summary>
-    public static void Report(SourceProductionContext output, EquatableArray<EventHostModel> hosts, JsonCoverage coverage)
+    public static void Report(SourceProductionContext output, EquatableArray<EventHostReading> hosts, JsonCoverage coverage)
     {
         if (!coverage.Required) return;
         var covered = new HashSet<string>(coverage.Types, StringComparer.Ordinal);
         var reported = new HashSet<string>(StringComparer.Ordinal);
         foreach (var host in hosts)
         {
-            foreach (var listing in host.Events)
+            foreach (var (listing, location) in host.Events)
             {
-                if (!covered.Contains(listing.Type) && reported.Add(listing.Type)) output.ReportDiagnostic(Missing(listing.Type, listing.Location, host.Name, listing.Name));
+                if (!covered.Contains(listing.Type) && reported.Add(listing.Type)) output.ReportDiagnostic(Missing(listing.Type, location, host.Host.Name, listing.Name));
             }
         }
     }
 
-    public static void Report(SourceProductionContext output, EquatableArray<HostModel> hosts, JsonCoverage coverage)
+    public static void Report(SourceProductionContext output, EquatableArray<HostReading> hosts, JsonCoverage coverage)
     {
         if (!coverage.Required) return;
         var covered = new HashSet<string>(coverage.Types, StringComparer.Ordinal);
         var reported = new HashSet<string>(StringComparer.Ordinal);
         foreach (var host in hosts)
         {
-            if (host.Profile is null) continue;
-            foreach (var operation in host.Operations)
+            if (!host.Host.HasMediator) continue;
+            foreach (var (operation, location) in host.Operations)
             {
                 foreach (var type in JsonTypes(operation))
                 {
                     if (LaunchPadTypes.Contains(type) || covered.Contains(type) || !reported.Add(type)) continue;
-                    output.ReportDiagnostic(Missing(type, operation.Location, host.Name, operation.Name));
+                    output.ReportDiagnostic(Missing(type, location, host.Host.Name, operation.Name));
                 }
             }
         }
     }
 
     // The code fix (AddJsonSerializableCodeFix) reads the type from the properties, not the message.
-    private static Diagnostic Missing(string type, LocationInfo? location, string host, string member) =>
+    private static Diagnostic Missing(string type, LocationInfo location, string host, string member) =>
         Diagnostic.Create(
             ApiDiagnostics.JsonMetadataMissing,
-            location?.ToLocation() ?? Location.None,
+            location.ToLocation(),
             ImmutableDictionary<string, string?>.Empty.Add(TypeProperty, type),
             Display(type),
             host,
@@ -115,7 +114,7 @@ internal static class JsonMetadataCoverage
     private static IEnumerable<string> JsonTypes(OperationModel operation)
     {
         if (operation.HasBody) yield return operation.WireType;
-        if (operation.ResponseTypeNotNull is not { } response) yield break;
+        if (operation.ResponseJsonType is not { } response) yield break;
         if (operation.Kind == RequestKind.Stream || ( operation.Kind != RequestKind.Void && !operation.ResponseIsUnit )) yield return response;
     }
 

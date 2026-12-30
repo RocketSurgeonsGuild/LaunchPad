@@ -6,6 +6,8 @@
     <ItemGroup>
         <!-- The explicit generator benchmarks share their harness. -->
         <Compile Include="$(SharedTests)GeneratorBenchmark.cs" Link="Shared/GeneratorBenchmark.cs" />
+        <Compile Include="$(SharedTests)CompilerDiagnostics.cs;$(SharedTests)GeneratorTestCompilation.cs" LinkBase="Shared" />
+        <Using Include="Rocket.Surgery.LaunchPad.TestSupport" />
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" PrivateAssets="all" />
         <PackageReference Include="Microsoft.CodeAnalysis.Common" PrivateAssets="all" />
         <PackageReference Include="Microsoft.CodeAnalysis.Features" PrivateAssets="all" />
