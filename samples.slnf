@@ -30,6 +30,7 @@
       "hotchocolate\\src\\StrawberryShake.Spatial\\Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.csproj",
       "hotchocolate\\src\\StrawberryShake\\Rocket.Surgery.LaunchPad.StrawberryShake.csproj",
       "hotchocolate\\src\\Validation.HotChocolate\\Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj",
+      "openapi\\src\\OpenApi\\Rocket.Surgery.LaunchPad.OpenApi.csproj",
       "openapi\\src\\Scalar\\Rocket.Surgery.LaunchPad.Scalar.csproj",
       "sample\\Sample.AppHost\\Sample.AppHost.csproj",
       "sample\\Sample.BlazorServer\\Sample.BlazorServer.csproj",
