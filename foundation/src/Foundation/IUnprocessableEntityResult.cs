@@ -10,7 +10,7 @@ namespace Rocket.Surgery.LaunchPad.Foundation;
 public interface IUnprocessableEntityResult<out TResult>
 {
     /// <summary>Makes the result that carries the validation failures.</summary>
-    /// <param name="problem">The failures, by property name.</param>
+    /// <param name="problem">The failures, by the path of the member each is about.</param>
     /// <returns>The result.</returns>
     TResult Create(UnprocessableEntity problem);
 }

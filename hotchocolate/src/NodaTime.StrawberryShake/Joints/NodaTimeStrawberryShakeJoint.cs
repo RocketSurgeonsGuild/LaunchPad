@@ -17,7 +17,7 @@ namespace Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Core)]
-public class NodaTimeStrawberryShakeJoint : IServiceJoint
+public sealed class NodaTimeStrawberryShakeJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services)

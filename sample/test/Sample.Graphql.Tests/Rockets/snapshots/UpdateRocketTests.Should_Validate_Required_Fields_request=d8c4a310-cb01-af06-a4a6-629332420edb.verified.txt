@@ -10,7 +10,14 @@
       code: BAD_USER_INPUT,
       errors: {
         SerialNumber: [
-          SerialNumber must be at least 10 characters long
+          {
+            arguments: {
+              Min: 10,
+              Name: SerialNumber
+            },
+            code: MinLength,
+            message: SerialNumber must be at least 10 characters long
+          }
         ]
       }
     }

@@ -76,6 +76,7 @@ namespace Sample.Server
             public static Task TransformAsync(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
             {
                 ApiOpenApi.Authenticate(operation);
+                ApiOpenApi.Access(operation, new string[] { }, new string[] { "rockets:read" });
                 return Task.CompletedTask;
             }
         }
@@ -105,6 +106,7 @@ namespace Sample.Server
             public static Task TransformAsync(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
             {
                 ApiOpenApi.Authenticate(operation);
+                ApiOpenApi.Access(operation, new string[] { }, new string[] { "rockets:read" }, new string[] { "rockets:admin" });
                 return Task.CompletedTask;
             }
         }
@@ -143,6 +145,7 @@ namespace Sample.Server
             public static Task TransformAsync(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
             {
                 ApiOpenApi.Authenticate(operation);
+                ApiOpenApi.Access(operation, new string[] { }, new string[] { "rockets:write" });
                 return Task.CompletedTask;
             }
         }
@@ -184,6 +187,7 @@ namespace Sample.Server
             public static Task TransformAsync(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
             {
                 ApiOpenApi.Authenticate(operation);
+                ApiOpenApi.Access(operation, new string[] { "Badge" }, new string[] { });
                 return Task.CompletedTask;
             }
         }
@@ -219,6 +223,7 @@ namespace Sample.Server
             public static Task TransformAsync(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
             {
                 ApiOpenApi.Authenticate(operation);
+                ApiOpenApi.Access(operation, new string[] { }, new string[] { });
                 return Task.CompletedTask;
             }
         }
