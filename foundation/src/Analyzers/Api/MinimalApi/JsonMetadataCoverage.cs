@@ -13,7 +13,8 @@ internal sealed record JsonCoverage(bool Required, EquatableArray<string> Types)
 }
 
 /// <summary>
-///     Warns when a project has a Minimal API operation whose body or response type no <c>JsonSerializerContext</c> declares.
+///     Warns when a project has a Minimal API operation whose body or response type, or an event host with an event, no <c>JsonSerializerContext</c>
+///     declares.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -24,8 +25,10 @@ internal sealed record JsonCoverage(bool Required, EquatableArray<string> Types)
 ///         alike (ADR 0007).
 ///     </para>
 ///     <para>
-///         The check runs for every project; <c>LaunchPadApiRequireJsonContext=false</c> turns it off. A type counts as declared when a context in the
-///         compilation or a referenced assembly declares it, or one of the types it reaches through public properties, collections or base types.
+///         The check runs in every project with a host, whether it is published with native AOT or not; <c>LaunchPadApiRequireJsonContext=false</c>
+///         turns it off. Hand-written endpoints and controllers have analyzers of their own (<see cref="EndpointJsonMetadataAnalyzer" />).
+///         A type counts as declared when a context in the compilation or a referenced assembly declares it, or one of the types it reaches
+///         through public properties, collections or base types.
 ///         The primitive types LaunchPad's own context declares (<c>SystemTextJsonJoint</c>) need no declaration.
 ///     </para>
 /// </remarks>
@@ -49,14 +52,10 @@ internal static class JsonMetadataCoverage
         "global::System.Text.Json.Nodes.JsonNode", "global::System.Text.Json.Nodes.JsonObject", "global::System.Text.Json.Nodes.JsonArray",
     ];
 
-    public static IncrementalValueProvider<JsonCoverage> Provider(IncrementalGeneratorInitializationContext context) =>
-        context.AnalyzerConfigOptionsProvider
-               .Select(static (options, _) => IsRequired(options.GlobalOptions))
-               .Combine(context.CompilationProvider)
-               .Select(static (pair, cancellationToken) => pair.Left ? new(true, Covered(pair.Right, cancellationToken)) : JsonCoverage.NotRequired)
-               .WithTrackingName("JsonCoverage");
-
-    /// <summary>The same for a project that has <paramref name="hosts" /> only, so no other project looks through its references for contexts.</summary>
+    /// <summary>
+    ///     The types the contexts of the project and its references declare. Only a project that has <paramref name="hosts" /> looks for them: that
+    ///     goes through every type of every reference with a context, which takes most of a generator's time.
+    /// </summary>
     public static IncrementalValueProvider<JsonCoverage> Provider<T>(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<EquatableArray<T>> hosts)
         where T : IEquatable<T> =>
         context.AnalyzerConfigOptionsProvider
@@ -64,7 +63,7 @@ internal static class JsonMetadataCoverage
                .Combine(hosts.Select(static (hosts, _) => !hosts.IsEmpty))
                .Combine(context.CompilationProvider)
                .Select(static (pair, cancellationToken) => pair.Left is (true, true) ? new(true, Covered(pair.Right, cancellationToken)) : JsonCoverage.NotRequired)
-               .WithTrackingName("EventJsonCoverage");
+               .WithTrackingName("JsonCoverage");
 
     /// <summary>Warns for each event a host sends that no context declares: publishing it would throw for want of a <c>JsonTypeInfo</c>.</summary>
     public static void Report(SourceProductionContext output, EquatableArray<EventHostReading> hosts, JsonCoverage coverage)
