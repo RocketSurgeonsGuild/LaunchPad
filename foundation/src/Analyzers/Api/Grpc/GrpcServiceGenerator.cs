@@ -135,7 +135,7 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
                             Member("global::Grpc.Core.StatusCode", error.GrpcStatus),
                             Literal(error.Name),
                             error.Members.IsEmpty || !error.ProblemMembers.IsEmpty ? Null : value,
-                        }.Concat(error.DetailMember is { } detail ? [Member(value, detail)] : [])
+                        }.Concat(GrpcEmit.Details(error, value))
                     )
                 ),
             ];
@@ -204,12 +204,12 @@ namespace Rocket.Surgery.LaunchPad.Api.Generated.Grpc
     /// <summary>
     ///     Answers an error case of a union response: an RpcException with the case's status, its name in the <c>case</c> trailer and the case
     ///     itself, serialized by protobuf-net, in the <c>case-bin</c> trailer (left out for a case without members, and for a problem, whose detail
-    ///     is the status message).
+    ///     is the status message). The failures of a request that is not valid are JSON in the <c>validation-failures-bin</c> trailer.
     /// </summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     internal static class ApiGrpcErrors
     {
-        public static global::Grpc.Core.RpcException Error(global::Grpc.Core.StatusCode status, string caseName, object? value, string? detail = null)
+        public static global::Grpc.Core.RpcException Error(global::Grpc.Core.StatusCode status, string caseName, object? value, string? detail = null, byte[]? failures = null)
         {
             var trailers = new global::Grpc.Core.Metadata { { "case", caseName } };
             if (value is not null)
@@ -218,6 +218,8 @@ namespace Rocket.Surgery.LaunchPad.Api.Generated.Grpc
                 global::ProtoBuf.Meta.RuntimeTypeModel.Default.Serialize(stream, value);
                 trailers.Add("case-bin", stream.ToArray());
             }
+
+            if (failures is not null) trailers.Add("validation-failures-bin", failures);
 
             return new global::Grpc.Core.RpcException(new global::Grpc.Core.Status(status, detail ?? caseName), trailers, detail ?? caseName);
         }

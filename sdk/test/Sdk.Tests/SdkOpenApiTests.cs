@@ -1,3 +1,5 @@
+using Microsoft.Build.Utilities.ProjectCreation;
+
 using Sdk.Tests.Scaffolding;
 
 namespace Sdk.Tests;
@@ -112,6 +114,55 @@ public class SdkOpenApiTests(string targetFramework)
                   v1: NotFound
                   """ )
         );
+    }
+
+    /// <summary>
+    ///     The SDK adds nothing to a library that gets the ASP.NET Core package through another one, and there is no SDK in some. LPAD1061 then says
+    ///     on each host that no document describes its operations, until the library references OpenAPI or says that it leaves it out.
+    /// </summary>
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Should_Warn_About_A_Library_Whose_Operations_No_Document_Describes(bool withSdk)
+    {
+        const string Warning = "warning LPAD1061: No OpenAPI document will describe the operations of ";
+        var packed = await PackedSdk.Pack();
+        using var tree = new SdkTree(packed, targetFramework);
+        var keryx = Repository.PackageVersion("Keryx", targetFramework);
+        // MSBuild takes the nearest Directory.Build.props only, so this one keeps the SDK of the tree out of the library.
+        if (!withSdk) tree.AddFile("library/Directory.Build.props", ProjectCreator.Create().Property("NuGetAudit", "false"));
+        tree.AddProject("library", HostModel.None, Project()).AddProject(
+            "app",
+            HostModel.AspNetCore,
+            HostModelShape
+               .Project(HostModel.AspNetCore, targetFramework)
+               .Property("ImplicitUsings", "enable")
+               .ItemProjectReference("../library/library.csproj")
+               .ItemPackageReference("Keryx", keryx)
+        );
+        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "library", "Program.cs"), Library, Cancellation);
+        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "Program.cs"), App, Cancellation);
+
+        var output = await tree.Build("app", Cancellation);
+        await output.Should().Contain(Warning + "RocketsEndpoints, as library doesn't reference OpenAPI; add a PackageReference to Rocket.Surgery.LaunchPad.OpenApi");
+        await output.Should().Contain(Warning + "PadsController");
+        await ( await tree.Run("app", Cancellation) ).Should().Contain("/api/v2/rockets/Falcon: Falcon rocket").And.Contain("public-v2: NotFound");
+
+        tree.AddFile("library/library.csproj", Project().Property("LaunchPadEnableOpenApi", "false"));
+        await ( await tree.Build("app", Cancellation) ).Should().NotContain("LPAD1061");
+
+        tree.AddFile("library/library.csproj", Project().ItemPackageReference("Rocket.Surgery.LaunchPad.OpenApi", packed.Version));
+        await ( await tree.Build("app", Cancellation) ).Should().NotContain("LPAD1061");
+        await ( await tree.Run("app", Cancellation) ).Should().Contain("public-v2: get /api/v2/rockets/{name}").And.Contain("internal: get /api/pads/{name}");
+
+        // Of its own, as the library and the application would each have the class with their joints in the one namespace.
+        ProjectCreator Project() => HostModelShape
+                                   .Project(HostModel.None, targetFramework)
+                                   .Property("RootNamespace", "Throwaway.Library")
+                                   .Property("ImplicitUsings", "enable")
+                                   .ItemInclude("FrameworkReference", "Microsoft.AspNetCore.App")
+                                   .ItemPackageReference(withSdk ? "Rocket.Surgery.LaunchPad.Validation.AspNetCore" : Mvc, packed.Version)
+                                   .ItemPackageReference("Keryx", keryx);
     }
 
     private async Task<IReadOnlyList<string>> References(HostModel host, string? package, string? property, string value = "false")

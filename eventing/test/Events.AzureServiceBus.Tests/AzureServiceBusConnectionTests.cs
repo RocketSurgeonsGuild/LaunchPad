@@ -37,6 +37,19 @@ public class AzureServiceBusConnectionTests
         await client.FullyQualifiedNamespace.Should().BeEqualTo("other.servicebus.windows.net");
     }
 
+    // The client that creates topics doesn't say what it connects to, but it asks for the credential before it notices that it is cancelled.
+    [Test]
+    public async Task Should_Manage_The_Topics_With_The_Connection_String_In_Place_Of_The_Credential()
+    {
+        var options = new AzureServiceBusOptions { FullyQualifiedNamespace = Namespace, Credential = new AskedCredential() };
+        var cancelled = new CancellationToken(true);
+        await Assert.ThrowsAsync<NotSupportedException>(() => AzureServiceBusConnection.CreateAdministrationClient(options).TopicExistsAsync("launches", cancelled));
+
+        options.ConnectionString = ConnectionString;
+
+        await Assert.That(() => AzureServiceBusConnection.CreateAdministrationClient(options).TopicExistsAsync("launches", cancelled)).Throws<OperationCanceledException>();
+    }
+
     [Test]
     [Arguments(null, false)]
     [Arguments("", true)]

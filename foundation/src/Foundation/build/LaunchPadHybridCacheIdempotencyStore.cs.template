@@ -18,8 +18,29 @@ internal sealed class LaunchPadHybridCacheIdempotencyStoreJoint : global::Joiner
     {
         global::Microsoft.Extensions.DependencyInjection.HybridCacheServiceExtensions.AddHybridCache(services);
         global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<
-            global::Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore,
-            global::Rocket.Surgery.LaunchPad.Foundation.HybridCacheIdempotencyStore
-        >(services);
+            global::Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore
+        >(services, Store);
+    }
+
+    private static global::Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore Store(global::System.IServiceProvider services)
+    {
+        var options = global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions
+            .GetRequiredService<global::Microsoft.Extensions.Options.IOptions<global::Microsoft.Extensions.Caching.Hybrid.HybridCacheOptions>>(services)
+            .Value;
+        return new global::Rocket.Surgery.LaunchPad.Foundation.HybridCacheIdempotencyStore(
+            global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<global::Microsoft.Extensions.Caching.Hybrid.HybridCache>(services),
+            // The one HybridCache uses.
+            options.DistributedCacheServiceKey is { } key
+                ? global::Microsoft.Extensions.DependencyInjection.ServiceProviderKeyedServiceExtensions.GetKeyedService<
+                    global::Microsoft.Extensions.Caching.Distributed.IDistributedCache
+                >(services, key)
+                : global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<
+                    global::Microsoft.Extensions.Caching.Distributed.IDistributedCache
+                >(services),
+            global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<
+                global::Microsoft.Extensions.Logging.ILogger<global::Rocket.Surgery.LaunchPad.Foundation.HybridCacheIdempotencyStore>
+            >(services),
+            options.MaximumPayloadBytes
+        );
     }
 }

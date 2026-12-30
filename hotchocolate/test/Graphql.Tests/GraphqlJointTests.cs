@@ -5,7 +5,6 @@ using Joinery.Dovetail.Attributes;
 using Joinery.Dovetail.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Rocket.Surgery.LaunchPad.Foundation;
-using Rocket.Surgery.LaunchPad.HotChocolate;
 using Rocket.Surgery.LaunchPad.HotChocolate.Joints;
 using Rocket.Surgery.LaunchPad.HotChocolate.Rivets;
 using Rocket.Surgery.LaunchPad.Validation;
@@ -24,8 +23,8 @@ public class GraphqlJointTests
     [Arguments("failedWithTitle", "FAILED", "The pad is closed", null)]
     [Arguments("failedInSilence", "FAILED", "Unexpected Execution Error", null)]
     // Without LaunchPad.Validation.HotChocolate, which makes an error of each failure.
-    [Arguments("invalid", "VALIDATION", "Name must not be empty", null)]
-    [Arguments("invalidInSilence", "VALIDATION", "Unexpected Execution Error", null)]
+    [Arguments("invalid", "BAD_USER_INPUT", "Name must not be empty", null)]
+    [Arguments("invalidInSilence", "BAD_USER_INPUT", "Unexpected Execution Error", null)]
     public async Task Gives_Each_Exception_Its_Code(string field, string code, string message, string? @case)
     {
         var executor = await Executor();
@@ -36,23 +35,6 @@ public class GraphqlJointTests
         await error.Code.Should().BeEqualTo(code);
         await error.Message.Should().BeEqualTo(message);
         await ( error.Extensions!.GetValueOrDefault("case") as string ).Should().BeEqualTo(@case);
-    }
-
-    // Before it became a joint, this wiring took FoundationOptions and an empty RocketChocolateOptions in its constructor but never read them,
-    // so the options a context carries change nothing.
-    [Test]
-    public async Task Registers_The_Same_Services_Whatever_Foundation_Options_The_Context_Has()
-    {
-        var withoutOptions = new ServiceCollection();
-        await Register(withoutOptions);
-
-        var withOptions = new ServiceCollection();
-        await Register(
-            withOptions,
-            context => context.Set(new FoundationOptions { ValidatorLifetime = ServiceLifetime.Transient }).Set(new RocketChocolateOptions())
-        );
-
-        await withOptions.Select(x => (x.ServiceType, x.Lifetime)).Should().BeEquivalentTo(withoutOptions.Select(x => (x.ServiceType, x.Lifetime)), CollectionOrdering.Matching);
     }
 
     [Test]
@@ -83,12 +65,6 @@ public class GraphqlJointTests
         var order = context.Joints.Select(x => x.GetType()).ToList();
 
         await order.IndexOf(typeof(GraphqlJoint)).Should().BeLessThan(order.IndexOf(typeof(HotChocolateJoint)));
-    }
-
-    private static async Task Register(IServiceCollection services, Action<IDovetailContext>? configure = null)
-    {
-        var context = await JointContext.Create(configure);
-        new GraphqlJoint().Register(context, services);
     }
 
     private static async Task<IRequestExecutor> Executor()

@@ -1,4 +1,26 @@
 #nullable enable
+override Rocket.Surgery.LaunchPad.Validation.Blazor.Shown.GetHashCode() -> int
 Rocket.Surgery.LaunchPad.Validation.Blazor.AssemblyInfo
 Rocket.Surgery.LaunchPad.Validation.Blazor.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.Validation.Blazor.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.Validation.Blazor.FormNotices
+Rocket.Surgery.LaunchPad.Validation.Blazor.FormNotices.FormNotices() -> void
+Rocket.Surgery.LaunchPad.Validation.Blazor.FormNotices.Items.get -> System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Validation.Blazor.Shown>!
+Rocket.Surgery.LaunchPad.Validation.Blazor.FormNotices.Set(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Validation.Blazor.Shown>! items) -> void
+Rocket.Surgery.LaunchPad.Validation.Blazor.Shown
+Rocket.Surgery.LaunchPad.Validation.Blazor.Shown.Deconstruct(out Microsoft.AspNetCore.Components.Forms.FieldIdentifier Field, out Rocket.Surgery.LaunchPad.Validation.ValidationFailure! Failure) -> void
+Rocket.Surgery.LaunchPad.Validation.Blazor.Shown.Equals(Rocket.Surgery.LaunchPad.Validation.Blazor.Shown other) -> bool
+Rocket.Surgery.LaunchPad.Validation.Blazor.Shown.Failure.get -> Rocket.Surgery.LaunchPad.Validation.ValidationFailure!
+Rocket.Surgery.LaunchPad.Validation.Blazor.Shown.Failure.init -> void
+Rocket.Surgery.LaunchPad.Validation.Blazor.Shown.Field.get -> Microsoft.AspNetCore.Components.Forms.FieldIdentifier
+Rocket.Surgery.LaunchPad.Validation.Blazor.Shown.Field.init -> void
+Rocket.Surgery.LaunchPad.Validation.Blazor.Shown.Shown() -> void
+Rocket.Surgery.LaunchPad.Validation.Blazor.Shown.Shown(Microsoft.AspNetCore.Components.Forms.FieldIdentifier Field, Rocket.Surgery.LaunchPad.Validation.ValidationFailure! Failure) -> void
+Rocket.Surgery.LaunchPad.Validation.Blazor.ValidationNoticesBase.Form.get -> Microsoft.AspNetCore.Components.Forms.EditContext!
+Rocket.Surgery.LaunchPad.Validation.Blazor.ValidationNoticesBase.ValidationNoticesBase() -> void
+static Rocket.Surgery.LaunchPad.Validation.Blazor.FormNotices.Of(Microsoft.AspNetCore.Components.Forms.EditContext! context) -> Rocket.Surgery.LaunchPad.Validation.Blazor.FormNotices!
+static Rocket.Surgery.LaunchPad.Validation.Blazor.Shown.operator !=(Rocket.Surgery.LaunchPad.Validation.Blazor.Shown left, Rocket.Surgery.LaunchPad.Validation.Blazor.Shown right) -> bool
+static Rocket.Surgery.LaunchPad.Validation.Blazor.Shown.operator ==(Rocket.Surgery.LaunchPad.Validation.Blazor.Shown left, Rocket.Surgery.LaunchPad.Validation.Blazor.Shown right) -> bool
+static Rocket.Surgery.LaunchPad.Validation.Blazor.ValidationNoticesBase.ClassOf(Rocket.Surgery.LaunchPad.Validation.ValidationFailure! notice) -> string!
+~override Rocket.Surgery.LaunchPad.Validation.Blazor.Shown.Equals(object obj) -> bool
+~override Rocket.Surgery.LaunchPad.Validation.Blazor.Shown.ToString() -> string

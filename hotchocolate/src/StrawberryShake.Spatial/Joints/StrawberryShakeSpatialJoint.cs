@@ -9,7 +9,7 @@ namespace Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Core)]
-public class StrawberryShakeSpatialJoint : IServiceJoint
+public sealed class StrawberryShakeSpatialJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services)

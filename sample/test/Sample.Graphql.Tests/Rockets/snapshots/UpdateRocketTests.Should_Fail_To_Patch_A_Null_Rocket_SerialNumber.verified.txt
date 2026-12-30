@@ -11,7 +11,13 @@
         code: BAD_USER_INPUT,
         errors: {
           SerialNumber: [
-            SerialNumber must not be empty
+            {
+              arguments: {
+                Name: SerialNumber
+              },
+              code: NotEmpty,
+              message: SerialNumber must not be empty
+            }
           ]
         }
       }

@@ -91,6 +91,7 @@ jobs:
                           - '**/src/Events.AzureServiceBus/**'
                           - '**/src/Events.Consumers.AzureServiceBus/**'
                           - '**/src/Events.Producers.AzureServiceBus/**'
+                          - '**/src/Validation.AspNetCore/**'
                           - '**/src/Events.Producers.SignalR/**'
                           - '**/src/StrawberryShake/**'
                           - '**/src/NodaTime/**'
