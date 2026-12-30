@@ -7,8 +7,8 @@ using Microsoft.Extensions.Logging;
 namespace Rocket.Surgery.LaunchPad.Foundation;
 
 /// <summary>
-///     The default <see cref="IIdempotencyStore" />: keeps the responses the idempotency behavior stores in HybridCache, for
-///     <see cref="IdempotencyOptions.Expiration" />. An entry can be evicted, or lost when the process restarts, and a retry after that runs the
+///     The default <see cref="IIdempotencyStore" />: keeps the entries of the idempotency behavior in HybridCache, a response for
+///     <see cref="IdempotencyOptions.Expiration" /> and a key in use for <see cref="IdempotencyOptions.InUseExpiration" />. An entry can be evicted, or lost when the process restarts, and a retry after that runs the
 ///     handler again: the store narrows the window for a double run and does not close it. An application that needs it closed registers its
 ///     own store, which replaces this one.
 /// </summary>
@@ -18,8 +18,8 @@ namespace Rocket.Surgery.LaunchPad.Foundation;
 /// </remarks>
 /// <param name="cache">The cache.</param>
 /// <param name="distributed">
-///     The distributed cache behind it, if there is one: HybridCache doesn't say that it could not read it, so the store asks it too when a key is
-///     new.
+///     The distributed cache behind it, if there is one, whose entries count before those in memory. HybridCache doesn't say that it could not read
+///     it, so the store asks it too when a key is new.
 /// </param>
 /// <param name="logger">Where to say so.</param>
 /// <param name="maximumPayloadBytes">
@@ -41,6 +41,9 @@ public sealed class HybridCacheIdempotencyStore(
         Flags = HybridCacheEntryFlags.DisableUnderlyingData | HybridCacheEntryFlags.DisableLocalCacheWrite | HybridCacheEntryFlags.DisableDistributedCacheWrite,
     };
 
+    // What the instances share. An entry in this one's memory is what it wrote last, and another instance may have changed it since.
+    private static readonly HybridCacheEntryOptions _readShared = new() { Flags = _readOnly.Flags | HybridCacheEntryFlags.DisableLocalCacheRead };
+
     // More than HybridCache writes around an entry beside its key.
     private const int PayloadHeaderLength = 128;
 
@@ -54,19 +57,6 @@ public sealed class HybridCacheIdempotencyStore(
         using var turn = await TurnAsync(key, cancellationToken).ConfigureAwait(false);
         // Without the cast, null is an empty ReadOnlyMemory and not a missing one, as an array converts to it.
         return await ReadAsync(key, cancellationToken).ConfigureAwait(false) is { } entry ? new ReadOnlyMemory<byte>(entry) : (ReadOnlyMemory<byte>?)null;
-    }
-
-    /// <inheritdoc />
-    /// <exception cref="InvalidOperationException">The entry is larger than the cache allows. What was stored for the key stays.</exception>
-    public async ValueTask SetAsync(string key, ReadOnlyMemory<byte> entry, TimeSpan expiration, CancellationToken cancellationToken = default)
-    {
-        // HybridCache writes the key and a few numbers around an entry, and doesn't read back what is too large with them.
-        var size = entry.Length + Encoding.UTF8.GetByteCount(Key(key)) + PayloadHeaderLength;
-        if (size > maximumPayloadBytes)
-            throw new InvalidOperationException($"The entry takes up to {size} bytes with its key, and HybridCacheOptions.MaximumPayloadBytes allows {maximumPayloadBytes}.");
-
-        using var turn = await TurnAsync(key, cancellationToken).ConfigureAwait(false);
-        await WriteAsync(key, entry, expiration, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -86,7 +76,8 @@ public sealed class HybridCacheIdempotencyStore(
     }
 
     /// <inheritdoc />
-    /// <remarks>Across processes two requests can still both replace it.</remarks>
+    /// <remarks>Across processes two requests can still both replace it, when they do so at the same moment.</remarks>
+    /// <exception cref="InvalidOperationException">The entry is larger than the cache allows. What was stored for the key stays.</exception>
     public async ValueTask<bool> TryReplaceAsync(
         string key,
         ReadOnlyMemory<byte> current,
@@ -95,6 +86,7 @@ public sealed class HybridCacheIdempotencyStore(
         CancellationToken cancellationToken = default
     )
     {
+        ThrowIfTooLarge(key, entry);
         using var turn = await TurnAsync(key, cancellationToken).ConfigureAwait(false);
         if (await ReadAsync(key, cancellationToken).ConfigureAwait(false) is not { } existing || !current.Span.SequenceEqual(existing)) return false;
 
@@ -103,17 +95,34 @@ public sealed class HybridCacheIdempotencyStore(
     }
 
     /// <inheritdoc />
-    public async ValueTask RemoveAsync(string key, CancellationToken cancellationToken = default)
+    /// <remarks>Across processes the entry can still be another one by the time it is removed, when it is replaced at the same moment.</remarks>
+    public async ValueTask<bool> TryRemoveAsync(string key, ReadOnlyMemory<byte> current, CancellationToken cancellationToken = default)
     {
         using var turn = await TurnAsync(key, cancellationToken).ConfigureAwait(false);
-        await cache.RemoveAsync(Key(key), cancellationToken).ConfigureAwait(false);
+        if (await ReadAsync(key, cancellationToken).ConfigureAwait(false) is not { } existing || !current.Span.SequenceEqual(existing)) return false;
+
+        await cache.RemoveAsync(Key(key), CancellationToken.None).ConfigureAwait(false);
+        return true;
+    }
+
+    // HybridCache writes the key and a few numbers around an entry, and doesn't read back what is too large with them.
+    private void ThrowIfTooLarge(string key, ReadOnlyMemory<byte> entry)
+    {
+        var size = entry.Length + Encoding.UTF8.GetByteCount(Key(key)) + PayloadHeaderLength;
+        if (size > maximumPayloadBytes)
+            throw new InvalidOperationException($"The entry takes up to {size} bytes with its key, and HybridCacheOptions.MaximumPayloadBytes allows {maximumPayloadBytes}.");
     }
 
     // The application's own entries share the cache: LaunchPad's are kept apart by a prefix.
     private static string Key(string key) => string.Concat("launchpad-idempotency:", key);
 
-    private ValueTask<byte[]?> ReadAsync(string key, CancellationToken cancellationToken) =>
-        cache.GetOrCreateAsync(Key(key), static _ => ValueTask.FromResult<byte[]?>(null), _readOnly, cancellationToken: cancellationToken);
+    // The distributed cache comes first, and what this instance remembers counts where that has nothing or can't be reached.
+    private async ValueTask<byte[]?> ReadAsync(string key, CancellationToken cancellationToken) =>
+        ( distributed is null ? null : await ReadAsync(key, _readShared, cancellationToken).ConfigureAwait(false) )
+     ?? await ReadAsync(key, _readOnly, cancellationToken).ConfigureAwait(false);
+
+    private ValueTask<byte[]?> ReadAsync(string key, HybridCacheEntryOptions options, CancellationToken cancellationToken) =>
+        cache.GetOrCreateAsync(Key(key), static _ => ValueTask.FromResult<byte[]?>(null), options, cancellationToken: cancellationToken);
 
     private ValueTask WriteAsync(string key, ReadOnlyMemory<byte> entry, TimeSpan expiration, CancellationToken cancellationToken) =>
         cache.SetAsync(

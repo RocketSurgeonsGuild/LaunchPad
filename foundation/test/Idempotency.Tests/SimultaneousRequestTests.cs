@@ -35,7 +35,7 @@ public class SimultaneousRequestTests
             "another rule" => IdempotencyEntry.Answered(hash, """{"case":"Idempotency.Tests.Launch","value":{"id":"0a5bb4b5-5b9c-4b2f-9a53-6c44c0a4e0c1","rocket":""}}"""u8.ToArray()),
             _ => Encoding.UTF8.GetBytes(stored),
         };
-        await store.SetAsync($"{idempotent.Operation}:together-1", entry, TimeSpan.FromHours(24));
+        store.Put($"{idempotent.Operation}:together-1", entry);
 
         await RunsOnce(services, request);
     }
@@ -73,9 +73,6 @@ public class SimultaneousRequestTests
             return entry;
         }
 
-        public ValueTask SetAsync(string key, ReadOnlyMemory<byte> entry, TimeSpan expiration, CancellationToken cancellationToken = default) =>
-            store.SetAsync(key, entry, expiration, cancellationToken);
-
         public ValueTask<bool> TryAddAsync(string key, ReadOnlyMemory<byte> entry, TimeSpan expiration, CancellationToken cancellationToken = default) =>
             store.TryAddAsync(key, entry, expiration, cancellationToken);
 
@@ -87,6 +84,6 @@ public class SimultaneousRequestTests
             CancellationToken cancellationToken = default
         ) => store.TryReplaceAsync(key, current, entry, expiration, cancellationToken);
 
-        public ValueTask RemoveAsync(string key, CancellationToken cancellationToken = default) => store.RemoveAsync(key, cancellationToken);
+        public ValueTask<bool> TryRemoveAsync(string key, ReadOnlyMemory<byte> current, CancellationToken cancellationToken = default) => store.TryRemoveAsync(key, current, cancellationToken);
     }
 }

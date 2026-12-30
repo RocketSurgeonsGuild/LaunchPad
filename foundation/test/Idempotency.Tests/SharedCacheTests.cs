@@ -16,6 +16,10 @@ public class SharedCacheTests
 {
     private static Task<ServiceProvider> Host(SlowCache cache) => IdempotencyBehaviorTests.Services(services => services.AddSingleton<IDistributedCache>(cache));
 
+    private static Task<ServiceProvider> Host(SlowCache cache, TimeSpan inUse) => IdempotencyBehaviorTests.Services(
+        services => services.AddSingleton<IDistributedCache>(cache).Configure<IdempotencyOptions>(options => options.InUseExpiration = inUse)
+    );
+
     // The entry that says the request runs is written before its handler starts: written later, it would bring the released key back.
     [Test]
     public async Task Should_Release_The_Key_Of_A_Request_That_Throws_At_Once()
@@ -137,6 +141,57 @@ public class SharedCacheTests
         await ( ( await IdempotencyBehaviorTests.Send(other, new LaunchRocket.Request("Falcon") { Key = "shared-6" }) ).Value as Launch ).Should().BeEqualTo(first.Value as Launch);
     }
 
+    // The key's time is over on both, and the retry's entry is in the memory of its own instance: what the first one stored since is only in the
+    // distributed cache. A retry that fails must not remove it, and one that answers must not replace it.
+    [Test]
+    [Arguments("breaks")]
+    [Arguments("refuses")]
+    [Arguments("launches")]
+    public async Task Should_Keep_The_First_Answer_Whatever_Becomes_Of_A_Retry_On_Another_Instance(string retry)
+    {
+        var cache = new SlowCache();
+        var inUse = TimeSpan.FromSeconds(1);
+        // The first instance forgets its key soon, and the other one's stays in use until its handler is done.
+        await using var one = await Host(cache, inUse);
+        await using var other = await Host(cache, TimeSpan.FromMinutes(5));
+        var request = new PlanLaunch.Request("Falcon") { Key = "shared-7" };
+
+        var first = IdempotencyBehaviorTests.Send(one, request);
+        await one.GetRequiredService<Handled>().Until(1);
+        await cache.WhenWritten();
+        var second = await Begin();
+        await cache.WhenWritten();
+
+        one.GetRequiredService<Plan>().Of(0).SetResult("launches");
+        var launched = ( await first ).Value as Launch;
+        await launched.Should().NotBeNull();
+        await cache.WhenWritten();
+        // The answer counts at once, also where the key is still in use.
+        await ( ( await IdempotencyBehaviorTests.Send(other, request) ).Value as Launch ).Should().BeEqualTo(launched);
+
+        other.GetRequiredService<Plan>().Of(0).SetResult(retry);
+        if (retry == "breaks") await Assert.That(async () => await second).Throws<InvalidOperationException>();
+        else await second;
+        await cache.WhenWritten();
+
+        await ( ( await IdempotencyBehaviorTests.Send(other, request) ).Value as Launch ).Should().BeEqualTo(launched);
+        await ( ( await IdempotencyBehaviorTests.Send(one, request) ).Value as Launch ).Should().BeEqualTo(launched);
+        await using var third = await Host(cache);
+        await ( ( await IdempotencyBehaviorTests.Send(third, request) ).Value as Launch ).Should().BeEqualTo(launched);
+
+        // It is answered Conflict until the time of the first is over.
+        async Task<Task<PlanLaunch.Result>> Begin()
+        {
+            while (true)
+            {
+                var sent = IdempotencyBehaviorTests.Send(other, request);
+                if (await Task.WhenAny(sent, other.GetRequiredService<Handled>().Until(1)) != sent) return sent;
+                await ( ( await sent ).Value as Conflict ).Should().NotBeNull();
+                await Task.Delay(100);
+            }
+        }
+    }
+
     // Can't be reached while the application starts.
     private sealed class AwayAtFirst(IDistributedCache cache) : IDistributedCache
     {
@@ -176,7 +231,7 @@ public class SharedCacheTests
     // Like a cache in a network: what is written is there a moment later, and what is removed is gone at once.
     private sealed class SlowCache : IDistributedCache
     {
-        private readonly ConcurrentDictionary<string, byte[]> _entries = new();
+        private readonly ConcurrentDictionary<string, (byte[] Value, DateTimeOffset End)> _entries = new();
         private readonly ConcurrentBag<Task> _writes = [];
 
         public async Task WhenWritten()
@@ -189,12 +244,13 @@ public class SharedCacheTests
         public async Task<byte[]?> GetAsync(string key, CancellationToken token = default)
         {
             await Task.Delay(20, CancellationToken.None);
-            return _entries.GetValueOrDefault(key);
+            return _entries.TryGetValue(key, out var entry) && entry.End > DateTimeOffset.UtcNow ? entry.Value : null;
         }
 
         public Task SetAsync(string key, byte[] value, DistributedCacheEntryOptions options, CancellationToken token = default)
         {
             // The entry of a request that runs takes longest, so when it isn't waited for it lands after the answer, which names the rocket.
+            var end = options.AbsoluteExpirationRelativeToNow is { } time ? DateTimeOffset.UtcNow + time : DateTimeOffset.MaxValue;
             var write = Write(value.AsSpan().IndexOf("Falcon"u8) < 0 ? 150 : 10);
             _writes.Add(write);
             return write;
@@ -202,7 +258,7 @@ public class SharedCacheTests
             async Task Write(int delay)
             {
                 await Task.Delay(delay, CancellationToken.None);
-                _entries[key] = value;
+                _entries[key] = (value, end);
             }
         }
 

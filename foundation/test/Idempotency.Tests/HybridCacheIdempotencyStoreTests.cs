@@ -1,4 +1,5 @@
 using System.Text;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 using Rocket.Surgery.LaunchPad.Foundation;
 
@@ -41,10 +42,14 @@ public class HybridCacheIdempotencyStoreTests
         await ( await store.TryAddAsync("one", "second"u8.ToArray(), _day, Cancellation) ).Should().BeFalse();
         await Text(await store.GetAsync("one", Cancellation)).Should().BeEqualTo("first");
 
-        await store.SetAsync("one", "answered"u8.ToArray(), _day, Cancellation);
+        await ( await store.TryReplaceAsync("one", "second"u8.ToArray(), "answered"u8.ToArray(), _day, Cancellation) ).Should().BeFalse();
+        await ( await store.TryReplaceAsync("one", "first"u8.ToArray(), "answered"u8.ToArray(), _day, Cancellation) ).Should().BeTrue();
         await Text(await store.GetAsync("one", Cancellation)).Should().BeEqualTo("answered");
 
-        await store.RemoveAsync("one", Cancellation);
+        // What the request that began with it left is another one by now.
+        await ( await store.TryRemoveAsync("one", "first"u8.ToArray(), Cancellation) ).Should().BeFalse();
+        await Text(await store.GetAsync("one", Cancellation)).Should().BeEqualTo("answered");
+        await ( await store.TryRemoveAsync("one", "answered"u8.ToArray(), Cancellation) ).Should().BeTrue();
         await ( await store.GetAsync("one", Cancellation) ).HasValue.Should().BeFalse();
         await ( await store.TryAddAsync("one", "third"u8.ToArray(), _day, Cancellation) ).Should().BeTrue();
     }
@@ -60,6 +65,22 @@ public class HybridCacheIdempotencyStoreTests
         );
 
         await added.Count(one => one).Should().BeEqualTo(1);
+    }
+
+    // HybridCache leaves out what is larger without a word.
+    [Test]
+    public async Task Should_Replace_An_Entry_With_The_Largest_The_Cache_Takes()
+    {
+        await using var services = Services();
+        var answer = new byte[200];
+        // With the key, its prefix and what HybridCache writes around them.
+        const int Size = 200 + 3 + 22 + 128;
+        var store = new HybridCacheIdempotencyStore(services.GetRequiredService<HybridCache>(), maximumPayloadBytes: Size);
+        var smaller = new HybridCacheIdempotencyStore(services.GetRequiredService<HybridCache>(), maximumPayloadBytes: Size - 1);
+        await store.TryAddAsync("one", "running"u8.ToArray(), _day, Cancellation);
+
+        await Assert.That(async () => await smaller.TryReplaceAsync("one", "running"u8.ToArray(), answer, _day, Cancellation)).Throws<InvalidOperationException>().WithMessageContaining($"{Size} bytes");
+        await ( await store.TryReplaceAsync("one", "running"u8.ToArray(), answer, _day, Cancellation) ).Should().BeTrue();
     }
 
     // A caller that goes away while its key is added: the behavior is told that it was canceled, and has nothing to release.
