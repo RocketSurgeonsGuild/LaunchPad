@@ -24,9 +24,8 @@ package a type comes from. There are two exceptions:
   `Rocket.Surgery.LaunchPad.Validation` for validation, and `Rocket.Surgery.LaunchPad.EntityFramework` for the options of a `DbContext` in its
   migrations.
 
-The packages of events don't follow the rule yet: `ServerSentEvents`, `SignalR` and `AsyncApi` have their types below
-`Rocket.Surgery.LaunchPad.AspNetCore`, `AzureFunctions.Events` below `Rocket.Surgery.LaunchPad.AzureFunctions`, and the joints of
-`AzureServiceBus.AzureFunctions` are below `Rocket.Surgery.LaunchPad.AzureServiceBus`.
+The Azure packages of events don't follow the rule yet: `AzureFunctions.Events` has its joint below `Rocket.Surgery.LaunchPad.AzureFunctions`, and the
+joints of `AzureServiceBus.AzureFunctions` are below `Rocket.Surgery.LaunchPad.AzureServiceBus`.
 
 ## The packages the SDK chooses
 
