@@ -296,7 +296,7 @@ public class InheritFromCompileTests() : GeneratorTest()
     [MethodDataSource(nameof(Nullable))]
     public async Task Should_Take_A_Value_Of_A_Referenced_Assembly_That_Fits_What_Can_Be_Null(string from, string to, bool isTaken)
     {
-        var contracts = await CompileReferencedAssembly("Sample.Contracts", [typeof(Dictionary<,>)], ValueOf(from), TestContext.CancellationToken);
+        var contracts = await CompileReferencedAssembly("Sample.Contracts", [typeof(Dictionary<,>), typeof(Rocket.Surgery.LaunchPad.Validation.Rules.NotNullAttribute)], ValueOf(from), TestContext.CancellationToken);
         var result = await WithCollections.AddCompilationReferences(contracts).AddSources(ValueFor(to)).CompileAsync(TestContext.CancellationToken);
 
         await string.Join(", ", Taken(result)).Should().BeEqualTo(isTaken ? "First, Value" : "this.Value, First");
