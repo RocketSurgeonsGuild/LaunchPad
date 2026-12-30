@@ -192,8 +192,8 @@ private static async ValueTask<Response> Handle(Request request, LaunchContext c
 ```
 
 - **An event is sent if its changes are committed, and never if they aren't**: not when the save fails, and not when a transaction around it
-  is rolled back. Publish before you save, on the `DbContext` of the same scope. An event that was published and never saved is logged as a
-  warning when the scope ends.
+  is rolled back. Publish before you save, on the `DbContext` of the same scope. An event that was published and that no save was tried for
+  is logged as a warning when the scope ends. A save that fails throws, so it isn't logged again.
 - **Every committed event is sent at least once.** An instance that dies between sending an event and deleting its row leaves it to the
   next, which sends it again with the same ID. So does one whose lease ends in between, because the database is very slow. A receiver that
   can't handle an event twice remembers the IDs it has seen, or its topic has duplicate detection on.
@@ -1119,6 +1119,9 @@ POST /launch                    the HTTP request, in its caller's trace
 - **A client over server-sent events can't join the trace**, as the format has no place for it. Log the event's ID in the client to find
   the trace that sent it.
 - **Requests between services** carry the trace in their headers: ASP.NET Core and `HttpClient` do that, for HTTP and gRPC.
+
+What LaunchPad logs about an event has the event's ID in the property `CloudEventId`: the `id` its receivers and clients get, by which the
+logs of the applications that sent and received it can be searched. `EventId` is the ID of the log entry, as in every .NET log.
 
 ## Native AOT
 

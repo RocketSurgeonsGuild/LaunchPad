@@ -75,8 +75,49 @@ public class OutboxPublishTests(TestDatabase database) : OutboxTest(database)
             if (clear) scope.ServiceProvider.GetRequiredService<LaunchContext>().ChangeTracker.Clear();
         }
 
-        await Logs.Of(LogLevel.Warning).Single().Should().StartWith("Launched (");
+        var warning = Logs.Of(LogLevel.Warning).Single();
+        await warning.Should().StartWith("Launched (");
+        await Guid.TryParse(warning["Launched (".Length..warning.IndexOf(')')], out _).Should().BeTrue();
         await ( await Waiting(host) ).Should().BeEqualTo(0);
+    }
+
+    // The application has the exception, and it did call SaveChangesAsync.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Not_Warn_About_An_Event_Whose_Save_Failed(bool clear)
+    {
+        using var host = Build(new FakeSender());
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
+            context.Launches.Add(new() { Pad = null! });
+            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), Cancellation);
+            await Assert.That(async () => await context.SaveChangesAsync(Cancellation)).Throws<DbUpdateException>();
+            if (clear) context.ChangeTracker.Clear();
+        }
+
+        await Logs.Of(LogLevel.Warning).Should().BeEmpty();
+        await ( await Waiting(host) ).Should().BeEqualTo(0);
+    }
+
+    // No save was tried for the second event, and none for the first one either, once it had left the context.
+    [Test]
+    public async Task Should_Warn_About_An_Event_That_No_Save_Was_Tried_For()
+    {
+        using var host = Build(new FakeSender());
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
+            var publisher = scope.ServiceProvider.GetRequiredService<IEventPublisher>();
+            await publisher.PublishAsync(new Launched("39A"), Cancellation);
+            context.ChangeTracker.Clear();
+            context.Launches.Add(new() { Pad = null! });
+            await Assert.That(async () => await context.SaveChangesAsync(Cancellation)).Throws<DbUpdateException>();
+            await publisher.PublishAsync(new Launched("40"), Cancellation);
+        }
+
+        await Logs.Of(LogLevel.Warning).Count(warning => warning.Contains("was published but never saved", StringComparison.Ordinal)).Should().BeEqualTo(2);
     }
 
     [Test]

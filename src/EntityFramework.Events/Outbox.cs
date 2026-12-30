@@ -17,6 +17,7 @@ internal sealed partial class Outbox<TContext, TEvent>(TContext context, string 
     where TEvent : notnull
 {
     private readonly List<OutboxMessage> _added = [];
+    private readonly HashSet<OutboxMessage> _tried = [with(ReferenceEqualityComparer.Instance)];
     private readonly List<WaitingPush> _pushes = [];
 
     public ValueTask AddAsync(PublishedEvent<TEvent> published, EventCommit? commit, CancellationToken cancellationToken)
@@ -33,6 +34,7 @@ internal sealed partial class Outbox<TContext, TEvent>(TContext context, string 
         var state = context.Add(message).Property(added => added.TraceState);
         // It is the caller's, who mustn't be able to make the save fail, and a part of it would say something else.
         if (state.Metadata.GetMaxLength() < message.TraceState?.Length) state.CurrentValue = null;
+        if (_added.Count == 0) context.SavingChanges += OnSaving;
         _added.Add(message);
         if (commit is { })
         {
@@ -47,12 +49,18 @@ internal sealed partial class Outbox<TContext, TEvent>(TContext context, string 
     // The scope disposes it before the context it was given. A saved message has the key the database gave it, whatever became of it since.
     public void Dispose()
     {
-        foreach (var message in _added.Where(message => message.Sequence == 0)) LogNotSaved(message.EventName, message.EventId, typeof(TContext));
+        context.SavingChanges -= OnSaving;
+        foreach (var message in _added.Where(message => message.Sequence == 0 && !_tried.Contains(message))) LogNotSaved(message.EventName, message.EventId, typeof(TContext));
         foreach (var push in _pushes.Where(push => push.MayBeLost)) logger.LogCommitNotSeen(push.EventType, push.EventId);
         _added.Clear();
+        _tried.Clear();
         _pushes.Clear();
     }
 
-    [LoggerMessage(LogLevel.Warning, "{EventName} ({EventId}) was published but never saved, so it is not sent or pushed; call SaveChangesAsync on the scope's {DbContext} after publishing")]
-    private partial void LogNotSaved(string eventName, string eventId, Type dbContext);
+    // When it fails, the application has the exception. An event that left the context before isn't part of it.
+    private void OnSaving(object? sender, SavingChangesEventArgs e) =>
+        _tried.UnionWith(_added.Where(message => message.Sequence == 0 && context.Entry(message).State == EntityState.Added));
+
+    [LoggerMessage(LogLevel.Warning, "{EventName} ({CloudEventId}) was published but never saved, so it is not sent or pushed; call SaveChangesAsync on the scope's {DbContext} after publishing")]
+    private partial void LogNotSaved(string eventName, string cloudEventId, Type dbContext);
 }

@@ -181,9 +181,9 @@ internal sealed partial class FunctionDelivery : EventDelivery, IAsyncDisposable
         }
     }
 
-    [LoggerMessage(LogLevel.Warning, "The handler of the event {EventId} goes on although its time is over; the event is delivered again")]
-    private partial void LogTooLong(string eventId);
+    [LoggerMessage(LogLevel.Warning, "The handler of the event {CloudEventId} goes on although its time is over; the event is delivered again")]
+    private partial void LogTooLong(string cloudEventId);
 
-    [LoggerMessage(LogLevel.Warning, "The lock of the event {EventId} could not be renewed; the event may be delivered again before its handler is done")]
-    private partial void LogLost(Exception exception, string eventId);
+    [LoggerMessage(LogLevel.Warning, "The lock of the event {CloudEventId} could not be renewed; the event may be delivered again before its handler is done")]
+    private partial void LogLost(Exception exception, string cloudEventId);
 }
