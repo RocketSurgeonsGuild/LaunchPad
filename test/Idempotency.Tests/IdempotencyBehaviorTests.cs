@@ -15,7 +15,7 @@ namespace Idempotency.Tests;
 /// </summary>
 public class IdempotencyBehaviorTests
 {
-    private static async Task<ServiceProvider> Services(Action<IServiceCollection>? configure = null)
+    internal static async Task<ServiceProvider> Services(Action<IServiceCollection>? configure = null)
     {
         var context = await DovetailContext.FromAsync(Imports.Joints());
         var configuration = new ConfigurationManager();
@@ -34,7 +34,7 @@ public class IdempotencyBehaviorTests
         return services.BuildServiceProvider(true);
     }
 
-    private static async Task<TResponse> Send<TResponse>(IServiceProvider services, IRequest<TResponse> request)
+    internal static async Task<TResponse> Send<TResponse>(IServiceProvider services, IRequest<TResponse> request)
     {
         await using var scope = services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<ISender>().Send(request, TestContext.Current!.Execution.CancellationToken);

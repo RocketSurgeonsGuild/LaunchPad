@@ -40,6 +40,8 @@ public sealed class HybridCacheIdempotencyStore(HybridCache cache) : IIdempotenc
     /// </remarks>
     public async ValueTask<bool> TryAddAsync(string key, ReadOnlyMemory<byte> entry, TimeSpan expiration, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        // From here on the caller's token is left out: canceled halfway, this could throw with the entry added, and nobody would remove it.
         var adding = new Adding(entry.ToArray());
         await cache
              .GetOrCreateAsync(
@@ -50,11 +52,15 @@ public sealed class HybridCacheIdempotencyStore(HybridCache cache) : IIdempotenc
                       state.Added = true;
                       return ValueTask.FromResult(state.Entry);
                   },
-                  KeptFor(expiration),
-                  cancellationToken: cancellationToken
+                  new() { Expiration = expiration, LocalCacheExpiration = expiration, Flags = HybridCacheEntryFlags.DisableDistributedCacheWrite },
+                  cancellationToken: CancellationToken.None
               )
              .ConfigureAwait(false);
-        return adding.Added;
+        if (!adding.Added) return false;
+
+        // GetOrCreateAsync writes to a distributed cache after it has returned, which could be after the answer was stored or the key released.
+        await SetAsync(key, entry, expiration, CancellationToken.None).ConfigureAwait(false);
+        return true;
     }
 
     /// <inheritdoc />

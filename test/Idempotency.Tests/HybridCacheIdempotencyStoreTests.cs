@@ -62,5 +62,32 @@ public class HybridCacheIdempotencyStoreTests
         await added.Count(one => one).Should().BeEqualTo(1);
     }
 
+    // A caller that goes away while its key is added: the behavior is told that it was canceled, and has nothing to release.
+    [Test]
+    public async Task Should_Not_Keep_An_Entry_It_Did_Not_Say_It_Added()
+    {
+        await using var services = Services();
+        var store = services.GetRequiredService<IIdempotencyStore>();
+
+        var kept = 0;
+        for (var number = 0; number < 5000; number++)
+        {
+            using var caller = new CancellationTokenSource();
+            var leaves = Task.Run(caller.Cancel, Cancellation);
+            try
+            {
+                await store.TryAddAsync($"{number}", "running"u8.ToArray(), _day, caller.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                if (( await store.GetAsync($"{number}", Cancellation) ).HasValue) kept++;
+            }
+
+            await leaves;
+        }
+
+        await kept.Should().BeEqualTo(0);
+    }
+
     private static string? Text(ReadOnlyMemory<byte>? entry) => entry is { } bytes ? Encoding.UTF8.GetString(bytes.Span) : null;
 }
