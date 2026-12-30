@@ -1,4 +1,3 @@
-using Rocket.Surgery.Extensions.Testing.SourceGenerators;
 using Rocket.Surgery.LaunchPad.Analyzers.Idempotency;
 
 namespace Api.Generators.Tests;
@@ -172,12 +171,9 @@ public class IdempotencyKeyGeneratorTests() : GeneratorTest()
         await VerifyDiagnostics(result);
     }
 
-    private GeneratorTestContext Declaring(string source) =>
-        GeneratorTestContextBuilder
-           .Create()
-           .WithLogger(Logger)
-           .WithAssemblyLoadContext(AssemblyLoadContext)
-           .WithProjectName("Contracts")
+    private TestProject Declaring(string source) =>
+        TestProjectBuilder
+           .Create("Contracts")
            .WithGenerator<IdempotentRequestGenerator>()
            .AddReferences(FrameworkReferences)
            .AddReferences(MediatorAssemblies(Mediator.Keryx))
