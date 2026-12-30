@@ -51,13 +51,12 @@ public sealed class ReceivedRequestCodeFix : CodeFixProvider
     {
         // Only a diagnostic in this document: its span means nothing in another one.
         if (diagnostic.Location.SourceTree?.FilePath is { } path && path != root.SyntaxTree.FilePath) return null;
-        if (root.FindNode(diagnostic.Location.SourceSpan).FirstAncestorOrSelf<AttributeSyntax>() is not { } listing) return null;
-        if (listing.DescendantNodes().OfType<TypeArgumentListSyntax>().FirstOrDefault()?.Arguments is not [{ } eventSyntax]) return null;
-        return  listing.FirstAncestorOrSelf<ClassDeclarationSyntax>() is not { } host 
-            ?   null  
-            :  model.GetTypeInfo(eventSyntax, cancellationToken).Type is INamedTypeSymbol type
-            ? new(host, eventSyntax, type, UnusedName(model, host.SpanStart, $"On{EventHostReader.DefaultName(type)}", taken))
-            : null ;
+        var listing = root.FindNode(diagnostic.Location.SourceSpan).FirstAncestorOrSelf<AttributeSyntax>();
+        var host = listing?.FirstAncestorOrSelf<ClassDeclarationSyntax>();
+        var eventSyntax = listing?.DescendantNodes().OfType<TypeArgumentListSyntax>().FirstOrDefault()?.Arguments is [{ } only] ? only : null;
+        return host is null || eventSyntax is null || model.GetTypeInfo(eventSyntax, cancellationToken).Type is not INamedTypeSymbol type
+            ? null
+            : new(host, eventSyntax, type, UnusedName(model, host.SpanStart, $"On{EventHostReader.DefaultName(type)}", taken));
     }
 
     private static MemberDeclarationSyntax Request(Missing missing)
