@@ -4,7 +4,7 @@ using Joinery.Dovetail.Joints;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Extensions.Tests;
+namespace Rocket.Surgery.LaunchPad.Testing;
 
 public abstract class JointTest() : ContainerTest<TestRecord>(TestRecord.Create())
 {

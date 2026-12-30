@@ -13,9 +13,9 @@ namespace Builds.TestSupport;
 public sealed class BuildSlots(string folder, int count)
 {
     /// <summary>
-    ///     The slots of this computer.
+    ///     The slots of this computer. Each user has their own, as one can't open the files of another in a temporary folder they share.
     /// </summary>
-    public static BuildSlots Machine { get; } = new(Path.Combine(Path.GetTempPath(), "launchpad-build-slots"), Math.Max(1, Environment.ProcessorCount / 2));
+    public static BuildSlots Machine { get; } = new(Path.Combine(Path.GetTempPath(), "launchpad-build-slots-" + Environment.UserName), Math.Max(1, Environment.ProcessorCount / 2));
 
     /// <summary>
     ///     How many slots there are.
