@@ -23,6 +23,25 @@ linters. It needs no build of LaunchPad and takes seconds:
 dotnet run --project test/Repository.Tests
 ```
 
+It also fails when a generator, a template or the SDK looks up a package, an assembly or a type by a name no project has, which is what
+is left to correct after a rename.
+
+### After a folder moved
+
+A branch from before a folder moved can still have files at the old path once `main` is merged into it: Git moves the files both sides know,
+but not always a new one, and a new project keeps its old path in the solution. Those files belong to no project, or are built with the wrong
+settings. `test/Repository.Tests` fails for them. Run this after merging `main`, once the merge has no conflicts left and before you build:
+
+```bash
+build/scripts/move-retired-files.sh
+```
+
+It moves them to where the folder is now and corrects `LaunchPad.slnx`, and changes nothing when there is nothing to move. A file that is at the
+new path as well, with other content, stays where it is for you to merge. Then build the branch: a relative path in a project that moved can
+still be the old one.
+
+A pull request that moves a folder adds a line for it to [`build/scripts/retired-folders.txt`](build/scripts/retired-folders.txt).
+
 ## Coverage
 
 CI measures what the tests of the `pipeline` job cover of each package and compares it with that package's floor in

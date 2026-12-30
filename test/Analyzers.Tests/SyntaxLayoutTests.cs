@@ -1,4 +1,4 @@
-using System.Runtime.CompilerServices;
+using System.Diagnostics;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -21,24 +21,29 @@ public class SyntaxLayoutTests
                                                                       .GetMethod("ToText", [typeof(SyntaxNode), typeof(string)])!
                                                                       .CreateDelegate<Func<SyntaxNode, string, string>>();
 
+    // Just below what the repository has (1,524), and above what is left without any one of its folders. Raise it as the repository grows.
+    private const int FewestSources = 1500;
+
     private static readonly string[] SourceFolders = ["src", "sample", "test"];
 
-    public static IEnumerable<Func<string>> Sources()
+    private static readonly string RepositoryRoot = FindRepositoryRoot();
+
+    public static IEnumerable<Func<string>> Sources() => SourceFiles().Select(path => (Func<string>)( () => path ));
+
+    [Test]
+    public async Task Should_Read_The_Sources_Of_The_Whole_Repository()
     {
-        var root = RepositoryRoot();
-        return SourceFolders
-              .SelectMany(folder => Directory.EnumerateFiles(Path.Combine(root, folder), "*.cs", SearchOption.AllDirectories))
-              .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                          && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-              .Order(StringComparer.Ordinal)
-              .Select(path => (Func<string>)( () => Path.GetRelativePath(root, path) ));
+        var sources = SourceFiles();
+
+        await sources.Count.Should().BeGreaterThanOrEqualTo(FewestSources);
+        foreach (var folder in SourceFolders) await sources.Any(path => path.Split('/').Contains(folder)).Should().BeTrue();
     }
 
     [Test]
     [MethodDataSource(nameof(Sources))]
     public async Task Should_Lay_Out_A_Tree_As_NormalizeWhitespace_Does(string path)
     {
-        var tree = CSharpSyntaxTree.ParseText(await File.ReadAllTextAsync(Path.Combine(RepositoryRoot(), path)), ParseOptions);
+        var tree = CSharpSyntaxTree.ParseText(await File.ReadAllTextAsync(Path.Combine(RepositoryRoot, path)), ParseOptions);
         var root = await tree.GetRootAsync();
 
         await ToText(root, "\r\n").Should().BeEqualTo(root.NormalizeWhitespace().ToFullString());
@@ -62,7 +67,28 @@ public class SyntaxLayoutTests
         await ToText(stripped, "\r\n").Should().BeEqualTo(stripped.NormalizeWhitespace().ToFullString());
     }
 
-    private static string RepositoryRoot([CallerFilePath] string file = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file)!, "..", ".."));
+    // Every tracked C# file below a folder with one of these names, wherever that folder is.
+    private static List<string> SourceFiles()
+    {
+        using var git = Process.Start(new ProcessStartInfo("git", ["ls-files", "-z", "--", "*.cs"]) { WorkingDirectory = RepositoryRoot, RedirectStandardOutput = true, UseShellExecute = false })!;
+        var files = git.StandardOutput.ReadToEnd().Split('\0', StringSplitOptions.RemoveEmptyEntries);
+        git.WaitForExit();
+        // A file that is deleted and not staged yet is still listed.
+        return
+        [
+            .. files.Where(path => path.Split('/')[..^1].Intersect(SourceFolders).Any() && File.Exists(Path.Combine(RepositoryRoot, path))).Order(StringComparer.Ordinal),
+        ];
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "LaunchPad.slnx"))) return directory.FullName;
+        }
+
+        throw new InvalidOperationException($"LaunchPad.slnx was not found above {AppContext.BaseDirectory}");
+    }
 
     private sealed class WhitespaceStripper() : CSharpSyntaxRewriter(visitIntoStructuredTrivia: false)
     {

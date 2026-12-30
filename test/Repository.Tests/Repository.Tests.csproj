@@ -8,6 +8,8 @@
         <!-- The tests read the repository, so the project references nothing of LaunchPad. -->
     </PropertyGroup>
     <ItemGroup>
+        <!-- reads the names the generators look up, and those there are, from their source -->
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
         <PackageReference Include="YamlDotNet" />
     </ItemGroup>
     <ItemGroup>

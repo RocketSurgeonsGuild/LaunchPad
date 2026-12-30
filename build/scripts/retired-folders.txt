@@ -1,0 +1,9 @@
+# The folders that moved, one on each line: the old path, ->, the new path. Both are relative to the root of the repository.
+#
+#     src/Grpc -> grpc/src/Grpc
+#
+# A branch from before the move can still have files in the old folder after main is merged into it, and Git doesn't always say so. The tests in
+# test/Repository.Tests fail for a tracked file in one of these folders, and build/scripts/move-retired-files.sh moves it.
+#
+# The pull request that moves a folder adds its line here. A folder inside another one wins, whatever the order. When a folder moves again, change
+# the new path of its line, so that no new path is in an old folder.
