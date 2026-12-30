@@ -1207,16 +1207,16 @@ document is built.
 - **Validation rules.** The rule attributes on the request's members are read at compile time and written into the request body's
   schema or the route, query and header parameters:
 
-    | Rule                                                                  | Schema                                     |
-    | --------------------------------------------------------------------- | ------------------------------------------ |
-    | `[NotNull]`                                                           | required                                   |
-    | `[NotEmpty]`                                                          | required, `minLength: 1` (`minItems: 1`)   |
-    | `[MinLength]`, `[MaxLength]`, `[Length]`                              | `minLength`/`maxLength` (items for a list) |
-    | `[InclusiveBetween]`, `[GreaterThanOrEqualTo]`, `[LessThanOrEqualTo]` | `minimum`/`maximum`                        |
-    | `[ExclusiveBetween]`, `[GreaterThan]`, `[LessThan]`                   | `exclusiveMinimum`/`exclusiveMaximum`      |
-    | `[Matches]`                                                           | `pattern`                                  |
-    | `[EmailAddress]`                                                      | `format: email`                            |
-    | `[Url]`                                                               | `format: uri`                              |
+    | Rule                                                                  | Schema                                       |
+    | --------------------------------------------------------------------- | -------------------------------------------- |
+    | `[NotNull]`                                                           | required, and not `null`                     |
+    | `[NotEmpty]`                                                          | the same, and `minLength: 1` (`minItems: 1`) |
+    | `[MinLength]`, `[MaxLength]`, `[Length]`                              | `minLength`/`maxLength` (items for a list)   |
+    | `[InclusiveBetween]`, `[GreaterThanOrEqualTo]`, `[LessThanOrEqualTo]` | `minimum`/`maximum`                          |
+    | `[ExclusiveBetween]`, `[GreaterThan]`, `[LessThan]`                   | `exclusiveMinimum`/`exclusiveMaximum`        |
+    | `[Matches]`                                                           | `pattern`                                    |
+    | `[EmailAddress]`                                                      | `format: email`                              |
+    | `[Url]`                                                               | `format: uri`                                |
 
     A warning or information (`Severity`) doesn't reject the value and is left out, as are a comparison with another member (`Member`), a
     bound that is not a number, and rules a schema can't state (`[Must]`, `[ValidateWith]`, `[IsEnumName]`, `[PrecisionScale]`, `[Equal]`,
@@ -1224,6 +1224,9 @@ document is built.
     ([patterns](../../concepts/validation/#patterns)). The rules a `Validate` function declares reach the document through
     `Rocket.Surgery.LaunchPad.OpenApi`. The rules constrain the request type's schema in the
     components, so every operation that carries the type shows them. A member whose schema is a shared reference (a domain primitive) keeps it.
+
+    A document accepts a little more than the rule in three places, which a schema can't say or says otherwise: `[NotEmpty]` refuses text of
+    white space only, `[Url]` takes `http` and `https` addresses only, and a length counts UTF-16 characters, where a schema counts one for an emoji.
 
 Domain primitives are described by the Primitives package's own transformer (see [domain primitives](../../concepts/domain-primitives/)). Generated endpoints
 carry `GeneratedCodeAttribute` metadata with the tool `Rocket.Surgery.LaunchPad.Api`, and the rest of LaunchPad's transformers leave them alone.

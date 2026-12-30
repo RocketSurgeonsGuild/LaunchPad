@@ -670,6 +670,14 @@ internal sealed class FunctionReader
         );
     }
 
+    // A constant by its value, as an attribute has it, however it is written: 0x10, 1_000 or the name of a const. One of an enumeration, whose
+    // value says less than its name, and anything else as it is written.
+    private string Stated(ExpressionSyntax expression) =>
+        _model.GetConstantValue(expression) is { HasValue: true, Value: { } value } && _model.GetTypeInfo(expression).Type?.TypeKind is not TypeKind.Enum
+         && SymbolDisplay.FormatPrimitive(value, quoteStrings: true, useHexadecimalNumbers: false) is { } constant
+            ? constant
+            : expression.ToString();
+
     private void ReadRule(
         InvocationExpressionSyntax call,
         IMethodSymbol symbol,
@@ -747,7 +755,7 @@ internal sealed class FunctionReader
                 }
 
                 shown.Add(parameter is not INamedTypeSymbol { Name: "Regex" });
-                manifest.Add(expression.ToString());
+                manifest.Add(Stated(expression));
             }
         }
 

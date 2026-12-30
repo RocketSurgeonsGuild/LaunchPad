@@ -104,7 +104,7 @@ namespace Sample
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Area", "GreaterThan(0)"),
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Sides", "GreaterThan(2)"),
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Name", "NotEmpty"),
-            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Price", "GreaterThan(0m)", "Must"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Price", "GreaterThan(0)", "Must"),
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Label", "NotEmpty")
         );
 

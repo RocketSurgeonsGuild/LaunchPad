@@ -392,6 +392,8 @@ longer referenced or supported.
   a union with an `UnprocessableEntity` case. Where you turn the error off, a request with errors throws `ValidationFailedException`, which
   each transport answers as a validation failure (over HTTP where the application calls `UseExceptionHandler()`).
 - The transports are packages the SDK adds: `Validation.AspNetCore`, `Validation.Grpc`, `Validation.HotChocolate` and `Validation.Blazor`.
+- The OpenAPI documents state the rules as they are checked: a member with `[NotNull]` or `[NotEmpty]` is required and never `null`, so a
+  generated client may type it otherwise than before.
 - `LaunchPadEnableValidation=false` turns it off in a project.
 
 See [Validation](../../concepts/validation/) for the rules, the builder and what the generator writes.
