@@ -13,7 +13,7 @@ namespace Rocket.Surgery.LaunchPad.Spatial;
 /// <param name="factory">Creates the geometries that are read.</param>
 /// <param name="writeGeometryBBox">Whether a "bbox" is written for a plain geometry.</param>
 /// <param name="idPropertyName">The name of the <see cref="IAttributesTable" /> property that stands for a feature's "id".</param>
-public class WktConverterFactory(GeometryFactory factory, bool writeGeometryBBox, string idPropertyName) : GeoJsonConverterFactory(factory, writeGeometryBBox, idPropertyName)
+public sealed class WktConverterFactory(GeometryFactory factory, bool writeGeometryBBox, string idPropertyName) : GeoJsonConverterFactory(factory, writeGeometryBBox, idPropertyName)
 {
     private static readonly HashSet<Type> GeometryTypes =
     [

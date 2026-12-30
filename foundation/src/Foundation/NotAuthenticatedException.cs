@@ -7,7 +7,7 @@ namespace Rocket.Surgery.LaunchPad.Foundation;
 /// <remarks>A caller who is signed in and may not do this is a <see cref="NotAuthorizedException" />.</remarks>
 /// <seealso cref="Exception" />
 [PublicAPI]
-public class NotAuthenticatedException : ProblemDetailsException
+public sealed class NotAuthenticatedException : ProblemDetailsException
 {
     /// <summary>
     ///     Initializes a new instance of the <see cref="NotAuthenticatedException" /> class.

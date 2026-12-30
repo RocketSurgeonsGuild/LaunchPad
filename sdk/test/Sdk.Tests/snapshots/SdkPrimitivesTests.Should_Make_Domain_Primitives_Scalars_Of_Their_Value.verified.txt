@@ -73,7 +73,7 @@ scalar LocalDate
 {
   "errors": [
     {
-      "message": "[FORMAT] Country must be an ISO 3166-1 alpha-2 country code. Got 'ZZ'. (Parameter 'value')",
+      "message": "[FORMAT] Country must be an ISO 3166-1 alpha-2 country code. Got 'ZZ'.",
       "path": [
         "customer"
       ],

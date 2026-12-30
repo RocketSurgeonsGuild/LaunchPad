@@ -11,7 +11,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Members;
 ///     <c>Optional&lt;T&gt;</c> property for each tracked one, and <c>Create</c>, which makes the tracking type with the values that were sent.
 /// </summary>
 [Generator]
-public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
+public sealed class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
 {
     /// <summary>What the generated part of a declaration needs, read from its symbols: text and flags only, compared by value.</summary>
     private sealed record OptionalsModel(

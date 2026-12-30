@@ -1,7 +1,5 @@
 #nullable enable
-override Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.CoordinatesSerializer.Format(System.Text.Json.JsonElement runtimeValue) -> System.Text.Json.JsonElement
 override Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.CoordinatesSerializer.Parse(System.Text.Json.JsonElement serializedValue) -> System.Text.Json.JsonElement
-override Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.PositionSerializer.Format(NetTopologySuite.Geometries.Coordinate! runtimeValue) -> System.Text.Json.JsonElement
 override Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.PositionSerializer.Parse(System.Text.Json.JsonElement serializedValue) -> NetTopologySuite.Geometries.Coordinate!
 Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.CoordinatesSerializer
 Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.CoordinatesSerializer.CoordinatesSerializer() -> void

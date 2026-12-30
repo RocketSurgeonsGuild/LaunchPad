@@ -12,6 +12,8 @@
         <!-- FileTypes, the JSON metadata of uploads and files, which its transformers describe. -->
         <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.OpenApi" />
         <InternalsVisibleTo Include="OpenApi.Tests" />
+        <!-- IScopeChallengeMetadata, which tells the documents what the package's refusals answer. -->
+        <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.Authorization.AspNetCore" />
         <ProjectReference Include="..\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <ProjectReference Include="..\Hosting\Rocket.Surgery.LaunchPad.Hosting.csproj" />
         <PackageReference Include="Joinery.Dovetail" />

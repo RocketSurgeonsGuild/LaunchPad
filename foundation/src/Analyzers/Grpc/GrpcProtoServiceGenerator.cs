@@ -248,7 +248,7 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
                     Invoke(
                         Member($"{Generated}.ApiGrpcProtoErrors", "Error"),
                         new[] { Member("global::Grpc.Core.StatusCode", error.GrpcStatus), Literal(error.Name), message }
-                           .Concat(error.DetailMember is { } detail ? new[] { Member(value, detail) } : [])
+                           .Concat(GrpcEmit.Details(error, value))
                     )
                 ),
             ];
@@ -314,15 +314,17 @@ namespace Rocket.Surgery.LaunchPad.Api.Generated.Grpc
 {
     /// <summary>
     ///     Answers an error case of a union response on a proto-first service: an RpcException with the case's status, its name in the <c>case</c>
-    ///     trailer and, when the case is mapped to a proto message, that message in the <c>case-bin</c> trailer.
+    ///     trailer and, when the case is mapped to a proto message, that message in the <c>case-bin</c> trailer. The failures of a
+    ///     request that is not valid are JSON in the <c>validation-failures-bin</c> trailer.
     /// </summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     internal static class ApiGrpcProtoErrors
     {
-        public static global::Grpc.Core.RpcException Error(global::Grpc.Core.StatusCode status, string caseName, global::Google.Protobuf.IMessage? message, string? detail = null)
+        public static global::Grpc.Core.RpcException Error(global::Grpc.Core.StatusCode status, string caseName, global::Google.Protobuf.IMessage? message, string? detail = null, byte[]? failures = null)
         {
             var trailers = new global::Grpc.Core.Metadata { { "case", caseName } };
             if (message is not null) trailers.Add("case-bin", global::Google.Protobuf.MessageExtensions.ToByteArray(message));
+            if (failures is not null) trailers.Add("validation-failures-bin", failures);
             return new global::Grpc.Core.RpcException(new global::Grpc.Core.Status(status, detail ?? caseName), trailers, detail ?? caseName);
         }
     }

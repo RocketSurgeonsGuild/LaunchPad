@@ -19,7 +19,7 @@ namespace Rocket.Surgery.LaunchPad.AzureServiceBus.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Core)]
-public class ServiceBusTriggersJoint : IServiceJoint
+public sealed class ServiceBusTriggersJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services)

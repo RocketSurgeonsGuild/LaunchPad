@@ -17,7 +17,6 @@ using CancellationToken = global::System.Threading.CancellationToken;
 using ControllerBase = global::Microsoft.AspNetCore.Mvc.ControllerBase;
 using EndpointNameAttribute = global::Microsoft.AspNetCore.Routing.EndpointNameAttribute;
 using EndpointSummaryAttribute = global::Microsoft.AspNetCore.Http.EndpointSummaryAttribute;
-using FromBodyAttribute = global::Microsoft.AspNetCore.Mvc.FromBodyAttribute;
 using FromRouteAttribute = global::Microsoft.AspNetCore.Mvc.FromRouteAttribute;
 using GeneratedCodeAttribute = global::System.CodeDom.Compiler.GeneratedCodeAttribute;
 using Guid = global::System.Guid;
@@ -27,6 +26,7 @@ using InvalidOperationException = global::System.InvalidOperationException;
 using OkObjectResult = global::Microsoft.AspNetCore.Mvc.OkObjectResult;
 using ProblemDetails = global::Microsoft.AspNetCore.Mvc.ProblemDetails;
 using ProducesResponseTypeAttribute = global::Microsoft.AspNetCore.Mvc.ProducesResponseTypeAttribute;
+using RequestBodyAttribute = global::Rocket.Surgery.LaunchPad.Api.Generated.Mvc.RequestBodyAttribute;
 using RouteAttribute = global::Microsoft.AspNetCore.Mvc.RouteAttribute;
 using TagsAttribute = global::Microsoft.AspNetCore.Http.TagsAttribute;
 using Task = global::System.Threading.Tasks.Task;
@@ -49,8 +49,13 @@ public partial class RocketsController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), 403, "application/problem+json")]
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
     [ApiOpenApi<__EditRocketOpenApi>]
-    public async Task<ActionResult<global::Sample.Contracts.RocketModel>> EditRocket([FromRoute(Name = "id")] Guid @id, [FromBody] global::Sample.Contracts.EditRocket.Request __body, CancellationToken __cancellationToken)
+    public async Task<ActionResult<global::Sample.Contracts.RocketModel>> EditRocket([FromRoute(Name = "id")] Guid @id, [RequestBody] global::Sample.Contracts.EditRocket.Request __body, CancellationToken __cancellationToken)
     {
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
         var __wire = __body;
         __wire = __wire with
         {
@@ -83,8 +88,8 @@ public partial class RocketsController : ControllerBase
         /// <summary>Describes <c>EditRocket</c> in the OpenAPI document: what its endpoint metadata can't say.</summary>
         public static async Task TransformAsync(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
         {
-            await ApiOpenApi.Cases(operation, context, 403, new ApiOpenApiCase[] { new ApiOpenApiCase("Forbidden", "ForbiddenProblem", "The caller may not edit rockets.", new ApiOpenApiMember[] { }) }, cancellationToken).ConfigureAwait(false);
-            await ApiOpenApi.Cases(operation, context, 404, new ApiOpenApiCase[] { new ApiOpenApiCase("RocketNotFound", "RocketNotFoundProblem", "No rocket has the id.", new ApiOpenApiMember[] { new ApiOpenApiMember("id", typeof(Guid), "The id that wasn't found.") }) }, cancellationToken).ConfigureAwait(false);
+            await ApiOpenApi.Cases(operation, context, 403, new ApiOpenApiCase[] { new ApiOpenApiCase("Forbidden", "ForbiddenProblem", "The caller may not edit rockets.", new ApiOpenApiMember[] { }) }, false, cancellationToken).ConfigureAwait(false);
+            await ApiOpenApi.Cases(operation, context, 404, new ApiOpenApiCase[] { new ApiOpenApiCase("RocketNotFound", "RocketNotFoundProblem", "No rocket has the id.", new ApiOpenApiMember[] { new ApiOpenApiMember("id", typeof(Guid), "The id that wasn't found.") }) }, false, cancellationToken).ConfigureAwait(false);
             ApiOpenApi.DescribeRequest(operation, context, "Renames a rocket.", new string[] { "id", "The rocket to rename.", "name", "Its new name.", "notes", "Why it was renamed." });
             ApiOpenApi.DescribeResponse(operation, context, "200", "A rocket in the fleet.", new string[] { "id", "The rocket's id.", "name", "The rocket's name.", "stages", "How many stages it has." });
         }

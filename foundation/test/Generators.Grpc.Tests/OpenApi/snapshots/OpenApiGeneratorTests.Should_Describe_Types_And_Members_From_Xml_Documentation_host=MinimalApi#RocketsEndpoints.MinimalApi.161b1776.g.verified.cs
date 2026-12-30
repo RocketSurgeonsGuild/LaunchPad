@@ -136,8 +136,8 @@ public static partial class RocketsEndpoints
     /// <summary>Describes <c>EditRocket</c> in the OpenAPI document: what its endpoint metadata can't say.</summary>
     private static async Task __EditRocketOpenApi(global::Microsoft.OpenApi.OpenApiOperation operation, global::Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
-        await ApiOpenApi.Cases(operation, context, 403, new ApiOpenApiCase[] { new ApiOpenApiCase("Forbidden", "ForbiddenProblem", "The caller may not edit rockets.", new ApiOpenApiMember[] { }) }, cancellationToken).ConfigureAwait(false);
-        await ApiOpenApi.Cases(operation, context, 404, new ApiOpenApiCase[] { new ApiOpenApiCase("RocketNotFound", "RocketNotFoundProblem", "No rocket has the id.", new ApiOpenApiMember[] { new ApiOpenApiMember("id", typeof(Guid), "The id that wasn't found.") }) }, cancellationToken).ConfigureAwait(false);
+        await ApiOpenApi.Cases(operation, context, 403, new ApiOpenApiCase[] { new ApiOpenApiCase("Forbidden", "ForbiddenProblem", "The caller may not edit rockets.", new ApiOpenApiMember[] { }) }, false, cancellationToken).ConfigureAwait(false);
+        await ApiOpenApi.Cases(operation, context, 404, new ApiOpenApiCase[] { new ApiOpenApiCase("RocketNotFound", "RocketNotFoundProblem", "No rocket has the id.", new ApiOpenApiMember[] { new ApiOpenApiMember("id", typeof(Guid), "The id that wasn't found.") }) }, false, cancellationToken).ConfigureAwait(false);
         ApiOpenApi.DescribeRequest(operation, context, "Renames a rocket.", new string[] { "id", "The rocket to rename.", "name", "Its new name.", "notes", "Why it was renamed." });
         ApiOpenApi.DescribeResponse(operation, context, "200", "A rocket in the fleet.", new string[] { "id", "The rocket's id.", "name", "The rocket's name.", "stages", "How many stages it has." });
     }
