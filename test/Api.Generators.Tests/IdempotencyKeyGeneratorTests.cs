@@ -110,6 +110,107 @@ public class IdempotencyKeyGeneratorTests() : GeneratorTest()
         await Verify(result);
     }
 
+    // A refusal may turn out otherwise for the same caller later: a case that answers 401 or 403, by its name or its [ApiError], is
+    // written as nothing and never read back, and any other error case still is.
+    [Test]
+    public async Task Should_Not_Store_A_Case_That_Refuses_The_Caller()
+    {
+        var result = await Declaring(
+                               """
+                               #nullable enable
+                               using Keryx;
+                               using Rocket.Surgery.LaunchPad.Api;
+                               using Rocket.Surgery.LaunchPad.Foundation;
+
+                               namespace Rocket.Surgery.LaunchPad.Foundation.Generated
+                               {
+                                   internal sealed class LaunchPadIdempotentRequestsJoint;
+                               }
+
+                               namespace Sample.Contracts
+                               {
+                                   public record RocketError(string Rocket);
+
+                                   [ApiError(403)]
+                                   public sealed record NotYourRocket(string Rocket) : RocketError(Rocket);
+
+                                   [ApiError(404)]
+                                   public sealed record NoSuchRocket(string Rocket) : RocketError(Rocket);
+
+                                   [System.Runtime.CompilerServices.Union]
+                                   public readonly struct BoardRocketResult : System.Runtime.CompilerServices.IUnion
+                                   {
+                                       public BoardRocketResult(RocketModel value) => Value = value;
+                                       public BoardRocketResult(RocketError value) => Value = value;
+                                       public BoardRocketResult(NotYourRocket value) => Value = value;
+                                       public BoardRocketResult(NoSuchRocket value) => Value = value;
+                                       public BoardRocketResult(Unauthorized value) => Value = value;
+                                       public BoardRocketResult(Forbidden value) => Value = value;
+                                       public BoardRocketResult(UnprocessableEntity value) => Value = value;
+                                       public BoardRocketResult(Conflict value) => Value = value;
+                                       public object? Value { get; }
+                                   }
+
+                                   public static class BoardRocket
+                                   {
+                                       public sealed record Request(System.Guid Id, [property: IdempotencyKey] string? Key) : IRequest<BoardRocketResult>;
+                                   }
+                               }
+                               """
+                           )
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        AssertCompiles(result);
+        await Verify(result);
+    }
+
+    // The value of a response is what the handler did, whatever its name looks like: run again, it would be done twice.
+    [Test]
+    [Arguments("ForbiddenZone", true)]
+    [Arguments("Forbidden", false)]
+    public async Task Should_Store_A_Value_Whose_Name_Looks_Like_A_Refusal(string first, bool stored)
+    {
+        var result = await Declaring(
+                               $$"""
+                               #nullable enable
+                               using Keryx;
+                               using Rocket.Surgery.LaunchPad.Api;
+                               using Rocket.Surgery.LaunchPad.Foundation;
+
+                               namespace Rocket.Surgery.LaunchPad.Foundation.Generated
+                               {
+                                   internal sealed class LaunchPadIdempotentRequestsJoint;
+                               }
+
+                               namespace Sample.Contracts
+                               {
+                                   public sealed record ForbiddenZone(string Name);
+
+                                   [System.Runtime.CompilerServices.Union]
+                                   public readonly struct CloseZoneResult : System.Runtime.CompilerServices.IUnion
+                                   {
+                                       public CloseZoneResult({{first}} value) => Value = value;
+                                       public CloseZoneResult(Unauthorized value) => Value = value;
+                                       public CloseZoneResult(UnprocessableEntity value) => Value = value;
+                                       public CloseZoneResult(Conflict value) => Value = value;
+                                       public object? Value { get; }
+                                   }
+
+                                   public static class CloseZone
+                                   {
+                                       public sealed record Request(string Name, [property: IdempotencyKey] string? Key) : IRequest<CloseZoneResult>;
+                                   }
+                               }
+                               """
+                           )
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        AssertCompiles(result);
+        var generated = result.FinalCompilation.SyntaxTrees.Single(t => t.FilePath.EndsWith("LaunchPadIdempotentRequests.g.cs", StringComparison.Ordinal)).ToString();
+        await generated.Contains($"{first} => null,", StringComparison.Ordinal).Should().BeEqualTo(!stored);
+        await generated.Should().Contain("Unauthorized => null,");
+    }
+
     // An idempotency key is the opaque string the caller sends: a member that isn't one is LPAD1049.
     [Test]
     public async Task Should_Report_An_Idempotency_Key_That_Is_Not_A_String()

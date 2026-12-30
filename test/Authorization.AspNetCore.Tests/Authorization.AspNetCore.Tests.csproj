@@ -12,6 +12,10 @@
         <NoWarn>$(NoWarn);LPAD6001</NoWarn>
     </PropertyGroup>
     <ItemGroup>
+        <!-- Shows the keys that answers are stored under. -->
+        <Compile Include="..\Idempotency.Tests\RecordingStore.cs" Link="RecordingStore.cs" />
+    </ItemGroup>
+    <ItemGroup>
         <ProjectReference Include="..\..\src\Authorization.AspNetCore\Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" IncludeAssets="all" />
         <!-- Its joints answer an action and a gRPC method that throw, as those of an application do. -->
         <ProjectReference Include="..\..\src\AspNetCore.Mvc\Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" IncludeAssets="all" />

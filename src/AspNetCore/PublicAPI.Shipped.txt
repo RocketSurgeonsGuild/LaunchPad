@@ -39,6 +39,7 @@ Rocket.Surgery.LaunchPad.AspNetCore.Joints.HealthChecksJoint.HealthChecksJoint()
 Rocket.Surgery.LaunchPad.AspNetCore.Joints.HealthChecksJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
 Rocket.Surgery.LaunchPad.AspNetCore.Joints.IdempotencyScopeJoint
 Rocket.Surgery.LaunchPad.AspNetCore.Joints.IdempotencyScopeJoint.IdempotencyScopeJoint() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.IdempotencyScopeJoint.Priority.get -> int
 Rocket.Surgery.LaunchPad.AspNetCore.Joints.IdempotencyScopeJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
 Rocket.Surgery.LaunchPad.AspNetCore.Joints.OpenApiJoint
 Rocket.Surgery.LaunchPad.AspNetCore.Joints.OpenApiJoint.OpenApiJoint() -> void
