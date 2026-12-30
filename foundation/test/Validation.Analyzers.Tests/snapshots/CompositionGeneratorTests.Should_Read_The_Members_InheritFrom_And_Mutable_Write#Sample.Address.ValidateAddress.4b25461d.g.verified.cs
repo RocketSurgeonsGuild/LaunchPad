@@ -19,6 +19,7 @@ namespace Sample
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateAddress_City(string? __value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             {
                 if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.MaxLength(__value, 40))
                 {

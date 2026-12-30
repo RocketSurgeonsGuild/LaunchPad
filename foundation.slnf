@@ -7,7 +7,6 @@
       "foundation\\src\\AspNetCore\\Rocket.Surgery.LaunchPad.AspNetCore.csproj",
       "foundation\\src\\Authorization.AspNetCore\\Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj",
       "foundation\\src\\Authorization\\Rocket.Surgery.LaunchPad.Authorization.csproj",
-      "foundation\\src\\EntityFramework\\Rocket.Surgery.LaunchPad.EntityFramework.csproj",
       "foundation\\src\\Foundation.Tasks\\Rocket.Surgery.LaunchPad.Foundation.Tasks.csproj",
       "foundation\\src\\Foundation\\Rocket.Surgery.LaunchPad.Foundation.csproj",
       "foundation\\src\\Hosting\\Rocket.Surgery.LaunchPad.Hosting.csproj",

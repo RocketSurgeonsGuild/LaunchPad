@@ -20,6 +20,7 @@ namespace Sample
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> ValidateAddress_City(string? __value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink, global::System.Threading.CancellationToken __cancellationToken)
         {
+            if (__sink.IsDone) return __sink;
             {
                 async global::System.Threading.Tasks.ValueTask<bool> __rule0(string? city, global::System.Threading.CancellationToken cancellationToken)
             { await Task.Yield(); return city != "Atlantis"; }

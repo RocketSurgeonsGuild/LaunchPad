@@ -88,6 +88,12 @@ namespace Sample
             return sink.ToResult();
         }
 
+        /// <inheritdoc />
+        void global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.ShippingAddress>.FindNested(global::Sample.ShippingAddress value, global::Rocket.Surgery.LaunchPad.Validation.ValidatedFields fields)
+        {
+            fields.Add("PostCode", value.PostCode);
+        }
+
         /// <summary>
         ///     The rules of each member, as data.
         /// </summary>
@@ -125,6 +131,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static void EnsureRecipient(string? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.NotEmpty(value))
             {
                 sink.Add("Recipient", "NotEmpty", "{Name} must not be empty", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Recipient"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value));
@@ -138,6 +146,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static void EnsureCity(string? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             global::Sample.AddressGeneratedValidator.EnsureCity(value, ref sink);
         }
 
@@ -148,6 +158,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> EnsurePostCode(string? value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink, global::System.Threading.CancellationToken cancellationToken)
         {
+            if (sink.IsDone) return sink;
+
             _addressGeneratedValidator.EnsurePostCode(value, ref sink);
 
             sink = await global::Sample.ShippingAddress.ValidateShippingAddress_PostCode(value, _postCodes, sink, cancellationToken).ConfigureAwait(false);
@@ -161,6 +173,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static void EnsureCountry(string? value, string? city, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             global::Sample.AddressGeneratedValidator.EnsureCountry(value, city, ref sink);
         }
     }

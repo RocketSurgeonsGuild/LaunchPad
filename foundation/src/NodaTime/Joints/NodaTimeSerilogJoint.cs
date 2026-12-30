@@ -13,7 +13,7 @@ namespace Rocket.Surgery.LaunchPad.NodaTime.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Core)]
-public class NodaTimeSerilogJoint : ISerilogJoint
+public sealed class NodaTimeSerilogJoint : ISerilogJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services, LoggerConfiguration loggerConfiguration)

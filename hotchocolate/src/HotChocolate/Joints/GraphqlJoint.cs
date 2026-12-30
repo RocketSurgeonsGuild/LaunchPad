@@ -12,7 +12,7 @@ namespace Rocket.Surgery.LaunchPad.HotChocolate.Joints;
 [DovetailExport]
 [BeforeJoint<HotChocolateJoint>]
 [DovetailCategory(DovetailCategory.Application)]
-public class GraphqlJoint : IServiceJoint
+public sealed class GraphqlJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services)
