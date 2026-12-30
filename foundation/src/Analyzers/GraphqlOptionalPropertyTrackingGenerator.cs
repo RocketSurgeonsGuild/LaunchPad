@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers;
 
@@ -28,11 +27,11 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
     /// <summary>An optional value applied in <c>Create()</c>: its name and the value it sets.</summary>
     private sealed record OptionalChange(string Name, string Value);
 
-    private static Reading<OptionalsModel>? Read(TypeDeclarationSyntax declaration, INamedTypeSymbol symbol, INamedTypeSymbol targetSymbol)
+    private static Reading<OptionalsModel>? Read(TypeDeclarationSyntax declaration, INamedTypeSymbol symbol, INamedTypeSymbol targetSymbol, Compilation compilation)
     {
         if (!declaration.Modifiers.Any(z => z.IsKind(SyntaxKind.PartialKeyword)))
         {
-            return Readings.Refused<OptionalsModel>(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(declaration.Identifier.GetLocation()), declaration.GetFullMetadataName()));
+            return Readings.Refused<OptionalsModel>(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(declaration.Identifier.GetLocation()), symbol.MetadataName()));
         }
 
         var isRecord = declaration is RecordDeclarationSyntax;
@@ -46,7 +45,7 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
                 DiagnosticInfo.Create(
                     GeneratorDiagnostics.ParameterMustBeSameTypeOfObject,
                     LocationInfo.From(declaration.Keyword.GetLocation()),
-                    declaration.GetFullMetadataName(),
+                    symbol.MetadataName(),
                     targetSymbol.IsRecord ? "record" : "class"
                 )
             );
@@ -54,10 +53,10 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
 
         if (TrackingInterfaces.PropertyTrackingTarget(targetSymbol) is not { } propertyTrackingSymbol) return null;
 
-        var excludedProperties = new HashSet<string>();
+        var excludedProperties = InheritFromMembers.Excluded(targetSymbol).Concat(InheritFromMembers.Excluded(propertyTrackingSymbol)).ToImmutableHashSet();
         var symbolMemberNames = symbol.MemberNames.ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
-        var targetSymbolInheritedMembers = InheritFromGenerator.GetInheritableMemberSymbols(targetSymbol, excludedProperties);
-        var propertyTrackingSymbolInheritedMembers = InheritFromGenerator.GetInheritableMemberSymbols(propertyTrackingSymbol, excludedProperties);
+        var targetSymbolInheritedMembers = InheritFromMembers.Settable(compilation, targetSymbol);
+        var propertyTrackingSymbolInheritedMembers = InheritFromMembers.Settable(compilation, propertyTrackingSymbol);
         var memberNamesSet = targetSymbol
                             .MemberNames
                             .Concat(targetSymbolInheritedMembers.Select(z => z.Name))
@@ -67,18 +66,18 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
                             .ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
 
         var existingMembers = targetSymbol
-                             .FilterProperties()
+                             .SettableProperties()
                              .Where(z => symbolMemberNames.Contains(z.Name))
                              .ToImmutableArray();
 
         var targetMembers = Enumerable
                            .Empty<IPropertySymbol>()
-                           .Concat(targetSymbol.FilterProperties())
+                           .Concat(targetSymbol.SettableProperties())
                            .Concat(targetSymbolInheritedMembers)
-                           .Concat(propertyTrackingSymbol.FilterProperties())
+                           .Concat(propertyTrackingSymbol.SettableProperties())
                            .Concat(propertyTrackingSymbolInheritedMembers);
         var missingProperties = targetSymbol
-                               .FilterProperties()
+                               .SettableProperties()
                                .Where(z => !symbolMemberNames.Contains(z.Name))
                                .Where(
                                     z => z.Type is not INamedTypeSymbol
@@ -175,11 +174,11 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
         }
 
         var diagnostics = new List<DiagnosticInfo>();
-        var frame = GeneratedFileFrame.Read(declaration, symbol.ContainingNamespace, namespaces, diagnostics);
+        var frame = GeneratedFileFrame.Read(declaration, symbol, namespaces, diagnostics);
         var model = new OptionalsModel(
             HintNames.Of(symbol, declaration, "Optionals"),
             frame,
-            SourceWriter.Modifiers(declaration.Modifiers) + ( isRecord ? "record " : "class " ) + declaration.Identifier.Text,
+            GeneratedFileFrame.Modifiers(declaration.Modifiers) + ( isRecord ? "record " : "class " ) + declaration.Identifier.Text,
             targetSymbol.ToDisplayString(NullableFlowState.NotNull, SymbolDisplayFormat.FullyQualifiedFormat),
             "new " + targetSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "(" + arguments + ")",
             members.ToEquatableArray(),
@@ -198,7 +197,7 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
 
         static void addNamespacesFromPropertyType(HashSet<string> namespaces, ITypeSymbol symbol)
         {
-            namespaces.Add(symbol.ContainingNamespace.GetFullMetadataName());
+            if (symbol.ContainingNamespace is { IsGlobalNamespace: false } @namespace) namespaces.Add(@namespace.ToDisplayString());
             if (symbol is not INamedTypeSymbol { IsGenericType: true, } namedTypeSymbol) return;
             foreach (var genericType in namedTypeSymbol.TypeArguments)
             {
@@ -210,11 +209,11 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
     // The text of the part: written only when the model changed, in the output step.
     private static string Render(OptionalsModel model)
     {
-        var writer = new SourceWriter();
-        var opened = writer.OpenFile(model.Frame);
+        var writer = new SourceWriter(GeneratedFileFrame.EndOfLine);
+        writer.OpenFile(model.Frame);
         writer.Line(Helpers.CompilerGeneratedText);
         writer.Line(model.Declaration);
-        writer.OpenBlock();
+        writer.Open();
         foreach (var member in model.Members)
         {
             writer.Line(Helpers.CompilerAttributesText);
@@ -224,13 +223,13 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
 
         writer.Line(Helpers.CompilerAttributesText);
         writer.Line("public " + model.CreatedType + " Create()");
-        writer.OpenBlock();
+        writer.Open();
         writer.Line("var value = " + model.Construction);
         writer.Initializer([.. model.Existing], ";");
         foreach (var (name, value) in model.Changes)
         {
             writer.Line("if (" + name + ".HasValue)");
-            writer.OpenBlock();
+            writer.Open();
             if (model.TargetIsRecord)
             {
                 writer.Line("value = value with");
@@ -241,14 +240,14 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
                 writer.Line("value." + name + " = " + value + ";");
             }
 
-            writer.CloseBlock();
+            writer.Close();
             writer.Line();
         }
 
         writer.Line("return value;");
-        writer.CloseBlock();
-        writer.CloseBlock();
-        writer.CloseFile(opened);
+        writer.Close();
+        writer.Close();
+        writer.CloseFile(model.Frame);
         return writer.ToString();
     }
 
@@ -282,6 +281,6 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
         return TrackingInterfaces.OptionalTrackingTarget(symbol) is not { } targetSymbol
             || !TrackingInterfaces.IsDeclaredOn(syntax, syntaxContext.SemanticModel, TrackingInterfaces.IsOptionalTracking, cancellationToken)
             ? null
-            : Read(syntax, symbol, targetSymbol);
+            : Read(syntax, symbol, targetSymbol, syntaxContext.SemanticModel.Compilation);
     }
 }

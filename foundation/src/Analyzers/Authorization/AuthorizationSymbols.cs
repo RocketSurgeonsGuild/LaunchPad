@@ -30,10 +30,8 @@ internal sealed class RequestTypes(ImmutableHashSet<ISymbol> requests)
     public IEnumerable<IAssemblySymbol> Libraries(Compilation compilation)
     {
         var mediators = requests.Select(request => request.ContainingAssembly.Name).ToImmutableHashSet(StringComparer.Ordinal);
-        return compilation.SourceModule.ReferencedAssemblySymbols.Where(assembly => mediators.Any(mediator => References(assembly, mediator)));
+        return compilation.SourceModule.ReferencedAssemblySymbols.Where(assembly => mediators.Any(assembly.References));
     }
-
-    public static bool References(IAssemblySymbol assembly, string name) => assembly.Modules.Any(module => module.ReferencedAssemblies.Any(reference => reference.Name == name));
 }
 
 /// <summary>
@@ -105,11 +103,6 @@ internal static class AccessStatements
     public static IEnumerable<INamedTypeSymbol> SelfAndBases(INamedTypeSymbol type)
     {
         for (var current = type; current is { SpecialType: SpecialType.None }; current = current.BaseType) yield return current;
-    }
-
-    public static IEnumerable<INamedTypeSymbol> Around(INamedTypeSymbol type)
-    {
-        for (var current = type.ContainingType; current is { }; current = current.ContainingType) yield return current;
     }
 
     /// <summary>What is wrong with the names a rule was given, which its constructor throws for, or null.</summary>

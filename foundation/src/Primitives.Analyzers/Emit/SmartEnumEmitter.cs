@@ -34,7 +34,7 @@ internal static class SmartEnumEmitter
         writer.Line("Name = name;");
         for (var i = 0; i < data.Length; i++)
         {
-            writer.Line($"this.{Names.Identifier(data[i].Name)} = {names[i]};");
+            writer.Line($"this.{Identifiers.Escape(data[i].Name)} = {names[i]};");
         }
 
         writer.Close();
@@ -42,8 +42,8 @@ internal static class SmartEnumEmitter
         // A member's class is its name with an underscore, which no keyword is and which CS8981 (a lower-case type name) never matches.
         foreach (var member in members)
         {
-            var name = Names.Identifier(member.Class);
-            writer.Line($"/// <summary>The class of the member <see cref=\"{Names.Identifier(member.Name)}\" />: match it to handle that member.</summary>");
+            var name = Identifiers.Escape(member.Class);
+            writer.Line($"/// <summary>The class of the member <see cref=\"{Identifiers.Escape(member.Name)}\" />: match it to handle that member.</summary>");
             // System.Text.Json reads the converter of the type it is given, not of its base: a member written as itself (as an object, say)
             // is written as the smart enum.
             writer.Line($"[{Names.Json}.Serialization.JsonConverter(typeof({t}JsonConverter))]");
@@ -64,7 +64,7 @@ internal static class SmartEnumEmitter
         writer.Line("/// <inheritdoc />");
         writer.Line($"public static string PrimitiveName => {Names.Literal(model.Name)};");
         writer.Line();
-        var allowed = members.Select(m => Names.CamelCase(m.Name)).OrderBy(z => z, StringComparer.Ordinal).Select(Names.Literal);
+        var allowed = members.Select(m => Identifiers.JsonCamelCase(m.Name)).OrderBy(z => z, StringComparer.Ordinal).Select(Names.Literal);
         writer.Line("/// <inheritdoc />");
         writer.Line($"public static {Names.Description}<{t}, {vt}> Description {{ get; }} = new() {{ IsSmartEnum = true, AllowedValues = [{string.Join(", ", allowed)}] }};");
         writer.Line();
@@ -82,7 +82,7 @@ internal static class SmartEnumEmitter
         writer.Line($"private static global::System.Collections.Frozen.FrozenDictionary<string, {t}>? _byNameIgnoringCase;");
         writer.Line();
         writer.Line("/// <summary>Every member, in declaration order.</summary>");
-        writer.Line($"public static global::System.Collections.Generic.IReadOnlyList<{t}> All => _all ??= [{string.Join(", ", members.Select(m => Names.Identifier(m.Name)))}];");
+        writer.Line($"public static global::System.Collections.Generic.IReadOnlyList<{t}> All => _all ??= [{string.Join(", ", members.Select(m => Identifiers.Escape(m.Name)))}];");
         writer.Line();
         writer.Line($"private static global::System.Collections.Frozen.FrozenDictionary<{vt}, {t}> ByValue => _byValue ??= global::System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary(");
         writer.Line($"    All, static member => member.Value);");

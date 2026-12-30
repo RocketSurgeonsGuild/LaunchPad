@@ -73,7 +73,7 @@ public class PropertyTrackingGeneratorTests() : GeneratorTest()
 
                                """
                            )
-                          .CompileAsync(TestContext.CancellationToken, CompilerDiagnostics.InGeneratedFile("CS0101"));
+                          .CompileAsync(TestContext.CancellationToken, "CS0260");
         await result.TryGetResult<PropertyTrackingGenerator>(out var output).Should().BeTrue();
         var diagnostic = await output!.Diagnostics.Should().HaveSingleItem();
         await diagnostic.Id.Should().BeEqualTo("LPAD0001");

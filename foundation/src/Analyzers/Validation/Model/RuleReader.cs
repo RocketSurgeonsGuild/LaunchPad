@@ -36,7 +36,7 @@ internal sealed class RuleReader
         var canBeValidated = !TargetReader.IsGeneric(type) && TargetReader.IsReachable(type);
         if (members.Count == 0)
         {
-            var (only, onlyLocations) = canBeValidated ? LinkReader.Read(type, model.Compilation) : (null, EquatableArray<LocationModel>.Empty);
+            var (only, onlyLocations) = canBeValidated ? LinkReader.Read(type, model.Compilation) : (null, EquatableArray<LocationInfo>.Empty);
             return new(
                 only is { IsEmpty: false } ? new(TargetReader.Read(type, model.Compilation.Assembly), EquatableArray<MemberModel>.Empty, only) : null,
                 reader._diagnostics.ToEquatableArray(),
@@ -48,13 +48,13 @@ internal sealed class RuleReader
         if (TargetReader.IsGeneric(type))
         {
             reader.Report(Diagnostics.GenericType, location, type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat));
-            return new(null, reader._diagnostics.ToEquatableArray(), EquatableArray<LocationModel>.Empty);
+            return new(null, reader._diagnostics.ToEquatableArray(), EquatableArray<LocationInfo>.Empty);
         }
 
         if (!TargetReader.IsReachable(type))
         {
             reader.Report(Diagnostics.NotAccessible, location, "'" + type.Name + "' and the types that contain it");
-            return new(null, reader._diagnostics.ToEquatableArray(), EquatableArray<LocationModel>.Empty);
+            return new(null, reader._diagnostics.ToEquatableArray(), EquatableArray<LocationInfo>.Empty);
         }
 
         var (links, locations) = LinkReader.Read(type, model.Compilation);
@@ -68,7 +68,7 @@ internal sealed class RuleReader
     private readonly INamedTypeSymbol _type;
     private readonly SemanticModel _model;
     private readonly int _position;
-    private readonly List<DiagnosticModel> _diagnostics = [];
+    private readonly List<DiagnosticInfo> _diagnostics = [];
     internal static readonly string[] first = ["value",];
 
     private RuleReader(INamedTypeSymbol type, SemanticModel model, int position)
@@ -99,7 +99,7 @@ internal sealed class RuleReader
     }
 
     private void Report(DiagnosticDescriptor descriptor, Location? location, params string[] arguments) =>
-        _diagnostics.Add(DiagnosticModel.Create(descriptor, location, arguments));
+        _diagnostics.Add(DiagnosticInfo.Create(descriptor, location, arguments));
 
     private static Location? LocationOf(AttributeData attribute) => attribute.ApplicationSyntaxReference?.GetSyntax().GetLocation();
 

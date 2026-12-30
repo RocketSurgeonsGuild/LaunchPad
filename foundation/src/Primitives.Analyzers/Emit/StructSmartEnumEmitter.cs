@@ -39,7 +39,7 @@ internal static class StructSmartEnumEmitter
         if (model.IsStruct) writer.Line("_initialized = true;");
         for (var i = 0; i < data.Length; i++)
         {
-            writer.Line($"this.{Names.Identifier(data[i].Name)} = {names[i]};");
+            writer.Line($"this.{Identifiers.Escape(data[i].Name)} = {names[i]};");
         }
 
         writer.Close();
@@ -65,7 +65,7 @@ internal static class StructSmartEnumEmitter
         writer.Line("/// <inheritdoc />");
         writer.Line($"public static string PrimitiveName => {Names.Literal(model.Name)};");
         writer.Line();
-        var allowed = members.Select(Names.CamelCase).OrderBy(z => z, StringComparer.Ordinal).Select(Names.Literal);
+        var allowed = members.Select(Identifiers.CamelCase).OrderBy(z => z, StringComparer.Ordinal).Select(Names.Literal);
         writer.Line("/// <inheritdoc />");
         writer.Line($"public static {Names.Description}<{t}, {vt}> Description {{ get; }} = new() {{ IsSmartEnum = true, AllowedValues = [{string.Join(", ", allowed)}] }};");
         writer.Line();
@@ -83,13 +83,13 @@ internal static class StructSmartEnumEmitter
         writer.Line($"private static global::System.Collections.Frozen.FrozenDictionary<string, {t}>? _byNameIgnoringCase;");
         writer.Line();
         writer.Line("/// <summary>Every member, in declaration order.</summary>");
-        writer.Line($"public static global::System.Collections.Generic.IReadOnlyList<{t}> All => _all ??= [{string.Join(", ", members.Select(Names.Identifier))}];");
+        writer.Line($"public static global::System.Collections.Generic.IReadOnlyList<{t}> All => _all ??= [{string.Join(", ", members.Select(Identifiers.Escape))}];");
         writer.Line();
         writer.Line($"private static global::System.Collections.Frozen.FrozenDictionary<{vt}, string> Names => _names ??= global::System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary(");
-        writer.Line($"    new global::System.Collections.Generic.KeyValuePair<{vt}, string>[] {{ {string.Join(", ", members.Select(m => $"new({Names.Identifier(m)}._value, {Names.Literal(m)})"))} }});");
+        writer.Line($"    new global::System.Collections.Generic.KeyValuePair<{vt}, string>[] {{ {string.Join(", ", members.Select(m => $"new({Identifiers.Escape(m)}._value, {Names.Literal(m)})"))} }});");
         writer.Line();
         writer.Line($"private static global::System.Collections.Frozen.FrozenDictionary<string, {t}> ByName => _byName ??= global::System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary(");
-        writer.Line($"    new global::System.Collections.Generic.KeyValuePair<string, {t}>[] {{ {string.Join(", ", members.Select(m => $"new({Names.Literal(m)}, {Names.Identifier(m)})"))} }}, global::System.StringComparer.Ordinal);");
+        writer.Line($"    new global::System.Collections.Generic.KeyValuePair<string, {t}>[] {{ {string.Join(", ", members.Select(m => $"new({Names.Literal(m)}, {Identifiers.Escape(m)})"))} }}, global::System.StringComparer.Ordinal);");
         writer.Line();
         writer.Line($"private static global::System.Collections.Frozen.FrozenDictionary<string, {t}> ByNameIgnoringCase => _byNameIgnoringCase ??=");
         writer.Line($"    global::System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary(ByName, global::System.StringComparer.OrdinalIgnoreCase);");

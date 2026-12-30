@@ -30,22 +30,15 @@ internal sealed class SyntaxLayout
     private const string DocumentationCommentExterior = "///";
 
     /// <summary>The laid-out text of <paramref name="root" />, a node without a parent, as <c>NormalizeWhitespace(eol: endOfLine)</c> writes it.</summary>
-    public static string ToText(SyntaxNode root, string endOfLine = DefaultEndOfLine) => ToText(root, endOfLine, null);
-
-    /// <summary>
-    ///     As <see cref="ToText(SyntaxNode, string)" />, writing <c>/// …</c> lines from <paramref name="documentation" /> in front of the
-    ///     token each one is keyed by (a declaration's first token), indented as that token is.
-    /// </summary>
-    public static string ToText(SyntaxNode root, string endOfLine, IReadOnlyDictionary<SyntaxToken, string>? documentation)
+    public static string ToText(SyntaxNode root, string endOfLine = DefaultEndOfLine)
     {
-        var layout = new SyntaxLayout(root, endOfLine, documentation);
+        var layout = new SyntaxLayout(root, endOfLine);
         layout.Visit(root, 0);
         return layout._text.ToString();
     }
 
     private readonly StringBuilder _text;
     private readonly string _endOfLine;
-    private readonly IReadOnlyDictionary<SyntaxToken, string>? _documentation;
     private readonly Microsoft.CodeAnalysis.Text.TextSpan _consideredSpan;
     private readonly List<string> _indentations = [""];
 
@@ -58,10 +51,9 @@ internal sealed class SyntaxLayout
     private SyntaxToken _lastToken;
     private TriviaRun _lastTrailing;
 
-    private SyntaxLayout(SyntaxNode root, string endOfLine, IReadOnlyDictionary<SyntaxToken, string>? documentation)
+    private SyntaxLayout(SyntaxNode root, string endOfLine)
     {
         _endOfLine = endOfLine;
-        _documentation = documentation;
         _consideredSpan = root.FullSpan;
         // Laid-out code runs about a third longer than its tokens alone.
         _text = new(root.FullSpan.Length + ( root.FullSpan.Length / 3 ) + 256);
@@ -124,7 +116,6 @@ internal sealed class SyntaxLayout
             mustHaveSeparator: false,
             lineBreaksAfter: LineBreaksAfterLeading(token)
         );
-        if (_documentation is { } documentation && documentation.TryGetValue(token, out var xml)) WriteDocumentation(xml, leading);
 
         _text.Append(token.Text);
 
@@ -140,25 +131,6 @@ internal sealed class SyntaxLayout
             lineBreaksAfter: LineBreaksAfter(token, next)
         );
         _lastToken = token;
-    }
-
-    // The documentation goes in front of the declaration's indentation, at the same indentation; its lines end with "\n" whatever the
-    // line ending, as the generators always wrote them.
-    private void WriteDocumentation(string xml, TriviaRun leading)
-    {
-        var indent = "";
-        if (leading is { Count: > 0, LastKind: SyntaxKind.WhitespaceTrivia })
-        {
-            indent = _text.ToString(_text.Length - leading.LastLength, leading.LastLength);
-            _text.Length -= leading.LastLength;
-        }
-
-        foreach (var line in xml.Split('\n'))
-        {
-            _text.Append(indent).Append("/// ").Append(line.TrimEnd()).Append('\n');
-        }
-
-        _text.Append(indent);
     }
 
     private SyntaxToken GetNextRelevantToken(SyntaxToken token)

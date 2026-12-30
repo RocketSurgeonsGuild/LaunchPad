@@ -105,7 +105,7 @@ namespace /*Namespace*/
 }
 """;
 
-    public static string Parameter(MemberModel member) => "@" + Naming.CamelCase(member.Name);
+    public static string Parameter(MemberModel member) => "@" + Identifiers.CamelCase(member.Name);
 
     /// <summary>
     ///     The handler's or action's parameters as syntax: route, query (no body), header and service members, the body, then the sender

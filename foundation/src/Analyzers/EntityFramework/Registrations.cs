@@ -46,7 +46,7 @@ internal static class Registrations
 
     /// <summary>The methods of the project's joints that an application applies. A joint for unit tests is not one.</summary>
     public static IEnumerable<IMethodSymbol> Joints(Compilation compilation, CancellationToken cancellationToken) =>
-        Events.EventHostReader.Types(compilation.Assembly.GlobalNamespace, cancellationToken)
+        AssemblyTypes.Of(compilation.Assembly, cancellationToken)
               .Where(t => t.GetAttributes().Any(a => IsAttribute(a, "DovetailExportAttribute")) && !t.GetAttributes().Any(a => IsAttribute(a, "UnitTestJointAttribute") || IsAttribute(a, "DovetailHostTypeAttribute")))
               .Where(t => t.AllInterfaces.Any(i => i.ContainingNamespace.ToDisplayString() == Joint))
               .SelectMany(t => t.GetMembers().OfType<IMethodSymbol>())

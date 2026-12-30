@@ -177,7 +177,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
         {
             yield return Attribute(
                 $"{Generated}.IfMatchHeader",
-                [.. required.SelectMany(m => new[] { m.Name, Naming.CamelCase(m.Name) }).Distinct(StringComparer.Ordinal).Select(key => Arg(Literal(key)))]
+                [.. required.SelectMany(m => new[] { m.Name, Identifiers.CamelCase(m.Name) }).Distinct(StringComparer.Ordinal).Select(key => Arg(Literal(key)))]
             );
         }
 

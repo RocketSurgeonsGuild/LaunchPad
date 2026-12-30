@@ -33,9 +33,11 @@
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" PrivateAssets="all" />
     </ItemGroup>
     <ItemGroup>
-        <!-- The names of generated files and what a regular expression says in a schema, shared with Rocket.Surgery.LaunchPad.Analyzers. -->
-        <Compile Include="../Shared/HintNames.cs" Link="HintNames.cs" />
+        <!-- What a regular expression says in a schema, shared with Rocket.Surgery.LaunchPad.Analyzers. -->
         <Compile Include="../Shared/Patterns/*.cs" LinkBase="Patterns" />
+        <!-- The basics of all generators: values that compare, diagnostics, names, containing types, the types of an assembly and the text writer. -->
+        <Compile Include="../Shared/Generation/*.cs" LinkBase="Generation" />
+        <Using Include="Rocket.Surgery.LaunchPad.Generation" />
     </ItemGroup>
     <ItemGroup>
         <!-- The source the generator writes into a project, as files so they can be read and edited as C#. -->

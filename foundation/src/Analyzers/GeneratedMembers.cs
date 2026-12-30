@@ -4,7 +4,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace Rocket.Surgery.LaunchPad.Generation;
+namespace Rocket.Surgery.LaunchPad.Analyzers;
 
 /// <summary>Which members <c>[InheritFrom]</c> copies from one type onto another.</summary>
 internal static class InheritFromMembers
@@ -93,57 +93,79 @@ internal static class InheritFromMembers
     }
 
     /// <summary>
+    ///     The members one <c>[InheritFrom]</c> copies from a type of the same assembly, as they are written there. A positional record's properties
+    ///     are declared by its parameters, which are not copied, and neither are nested types.
+    /// </summary>
+    public static ImmutableArray<MemberDeclarationSyntax> Declarations(INamedTypeSymbol source, AttributeData attribute)
+    {
+        var excluded = Excluded(source, attribute);
+        return
+        [
+            .. source
+              .DeclaringSyntaxReferences.Select(static z => z.GetSyntax())
+              .OfType<TypeDeclarationSyntax>()
+              .SelectMany(static z => z.Members)
+              .Where(z => z is not TypeDeclarationSyntax && ( z is not PropertyDeclarationSyntax property || !excluded.Contains(property.Identifier.ValueText) )),
+        ];
+    }
+
+    /// <summary>
     ///     The instance properties and fields one <c>[InheritFrom]</c> gives <paramref name="target" />: from the same assembly, those the
-    ///     source's declarations write out (nothing, where the target already derives from the source); from another assembly, those that
-    ///     can be rebuilt from metadata.
+    ///     source's declarations write out; from another assembly, those that can be rebuilt from metadata. Nothing, where the target already
+    ///     derives from the source.
     /// </summary>
     public static ImmutableArray<ISymbol> Copied(Compilation compilation, INamedTypeSymbol target, AttributeData attribute)
     {
-        if (Source(attribute) is not { } source) return [];
-        var excluded = Excluded(source, attribute);
-        var copied = ImmutableArray.CreateBuilder<ISymbol>();
+        if (Source(attribute) is not { } source || compilation.HasImplicitConversion(target, source)) return [];
         if (IsFromOtherAssembly(target, source))
         {
-            foreach (var member in source.GetMembers())
-            {
-                if (excluded.Contains(member.Name)) continue;
-                if (member is IPropertySymbol property && IsCopiedFromMetadata(property)) copied.Add(member);
-                if (member is IFieldSymbol field && IsCopiedFromMetadata(field)) copied.Add(member);
-            }
-
-            return copied.ToImmutable();
+            var excluded = Excluded(source, attribute);
+            return
+            [
+                .. source
+                  .GetMembers()
+                  .Where(z => !excluded.Contains(z.Name) && ( z is IPropertySymbol property && IsCopiedFromMetadata(property) || z is IFieldSymbol field && IsCopiedFromMetadata(field) )),
+            ];
         }
 
-        if (compilation.HasImplicitConversion(target, source)) return [];
-        foreach (var member in source.GetMembers())
-        {
-            switch (member)
-            {
-                case IPropertySymbol { IsStatic: false, IsIndexer: false, } property
-                    when !excluded.Contains(property.Name) && IsDeclaredAs<PropertyDeclarationSyntax>(property):
-                    copied.Add(member);
-                    break;
-                case IFieldSymbol { IsStatic: false, IsConst: false, AssociatedSymbol: null, } field when IsDeclaredAs<VariableDeclaratorSyntax>(field):
-                    copied.Add(member);
-                    break;
-                default:
-                    break;
-            }
-        }
-
-        return copied.ToImmutable();
+        var declarations = Declarations(source, attribute).Select(static z => (z.SyntaxTree, z.Span)).ToImmutableHashSet();
+        return
+        [
+            .. source
+              .GetMembers()
+              .Where(
+                   z => z is IPropertySymbol { IsStatic: false, IsIndexer: false } or IFieldSymbol { IsStatic: false, IsConst: false, AssociatedSymbol: null }
+                     && z.DeclaringSyntaxReferences.Any(
+                            reference => reference.GetSyntax().FirstAncestorOrSelf<MemberDeclarationSyntax>() is { } declaration && declarations.Contains(( declaration.SyntaxTree, declaration.Span ))
+                        )
+               ),
+        ];
     }
 
-    // A positional record's properties are declared by its parameters, which are not copied: only the members of the type's body are.
-    private static bool IsDeclaredAs<T>(ISymbol symbol)
+    /// <summary>
+    ///     The properties with a setter a type has through its <c>[InheritFrom]</c> attributes and doesn't declare: those that are copied, or that it
+    ///     has from the source as its base class.
+    /// </summary>
+    public static ImmutableArray<IPropertySymbol> Settable(Compilation compilation, INamedTypeSymbol target)
     {
-        foreach (var reference in symbol.DeclaringSyntaxReferences)
+        var properties = ImmutableArray.CreateBuilder<IPropertySymbol>();
+        foreach (var attribute in target.GetAttributes().Where(IsInheritFrom))
         {
-            if (reference.GetSyntax() is T) return true;
+            if (Source(attribute) is not { } source) continue;
+            var excluded = Excluded(source, attribute);
+            properties.AddRange(
+                compilation.HasImplicitConversion(target, source)
+                    ? source.SettableProperties().Where(z => !excluded.Contains(z.Name))
+                    : Copied(compilation, target, attribute).OfType<IPropertySymbol>().Where(static z => !z.IsReadOnly)
+            );
         }
 
-        return false;
+        return properties.ToImmutable();
     }
+
+    /// <summary>The names of the members the <c>[InheritFrom]</c> attributes of a type leave out.</summary>
+    public static IEnumerable<string> Excluded(INamedTypeSymbol target) =>
+        target.GetAttributes().Where(IsInheritFrom).SelectMany(static attribute => Source(attribute) is { } source ? Excluded(source, attribute) : []);
 }
 
 /// <summary>Which properties the view model of a <c>[Mutable]</c> type has.</summary>
@@ -161,7 +183,7 @@ internal static class MutableMembers
     };
 
     /// <summary>The public instance properties of the type and its base types, the type's own first; a property a derived type hides is read once.</summary>
-    public static List<IPropertySymbol> Properties(INamedTypeSymbol type, Compilation compilation)
+    private static List<IPropertySymbol> Properties(INamedTypeSymbol type, Compilation compilation)
     {
         var properties = new List<IPropertySymbol>();
         for (var current = type; current is { SpecialType: not SpecialType.System_Object and not SpecialType.System_ValueType, }; current = current.BaseType)
@@ -186,7 +208,7 @@ internal static class MutableMembers
     ///     The accessible constructor with the most parameters that each name a property: a positional record's primary constructor, say. A copy
     ///     constructor is left out.
     /// </summary>
-    public static IMethodSymbol? Constructor(INamedTypeSymbol type, List<IPropertySymbol> properties, Compilation compilation)
+    private static IMethodSymbol? Constructor(INamedTypeSymbol type, List<IPropertySymbol> properties, Compilation compilation)
     {
         IMethodSymbol? best = null;
         foreach (var constructor in type.InstanceConstructors)
@@ -209,7 +231,7 @@ internal static class MutableMembers
         return best;
     }
 
-    public static IPropertySymbol? FindProperty(List<IPropertySymbol> properties, string name)
+    private static IPropertySymbol? FindProperty(List<IPropertySymbol> properties, string name)
     {
         foreach (var property in properties)
         {
@@ -220,29 +242,26 @@ internal static class MutableMembers
     }
 
     /// <summary>
-    ///     The properties of the type the view model has: each one the type can be made with, through its constructor or a setter the
-    ///     compilation can reach.
+    ///     The properties of the type the view model has: each one the type can be made with, through its constructor or a setter the compilation
+    ///     can reach. Another one couldn't come back from the view model.
     /// </summary>
-    public static List<IPropertySymbol> ViewModelProperties(INamedTypeSymbol type, Compilation compilation)
+    public static MutableTarget Of(INamedTypeSymbol type, Compilation compilation)
     {
         var properties = Properties(type, compilation);
-        var constructor = Constructor(type, properties, compilation);
-        var members = new List<IPropertySymbol>(properties.Count);
-        foreach (var property in properties)
-        {
-            var inConstructor = false;
-            if (constructor is { })
-            {
-                foreach (var parameter in constructor.Parameters)
-                {
-                    if (ReferenceEquals(FindProperty(properties, parameter.Name), property)) inConstructor = true;
-                }
-            }
-
-            var settable = property.SetMethod is { } setter && compilation.IsSymbolAccessibleWithin(setter, compilation.Assembly);
-            if (inConstructor || settable) members.Add(property);
-        }
-
-        return members;
+        ImmutableArray<IPropertySymbol> arguments =
+            Constructor(type, properties, compilation) is { } constructor ? [.. constructor.Parameters.Select(parameter => FindProperty(properties, parameter.Name)!)] : [];
+        return new(
+            [
+                .. properties
+                  .Select(property => (Property: property, InConstructor: arguments.Any(argument => ReferenceEquals(argument, property))))
+                  .Where(z => z.InConstructor || z.Property.SetMethod is { } setter && compilation.IsSymbolAccessibleWithin(setter, compilation.Assembly)),
+            ],
+            arguments
+        );
     }
 }
+
+/// <summary>What a view model has of its type.</summary>
+/// <param name="Properties">The properties, and whether the type's constructor takes each.</param>
+/// <param name="ConstructorArguments">The property each parameter of the constructor sets, in its order.</param>
+internal sealed record MutableTarget(ImmutableArray<(IPropertySymbol Property, bool InConstructor)> Properties, ImmutableArray<IPropertySymbol> ConstructorArguments);

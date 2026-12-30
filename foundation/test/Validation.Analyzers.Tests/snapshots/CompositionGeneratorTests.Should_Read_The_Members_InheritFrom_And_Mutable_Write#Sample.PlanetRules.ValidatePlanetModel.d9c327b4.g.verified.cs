@@ -9,7 +9,7 @@ using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 namespace Sample
 {
-    partial class PlanetRules
+    static partial class PlanetRules
     {
         /// <summary>
         ///     The rules Validate declares for <see cref="Sample.PlanetModel.Name" />.

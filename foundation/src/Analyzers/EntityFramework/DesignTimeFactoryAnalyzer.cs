@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.EntityFramework;
@@ -91,7 +90,7 @@ public sealed class DesignTimeFactoryAnalyzer : DiagnosticAnalyzer
         }
 
         var factory = EventHostReader.EntityFrameworkAssemblies(compilation, entityFramework)
-                                     .SelectMany(a => EventHostReader.Types(a.GlobalNamespace, context.CancellationToken))
+                                     .SelectMany(a => AssemblyTypes.Of(a, context.CancellationToken))
                                      .FirstOrDefault(t => DesignTimeFactoryReader.Contexts(t, compilation).Contains(dbContext, SymbolEqualityComparer.Default));
         if (factory is null) return;
         context.ReportDiagnostic(Diagnostic.Create(FactoryWithoutJoints, host.Locations.FirstOrDefault(), factory.ToDisplayString(), dbContext.Name, $"{tables} of {host.Name}", Library(dbContext)));

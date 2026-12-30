@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using Rocket.Surgery.LaunchPad.Validation;
 using Rocket.Surgery.LaunchPad.Validation.Rules;
 
-partial class Targets
+static partial class Targets
 {
     /// <summary>
     ///     The rules Validate declares for <see cref="INamed.Name" />.

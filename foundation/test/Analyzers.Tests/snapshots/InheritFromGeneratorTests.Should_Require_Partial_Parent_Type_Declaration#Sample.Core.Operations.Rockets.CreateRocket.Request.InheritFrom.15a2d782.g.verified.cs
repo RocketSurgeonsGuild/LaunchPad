@@ -7,7 +7,7 @@ using Rocket.Surgery.LaunchPad.Foundation;
 
 namespace Sample.Core.Operations.Rockets
 {
-    public static class CreateRocket
+    static partial class CreateRocket
     {
         [System.CodeDom.Compiler.GeneratedCode("Rocket.Surgery.LaunchPad.Analyzers", "version"), System.Runtime.CompilerServices.CompilerGenerated]
         public partial record Request

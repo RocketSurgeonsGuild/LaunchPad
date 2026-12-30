@@ -61,17 +61,6 @@ internal static class KnownNames
     public const string ReverseMapAttribute = "ZeroAlloc.Mapping.ReverseMapAttribute`2";
     public const string ProtobufMessage = "Google.Protobuf.IMessage";
 
-    /// <summary>The name <c>GetTypeByMetadataName</c> finds a type by.</summary>
-    public static string MetadataName(this ITypeSymbol symbol)
-    {
-        var type = symbol is INamedTypeSymbol named ? named.OriginalDefinition : symbol;
-        return type.ContainingType is { } containing
-            ? containing.MetadataName() + "+" + type.MetadataName
-            : type.ContainingNamespace is { IsGlobalNamespace: false } ns
-                ? ns.MetadataName() + "." + type.MetadataName
-                : type.MetadataName;
-    }
-
     public static bool Is(this ITypeSymbol? symbol, string metadataName) => symbol is { } && symbol.MetadataName() == metadataName;
 
     public static bool InheritsFrom(this ITypeSymbol symbol, string metadataName)

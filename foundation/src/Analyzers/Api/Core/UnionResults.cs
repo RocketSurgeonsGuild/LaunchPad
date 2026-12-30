@@ -254,7 +254,7 @@ internal static class UnionResults
             .Select(
                  p => new UnionMemberModel(
                      p.Name,
-                     Naming.CamelCase(p.Name),
+                     Identifiers.CamelCase(p.Name),
                      p.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified(),
                      documentation is null ? null : Documentation.Summary(p, documentation)
                  )

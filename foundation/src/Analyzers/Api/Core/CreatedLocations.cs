@@ -22,7 +22,7 @@ internal static class CreatedLocations
 
             var candidates = Candidates(hosts, host);
             var diagnostics = new List<DiagnosticInfo>(readings[index].Diagnostics);
-            var operations = host.Operations.AsImmutableArray().ToBuilder();
+            var operations = host.Operations.Items.ToBuilder();
             for (var o = 0; o < operations.Count; o++)
             {
                 var operation = operations[o];

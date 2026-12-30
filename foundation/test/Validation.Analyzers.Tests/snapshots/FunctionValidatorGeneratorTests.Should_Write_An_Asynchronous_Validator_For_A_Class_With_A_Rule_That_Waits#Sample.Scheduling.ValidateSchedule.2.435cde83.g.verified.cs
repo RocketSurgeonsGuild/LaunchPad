@@ -9,7 +9,7 @@ using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 namespace Sample
 {
-    partial class Scheduling
+    static partial class Scheduling
     {
         /// <summary>
         ///     The rules Validate declares for a <see cref="Sample.Schedule" /> as a whole.

@@ -360,7 +360,7 @@ internal static class HostReader
             createdTarget?.FullyQualified(),
             null,
             EquatableArray<string>.Empty,
-            Naming.CamelCase(String(apiOperation, "GraphQLName") ?? String(args, "Name") ?? name),
+            Identifiers.CamelCase(String(apiOperation, "GraphQLName") ?? String(args, "Name") ?? name),
             graphQLIsQuery,
             // A nested response (CreateRocket.Response) gets its container in front, or every nested Response would be one GraphQL type.
             responseNotNull is INamedTypeSymbol { ContainingType: { } outer } nested ? outer.Name + nested.Name : null,
@@ -756,7 +756,7 @@ internal static class HostReader
             : null;
         var member = members.FirstOrDefault(m => m.Source == BindingSource.Query && m.Name == implemented)
                   ?? members.FirstOrDefault(m => m.Source == BindingSource.Query && string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase));
-        return member?.WireName ?? Naming.CamelCase(name);
+        return member?.WireName ?? Identifiers.CamelCase(name);
     }
 
     // The request type of [Creates]/[Starts]: the generic attribute's type argument, or the Type the other one is given.
@@ -784,7 +784,7 @@ internal static class HostReader
     // The documented public properties of a response type, by their camel-cased JSON names.
     private static EquatableArray<DescriptionModel> ResponseDescriptions(INamedTypeSymbol type, IReadOnlyDictionary<string, DocumentationEntry> documentation) =>
         ReadMembers(type)
-           .Select(m => Documentation.Summary(m.Symbol, documentation) is { } summary ? new DescriptionModel(Naming.CamelCase(m.Name), summary) : null)
+           .Select(m => Documentation.Summary(m.Symbol, documentation) is { } summary ? new DescriptionModel(Identifiers.JsonCamelCase(m.Name), summary) : null)
            .OfType<DescriptionModel>()
            .ToEquatableArray();
 
@@ -874,10 +874,10 @@ internal static class HostReader
                 failed = true;
             }
 
-            var wireName = isEntityTag ? "If-Match" : isIdempotencyKey ? "Idempotency-Key" : WireName(naming) ?? Naming.CamelCase(member.Name);
+            var wireName = isEntityTag ? "If-Match" : isIdempotencyKey ? "Idempotency-Key" : WireName(naming) ?? ( source == BindingSource.Body ? Identifiers.JsonCamelCase(member.Name) : Identifiers.CamelCase(member.Name) );
             if (source == BindingSource.Route && token is null)
             {
-                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.RouteMemberNotInRoute, location, wireType.Name, member.Name, route, Naming.CamelCase(member.Name)));
+                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.RouteMemberNotInRoute, location, wireType.Name, member.Name, route, Identifiers.CamelCase(member.Name)));
                 failed = true;
             }
 
