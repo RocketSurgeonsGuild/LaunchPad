@@ -7,20 +7,14 @@ namespace Rocket.Surgery.LaunchPad.EntityFramework;
 ///     Also enables DateTimeOffset support with Sqlite
 /// </summary>
 /// <typeparam name="TContext"></typeparam>
-/// <inheritdoc />
+/// <param name="options">The options of the context.</param>
 [method: UnconditionalSuppressMessage(
-        "Trimming",
-        "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code",
-        Justification = "<Pending>"
-    )]
-/// <summary>
-///     Default DB Context that ensures that configuration is pulled from the assembly of TContext
-///     Also enables DateTimeOffset support with Sqlite
-/// </summary>
-/// <typeparam name="TContext"></typeparam>
+    "Trimming",
+    "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code",
+    Justification = "<Pending>"
+)]
 public abstract class LpContext<TContext>(DbContextOptions<TContext> options) : DbContext(options) where TContext : DbContext
 {
-
     /// <inheritdoc />
     [UnconditionalSuppressMessage(
         "Trimming",
