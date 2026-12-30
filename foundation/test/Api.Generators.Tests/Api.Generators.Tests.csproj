@@ -37,7 +37,7 @@
         <!-- What the generated event hosts derive from and register. -->
         <ProjectReference Include="$(EventingSource)ServerSentEvents/Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
         <ProjectReference Include="$(EventingSource)AzureServiceBus/Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
-        <ProjectReference Include="$(EventingSource)Foundation.Events.Receiving/Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.Consumers/Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
         <ProjectReference Include="$(EventingSource)EntityFramework.Events/Rocket.Surgery.LaunchPad.EntityFramework.Events.csproj" />
         <ProjectReference Include="$(EventingSource)SignalR/Rocket.Surgery.LaunchPad.SignalR.csproj" />
         <ProjectReference Include="..\..\src\Analyzers\Rocket.Surgery.LaunchPad.Analyzers.csproj" />

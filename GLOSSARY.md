@@ -52,6 +52,10 @@ _Avoid_: Marker, mapper, endpoint group, API surface
 A type that declares, one by one, the events an application sends and receives over one transport. An event only leaves or enters the application where an event host declares it.
 _Avoid_: Publisher, consumer, subscriber, bus
 
+**Producer** and **consumer**:
+The two sides of an event: a producer sends it, a consumer receives and handles it. One application can be both. A package whose name has `Events.Producers` is only for sending, one with `Events.Consumers` only for receiving, and one with neither serves both sides.
+_Avoid_: Using either for an event host, which can list events of both sides
+
 **Group**:
 The name an operation host gives its operations: the middle of their routes, the gRPC package and service.
 _Avoid_: Area, module, route prefix

@@ -4,7 +4,6 @@
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
-        <ProjectReference Include="$(EventingSource)Foundation.Events/Rocket.Surgery.LaunchPad.Foundation.Events.csproj" />
         <ProjectReference Include="..\TestSupport\TestSupport.csproj" />
         <ProjectReference Include="..\..\src\Spatial\Rocket.Surgery.LaunchPad.Spatial.csproj" />
     </ItemGroup>

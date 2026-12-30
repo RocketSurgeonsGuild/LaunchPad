@@ -1,6 +1,6 @@
 using Rocket.Surgery.LaunchPad.Events;
 
-namespace Extensions.Tests;
+namespace Events.Tests;
 
 /// <summary>
 ///     An application taken for its build would receive nothing and send nothing, without a word. <c>SdkDocumentBuildTests</c> has the build

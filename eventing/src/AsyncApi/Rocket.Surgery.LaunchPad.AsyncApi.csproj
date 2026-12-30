@@ -13,7 +13,7 @@
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="$(FoundationSource)AspNetCore/Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
-        <ProjectReference Include="..\Foundation.Events\Rocket.Surgery.LaunchPad.Foundation.Events.csproj" />
+        <ProjectReference Include="..\Events\Rocket.Surgery.LaunchPad.Events.csproj" />
         <!-- Its build assets hold the directives its object model needs under native AOT, so they flow to the application. -->
         <PackageReference Include="Bielu.AspNetCore.AsyncApi" PrivateAssets="none" />
         <!-- the joint maps the documents once the WebApplication is built (IHostCreatedJoint) -->

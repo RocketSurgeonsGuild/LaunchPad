@@ -22,7 +22,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Validation;
 ///     <para>
 ///         A request whose members carry rules and whose response can't carry the failure (it isn't a union, or the union has neither an
 ///         <c>UnprocessableEntity</c> nor a <c>Problem</c> case) is LPAD1045: it would reach its handler unvalidated. The <c>Outcome</c> of a
-///         received event carries it as its <c>Reject</c>, which <c>ReceivedEventRejection</c> of Foundation.Events makes.
+///         received event carries it as its <c>Reject</c>, which <c>ReceivedEventRejection</c> of LaunchPad.Events makes.
 ///     </para>
 /// </remarks>
 [Generator]

@@ -27,8 +27,8 @@
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.AzureServiceBus" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.EntityFramework.Events" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Foundation" />
-        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Foundation.Events" />
-        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Foundation.Events.Receiving" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.Consumers" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Grpc" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Hosting" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.HotChocolate" />

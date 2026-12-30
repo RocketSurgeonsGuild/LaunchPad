@@ -80,7 +80,7 @@ internal static class EventNames
     public const string ReceivesAttribute = Namespace + ".ReceivesAttribute`1";
 
     /// <summary>The package an event host that receives events needs, and the request an application derives from for each.</summary>
-    public const string ReceivingPackage = "Rocket.Surgery.LaunchPad.Foundation.Events.Receiving";
+    public const string ConsumersPackage = "Rocket.Surgery.LaunchPad.Events.Consumers";
 
     public const string Received = Namespace + ".Received`1";
     public const string ReceivedEvent = Namespace + ".IReceivedEvent";
@@ -131,7 +131,7 @@ internal static class EventNames
             [
                 ("Azure Service Bus", AzureServiceBusPackage, AzureServiceBusOptions),
                 .. sends ? new[] { ("Azure Service Bus", OutboxPackage, OutboxExtensions) } : [],
-                .. receives ? new[] { ("Azure Service Bus", ReceivingPackage, Received) } : [],
+                .. receives ? new[] { ("Azure Service Bus", ConsumersPackage, Received) } : [],
             ],
             EventTransportKind.Unknown => [],
             _ => [],

@@ -18,7 +18,7 @@ public class SdkEventPackageTests(string targetFramework)
     private const string AzureServiceBus = "Rocket.Surgery.LaunchPad.AzureServiceBus";
     private const string AzureFunctions = "Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions";
     private const string Outbox = "Rocket.Surgery.LaunchPad.EntityFramework.Events";
-    private const string Receiving = "Rocket.Surgery.LaunchPad.Foundation.Events.Receiving";
+    private const string Receiving = "Rocket.Surgery.LaunchPad.Events.Consumers";
     private const string ServerSentEvents = "Rocket.Surgery.LaunchPad.ServerSentEvents";
     private const string SignalR = "Rocket.Surgery.LaunchPad.SignalR";
     private const string ServiceBus = "Azure.Messaging.ServiceBus";
@@ -57,7 +57,7 @@ public class SdkEventPackageTests(string targetFramework)
     [Arguments(HostModel.AspNetCore, Keryx)]
     [Arguments(HostModel.GenericHost, Keryx)]
     [Arguments(HostModel.AspNetCore, "Microsoft.AspNetCore.SignalR.StackExchangeRedis")]
-    [Arguments(HostModel.None, "Rocket.Surgery.LaunchPad.Foundation.Events")]
+    [Arguments(HostModel.None, "Rocket.Surgery.LaunchPad.Events")]
     [Arguments(HostModel.GenericHost, "Rocket.Surgery.LaunchPad.AzureFunctions.Events")]
     [Arguments(HostModel.GenericHost, "Microsoft.Azure.Functions.Worker.Extensions.ServiceBus")]
     public async Task Should_Not_Add_An_Event_Package_Without_A_Transport(HostModel host, string? package) =>
@@ -149,7 +149,7 @@ public class SdkEventPackageTests(string targetFramework)
     [Test]
     [Arguments("LaunchPadEnableAsyncApi", new[] { AzureServiceBus, Outbox, Receiving })]
     [Arguments("LaunchPadEnableEntityFrameworkEvents", new[] { AzureServiceBus, Receiving, AsyncApi })]
-    [Arguments("LaunchPadEnableEventsReceiving", new[] { AzureServiceBus, Outbox, AsyncApi })]
+    [Arguments("LaunchPadEnableEventsConsumers", new[] { AzureServiceBus, Outbox, AsyncApi })]
     [Arguments("LaunchPadEnableAzureServiceBus", new string[0])]
     public async Task Should_Leave_A_Package_Out_When_Opted_Out(string property, string[] expected) =>
         await ( await Added(HostModel.AspNetCore, [ServiceBus, Npgsql, Keryx], property) ).Should().BeEquivalentTo(expected);
@@ -355,7 +355,7 @@ public class SdkEventPackageTests(string targetFramework)
         foreach (var package in packages) project.ItemPackageReference(package);
         tree.AddProject("app", host, project);
 
-        string[] events = [AsyncApi, AzureServiceBus, Outbox, Receiving, ServerSentEvents, SignalR, "Rocket.Surgery.LaunchPad.Foundation.Events", "Rocket.Surgery.LaunchPad.AzureFunctions.Events", AzureFunctions];
+        string[] events = [AsyncApi, AzureServiceBus, Outbox, Receiving, ServerSentEvents, SignalR, "Rocket.Surgery.LaunchPad.Events", "Rocket.Surgery.LaunchPad.AzureFunctions.Events", AzureFunctions];
         var references = ( await tree.Evaluate("app", Cancellation) ).PackageReferences;
         return [.. events.Where(z => references.Contains($"{z} {{LaunchPadVersion}} (SDK)"))];
     }

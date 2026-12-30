@@ -80,7 +80,7 @@ internal static class EventHostReader
         foreach (var (name, package, type) in EventNames.Packages(transport, sends, receives))
         {
             if (compilation.GetTypeByMetadataName(type) is { }) continue;
-            Report(EventDiagnostics.PackageNotReferenced, attributeLocation, host.Name, sends && package != EventNames.ReceivingPackage ? "sends" : "receives", name, package);
+            Report(EventDiagnostics.PackageNotReferenced, attributeLocation, host.Name, sends && package != EventNames.ConsumersPackage ? "sends" : "receives", name, package);
             canEmit = false;
         }
 

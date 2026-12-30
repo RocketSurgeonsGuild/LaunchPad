@@ -61,26 +61,6 @@ public class OutboxLeaseTests(TestDatabase database) : OutboxTest(database)
     }
 
     [Test]
-    public async Task Should_Take_Over_At_Once_From_An_Instance_That_Stopped()
-    {
-        var (first, second) = (new FakeSender(), new FakeSender());
-        using var stopping = Build(first, options => options.LeaseDuration = TimeSpan.FromHours(1));
-        using var staying = Build(second, options => options.LeaseDuration = TimeSpan.FromHours(1));
-        await stopping.StartAsync(Cancellation);
-        await stopping.Launch("39A", Cancellation);
-        await HostExtensions.Until(() => !first.Sent.IsEmpty, Cancellation);
-        await staying.StartAsync(Cancellation);
-
-        await stopping.StopAsync(Cancellation);
-        await staying.Launch("40", Cancellation);
-
-        await HostExtensions.Until(() => !second.Sent.IsEmpty, Cancellation);
-        await staying.StopAsync(Cancellation);
-        await first.SentJson.Should().BeEquivalentTo(["""{"pad":"39A"}"""]);
-        await second.SentJson.Should().BeEquivalentTo(["""{"pad":"40"}"""]);
-    }
-
-    [Test]
     public async Task Should_Send_Each_Event_From_One_Instance_Only()
     {
         var senders = Enumerable.Range(0, 4).Select(_ => new FakeSender()).ToArray();

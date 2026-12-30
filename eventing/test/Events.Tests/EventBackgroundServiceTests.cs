@@ -3,7 +3,7 @@ using Microsoft.Extensions.Hosting;
 
 using Rocket.Surgery.LaunchPad.Events;
 
-namespace Extensions.Tests;
+namespace Events.Tests;
 
 /// <summary>
 ///     An outbox and an inbox each have a background service of their own, so an application that only sends events runs nothing that is about

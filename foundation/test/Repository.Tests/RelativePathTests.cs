@@ -54,7 +54,7 @@ public partial class RelativePathTests
     [Arguments("grpc/src/Grpc/Grpc.csproj", "../../../foundation/src/Foundation/Foundation.csproj", true)]
     [Arguments("grpc/src/Grpc/Grpc.csproj", "$(MSBuildThisFileDirectory)../../../Directory.Build.props", true)]
     [Arguments("grpc/test/Grpc.Tests/Grpc.Tests.csproj", @"..\..\src\Grpc\Grpc.csproj", false)]
-    [Arguments("eventing/src/SignalR/SignalR.csproj", @"..\Foundation.Events\Foundation.Events.csproj", false)]
+    [Arguments("eventing/src/SignalR/SignalR.csproj", @"..\Events\Events.csproj", false)]
     [Arguments("foundation/test/Api/Aot/Server/Server.csproj", "../../../../../grpc/src/Grpc/Grpc.csproj", true)]
     [Arguments("foundation/test/Api/Aot/Server/Server.csproj", "../../../../src/Foundation/Foundation.csproj", false)]
     [Arguments("sample/Sample.Grpc/Sample.Grpc.csproj", "../../foundation/src/Primitives/Primitives.csproj", true)]

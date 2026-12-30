@@ -20,7 +20,7 @@
         <ProjectReference Include="../../../../src/Authorization/Rocket.Surgery.LaunchPad.Authorization.csproj" />
         <ProjectReference Include="../../../../src/Authorization.AspNetCore/Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" />
         <ProjectReference Include="$(EventingSource)AzureServiceBus/Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
-        <ProjectReference Include="$(EventingSource)Foundation.Events.Receiving/Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.Consumers/Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
         <ProjectReference Include="$(GrpcSource)Grpc/Rocket.Surgery.LaunchPad.Grpc.csproj" />
         <ProjectReference Include="$(EventingSource)ServerSentEvents/Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
         <ProjectReference Include="$(EventingSource)SignalR/Rocket.Surgery.LaunchPad.SignalR.csproj" />
@@ -39,8 +39,8 @@
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.SignalR" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.StrawberryShake" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Foundation" />
-        <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Foundation.Events" />
-        <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Foundation.Events.Receiving" />
+        <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Events" />
+        <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Events.Consumers" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.NodaTime" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Spatial" />
     </ItemGroup>
