@@ -95,6 +95,9 @@ internal sealed class RuleReader
     // does.
     private readonly record struct Argument(string Expression, string Binding, string Manifest)
     {
+        // What a message shows for it, where that isn't what the call passes.
+        public string? Shown { get; init; }
+
         public static Argument Constant(string expression, string? manifest = null) => new(expression, expression, manifest ?? expression);
     }
 
@@ -188,7 +191,7 @@ internal sealed class RuleReader
         {
             if (attribute.ConstructorArguments is not [{ Value: string pattern }]) return;
             var options = Named(attribute, "Options") is { Value: int value } ? value : 0;
-            AddRule(context, attribute, Rule, "Matches", [AddRegex(context, attribute, pattern, pattern, options)]);
+            AddRule(context, attribute, Rule, "MatchesInTime", [AddRegex(context, attribute, pattern, pattern, options)]);
             return;
         }
 
@@ -332,7 +335,7 @@ internal sealed class RuleReader
                 break;
             case "RegularExpressionAttribute" when arguments is [{ Value: string pattern }]:
                 // The attribute matches the whole value.
-                AddRule(context, attribute, Rule, "Matches", [AddRegex(context, attribute, pattern, "^(?:" + pattern + ")$", 0)]);
+                AddRule(context, attribute, Rule, "MatchesInTime", [AddRegex(context, attribute, pattern, "^(?:" + pattern + ")$", 0)]);
                 break;
             case "EmailAddressAttribute":
                 AddRule(context, attribute, Rule, "EmailAddress", []);
@@ -406,7 +409,8 @@ internal sealed class RuleReader
         var type = ValidationSymbols.TypeOf(other);
         var parameter = "other" + other.Name;
         if (context.Reads.All(z => z.Name != other.Name)) context.Reads.Add(new(other.Name, parameter, type.ToDisplayString(ValidationSymbols.Annotated)));
-        return new(parameter, "default(" + type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ")", other.Name);
+        // A message names the member: its value may be a password.
+        return new(parameter, "default(" + type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ")", other.Name) { Shown = SymbolDisplay.FormatLiteral(other.Name, true) };
     }
 
     // A constant an attribute takes as an object, as the member's type: a string is parsed, a number is converted.
@@ -490,7 +494,7 @@ internal sealed class RuleReader
         {
             // A pattern is not something a message shows.
             if (arguments[i].Binding == "default(" + Regex + ")") continue;
-            placeholders.Add(new(bound.Placeholders[i], arguments[i].Expression));
+            placeholders.Add(new(bound.Placeholders[i], arguments[i].Shown ?? arguments[i].Expression));
         }
 
         var check = container + "." + method + "(" + string.Join(", ", first.Concat(arguments.Select(static z => z.Expression))) + ")";

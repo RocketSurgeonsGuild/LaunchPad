@@ -127,6 +127,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static void EnsureCity(string? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.NotEmpty(value))
             {
                 sink.Add("City", "NotEmpty", "{Name} must not be empty", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "City"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value));
@@ -140,6 +142,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public void EnsurePostCode(string? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.MaxLength(value, 8))
             {
                 sink.Add("PostCode", "MaxLength", "{Name} must be at most {Max} characters long", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "PostCode"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Max", 8));
@@ -155,9 +159,11 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static void EnsureCountry(string? value, string? otherCity, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.NotEqual(value, otherCity))
             {
-                sink.Add("Country", "NotEqual", "{Name} must not be equal to {Other}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Country"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Other", otherCity));
+                sink.Add("Country", "NotEqual", "{Name} must not be equal to {Other}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Country"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Other", "City"));
             }
         }
 
@@ -168,9 +174,11 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static void EnsureRegion(string? value, string? otherNotes, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.NotEqual(value, otherNotes))
             {
-                sink.Add("Region", "NotEqual", "{Name} must not be equal to {Other}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Region"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Other", otherNotes));
+                sink.Add("Region", "NotEqual", "{Name} must not be equal to {Other}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Region"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Other", "Notes"));
             }
         }
 
@@ -181,6 +189,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public void EnsureStreet(global::Sample.Address instance, string? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             global::Sample.Address.ValidateAddress_Street(instance, value, _postCodes, ref sink);
         }
     }

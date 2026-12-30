@@ -80,6 +80,7 @@ internal sealed class FunctionReader
         public string Type { get; } = type;
         public string Method { get; } = method;
         public StringBuilder Body { get; } = new();
+        public StringBuilder Finds { get; } = new();
         public List<string> Manifest { get; } = [];
         public bool IsAsync { get; set; }
         public bool ReadsValue { get; set; }
@@ -90,8 +91,9 @@ internal sealed class FunctionReader
     // A condition a group of rules is under: v.When(x => ..., v => { ... }).
     private sealed record Condition(ExpressionSyntax Expression, bool Negate, string Instance);
 
-    // Where a statement is read: the builder's name, the value its lambdas are about, and, inside EnsureEach, the method being written.
-    private sealed record Scope(string Builder, string Instance, ITypeSymbol Model, IReadOnlyList<Condition> Conditions, MemberBuilder? Into, string Indent);
+    // Where a statement is read: the builder's name, the value its lambdas are about, and, inside EnsureEach, the method being written and what finds
+    // the collections of an item for a form.
+    private sealed record Scope(string Builder, string Instance, ITypeSymbol Model, IReadOnlyList<Condition> Conditions, MemberBuilder? Into, string Indent, StringBuilder? Finds = null);
 
     // One rule of a chain, before the chain is written.
     private sealed class RuleBuilder
@@ -207,6 +209,10 @@ internal sealed class FunctionReader
 
         if (_members.Count == 0 && _includes.Count == 0) return null;
 
+        // A request of this compilation is looked at where it is declared, with every rule it has: one that derives from the abstract
+        // request or the interface this function is for as well.
+        if (foreign && !target.IsAbstract && ValidatedResponses.Unanswered(target, location.GetLocation()) is { } unanswered) _diagnostics.Add(unanswered);
+
         var tree = _syntax.SyntaxTree;
         var namespaces = _syntax.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Reverse().ToList();
         var @namespace = TargetReader.NamespaceOf(container);
@@ -233,7 +239,7 @@ internal sealed class FunctionReader
                .ToEquatableArray(),
             _members
                .Select(
-                    static z => new ContributedMemberModel(z.Member, z.Type, z.Method, z.IsAsync, z.ReadsValue, z.Body.ToString(), z.Manifest.ToEquatableArray(), z.Nested)
+                    static z => new ContributedMemberModel(z.Member, z.Type, z.Method, z.IsAsync, z.ReadsValue, z.Body.ToString(), z.Manifest.ToEquatableArray(), z.Nested, z.Finds.ToString())
                 )
                .ToEquatableArray(),
             _fields.ToEquatableArray(),
@@ -448,9 +454,27 @@ internal sealed class FunctionReader
         WriteLoopStart(into, indent, value, member, n);
         Line(into, indent + "        if (__item" + n + " is { } " + present + ")");
         Line(into, indent + "        {");
-        ReadBody(lambda, new(itemBuilder, present, item, scope.Conditions, into, indent + "            "));
+        var finds = new StringBuilder();
+        ReadBody(lambda, new(itemBuilder, present, item, scope.Conditions, into, indent + "            ", finds));
         Line(into, indent + "        }");
         WriteLoopEnd(into, indent, n);
+        var inItem = finds.Length == 0 ? "" : "if (__item is { } " + present + ") { " + finds + "} ";
+        if (scope.Into is null)
+        {
+            into.Finds.Append(inItem);
+        }
+        else
+        {
+            FindItems(scope, member, inItem);
+        }
+    }
+
+    // The collection of an item, for a form that has an input for each of its items.
+    private static void FindItems(Scope scope, string member, string inItem)
+    {
+        if (member.Length == 0) return;
+        var items = "fields.Add(" + Literal(member) + ", " + scope.Instance + "." + Identifiers.Escape(member);
+        scope.Finds!.Append(inItem.Length == 0 ? items + "); " : items + ", static (__item, fields) => { " + inItem + "}); ");
     }
 
     private string Local()
@@ -472,6 +496,7 @@ internal sealed class FunctionReader
         Line(into, indent + "    var __index" + n + " = 0;");
         Line(into, indent + "    foreach (var __item" + n + " in __items" + n + ")");
         Line(into, indent + "    {");
+        Line(into, indent + "        if (" + Sink + ".IsDone) break;");
         Line(into, indent + "        var __itemPath" + n + " = " + Sink + ".Enter(__index" + n + ");");
     }
 
@@ -604,6 +629,8 @@ internal sealed class FunctionReader
             ReadRule(call, symbol, container, method, into, functions, rules, scope, value);
         }
 
+        if (each && scope.Into is not null) FindItems(scope, member, "");
+
         // The manifest says what a rule is about and whether it always holds: a schema states only the rules that do.
         var forEach = each || scope.Into is not null;
         foreach (var rule in rules)
@@ -666,6 +693,28 @@ internal sealed class FunctionReader
         );
     }
 
+    // A constant by its value, as an attribute has it, however it is written: 0x10, 1_000 or the name of a const. One of an enumeration, whose
+    // value says less than its name, and anything else as it is written.
+    // The path of x => x.Password or x => x.Owner.Name, and null for a function that makes a value of its own.
+    private static string? OtherMember(ExpressionSyntax function)
+    {
+        if (function is not LambdaExpressionSyntax { Body: ExpressionSyntax body } lambda || ParameterNames(lambda) is not [var parameter]) return null;
+        var names = new Stack<string>();
+        while (body is MemberAccessExpressionSyntax { RawKind: (int)SyntaxKind.SimpleMemberAccessExpression } access)
+        {
+            names.Push(access.Name.Identifier.ValueText);
+            body = access.Expression;
+        }
+
+        return names.Count > 0 && body is IdentifierNameSyntax { Identifier.ValueText: var root } && root == parameter ? string.Join(".", names) : null;
+    }
+
+    private string Stated(ExpressionSyntax expression) =>
+        _model.GetConstantValue(expression) is { HasValue: true, Value: { } value } && _model.GetTypeInfo(expression).Type?.TypeKind is not TypeKind.Enum
+         && SymbolDisplay.FormatPrimitive(value, quoteStrings: true, useHexadecimalNumbers: false) is { } constant
+            ? constant
+            : expression.ToString();
+
     private void ReadRule(
         InvocationExpressionSyntax call,
         IMethodSymbol symbol,
@@ -685,12 +734,13 @@ internal sealed class FunctionReader
         var expressions = new List<string>();
         var bindings = new List<string> { "default(" + valueType + ")", };
         var shown = new List<bool>();
+        var named = new Dictionary<int, string>();
         var manifest = new List<string>();
         (ExpressionSyntax Expression, string Pattern, string Problem)? notPublished = null;
 
         // A pattern written as a string is held as a Regex by the type the rules are written into: one that matches what the published pattern
         // matches. A Regex the application passes is its own, and no schema states it.
-        var isPattern = method == "Matches"
+        var isPattern = method == "MatchesInTime"
          && container == "global::" + ValidationSymbols.RulesNamespace + ".Rule"
          && symbol.Parameters is [{ Type.SpecialType: SpecialType.System_String }, ..];
         if (isPattern)
@@ -734,6 +784,8 @@ internal sealed class FunctionReader
                 if (parameter is INamedTypeSymbol { TypeKind: TypeKind.Delegate, DelegateInvokeMethod.ReturnType: var returned })
                 {
                     expressions.Add(Invoke(into, functions, expression, scope.Instance));
+                    // A message names the member it is compared with: its value may be a password.
+                    if (OtherMember(expression) is { } other) named[expressions.Count - 1] = Literal(other);
                     bindings.Add("default(" + returned.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ")");
                 }
                 else
@@ -743,7 +795,7 @@ internal sealed class FunctionReader
                 }
 
                 shown.Add(parameter is not INamedTypeSymbol { Name: "Regex" });
-                manifest.Add(expression.ToString());
+                manifest.Add(Stated(expression));
             }
         }
 
@@ -765,7 +817,7 @@ internal sealed class FunctionReader
         };
         for (var i = 0; i < expressions.Count && i < bound.Placeholders.Count; i++)
         {
-            if (shown[i]) rule.Placeholders.Add((bound.Placeholders[i], expressions[i]));
+            if (shown[i]) rule.Placeholders.Add((bound.Placeholders[i], named.TryGetValue(i, out var other) ? other : expressions[i]));
         }
 
         if (bound.IsAsync) into.IsAsync = true;

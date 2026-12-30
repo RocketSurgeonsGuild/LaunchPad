@@ -16,7 +16,7 @@ namespace Rocket.Surgery.LaunchPad.NodaTime.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Core)]
-public class TimeJoint : IServiceJoint, ISetupJoint
+public sealed class TimeJoint : IServiceJoint, ISetupJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services)

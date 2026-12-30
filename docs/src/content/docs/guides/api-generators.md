@@ -402,7 +402,13 @@ app.MapControllers();
   `Group` or `RoutePrefix`. An attribute of your own that derives from `[Route]` has its template in its code, where the generator can't read
   it, and is LPAD1059: write `[Route("...")]` instead.
 - Actions return MVC results, so responses use MVC's formatters and `AddJsonOptions` settings, and carry `[ProducesResponseType]` for
-  ApiExplorer. Binding failures answer 400 through `[ApiController]`.
+  ApiExplorer.
+- What MVC can't read is answered 400, before the request is sent: a missing or malformed body, and a route, query or header value that isn't
+  of its member's type. MVC doesn't validate the body it read. The [mediator](#validation) does, so a request that breaks a rule answers 422,
+  the `System.ComponentModel.DataAnnotations` attributes of a `[Validate]` type included, as on a Minimal API.
+- A query or header value that isn't there follows MVC's rules, which differ from those of a Minimal API: a string that isn't nullable is a 400,
+  and an empty or blank one too, and any other member gets the default of its type. Make the member nullable where the difference matters.
+- Your own actions keep all of ASP.NET Core's behavior, which answers 400 for an invalid model too.
 - Keryx's `ISender` is resolved inside the action, so the host's constructor is yours.
 - MVC only discovers `public` controllers.
 
@@ -512,7 +518,7 @@ app.MapRocketsService();
   own tools: a nested `[Map]`, `[MapProperty]`, `[MapValue]` or an `[AfterMap]` hook that sets what the property matching can't.
 - Void operations answer an empty response message (`google.protobuf.Empty`), and a `null` response `NotFound`.
 - A union response answers its value case; an error case throws its status with its name in the `case` trailer, as on code-first hosts. The
-  `case-bin` trailer carries the case only when you map it to a proto message (`[Map<NotReady, NotReadyError>]`, filled in place), so a
+  `Errors` of an `Invalid` or `UnprocessableEntity` are in the `validation-failures-bin` trailer, as there. The `case-bin` trailer carries the case only when you map it to a proto message (`[Map<NotReady, NotReadyError>]`, filled in place), so a
   client can decode it with its own copy of the `.proto`.
 - `[OperationHost(Group)]` doesn't apply: the `.proto` names the service (LPAD1021).
 
@@ -612,7 +618,9 @@ matches no name and has no `[ApiError]` is LPAD1028. Each transport carries the 
   camel-cased extensions; a problem's detail, title, link (as `type`) and instance fill those fields and its properties are extensions.
   In OpenAPI each status has a schema per case, keyed on `case` (see [OpenAPI documents](#openapi-documents)).
 - **gRPC**: an `RpcException` with the status, the case name in the `case` trailer and the case, serialized by protobuf-net, in the
-  `case-bin` trailer (left out for a case without members). A problem's detail is the status message and it has no `case-bin`. A case with members needs `[DataContract]` or `[ProtoContract]` (LPAD1014), and
+  `case-bin` trailer (left out for a case without members). A problem's detail is the status message and it has no `case-bin`; the `Errors` of
+  an `Invalid` or `UnprocessableEntity`, or of a case of your own whose member is a dictionary of `ValidationError[]` by path, are in the
+  `validation-failures-bin` trailer, and follow the detail in the status message, one on each line (see [Validation](#validation)). A case with members needs `[DataContract]` or `[ProtoContract]` (LPAD1014), and
   `GetProto()` declares its message.
 - **GraphQL**: an error whose `extensions.code` is the code from the table (or `[ApiError(GraphQLCode)]`), with the case name in
   `extensions.case` and the case's members as extensions. A problem's detail is the error message and its properties are extensions. The
@@ -624,23 +632,34 @@ above. GraphQL hosts skip streams (LPAD1015).
 
 A stream has no response to answer with, so it can also fail by throwing, when its first item is asked for. A request with no response (an
 `IRequest`) has none either, and throws the same exceptions. They are in `Rocket.Surgery.LaunchPad.Foundation`, except
-`ValidationFailedException`, which is in `Rocket.Surgery.LaunchPad.Validation` and is thrown for a request that does not meet its rules:
+`ValidationFailedException`, which is in `Rocket.Surgery.LaunchPad.Validation` and is thrown for a request that does not meet its rules, one
+whose response has no case for the failures included:
 
-| Exception                   | HTTP | gRPC                 | GraphQL code      | `case`         |
-| --------------------------- | ---- | -------------------- | ----------------- | -------------- |
-| `NotFoundException`         | 404  | `NotFound`           | `NOTFOUND`        |                |
-| `NotAuthenticatedException` | 401  | `Unauthenticated`    | `UNAUTHENTICATED` | `Unauthorized` |
-| `NotAuthorizedException`    | 403  | `PermissionDenied`   | `FORBIDDEN`       | `Forbidden`    |
-| `RequestFailedException`    | 400  | `FailedPrecondition` | `FAILED`          |                |
-| `ValidationFailedException` | 422  | `InvalidArgument`    | `VALIDATION`      |                |
+| Exception                   | HTTP | gRPC                 | GraphQL code      | `case`                                       |
+| --------------------------- | ---- | -------------------- | ----------------- | -------------------------------------------- |
+| `NotFoundException`         | 404  | `NotFound`           | `NOTFOUND`        |                                              |
+| `NotAuthenticatedException` | 401  | `Unauthenticated`    | `UNAUTHENTICATED` | `Unauthorized`                               |
+| `NotAuthorizedException`    | 403  | `PermissionDenied`   | `FORBIDDEN`       | `Forbidden`                                  |
+| `RequestFailedException`    | 400  | `FailedPrecondition` | `FAILED`          |                                              |
+| `ValidationFailedException` | 422  | `InvalidArgument`    | `BAD_USER_INPUT`  | `UnprocessableEntity`, over gRPC and GraphQL |
 
 `NotAuthenticatedException` is for a caller who isn't signed in and `NotAuthorizedException` for one who is and may not do this. Both are
 answered as the `Unauthorized` and `Forbidden` cases of a union response, so a client handles a refusal the same way wherever it comes from.
 Over HTTP the exception handler answers an exception as ProblemDetails, so the application calls `UseExceptionHandler()`; over gRPC
 LaunchPad's interceptors answer it.
 
+A GraphQL error has the message of one of these exceptions, and of an exception of your own that implements `IProblemDetailsData`, whose code
+is `UNKNOWN`. For any other exception a field throws it says what HotChocolate says, `Unexpected Execution Error`, without a code. The
+exception's message and stack trace are in its extensions only where HotChocolate's `IncludeExceptionDetails` is on. By default that is while
+a debugger is attached; to have it in development:
+
+```csharp
+builder.Services.AddGraphQLServer().ModifyRequestOptions(options => options.IncludeExceptionDetails = builder.Environment.IsDevelopment());
+```
+
 A `null` response still answers 404 for a nullable response that isn't a union. An operation that answers once does not report a failure
-by throwing: its failures are cases of its response, and any other exception answers as an unexpected error (500 over HTTP).
+by throwing: its failures are cases of its response, and any other exception answers as an unexpected error (500 over HTTP). The one
+exception is a request that breaks its rules and whose response has no case for that, which [validation](#validation) reports when you build.
 
 ### Optimistic concurrency
 
@@ -691,8 +710,7 @@ whatever its type.
   and the handler doesn't run. A nullable member makes the header optional: without it, or with `*`, the handler gets null and skips its
   check. A member that isn't nullable makes the header required: a request without it, or with `*`, answers 428 Precondition Required as
   problem details, which tells the caller to read the resource and send its entity tag, and the handler doesn't run. That holds for a
-  request with a body too: a generated controller keeps the member out of MVC's validation of the body, which would otherwise answer 400
-  for a required string missing from it. A reference type in code without nullable annotations (`#nullable disable`) may be null, so its
+  request with a body too. A reference type in code without nullable annotations (`#nullable disable`) may be null, so its
   header is optional. gRPC and GraphQL carry the member as an ordinary member of its type.
 - **`PreconditionFailed`** (in `Rocket.Surgery.LaunchPad.Foundation`, or any case named so) answers 412, gRPC `Aborted`, GraphQL
   `PRECONDITION_FAILED`. It is for a stale entity tag; `Conflict` (409) is for a request that clashes with data the caller couldn't have
@@ -811,23 +829,46 @@ The key is honored in the mediator, so every transport behaves alike. Foundation
 looks the key up in the `IIdempotencyStore`: a key it has seen is answered with the response stored for it, and the handler does not run.
 The first request with a key runs, and what its handler returned is stored, a value case or an error case alike, unless it refuses the caller.
 
-- A request without a key (a null member) runs as usual and stores nothing.
+- A request without a key (a null member, or an empty text as a gRPC client sends for a member that isn't set) runs as usual and stores
+  nothing.
+- A key has 255 characters at most, no control character, and is valid Unicode. One that breaks this rule is answered with the `UnprocessableEntity` case (or `Problem`, 422),
+  and the handler does not run.
+- Two requests that arrive at once with one key run the handler once. The other is answered with the `Conflict` case, or with the stored
+  response where the first is done by then.
 - Validation runs first, so a request that fails it stores nothing and can be corrected and sent again with the same key. A handler that
   throws stores nothing either, and releases the key, so a retry runs.
 - An `Unauthorized` or `Forbidden` case, any other case that answers 401 or 403, and a `Problem` that is one of them are not stored. A
   caller who signs in or is given the right can send the request again with the same key.
 - A key belongs to its operation and its caller: the same key sent to two operations runs both, and so does the same key sent by two
   callers. See the next section.
-- Entries are kept 24 hours. Change that with `services.Configure<IdempotencyOptions>(o => o.Expiration = TimeSpan.FromHours(1))`.
+- A response is kept 24 hours (`IdempotencyOptions.Expiration`), and a key without one is in use for 5 minutes at most
+  (`IdempotencyOptions.InUseExpiration`). Change either with
+  `services.Configure<IdempotencyOptions>(o => o.InUseExpiration = TimeSpan.FromMinutes(15))`. A time that isn't positive, or is longer than
+  3650 days, stops the application when it starts.
 - The response is stored as JSON through the application's JSON options, with no reflection. Its value case must be in a JSON context,
   as it is for the HTTP servers, and LaunchPad's standard problems are in Foundation's. A problem of a kind LaunchPad doesn't know is not
   stored.
 
 A Keryx host that references `Microsoft.Extensions.Caching.Hybrid` gets the default store, which keeps the entries in HybridCache. It
 narrows the window for a double run and does not close it: an entry can be evicted, or lost when the process restarts, and a retry after
-that runs the handler again. An application that needs the window closed registers its own `IIdempotencyStore`, for example one that
+that runs the handler again. An application that has no distributed cache keeps its entries in memory, where only the process that ran a
+request knows its key. An application that needs the window closed registers its own `IIdempotencyStore`, for example one that
 writes the key in the same transaction as its data, and it replaces the default. Without HybridCache and without a store of its own, a
 host runs every request.
+
+The default store needs version 10 or later of `Microsoft.Extensions.Caching.Hybrid`. Two things can keep it from doing its work, and neither
+fails the request:
+
+- **The distributed cache can't be reached.** The request runs, and a warning says that its key wasn't checked. Its response is known only in
+  the memory of the process that ran it, also once the cache is back. Where the cache goes away while a handler runs, other processes answer a
+  retry with the `Conflict` case until the key is no longer in use. A process that starts during such a time takes nothing the cache had
+  before, and warns when it runs a request the cache has an entry for.
+- **The response is larger than HybridCache takes** (`HybridCacheOptions.MaximumPayloadBytes`, 1 MB, the key included). The caller gets it, and a warning
+  names the operation. A retry is answered with the `Conflict` case while the key is in use, and runs the handler again after that.
+
+A store that fails when a response is stored or a key is released doesn't change what the caller gets either: the response, or the
+handler's own exception. The log names the operation, and a retry gets the same as for a response that is too large. A store of your own
+that fails when a key is looked up or marked in use does fail the request, before its handler runs.
 
 Two misuses of a key are answered through the response's cases, as the IETF draft for the header says, and the handler does not run:
 
@@ -838,9 +879,26 @@ Two misuses of a key are answered through the response's cases, as the IETF draf
   replays its response.
 
 The response needs both cases, or a `Problem` case, which carries either: a request with an `[IdempotencyKey]` member whose response
-has neither is LPAD1051. A key is marked in use when its first request begins, and the mark is kept as long as a stored response. A
-request whose process stops before it is answered leaves the key in use until then. The default store marks a key in use once in each
-process; a store of an application's own that adds an entry only where there is none (`TryAddAsync`) does it across processes.
+has neither is LPAD1051. A key is marked in use when its first request begins, for `IdempotencyOptions.InUseExpiration`. Where the
+process is killed before the request is answered, a retry gets `Conflict` until that time is over and then runs. The time is not renewed, so
+make it longer than your slowest handler takes: a retry that comes after it runs the handler a second time beside the first. The caller of
+the first still gets its answer, and a warning says how long it took. Each of the two gets the answer of its own run, and later retries get the
+one that was stored first: a run that fails, or is refused, never takes back the answer of the other. A different request that comes with the
+key after that time runs as well, and the key is its own from then on: the response of the first is not stored, which a warning says, and a retry of the
+first is answered with the `UnprocessableEntity` case.
+
+The default store marks a key in use once in each process, and reads the distributed cache before its own memory, so what another process
+stored counts. Only two processes that change a key at the same moment can miss each other. A store of an application's own does it across processes when its methods are
+atomic: `TryAddAsync` adds an entry only where there is none, and `TryReplaceAsync` and `TryRemoveAsync` change one only while it is the one
+they are given, as an update of a row with the old value in its condition does. An entry whose expiration is over must not count for any of
+them, even when its row is still there: check the time in each query, and have `TryAddAsync` take over such a row. Otherwise a key that a killed process
+left in use stays so until something deletes the row. An entry
+that can't be read any more, because an older version of the application wrote it, is replaced by the first request that comes
+(`TryReplaceAsync`), which then runs. The keys a store is given have 450 characters at most, however long the name of the operation or the
+ID of the caller is: a longer one is hashed.
+
+The log says at the level Information when an operation was answered with a stored response, and when it wasn't run because its key is in
+use. Neither these entries nor the warnings name the key or the caller. A warning has the exception of the store with it, whose own text may.
 
 A key that is not a string is LPAD1049.
 
@@ -963,8 +1021,13 @@ public static partial class CreateRocket
 }
 ```
 
-A request whose members carry rules and whose response is not a union with an `UnprocessableEntity` case (or a `Problem` case, which
-can hold one) is LPAD1045, an error: nothing could carry its failures. A stream request has no response to answer with: its stream
+A request with rules whose response is not a union with an `UnprocessableEntity` case (or a `Problem` case, which can hold one) is
+LPAD1045, an error: nothing could carry its failures. It doesn't matter where the rules are: on the request's members, in a `Validate`
+function or a class validator, or on a class or an interface the request derives from, in another assembly too. Rules you add to a request of
+another assembly are reported at the function. Such a request never reaches its handler either: when it has errors, sending it throws
+`ValidationFailedException`, which every transport answers as a validation failure (over HTTP where the application calls
+`UseExceptionHandler()`). That is also what happens for a validator only the
+running application knows, such as an `IValidator<T>` you register yourself. A stream request has no response to answer with: its stream
 throws `ValidationFailedException` when its first item is asked for, whatever its items are. A request with no response (an
 `IRequest`) has none either, and sending one that has errors throws the same; give it a union response with `NoContent` as its value
 case (`union Result(NoContent, UnprocessableEntity)`) to answer the failures as a case instead. Only errors reject a request: one that only
@@ -976,7 +1039,7 @@ Nothing is registered by hand. Foundation writes these into the projects that ne
   LaunchPad's analyzer wrote for the project's types, and those of the assemblies it references.
 - `LaunchPadValidatorBehavior`, a Keryx behavior for every request and stream request, into each Keryx host. In Keryx's validation
   phase it runs the request's `IValidator<TRequest>` and, when the request has errors, answers the case without calling the handler,
-  or throws `ValidationFailedException` for a stream. A request without a validator passes through.
+  or throws `ValidationFailedException` for a stream and for a response without such a case. A request without a validator passes through.
 - `LaunchPadNotificationValidatorBehavior`, a Keryx behavior for every notification, into each Keryx host. It runs the notification's
   `IValidator<TNotification>` before any handler. A publish has no response to carry the failures, so one of a notification that has
   errors throws `ValidationFailedException` and reaches no handler. A notification without a validator passes through.
@@ -986,16 +1049,52 @@ Nothing is registered by hand. Foundation writes these into the projects that ne
 
 `LaunchPadEnableValidation` set to `false` in a project leaves all of it out.
 
-The case's `Errors` holds the failure messages by the path of the member (`Stages[2].Thrust` for a nested one). Every transport answers it like any other `UnprocessableEntity` case:
+The case's `Errors` holds the failures by the path of the member (`Stages[2].Thrust` for a nested one, an empty path for the whole request),
+each a `ValidationError` with its code, its message and the values the message was made with, in the order the rules ran. What the client sent
+is not among those values: a rule that compares two members has the name of the other one. Every transport answers it like any other `UnprocessableEntity` case:
 
-| Transport | A request that fails validation answers                                                                               |
-| --------- | --------------------------------------------------------------------------------------------------------------------- |
-| HTTP      | 422 problem details with `case: UnprocessableEntity` and `errors`, an object of property name to an array of messages |
-| gRPC      | `InvalidArgument`, with `UnprocessableEntity` in the `case` trailer                                                   |
-| GraphQL   | one error with `extensions.code` `BAD_USER_INPUT`, `extensions.case` `UnprocessableEntity` and `extensions.errors`    |
+| Transport | A request that fails validation answers                                                                                                       |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| HTTP      | 422 problem details with `case: UnprocessableEntity` and `errors`, an object of path to an array of failures                                  |
+| gRPC      | `InvalidArgument`, with `UnprocessableEntity` in the `case` trailer and the failures in `validation-failures-bin`                             |
+| GraphQL   | one error with `extensions.code` `BAD_USER_INPUT`, `extensions.case` `UnprocessableEntity` and `extensions.errors`, the same object as HTTP's |
 
-The OpenAPI document describes `errors` in the 422 response. A handler that finds a problem validation can't state as a rule returns the
-same case itself.
+Over HTTP `errors` has this form for every request that is rejected as invalid: for a union response, for a stream or a request without a
+response, whose `ValidationFailedException` the exception handler answers, and for the 400 of an `Invalid` case:
+
+```json
+{
+    "status": 422,
+    "case": "UnprocessableEntity",
+    "errors": {
+        "Name": [{ "code": "MinLength", "message": "Name must be at least 3 characters long", "arguments": { "Name": "Name", "Min": "3" } }],
+        "Stages[2].Thrust": [{ "code": "GreaterThan", "message": "Thrust must be greater than 0", "arguments": { "Name": "Thrust", "Other": "0" } }]
+    }
+}
+```
+
+A failure that was thrown has no `case`. The OpenAPI document describes each of these answers, so a generated client reads the code of a
+failure. Only a 400 that ASP.NET Core answers itself has ASP.NET Core's own form: for a value it can't read, such as a body that isn't JSON or
+a route value that isn't a number, and in a hand-written `[ApiController]`.
+
+Over gRPC `validation-failures-bin` is UTF-8 JSON, an array with an object for each failure of its `path`, `code`, `message` and `arguments`,
+and the status detail lists the messages for a person to read. In GraphQL a rejected field is one error, however many failures it has. Both
+answer a request whose failures are thrown (a stream, or a request without a response) in the same way as the case, and an `Invalid` or
+`UnprocessableEntity` that a handler returns with `Errors` as well; `case` tells which of the two it is.
+
+A rule that only warns is never among the failures. Its warning goes with the answer whether the request was accepted or rejected, for every
+operation: in the `Validation-Notices` header over HTTP, the `validation-notices-bin` trailer over gRPC, and the `validationNotices` extension
+of a GraphQL result. A GraphQL batch of variables has those of all its sets in its first result, and a deferred result or an event of a
+subscription has none.
+
+An answer lists 100 failures at most, and fewer where a header or a trailer has no room for them. A list that was cut ends with an entry of the
+code `MoreFailures`. [Limits](../../concepts/validation/#limits) has the numbers and how to change them.
+
+A handler that finds a problem validation can't state as a rule returns the same case itself:
+
+```csharp
+return new UnprocessableEntity("The rocket can't launch.") { Errors = new Dictionary<string, ValidationError[]> { ["Pad"] = [new("Taken", "The pad is taken")] } };
+```
 
 ### Deprecating an operation
 
@@ -1146,8 +1245,9 @@ answers is a response. An operation with `Policy`, `Roles` or `AuthenticationSch
 `Rocket.Surgery.LaunchPad.OpenApi` is what brings OpenAPI into an application. The LaunchPad SDK adds it to every ASP.NET Core application,
 and to another project, such as a library, that references `Rocket.Surgery.LaunchPad.AspNetCore` or `Rocket.Surgery.LaunchPad.AspNetCore.Mvc` itself, as an operation
 is described only where the project that declares its host references OpenAPI. A library that gets those packages through another one, or that
-doesn't use the SDK, references `Rocket.Surgery.LaunchPad.OpenApi` itself: without it, its operations work and are in no document. Set
-`LaunchPadEnableOpenApi` to `false` to have no OpenAPI, in the application and in each library with hosts. That leaves the viewer out too.
+doesn't use the SDK, references `Rocket.Surgery.LaunchPad.OpenApi` itself: without it, its operations work and no document describes them, which
+LPAD1061 warns about on each Minimal API and controller host. (A document of the same name that another project registers lists them, with only what ASP.NET Core finds by itself.) Set `LaunchPadEnableOpenApi` to `false` to have no OpenAPI, in the application
+and in each library with hosts. That leaves the viewer out too, and in a library it turns the warning off, with or without the SDK.
 
 When the server references Microsoft.AspNetCore.OpenApi, each endpoint also gets a generated operation transformer for what metadata can't
 say. It is registered on the endpoint itself: `Map{Host}()` calls `AddOpenApiOperationTransformer`, and a controller action carries a
@@ -1168,13 +1268,14 @@ document is built.
                   id: { type: string, format: uuid }
     ```
 
-    A 400 that the endpoint also answers for a value it can't bind keeps its plain ProblemDetails schema, since that problem has no case.
+    A 400 that the endpoint also answers for a value it can't bind is an `anyOf` of the cases and that problem, which has no case.
 
 - **Created.** A `[Creates]` response's 201 has a `Location` header.
 - **Accepted.** A `[Starts<T>]` response's 202 has a `Location` header, and a response with a `[RetryAfter]` member has a `Retry-After`
   header.
 - **Deprecated.** The operation of an `[Obsolete]` request is `deprecated: true` (see [deprecating an operation](#deprecating-an-operation)).
-- **Authorization.** The 401 has a `WWW-Authenticate` header.
+- **Authorization.** The 401 has a `WWW-Authenticate` header, and the scopes of the request are
+  [security requirements](../../concepts/authorization/#what-the-openapi-documents-say).
 - **XML documentation.** The summaries of the request type, its response type and each union error case describe their schemas, and
   their properties' summaries describe the properties and the route, query and header parameters. A positional record's property without
   a summary of its own takes the record's `<param>` for it, so `/// <param name="Id">The rocket's id.</param>` is enough. LaunchPad's standard
@@ -1185,16 +1286,16 @@ document is built.
 - **Validation rules.** The rule attributes on the request's members are read at compile time and written into the request body's
   schema or the route, query and header parameters:
 
-    | Rule                                                                  | Schema                                     |
-    | --------------------------------------------------------------------- | ------------------------------------------ |
-    | `[NotNull]`                                                           | required                                   |
-    | `[NotEmpty]`                                                          | required, `minLength: 1` (`minItems: 1`)   |
-    | `[MinLength]`, `[MaxLength]`, `[Length]`                              | `minLength`/`maxLength` (items for a list) |
-    | `[InclusiveBetween]`, `[GreaterThanOrEqualTo]`, `[LessThanOrEqualTo]` | `minimum`/`maximum`                        |
-    | `[ExclusiveBetween]`, `[GreaterThan]`, `[LessThan]`                   | `exclusiveMinimum`/`exclusiveMaximum`      |
-    | `[Matches]`                                                           | `pattern`                                  |
-    | `[EmailAddress]`                                                      | `format: email`                            |
-    | `[Url]`                                                               | `format: uri`                              |
+    | Rule                                                                  | Schema                                       |
+    | --------------------------------------------------------------------- | -------------------------------------------- |
+    | `[NotNull]`                                                           | required, and not `null`                     |
+    | `[NotEmpty]`                                                          | the same, and `minLength: 1` (`minItems: 1`) |
+    | `[MinLength]`, `[MaxLength]`, `[Length]`                              | `minLength`/`maxLength` (items for a list)   |
+    | `[InclusiveBetween]`, `[GreaterThanOrEqualTo]`, `[LessThanOrEqualTo]` | `minimum`/`maximum`                          |
+    | `[ExclusiveBetween]`, `[GreaterThan]`, `[LessThan]`                   | `exclusiveMinimum`/`exclusiveMaximum`        |
+    | `[Matches]`                                                           | `pattern`                                    |
+    | `[EmailAddress]`                                                      | `format: email`                              |
+    | `[Url]`                                                               | `format: uri`                                |
 
     A warning or information (`Severity`) doesn't reject the value and is left out, as are a comparison with another member (`Member`), a
     bound that is not a number, and rules a schema can't state (`[Must]`, `[ValidateWith]`, `[IsEnumName]`, `[PrecisionScale]`, `[Equal]`,
@@ -1203,16 +1304,35 @@ document is built.
     `Rocket.Surgery.LaunchPad.OpenApi`. The rules constrain the request type's schema in the
     components, so every operation that carries the type shows them. A member whose schema is a shared reference (a domain primitive) keeps it.
 
-Domain primitives are described by the Primitives package's own transformer (see [domain primitives](../../concepts/domain-primitives/)). LaunchPad's
-OpenAPI filters for hand-written endpoints (`OpenApiJoint` in `Rocket.Surgery.LaunchPad.OpenApi`: operation ids, parameter names, the 201 header, the 401/403 header, media types)
-skip generated endpoints, which carry `GeneratedCodeAttribute` metadata with the tool `Rocket.Surgery.LaunchPad.Api`.
+    A document accepts a little more than the rule in three places, which a schema can't say or says otherwise: `[NotEmpty]` refuses text of
+    white space only, `[Url]` takes `http` and `https` addresses only, and a length counts UTF-16 characters, where a schema counts one for an emoji.
+
+Domain primitives are described by the Primitives package's own transformer (see [domain primitives](../../concepts/domain-primitives/)). Generated endpoints
+carry `GeneratedCodeAttribute` metadata with the tool `Rocket.Surgery.LaunchPad.Api`, and the rest of LaunchPad's transformers leave them alone.
+
+#### Hand-written endpoints
+
+`OpenApiJoint` in `Rocket.Surgery.LaunchPad.OpenApi` completes what ASP.NET Core says of a hand-written endpoint, and changes nothing the
+server binds or answers with:
+
+- **Parameters** keep the names the server binds, so `user_id` is `user_id`. A path parameter has the name its path has, also where the
+  action's parameter differs in case, and one that no parameter of the endpoint binds is described as text.
+- **Operation IDs**: a controller action without one gets the name of its action (`List`). Where a document has several of that name, the
+  controller's name comes first (`RocketsList`, `CrewList`). An endpoint name or an ID of your own stays. An endpoint with several verbs has
+  one name for all of them, so the first keeps it and the others get their verb after it (`Launch`, `LaunchPut`).
+- **Media types**: MVC adds `text/plain` and the patch types to every action. They are left out where the endpoint has another media type,
+  and stay where they are all it has.
+- **Headers**: a declared 201 has the `Location` header and a declared 401 has `WWW-Authenticate`. A declared 403 has `WWW-Authenticate`
+  only where the server sends it, which is where the endpoint has `RequireAccessOf` for a request whose rules name a scope. A header the
+  application describes itself stays as it is.
 
 ### Viewing the documents
 
 `Rocket.Surgery.LaunchPad.Scalar` serves the documents and the [Scalar](https://scalar.com) viewer for them, with no code of your own. Its
 `ScalarJoint` runs after LaunchPad's `OpenApiJoint` and, once `ConfigureDovetail()` has built the `WebApplication`, maps
 `/openapi/{documentName}.json` and the viewer at `/scalar`. The viewer offers every document the application registered: `v1`, and one for
-each audience and version of its operations (`private`, `internal-v2`, `public-v2`, ...), whoever registered it.
+each audience and version of its operations (`private`, `internal-v2`, `public-v2`, ...), whoever registered it. A document that lists no
+endpoint comes last, so the viewer doesn't open on an empty `v1` where every operation is a generated one.
 
 Both are served in every environment (ADR-0018): an API's description is no secret, its authorization is what protects it, and a front end
 team needs the private document of the deployed application. An application that calls `app.MapOpenApi()` itself keeps its own mapping,
@@ -1538,7 +1658,7 @@ filters don't apply. `foundation/test/Api/Aot` publishes such a server with `Pub
 | LPAD1042 | Error    | An operation doesn't fit its rpc: unary to unary, stream to server streaming.                              |
 | LPAD1043 | Error    | A mapping a proto-first operation needs isn't declared; the message names the `[Map]` to add.              |
 | LPAD1044 | Error    | A mapping to a proto message has no update-in-place form, so the message would stay empty.                 |
-| LPAD1045 | Error    | A `[Validate]` request's response isn't a union with an `UnprocessableEntity` (or `Problem`) case.         |
+| LPAD1045 | Error    | The response of a request with rules isn't a union with an `UnprocessableEntity` (or `Problem`) case.      |
 | LPAD1046 | Error    | An `[ETag]` or `[IfMatch]` member is not a string, a `byte[]` or a parsable and formattable type.          |
 | LPAD1047 | Error    | A response is marked both `[Starts<T>]` and `[Creates]`.                                                   |
 | LPAD1048 | Error    | A `[RetryAfter]` member is neither a whole number of seconds nor a `TimeSpan`.                             |
@@ -1554,6 +1674,7 @@ filters don't apply. `foundation/test/Api/Aot` publishes such a server with `Pub
 | LPAD1058 | Error    | An attribute on a host's class limits who may call it, but its transport never reads it.                   |
 | LPAD1059 | Error    | An authorization setting is blank, or it, a route, an audience or a header's name can't be read.           |
 | LPAD1060 | Error    | An operation or its host allows anyone, but its request has an access rule.                                |
+| LPAD1061 | Warning  | A library with a Minimal API or controller host doesn't reference OpenAPI, so no document describes it.    |
 
 LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed, and LPAD1016 to the support for
 other mediators. The IDs aren't reused.

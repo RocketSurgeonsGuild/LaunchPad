@@ -34,11 +34,11 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
     /// </summary>
     protected bool AttributesInHostSource { get; set; }
 
-    // The harness's default references, which a contracts project compiles against with the mediator.
+    // The few assemblies a contracts project compiles against with the mediator, the testing harness's own defaults.
     private static readonly MetadataReference[] ContractsReferences =
         [.. new[] { "mscorlib.dll", "netstandard.dll", "System.dll", "System.Core.dll", "System.Private.CoreLib.dll", "System.Private.Uri.dll", "System.Runtime.dll" }.Select(name => ReferenceAssemblies.Of(Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, name)))];
 
-    // The harness runs every generator in its own driver, but in a real build the transport generators see the base package's post-init
+    // A test project runs every generator in its own driver, but in a real build the transport generators see the base package's post-init
     // output (the attributes). Emit that output once and hand it to server and client compilations as one ordinary source: the harness
     // doesn't keep the order of several sources between the compilations it builds for a code fix, and would report the swap as an edit.
     // The embedded attribute's own file goes last, after the files with using directives.
@@ -230,6 +230,9 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
             ? TestProjectBuilder.Create("Server")
             : TestProjectBuilder.Create("Server").AddGlobalOption("build_property.LaunchPadApiRequireJsonContext", "false") )
            .AddPreprocessorSymbol("NET7_0_OR_GREATER")
+           // The servers are compiled as libraries, most of them without OpenAPI, which LPAD1061 is about. Its own tests (LibraryOpenApiTests) set
+           // the property to nothing, as a project that doesn't mention it has it.
+           .AddGlobalOption("build_property.LaunchPadEnableOpenApi", "false")
            .AddSources(AttributesInHostSource ? [] : [AttributeSources])
            .IgnoreHelperSources()
            .WithAnalyzer<OperationHostAnalyzer>()

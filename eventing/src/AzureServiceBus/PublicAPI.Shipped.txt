@@ -39,6 +39,7 @@ Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusOptions.Source.set -> vo
 Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusServiceCollectionExtensions
 Rocket.Surgery.LaunchPad.AzureServiceBus.EventDelivery
 Rocket.Surgery.LaunchPad.AzureServiceBus.EventDelivery.EventDelivery(Azure.Messaging.ServiceBus.ServiceBusReceivedMessage! message) -> void
+Rocket.Surgery.LaunchPad.AzureServiceBus.EventDelivery.EventId.get -> string!
 Rocket.Surgery.LaunchPad.AzureServiceBus.EventDelivery.Message.get -> Azure.Messaging.ServiceBus.ServiceBusReceivedMessage!
 Rocket.Surgery.LaunchPad.AzureServiceBus.EventDeliveryHandler
 Rocket.Surgery.LaunchPad.AzureServiceBus.EventDeliveryHandler.EventDeliveryHandler(Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusOptions!>! options, System.TimeProvider! timeProvider, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.AzureServiceBus.EventDeliveryHandler!>! logger) -> void
