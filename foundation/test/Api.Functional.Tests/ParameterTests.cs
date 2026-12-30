@@ -62,7 +62,7 @@ public class ParameterTests
         await Check(response, values, cancellationToken);
     }
 
-    // What isn't nullable is required. MVC gives a member of a controller the default of its type instead, whatever the type.
+    // What isn't nullable is required. MVC requires a string alone, and gives any other member of a controller the default of its type.
     [Test]
     [Arguments("pad=A&stage=2")]
     [Arguments("crewed=true&stage=2")]

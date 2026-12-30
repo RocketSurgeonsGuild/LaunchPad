@@ -327,6 +327,6 @@ internal sealed class InboxScope<TContext>
 
 internal static partial class Log
 {
-    [LoggerMessage(LogLevel.Information, "{EventName} ({EventId} of {Source}) from {Subscription} was handled before, so this delivery is skipped")]
-    public static partial void LogRepeated(this ILogger logger, string eventName, string eventId, string? source, string subscription);
+    [LoggerMessage(LogLevel.Information, "{EventName} ({CloudEventId} of {Source}) from {Subscription} was handled before, so this delivery is skipped")]
+    public static partial void LogRepeated(this ILogger logger, string eventName, string cloudEventId, string? source, string subscription);
 }

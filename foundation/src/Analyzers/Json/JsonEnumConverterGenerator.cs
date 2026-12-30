@@ -36,7 +36,8 @@ public sealed class JsonEnumConverterGenerator : IIncrementalGenerator
         var enums = context.SyntaxProvider
                            .ForAttributeWithMetadataName(Serializable, static (node, _) => node is ClassDeclarationSyntax, static (ctx, ct) => Enums(ctx, ct))
                            .Collect()
-                           .Select(static (all, _) => string.Join("\n", all.SelectMany(e => e.Split('\n')).Where(e => e.Length > 0).Distinct().OrderBy(e => e, StringComparer.Ordinal)));
+                           .Select(static (all, _) => string.Join("\n", all.SelectMany(e => e.Split('\n')).Where(e => e.Length > 0).Distinct().OrderBy(e => e, StringComparer.Ordinal)))
+                           .WithTrackingName("JsonEnums");
         var hasRegistry = context.CompilationProvider.Select(static (compilation, _) => compilation.GetTypeByMetadataName(Registry) is { });
 
         context.RegisterSourceOutput(
@@ -50,7 +51,7 @@ public sealed class JsonEnumConverterGenerator : IIncrementalGenerator
         );
     }
 
-    // The enums one context reaches, as fully qualified names, one per line (a string, so the step is cached by value).
+    // The enums one context reaches, as fully qualified names, one per line (a string, which compares by its value).
     private static string Enums(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken)
     {
         if (context.TargetSymbol is not INamedTypeSymbol type || !DerivesFrom(type, Context)) return "";

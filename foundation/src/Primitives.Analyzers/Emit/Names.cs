@@ -26,10 +26,17 @@ internal static class Names
     public static string Identifier(string name) => SyntaxFacts.IsReserved(name) ? "@" + name : name;
 
     /// <summary>
+    ///     The name of a type as C# code. A type also needs the <c>@</c> for a word that is a keyword in some places only, such as <c>@record</c>
+    ///     and <c>@required</c>.
+    /// </summary>
+    public static string TypeIdentifier(string name) =>
+        Microsoft.CodeAnalysis.CSharp.SyntaxFacts.GetContextualKeywordKind(name) == Microsoft.CodeAnalysis.CSharp.SyntaxKind.None ? Identifier(name) : "@" + name;
+
+    /// <summary>
     ///     A member of a smart enum as written inside a generic method of it (Match&lt;TResult&gt;): qualified by the smart enum's name, so a
     ///     member named like the method's type parameter (<c>TResult</c>) isn't bound to it (CS0704).
     /// </summary>
-    public static string SmartEnumMember(string smartEnum, string member) => $"{Identifier(smartEnum)}.{Identifier(member)}";
+    public static string SmartEnumMember(string smartEnum, string member) => $"{TypeIdentifier(smartEnum)}.{Identifier(member)}";
 
     public static string NewError(string code, string message) => $"new {Error}({Literal(code)}, {message})";
 

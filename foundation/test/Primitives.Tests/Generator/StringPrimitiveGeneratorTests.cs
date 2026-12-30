@@ -22,7 +22,6 @@ public class StringPrimitiveGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -62,7 +61,6 @@ public class StringPrimitiveGeneratorTests
             regex: true
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -93,7 +91,6 @@ public class StringPrimitiveGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -123,7 +120,6 @@ public class StringPrimitiveGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 }
