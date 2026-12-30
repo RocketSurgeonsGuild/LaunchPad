@@ -230,18 +230,13 @@ internal static class InheritFromMembers
     }
 
     // Whether the one says that it, or something in it, can be null where the other says that it can't.
-    private static bool LosesNull(ITypeSymbol from, ITypeSymbol to)
-    {
-        return  !from.IsValueType && from.NullableAnnotation == NullableAnnotation.Annotated && to.NullableAnnotation == NullableAnnotation.NotAnnotated 
-            ?  true 
-            :  (from, to) switch
-        {
-            (IArrayTypeSymbol array, IArrayTypeSymbol other) => LosesNull(array.ElementType, other.ElementType),
-            (INamedTypeSymbol type, INamedTypeSymbol other) when SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, other.OriginalDefinition) =>
-                type.TypeArguments.Zip(other.TypeArguments, LosesNull).Any(static z => z),
-            _ => false,
-        };
-    }
+    private static bool LosesNull(ITypeSymbol from, ITypeSymbol to) =>
+        !from.IsValueType && from.NullableAnnotation == NullableAnnotation.Annotated && to.NullableAnnotation == NullableAnnotation.NotAnnotated
+     || from is IArrayTypeSymbol array && to is IArrayTypeSymbol otherArray && LosesNull(array.ElementType, otherArray.ElementType)
+     || from is INamedTypeSymbol type
+     && to is INamedTypeSymbol other
+     && SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, other.OriginalDefinition)
+     && type.TypeArguments.Zip(other.TypeArguments, LosesNull).Any(static z => z);
 
     /// <summary>
     ///     The properties and fields a class keeps in the <c>With</c> of one <c>[InheritFrom]</c>, which makes a new one: all it can read and set but those
