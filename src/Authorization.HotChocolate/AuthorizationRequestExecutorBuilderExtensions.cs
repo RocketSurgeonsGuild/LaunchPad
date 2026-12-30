@@ -29,12 +29,9 @@ public static class AuthorizationRequestExecutorBuilderExtensions
 
         return builder
               .TryAddTypeInterceptor<EventScopeInterceptor>()
+              .AddDiagnosticEventListener<EventListener>()
               .UseRequest(
-                   static next => async context =>
-                   {
-                       await OperationCaller.BeginAsync(context).ConfigureAwait(false);
-                       await next(context).ConfigureAwait(false);
-                   },
+                   static next => context => OperationCaller.RunAsync(context, next),
                    Key,
                    before: WellKnownRequestMiddleware.OperationExecutionMiddleware
                );

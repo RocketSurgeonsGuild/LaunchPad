@@ -262,6 +262,9 @@ the operation to all of them. Reference it in the application, beside the packag
 - **A subscription keeps the user it began with**, also after their token expired. Close the connection to end it.
 - **A data loader with a service scope of its own has no caller**, and HotChocolate's `[DataLoader]` methods have one unless they say
   `ServiceScope = DataLoaderServiceScope.OriginalScope`. Set that on one that sends guarded requests.
+- **Take `ISender` as a parameter of the field's method, not in the constructor of its class.** HotChocolate makes a resolver class once, with the
+  services of the operation that needs it first, and keeps it for everyone. The caller answers only while their own operation runs, so such a
+  class is refused for everyone else. Register the class as a scoped service if it needs the constructor.
 - **For a schema with a name**, call `AddGraphQLServer("name").UseOperationCaller()`, from the namespace
   `Rocket.Surgery.LaunchPad.Authorization.HotChocolate`. The Joint does it for the application's default schema. Without it, operations over a
   WebSocket and events have no caller there.
@@ -284,7 +287,8 @@ type Mutation {
 `@authenticated`, and an `[AllowAnonymousRequest]` shows nothing.
 
 The directives describe the rules, for clients and for a gateway in front of the server. HotChocolate's server doesn't enforce them, the mediator does. A
-policy beside a scope isn't shown, so a caller with the scopes can still be refused. On a field you write yourself, add `[RequiresScopes("a")]` or
+policy beside a scope isn't shown, so a caller with the scopes can still be refused. A role that [stands for scopes](#scopes-and-roles) isn't shown either, so a gateway
+would refuse a caller who has only the role. On a field you write yourself, add `[RequiresScopes("a")]` or
 `[Authenticated]` from `HotChocolate.Types.Composite`.
 
 ## What a refused caller gets
