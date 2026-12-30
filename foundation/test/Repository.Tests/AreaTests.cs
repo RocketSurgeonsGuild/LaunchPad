@@ -25,8 +25,8 @@ public partial class AreaTests
     [Arguments("""<ProjectReference Include="../Hosting/Rocket.Surgery.LaunchPad.Hosting.csproj" />""", null)]
     [Arguments("""<Compile Include="../Shared/MediatorLibraries.cs" />""", null)]
     [Arguments(
-        """<ProjectReference Include="$(EventingSource)SignalR/Rocket.Surgery.LaunchPad.SignalR.csproj" />""",
-        "Rocket.Surgery.LaunchPad.Foundation references Rocket.Surgery.LaunchPad.SignalR, which is in eventing"
+        """<ProjectReference Include="$(EventingSource)Events.Producers.SignalR/Rocket.Surgery.LaunchPad.Events.Producers.SignalR.csproj" />""",
+        "Rocket.Surgery.LaunchPad.Foundation references Rocket.Surgery.LaunchPad.Events.Producers.SignalR, which is in eventing"
     )]
     [Arguments(
         """<ProjectReference Include="..\Hosting\Rocket.Surgery.LaunchPad.Hosting.csproj;..\..\..\grpc\src\Grpc\Rocket.Surgery.LaunchPad.Grpc.csproj" />""",

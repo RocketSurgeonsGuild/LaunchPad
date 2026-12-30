@@ -1,0 +1,27 @@
+<Project>
+    <!--
+        Rocket.Surgery.LaunchPad.Events.AsyncApi.targets
+        The module initializer of LaunchPad.Events.AsyncApi, shipped as a C# template (*.cs.template next to this file) that Joinery.Dovetail writes
+        into the application and compiles there (Joinery.Dovetail.Templates.targets, the DovetailTemplate item). While the build writes the
+        documents (Microsoft.Extensions.ApiDescription.Server), it makes sure that the AsyncAPI ones are written beside the OpenAPI ones
+        (docs/adr/0021-bielu-writes-the-asyncapi-documents.md); in every other run it does nothing. It is written into a project that declares
+        one of the template's Hosts and gets this package, directly or through a library: the joint of the package runs in either.
+
+        NuGet imports this file through the shim in buildTransitive/ (or buildMultiTargeting/). The repository's Directory.Build.targets imports
+        it into every project in the repository instead, since a ProjectReference imports no package assets. The guard keeps the template from
+        being declared twice in a project that gets both.
+    -->
+    <PropertyGroup>
+        <_LaunchPadAsyncApiTargetsImported>true</_LaunchPadAsyncApiTargetsImported>
+    </PropertyGroup>
+    <ItemGroup>
+        <DovetailTemplate
+            Include="LaunchPadAsyncApiModuleInitializer"
+            File="$(MSBuildThisFileDirectory)LaunchPadAsyncApiModuleInitializer.cs.template"
+            Package="Rocket.Surgery.LaunchPad.Events.AsyncApi"
+            References="Rocket.Surgery.LaunchPad.Events.AsyncApi"
+            Hosts="HostApplication;WebApplication"
+            OutputPrefix="LaunchPadAsyncApi"
+        />
+    </ItemGroup>
+</Project>

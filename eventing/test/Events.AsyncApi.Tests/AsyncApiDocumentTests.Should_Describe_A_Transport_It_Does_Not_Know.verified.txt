@@ -1,0 +1,148 @@
+﻿{
+  asyncapi: 3.1.0,
+  info: {
+    title: Events.AsyncApi.Tests | internal-broker,
+    version: 1.0.0
+  },
+  id: urn:internal-broker,
+  defaultContentType: application/json,
+  servers: {
+    amqp: {
+      host: {namespace}.servicebus.windows.net,
+      protocol: amqp,
+      variables: {}
+    }
+  },
+  channels: {
+    rocket-launched: {
+      address: rocket-launched,
+      messages: {
+        RocketLaunched: {
+          headers: {
+            type: object,
+            properties: {
+              cloudEvents_id: {
+                type: string
+              },
+              cloudEvents_time: {
+                type: string,
+                examples: [
+                  2026-01-31
+                ]
+              }
+            },
+            required: [
+              cloudEvents_id
+            ]
+          },
+          payload: {
+            $ref: #/components/schemas/rocketLaunched
+          },
+          contentType: application/json,
+          name: RocketLaunched,
+          description: A rocket left its pad.
+        }
+      },
+      servers: [
+        {
+          $ref: #/servers/amqp
+        }
+      ],
+      bindings: {
+        x-servicebus: {
+          partitions: 4,
+          ordered: false
+        }
+      }
+    }
+  },
+  operations: {
+    Billing.receive.RocketLaunched: {
+      action: receive,
+      channel: {
+        $ref: #/channels/rocket-launched
+      },
+      description: A rocket left its pad.,
+      bindings: {
+        x-servicebus: {
+          subscription: billing,
+          since: 2026-01-31
+        }
+      },
+      messages: [
+        {
+          $ref: #/channels/rocket-launched/messages/RocketLaunched
+        }
+      ]
+    },
+    Launches.send.RocketLaunched: {
+      action: send,
+      channel: {
+        $ref: #/channels/rocket-launched
+      },
+      description: A rocket left its pad.,
+      messages: [
+        {
+          $ref: #/channels/rocket-launched/messages/RocketLaunched
+        }
+      ]
+    }
+  },
+  components: {
+    schemas: {
+      astronaut: {
+        type: object,
+        required: [
+          name,
+          born
+        ],
+        properties: {
+          name: {
+            type: string
+          },
+          born: {
+            type: string,
+            format: date
+          }
+        }
+      },
+      launchWindow: {
+        enum: [
+          primary,
+          backup
+        ]
+      },
+      rocketLaunched: {
+        type: object,
+        description: A rocket left its pad.,
+        required: [
+          rocketId,
+          pad,
+          window,
+          crew
+        ],
+        properties: {
+          rocketId: {
+            type: string,
+            format: uuid
+          },
+          pad: {
+            type: string
+          },
+          window: {
+            $ref: #/components/schemas/launchWindow
+          },
+          crew: {
+            type: [
+              null,
+              array
+            ],
+            items: {
+              $ref: #/components/schemas/astronaut
+            }
+          }
+        }
+      }
+    }
+  }
+}

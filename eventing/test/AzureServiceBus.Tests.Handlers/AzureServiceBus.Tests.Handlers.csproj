@@ -9,7 +9,7 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Keryx" />
-        <ProjectReference Include="..\ServerSentEvents.Tests.Contracts\ServerSentEvents.Tests.Contracts.csproj" />
+        <ProjectReference Include="..\Events.Producers.ServerSentEvents.Tests.Contracts\Events.Producers.ServerSentEvents.Tests.Contracts.csproj" />
         <ProjectReference Include="..\..\src\Events.Consumers\Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
         <ProjectReference
             Include="$(FoundationSource)Analyzers/Rocket.Surgery.LaunchPad.Analyzers.csproj"

@@ -242,7 +242,7 @@ public class SdkDocumentBuildTests(string targetFramework)
         using Keryx;
         using Microsoft.Extensions.DependencyInjection;
         using Microsoft.Extensions.Hosting;
-        using Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi;
+        using Rocket.Surgery.LaunchPad.Events.AsyncApi;
         using Throwaway;
 
         using var connections = new Connections();

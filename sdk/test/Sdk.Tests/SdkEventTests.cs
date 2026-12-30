@@ -19,9 +19,9 @@ namespace Sdk.Tests;
 public class SdkEventTests(string targetFramework)
 {
     private const string Foundation = "Rocket.Surgery.LaunchPad.Foundation";
-    private const string ServerSentEvents = "Rocket.Surgery.LaunchPad.ServerSentEvents";
+    private const string ServerSentEvents = "Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents";
     private const string DocumentsAtBuild = "Microsoft.Extensions.ApiDescription.Server";
-    private const string SignalR = "Rocket.Surgery.LaunchPad.SignalR";
+    private const string SignalR = "Rocket.Surgery.LaunchPad.Events.Producers.SignalR";
     private const string SignalRClient = "Microsoft.AspNetCore.SignalR.Client";
 
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;

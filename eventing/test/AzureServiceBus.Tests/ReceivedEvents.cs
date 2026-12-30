@@ -1,15 +1,11 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
-
 using AzureServiceBus.Tests.Handlers;
-
+using Events.Producers.ServerSentEvents.Tests.Contracts;
 using Keryx;
-
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Validation;
 using Rocket.Surgery.LaunchPad.Validation.Rules;
-
-using ServerSentEvents.Tests.Contracts;
 
 namespace AzureServiceBus.Tests;
 

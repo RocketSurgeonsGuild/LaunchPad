@@ -27,8 +27,8 @@ namespace Sample.Host
             ArgumentNullException.ThrowIfNull(services);
             global::Rocket.Surgery.LaunchPad.Events.EventPublisherServiceCollectionExtensions.AddLaunchPadEvents(services);
             global::Rocket.Surgery.LaunchPad.Events.EventHostServiceCollectionExtensions.AddEventHost(services, __Metadata);
-            global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalREventHost.AddHub<__Hub>(services);
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.CountdownHeld>, global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.CountdownHeld>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.CountdownHeld>(provider, "countdown.held")));
+            global::Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalREventHost.AddHub<__Hub>(services);
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.CountdownHeld>, global::Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.CountdownHeld>>(static provider => new global::Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.CountdownHeld>(provider, "countdown.held")));
             return services;
         }
 
@@ -39,7 +39,7 @@ namespace Sample.Host
         public static IEndpointConventionBuilder MapEvents(this IEndpointRouteBuilder endpoints)
         {
             ArgumentNullException.ThrowIfNull(endpoints);
-            var endpoint = global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalREventHost.MapHub<__Hub>(endpoints, "/live/v1/events", __Metadata, static options => ConfigureConnections(options));
+            var endpoint = global::Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalREventHost.MapHub<__Hub>(endpoints, "/live/v1/events", __Metadata, static options => ConfigureConnections(options));
             endpoint.AllowAnonymous();
             ConfigureEndpoint(endpoint);
             return endpoint;
@@ -55,7 +55,7 @@ namespace Sample.Host
         {
             Protocol = "wss",
             Route = "/live/v1/events",
-            AddressBindingsFactory = global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalREventHost.AddressBindings
+            AddressBindingsFactory = global::Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalREventHost.AddressBindings
         };
         /// <summary>Customises the hub's endpoints, for example with CORS or a rate limit. Implement it in your part of <see cref="Events" />.</summary>
         static partial void ConfigureEndpoint(IEndpointConventionBuilder endpoint);

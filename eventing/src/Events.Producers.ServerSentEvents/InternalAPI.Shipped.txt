@@ -1,0 +1,7 @@
+#nullable enable
+Rocket.Surgery.LaunchPad.AspNetCore.OptionaryConfigurationOptions
+Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.AssemblyInfo
+Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsClients.PushAsync<TEvent>(string! name, Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>! published, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

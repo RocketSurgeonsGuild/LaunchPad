@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <!-- An application's build writes its JSON context from the manifests of its references; a test project has to ask for it. -->
+        <LaunchPadGenerateJsonContext>true</LaunchPadGenerateJsonContext>
+        <!-- The documentation of the hosts and events is what the AsyncAPI documents describe them with. -->
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <NoWarn>$(NoWarn);CS1591</NoWarn>
+        <LaunchPadDovetailHosts>WebApplication</LaunchPadDovetailHosts>
+        <LaunchPadOpenApiXmlComments>false</LaunchPadOpenApiXmlComments>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+        <PackageReference Include="Joinery.Dovetail.Hosting" />
+        <ProjectReference Include="..\..\src\Events.Producers.ServerSentEvents\Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.csproj" IncludeAssets="all" />
+        <ProjectReference Include="..\Events.Producers.ServerSentEvents.Tests.Contracts\Events.Producers.ServerSentEvents.Tests.Contracts.csproj" />
+    </ItemGroup>
+    <!-- Hands the documentation of the referenced projects to the generators, as Foundation's package does. -->
+    <Import Project="$(FoundationSource)Foundation/build/Rocket.Surgery.LaunchPad.Operations.targets" />
+</Project>

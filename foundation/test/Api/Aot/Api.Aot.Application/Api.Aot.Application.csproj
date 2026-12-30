@@ -18,10 +18,10 @@
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="../Api.Aot.Contracts/Api.Aot.Contracts.csproj" />
-        <ProjectReference Include="$(EventingSource)AsyncApi/Rocket.Surgery.LaunchPad.AsyncApi.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.AsyncApi/Rocket.Surgery.LaunchPad.Events.AsyncApi.csproj" />
         <ProjectReference Include="$(OpenApiSource)Scalar/Rocket.Surgery.LaunchPad.Scalar.csproj" />
-        <ProjectReference Include="$(EventingSource)ServerSentEvents/Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
-        <ProjectReference Include="$(EventingSource)SignalR/Rocket.Surgery.LaunchPad.SignalR.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.Producers.ServerSentEvents/Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.Producers.SignalR/Rocket.Surgery.LaunchPad.Events.Producers.SignalR.csproj" />
         <PackageReference Include="Joinery.Dovetail" />
         <PackageReference Include="Joinery.Dovetail.Hosting" />
         <PackageReference Include="Specular" />

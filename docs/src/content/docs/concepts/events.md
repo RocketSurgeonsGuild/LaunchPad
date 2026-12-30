@@ -702,7 +702,7 @@ every other function that runs in it. Pass the token on.
 
 ## Server-sent events
 
-Reference `Rocket.Surgery.LaunchPad.ServerSentEvents` in the application. The LaunchPad SDK can't add it, since every ASP.NET Core application
+Reference `Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents` in the application. The LaunchPad SDK can't add it, since every ASP.NET Core application
 has server-sent events without a reference. Then map each event host:
 
 ```csharp
@@ -821,7 +821,7 @@ public static partial class LaunchEvents
 
 ## SignalR
 
-Reference `Rocket.Surgery.LaunchPad.SignalR` in the application, declare a host over SignalR and map it. As with server-sent events, the SDK
+Reference `Rocket.Surgery.LaunchPad.Events.Producers.SignalR` in the application, declare a host over SignalR and map it. As with server-sent events, the SDK
 can't add the package, and a Joint registers what the host needs:
 
 ```csharp
@@ -955,7 +955,7 @@ that adds it warns (IL2026, IL2104, IL3053). Event hosts over JSON publish witho
 ## AsyncAPI documents
 
 [AsyncAPI](https://www.asyncapi.com/) describes events the way OpenAPI describes requests. The LaunchPad SDK adds
-`Rocket.Surgery.LaunchPad.AsyncApi` to a project, application or library, that references the package of a transport; `LaunchPadEnableAsyncApi=false`
+`Rocket.Surgery.LaunchPad.Events.AsyncApi` to a project, application or library, that references the package of a transport; `LaunchPadEnableEventsAsyncApi=false`
 [leaves it out](../integration-packages/#events). Without the SDK, reference it yourself. A Joint does the rest:
 
 - The application serves an AsyncAPI 3.1 document for each audience and version its event hosts list events for, at
@@ -1049,7 +1049,7 @@ that name. The build doesn't know where the application will run, so its files h
 - `--openapi-version` in `OpenApiGenerateDocumentsOptions` has no effect in an application with this package. Set the version in the
   application: `services.ConfigureAll<OpenApiOptions>(options => options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0)`.
 - An application with this package that applies no Joints calls `services.AddLaunchPadAsyncApi()` even without an event host, or this build step
-  fails ("Unable to find service type"). `LaunchPadEnableAsyncApi=false` leaves the package out instead.
+  fails ("Unable to find service type"). `LaunchPadEnableEventsAsyncApi=false` leaves the package out instead.
 - A project with `<TargetFrameworks>` that is built or published with `-f` gets no files of either kind. Build it without `-f`.
 - A build that changed nothing doesn't write the files again.
 

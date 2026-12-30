@@ -4,12 +4,10 @@ using System.Net.ServerSentEvents;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
-
 using Azure.Messaging.ServiceBus;
 using Azure.Messaging.ServiceBus.Administration;
-
 using AzureServiceBus.Tests.Handlers;
-
+using Events.Producers.ServerSentEvents.Tests.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR;
@@ -18,11 +16,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-
 using Rocket.Surgery.LaunchPad.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events;
-
-using ServerSentEvents.Tests.Contracts;
 
 namespace AzureServiceBus.Tests;
 

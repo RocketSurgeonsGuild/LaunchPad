@@ -63,19 +63,19 @@
   </Folder>
   <Folder Name="/eventing/" />
   <Folder Name="/eventing/src/">
-    <Project Path="eventing/src/AsyncApi/Rocket.Surgery.LaunchPad.AsyncApi.csproj" />
+    <Project Path="eventing/src/Events.AsyncApi/Rocket.Surgery.LaunchPad.Events.AsyncApi.csproj" />
     <Project Path="eventing/src/AzureFunctions.Events/Rocket.Surgery.LaunchPad.AzureFunctions.Events.csproj" />
     <Project Path="eventing/src/AzureServiceBus/Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
     <Project Path="eventing/src/AzureServiceBus.AzureFunctions/Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions.csproj" />
     <Project Path="eventing/src/EntityFramework.Events/Rocket.Surgery.LaunchPad.EntityFramework.Events.csproj" />
     <Project Path="eventing/src/Events/Rocket.Surgery.LaunchPad.Events.csproj" />
     <Project Path="eventing/src/Events.Consumers/Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
-    <Project Path="eventing/src/ServerSentEvents/Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
-    <Project Path="eventing/src/SignalR/Rocket.Surgery.LaunchPad.SignalR.csproj" />
+    <Project Path="eventing/src/Events.Producers.ServerSentEvents/Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.csproj" />
+    <Project Path="eventing/src/Events.Producers.SignalR/Rocket.Surgery.LaunchPad.Events.Producers.SignalR.csproj" />
   </Folder>
   <Folder Name="/eventing/test/">
-    <Project Path="eventing/test/AsyncApi.Tests.Contracts/AsyncApi.Tests.Contracts.csproj" />
-    <Project Path="eventing/test/AsyncApi.Tests/AsyncApi.Tests.csproj" />
+    <Project Path="eventing/test/Events.AsyncApi.Tests.Contracts/Events.AsyncApi.Tests.Contracts.csproj" />
+    <Project Path="eventing/test/Events.AsyncApi.Tests/Events.AsyncApi.Tests.csproj" />
     <Project Path="eventing/test/AzureServiceBus.Tests.Broker/AzureServiceBus.Tests.Broker.csproj" />
     <Project Path="eventing/test/AzureServiceBus.Tests.Handlers/AzureServiceBus.Tests.Handlers.csproj" />
     <Project Path="eventing/test/AzureFunctions.Events.Tests/AzureFunctions.Events.Tests.csproj" />
@@ -85,9 +85,9 @@
     <Project Path="eventing/test/EntityFramework.Events.Tests/EntityFramework.Events.Tests.csproj" />
     <Project Path="eventing/test/Events.Consumers.Tests/Events.Consumers.Tests.csproj" />
     <Project Path="eventing/test/Events.Tests/Events.Tests.csproj" />
-    <Project Path="eventing/test/ServerSentEvents.Tests.Contracts/ServerSentEvents.Tests.Contracts.csproj" />
-    <Project Path="eventing/test/ServerSentEvents.Tests/ServerSentEvents.Tests.csproj" />
-    <Project Path="eventing/test/SignalR.Tests/SignalR.Tests.csproj" />
+    <Project Path="eventing/test/Events.Producers.ServerSentEvents.Tests.Contracts/Events.Producers.ServerSentEvents.Tests.Contracts.csproj" />
+    <Project Path="eventing/test/Events.Producers.ServerSentEvents.Tests/Events.Producers.ServerSentEvents.Tests.csproj" />
+    <Project Path="eventing/test/Events.Producers.SignalR.Tests/Events.Producers.SignalR.Tests.csproj" />
   </Folder>
   <Folder Name="/foundation/" />
   <Folder Name="/foundation/src/">

@@ -31,7 +31,7 @@ namespace Sample.Host
             global::Rocket.Surgery.LaunchPad.Events.EventPublisherServiceCollectionExtensions.AddLaunchPadEvents(services);
             global::Rocket.Surgery.LaunchPad.Events.EventHostServiceCollectionExtensions.AddEventHost(services, __Metadata);
             services.TryAddSingleton<__Clients>();
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.RocketLaunched>, global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.RocketLaunched>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.RocketLaunched>(provider.GetRequiredService<__Clients>(), "RocketLaunched")));
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.RocketLaunched>, global::Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.RocketLaunched>>(static provider => new global::Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.RocketLaunched>(provider.GetRequiredService<__Clients>(), "RocketLaunched")));
             return services;
         }
 
@@ -56,7 +56,7 @@ namespace Sample.Host
         }
 
         /// <summary>The clients connected to <see cref="LaunchUpdates" />.</summary>
-        private sealed class __Clients : global::Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsClients
+        private sealed class __Clients : global::Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsClients
         {
             public __Clients(IServiceProvider services) : base(services)
             {

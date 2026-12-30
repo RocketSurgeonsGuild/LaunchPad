@@ -79,7 +79,7 @@ lists what the SDK adds for each technology.
 | [Rocket.Surgery.LaunchPad.Spatial][nuget-spatial]                                 | [![nuget-spatial-badge]][nuget-spatial]                                 | NetTopologySuite GeoJSON and WKT serialization and a Serilog policy                                                                       |
 | [Rocket.Surgery.LaunchPad.StrawberryShake.Spatial][nuget-strawberryshake-spatial] | [![nuget-strawberryshake-spatial-badge]][nuget-strawberryshake-spatial] | NetTopologySuite serializers for StrawberryShake                                                                                          |
 | Rocket.Surgery.LaunchPad.Scalar                                                   | not published yet                                                       | The OpenAPI documents of each audience and version, and the Scalar viewer for them and other packages' documents, in every environment     |
-| Rocket.Surgery.LaunchPad.AsyncApi | not published yet | An AsyncAPI document of each audience and version of an application's events, served, listed in Scalar and written by the build |
+| Rocket.Surgery.LaunchPad.Events.AsyncApi | not published yet | An AsyncAPI document of each audience and version of an application's events, served, listed in Scalar and written by the build |
 | Rocket.Surgery.LaunchPad.Authorization | not published yet | Access rules on Keryx requests (`[RequireScope]`, `[RequirePolicy]` and others), checked in the mediator before anything else runs |
 | Rocket.Surgery.LaunchPad.Authorization.AspNetCore | not published yet | The caller of those requests in ASP.NET Core, Blazor Server and SignalR hubs, and `[RequireAccessOf<TRequest>]` to refuse at an endpoint |
 | Rocket.Surgery.LaunchPad.Authorization.HotChocolate | not published yet | The caller of those requests in the fields of a HotChocolate server: queries, operations over a WebSocket and the events of a subscription |
@@ -89,8 +89,8 @@ lists what the SDK adds for each technology.
 | Rocket.Surgery.LaunchPad.EntityFramework.Events | not published yet | The outbox and inbox of event hosts, in an EF Core `DbContext` on PostgreSQL, SQL Server or SQLite: events are saved with its own changes and sent once they are committed, and a received event is handled once |
 | Rocket.Surgery.LaunchPad.Events | not published yet | What event hosts are built on: the event publisher, what a transport and an outbox implement, and the sender that takes committed events from an outbox to a broker |
 | Rocket.Surgery.LaunchPad.Events.Consumers | not published yet | `Received<TEvent>`, the Keryx request an application handles a received event with |
-| Rocket.Surgery.LaunchPad.ServerSentEvents | not published yet | Event hosts over server-sent events: a published event is pushed as JSON to the connected clients that pass the host's authorization |
-| Rocket.Surgery.LaunchPad.SignalR | not published yet | Event hosts over SignalR: a published event calls the method of its name on the connected clients that pass the host's authorization |
+| Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents | not published yet | Event hosts over server-sent events: a published event is pushed as JSON to the connected clients that pass the host's authorization |
+| Rocket.Surgery.LaunchPad.Events.Producers.SignalR | not published yet | Event hosts over SignalR: a published event calls the method of its name on the connected clients that pass the host's authorization |
 
 ### Domain primitives
 

@@ -43,7 +43,7 @@ Status: **analysis, 2026-12-28**, with what was [decided](#decisions) that day a
 
 ## Tests
 
-`eventing/test/AsyncApi.Tests` checks its documents with JsonSchema.Net 8.0.5, held there because 9 has a EULA. In a copy of the branch, `AsyncApiSchema` was rewritten on `Corvus.Text.Json.Validator`, about as many lines as before:
+`eventing/test/Events.AsyncApi.Tests` checks its documents with JsonSchema.Net 8.0.5, held there because 9 has a EULA. In a copy of the branch, `AsyncApiSchema` was rewritten on `Corvus.Text.Json.Validator`, about as many lines as before:
 
 - All 31 tests passed, including the three that expect a broken document to fail.
 - 1,100 documents, each with one member removed or replaced, were checked by both libraries. 33 answers differed, all from a `format` (a URL or reference that isn't one), which Corvus checks by default and JsonSchema.Net only when asked. With that turned on, **none** differed.

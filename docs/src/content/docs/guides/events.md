@@ -236,7 +236,7 @@ Tracking is an ASP.NET Core application too. The SDK can't tell that an applicat
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" PrivateAssets="all" />
     <PackageReference Include="Keryx" Version="0.2.2" />
-    <PackageReference Include="Rocket.Surgery.LaunchPad.ServerSentEvents" Version="1.0.0" />
+    <PackageReference Include="Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents" Version="1.0.0" />
     <ProjectReference Include="..\Sample.Events\Sample.Events.csproj" />
   </ItemGroup>
 </Project>

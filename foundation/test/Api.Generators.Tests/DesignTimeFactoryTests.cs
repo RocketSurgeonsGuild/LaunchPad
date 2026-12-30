@@ -168,5 +168,5 @@ public class DesignTimeFactoryTests() : EventHostTest()
            .WithAnalyzer<EventHostAnalyzer>()
            .WithAnalyzer<DesignTimeFactoryAnalyzer>()
            .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.IEventPublisher).Assembly, typeof(DbContext).Assembly)
-           .AddReferences(typeof(Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization).Assembly, typeof(AzureServiceBusOptions).Assembly, typeof(EventsModelBuilderExtensions).Assembly);
+           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization).Assembly, typeof(AzureServiceBusOptions).Assembly, typeof(EventsModelBuilderExtensions).Assembly);
 }
