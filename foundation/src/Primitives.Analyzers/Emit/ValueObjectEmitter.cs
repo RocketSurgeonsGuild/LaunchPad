@@ -70,7 +70,7 @@ internal static class ValueObjectEmitter
         writer.Line($"public static bool TryCreate({parameters}, {result})");
         writer.Open();
         if (model.Kind == "Money") writer.Line("currency = currency?.Trim().ToUpperInvariant() ?? string.Empty;");
-        var initializers = members.Select(m => $"{m.Name} = {m.Parameter}").ToList();
+        var initializers = members.Select(m => $"{m.Identifier} = {m.Parameter}").ToList();
         writer.Line($"var instance = new {t} {{ {string.Join(", ", initializers)} }};");
         writer.Line("validationError = Check(instance);");
         writer.Line("if (!validationError.IsError) Validate(ref instance, ref validationError);");
@@ -106,7 +106,7 @@ internal static class ValueObjectEmitter
                 _ => "The last " + ( model.Kind == "DateRange" ? "day" : "time" ) + " of the range.",
             };
             writer.Line($"/// <summary>{summary}</summary>");
-            writer.Line($"public {member.Type} {member.Name} {{ get; private init; }}{initializer}");
+            writer.Line($"public {member.Type} {member.Identifier} {{ get; private init; }}{initializer}");
             writer.Line();
         }
     }
@@ -120,7 +120,7 @@ internal static class ValueObjectEmitter
         // would pass here and fail when it is written.
         foreach (var member in model.Members.Where(static z => z is { PrimitiveValue: not null, IsNullable: false }))
         {
-            var missing = member.IsValueType ? $"value.{member.Name}.IsDefault" : $"value.{member.Name} is null";
+            var missing = member.IsValueType ? $"value.{member.Identifier}.IsDefault" : $"value.{member.Identifier} is null";
             writer.Line($"if ({missing}) return {Names.NewError("INVARIANT", $"\"{model.Name}.{member.Name} must have a value.\"")};");
         }
 
@@ -328,12 +328,12 @@ internal static class ValueObjectEmitter
             writer.Line($"writer.WritePropertyName(Name(options, {Names.Literal(member.Name)}, {Names.Literal(Names.CamelCase(member.Name))}));");
             if (member.IsNullable)
             {
-                writer.Line($"if (value.{member.Name} is null) writer.WriteNullValue();");
-                writer.Line($"else {Write(member, "value." + member.Name)}");
+                writer.Line($"if (value.{member.Identifier} is null) writer.WriteNullValue();");
+                writer.Line($"else {Write(member, "value." + member.Identifier)}");
             }
             else
             {
-                writer.Line(Write(member, "value." + member.Name));
+                writer.Line(Write(member, "value." + member.Identifier));
             }
         }
 

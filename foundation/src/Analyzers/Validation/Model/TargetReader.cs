@@ -41,7 +41,10 @@ internal static class TargetReader
     ///     A type's name after those of the types it is in, as an identifier no other type of its namespace has: <c>A_B</c> for a <c>B</c> in
     ///     <c>A</c>, and <c>A_0B</c> for a type named <c>A_B</c>. No name starts with a digit, so <c>_0</c> can only be an underscore of a name.
     /// </summary>
-    public static string Identifier(INamedTypeSymbol type) => string.Join("_", Containers(type).Select(static z => z.Name.Replace("_", "_0")));
+    public static string Identifier(INamedTypeSymbol type) => string.Join("_", Containers(type).Select(static z => Part(z.Name)));
+
+    /// <summary>A name as one part of an identifier whose parts have an underscore between them.</summary>
+    public static string Part(string name) => name.Replace("_", "_0");
 
     /// <summary>
     ///     The name of the validator an assembly writes for a type another assembly declares: it carries the assembly's name, because the

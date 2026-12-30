@@ -2536,10 +2536,12 @@ static Rocket.Surgery.LaunchPad.Analyzers.Helpers.CompilerAttributes -> Microsof
 static Rocket.Surgery.LaunchPad.Analyzers.Helpers.CompilerGenerated -> Microsoft.CodeAnalysis.CSharp.Syntax.AttributeListSyntax!
 static Rocket.Surgery.LaunchPad.Analyzers.Helpers.ExcludeFromCodeCoverage -> Microsoft.CodeAnalysis.CSharp.Syntax.AttributeListSyntax!
 static Rocket.Surgery.LaunchPad.Analyzers.Helpers.Pascalize(string! input) -> string!
-static Rocket.Surgery.LaunchPad.Analyzers.HintNames.Of(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.SyntaxNode! declaration, string! content) -> string!
-static Rocket.Surgery.LaunchPad.Analyzers.HintNames.Of(string! fullyQualifiedName, string! content, int part = 1) -> string!
+static Rocket.Surgery.LaunchPad.Analyzers.HintNames.Of(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.SyntaxNode? declaration, string! content) -> string!
+static Rocket.Surgery.LaunchPad.Analyzers.HintNames.Of(string! fullyQualifiedName, string! content, int part = 1, string! about = "") -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Identifiers.Escape(string! name) -> string!
+static Rocket.Surgery.LaunchPad.Analyzers.Identifiers.EscapeType(string! name) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Identifiers.Identifier(this Microsoft.CodeAnalysis.ISymbol! symbol) -> string!
+static Rocket.Surgery.LaunchPad.Analyzers.Identifiers.MetadataName(this Microsoft.CodeAnalysis.INamespaceSymbol! namespace) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.InheritFromGenerator.GetExcludedMembers(Microsoft.CodeAnalysis.INamedTypeSymbol! targetSymbol, Microsoft.CodeAnalysis.AttributeData! attribute) -> System.Collections.Immutable.ImmutableHashSet<string!>!
 static Rocket.Surgery.LaunchPad.Analyzers.InheritFromGenerator.GetInheritableMemberSymbols(Microsoft.CodeAnalysis.INamedTypeSymbol! targetSymbol, System.Collections.Generic.HashSet<string!>! excludedProperties) -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.IPropertySymbol!>
 static Rocket.Surgery.LaunchPad.Analyzers.InheritFromGenerator.PartsOf(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.Compilation! compilation) -> System.Collections.Generic.IEnumerable<string!>!
@@ -2651,6 +2653,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetReader.IsGeneri
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetReader.IsPublic(Microsoft.CodeAnalysis.ITypeSymbol! type) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetReader.IsReachable(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetReader.NamespaceOf(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> string!
+static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetReader.Part(string! name) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetReader.Read(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.IAssemblySymbol! assembly) -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetModel!
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetReader.ValidatorName(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetReader.ValidatorName(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.IAssemblySymbol! assembly) -> string!

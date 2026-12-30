@@ -53,7 +53,7 @@ public class MutableGenerator : IIncrementalGenerator
 
     private static Reading<MutableModel>? Read(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken) =>
         context.TargetSymbol is INamedTypeSymbol viewModel && context.Attributes is [var attribute, ..]
-            ? Read(viewModel, attribute, context.SemanticModel.Compilation, cancellationToken)
+            ? Read(viewModel, context.TargetNode, attribute, context.SemanticModel.Compilation, cancellationToken)
             : null;
 
     /// <summary>
@@ -62,11 +62,11 @@ public class MutableGenerator : IIncrementalGenerator
     /// </summary>
     internal static string? PartOf(INamedTypeSymbol type, Compilation compilation, CancellationToken cancellationToken) =>
         type.GetAttributes().FirstOrDefault(MutableMembers.IsMutable) is { } attribute
-     && Read(type, attribute, compilation, cancellationToken) is { Model: { } model }
+     && Read(type, null, attribute, compilation, cancellationToken) is { Model: { } model }
             ? Write(model)
             : null;
 
-    private static Reading<MutableModel>? Read(INamedTypeSymbol viewModel, AttributeData attribute, Compilation compilation, CancellationToken cancellationToken)
+    private static Reading<MutableModel>? Read(INamedTypeSymbol viewModel, SyntaxNode? declaration, AttributeData attribute, Compilation compilation, CancellationToken cancellationToken)
     {
         if (MutableMembers.Target(attribute) is not { } type)
         {
@@ -89,8 +89,9 @@ public class MutableGenerator : IIncrementalGenerator
             Declaration(viewModel),
             SelfReference(viewModel),
             type.FullyQualified(),
-            // One type can have both attributes. That doesn't compile, and the compiler says so only if each of them gets its file.
-            HintNames.Of(viewModel.FullyQualified(), attribute.AttributeClass is { IsGenericType: true } ? "GenericMutable" : "Mutable"),
+            // One type can have both attributes, or one on each of two parts. That doesn't compile, and the compiler says so only if each of them
+            // gets its file.
+            HintNames.Of(viewModel, declaration, attribute.AttributeClass is { IsGenericType: true } ? "GenericMutable" : "Mutable"),
             members,
             arguments
         );

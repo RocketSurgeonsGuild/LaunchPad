@@ -1225,7 +1225,7 @@ internal static class PrimitiveReader
             };
             var parameters = current.TypeParameters.Length == 0 ? "" : "<" + string.Join(", ", current.TypeParameters.Select(z => z.Name)) + ">";
             var modifiers = current.IsStatic ? "static partial" : "partial";
-            list.Insert(0, $"{modifiers} {keyword} {Emit.Names.Identifier(current.Name)}{parameters}");
+            list.Insert(0, $"{modifiers} {keyword} {Emit.Names.TypeIdentifier(current.Name)}{parameters}");
         }
 
         return list.ToEquatableArray();
