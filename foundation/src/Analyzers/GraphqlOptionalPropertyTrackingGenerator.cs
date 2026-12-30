@@ -16,7 +16,7 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
     private sealed record OptionalsModel(
         string HintName,
         GeneratedFileFrame Frame,
-        EquatableArray<string> Imports,
+        UnknownTypeImports Imports,
         bool HasLayout,
         string CreatedType,
         string Construction,
@@ -167,7 +167,7 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
         var model = new OptionalsModel(
             HintNames.Of(symbol, declaration, "Optionals"),
             GeneratedFileFrame.Read(symbol, declaration, hasAttributes, diagnostics),
-            GeneratedFileFrame.Lines(FileImports.OfUnknownTypes(compilation, symbol, [.. missingProperties, .. writeableProperties])).ToEquatableArray(),
+            FileImports.OfUnknownTypes(compilation, symbol, [.. missingProperties, .. writeableProperties], (targetSymbol, symbol), (TrackingInterfaces.PropertyTrackingTarget(targetSymbol), targetSymbol)),
             // The part that tracks changes has it already.
             isRecord && symbol.IsValueType && !isTracking,
             target,
@@ -206,7 +206,7 @@ public class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGenerator
     {
         var writer = new SourceWriter(GeneratedFileFrame.EndOfLine);
         // the properties' fields are in this part and the type's own in the other: no field order between them (CS0282)
-        writer.OpenFile(model.Frame, model.Imports, [], model.HasLayout ? "[global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Auto)]" : null);
+        writer.OpenFile(model.Frame, model.Imports.Header, model.Imports.Namespace, model.HasLayout ? "[global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Auto)]" : null);
         foreach (var member in model.Members)
         {
             writer.Line(Helpers.CompilerAttributesText);

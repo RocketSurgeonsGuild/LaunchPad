@@ -4,6 +4,11 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers;
 
+/// <summary>What a file imports for types that aren't there yet.</summary>
+/// <param name="Header">Before the namespace.</param>
+/// <param name="Namespace">In the namespace, so nearer: the namespace a name was written in comes before what is imported there.</param>
+internal sealed record UnknownTypeImports(EquatableArray<string> Header, EquatableArray<string> Namespace);
+
 /// <summary>
 ///     What a generated file has to import. A type that is found is named from the global namespace on and needs nothing; one that another generator
 ///     writes isn't there yet, so all there is of it is the name in the source, which has to be found from the generated file as well.
@@ -19,18 +24,34 @@ internal static class FileImports
         _ => false,
     };
 
-    /// <summary>The directives with which the types of members are found in a file in the namespace of <paramref name="target" />, if one isn't there yet.</summary>
+    /// <summary>The directives with which the types a file names are found in it, where one isn't there yet.</summary>
     /// <param name="compilation">The compilation.</param>
     /// <param name="target">The type the file is about.</param>
     /// <param name="members">The properties and parameters whose types the file names.</param>
-    public static IEnumerable<string> OfUnknownTypes(Compilation compilation, INamedTypeSymbol target, IEnumerable<ISymbol> members)
+    /// <param name="named">The type a base list names that the file names too, and the type that has the base list: a type argument is written there.</param>
+    public static UnknownTypeImports OfUnknownTypes(Compilation compilation, INamedTypeSymbol target, IEnumerable<ISymbol> members, params (INamedTypeSymbol? Named, INamedTypeSymbol By)[] named)
     {
-        ISymbol[] unknown = [.. members.Where(static z => z switch { IPropertySymbol property => HasUnknownType(property.Type), IParameterSymbol parameter => HasUnknownType(parameter.Type), _ => false })];
-        return unknown
-              .SelectMany(static z => z.DeclaringSyntaxReferences)
-              .SelectMany(reference => Around(compilation, reference.GetSyntax()))
-              .Concat(unknown.SelectMany(z => NamespacesOf(compilation, z.ContainingType, target)).Select(static space => "using " + space.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ";"))
-              .Distinct(StringComparer.Ordinal);
+        ISymbol[] unknown =
+        [
+            .. members.Where(static z => z switch { IPropertySymbol property => HasUnknownType(property.Type), IParameterSymbol parameter => HasUnknownType(parameter.Type), _ => false }),
+            .. named.Where(static z => z.Named is { } type && HasUnknownType(type)).Select(static z => z.By),
+        ];
+        string[][] namespaces =
+        [
+            .. unknown.Select(
+                z => NamespacesOf(compilation, z as INamedTypeSymbol ?? z.ContainingType, target).Select(static space => "using " + space.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ";").ToArray()
+            ),
+        ];
+        return new(
+            GeneratedFileFrame.Lines(
+                                   unknown
+                                      .SelectMany(static z => z.DeclaringSyntaxReferences)
+                                      .SelectMany(reference => Around(compilation, reference.GetSyntax()))
+                                      .Concat(namespaces.SelectMany(static z => z.Skip(1)))
+                               )
+                              .ToEquatableArray(),
+            GeneratedFileFrame.Lines(namespaces.SelectMany(static z => z.Take(1))).ToEquatableArray()
+        );
     }
 
     /// <summary>The namespaces a type is in, innermost first, without those <paramref name="target" /> is in too, where they are found without a directive.</summary>

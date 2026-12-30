@@ -322,6 +322,9 @@ override Rocket.Surgery.LaunchPad.Analyzers.MutableTarget.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Analyzers.Reading<T>.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.Reading<T>.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.Reading<T>.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Analyzers.UnknownTypeImports.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Analyzers.UnknownTypeImports.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Analyzers.UnknownTypeImports.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel.ToString() -> string!
@@ -1694,6 +1697,15 @@ Rocket.Surgery.LaunchPad.Analyzers.Reading<T>.Reading(T? Model, Rocket.Surgery.L
 Rocket.Surgery.LaunchPad.Analyzers.Readings
 Rocket.Surgery.LaunchPad.Analyzers.SymbolExtensions
 Rocket.Surgery.LaunchPad.Analyzers.TrackingInterfaces
+Rocket.Surgery.LaunchPad.Analyzers.UnknownTypeImports
+Rocket.Surgery.LaunchPad.Analyzers.UnknownTypeImports.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.UnknownTypeImports!
+Rocket.Surgery.LaunchPad.Analyzers.UnknownTypeImports.Deconstruct(out Rocket.Surgery.LaunchPad.Generation.EquatableArray<string!> Header, out Rocket.Surgery.LaunchPad.Generation.EquatableArray<string!> Namespace) -> void
+Rocket.Surgery.LaunchPad.Analyzers.UnknownTypeImports.Equals(Rocket.Surgery.LaunchPad.Analyzers.UnknownTypeImports? other) -> bool
+Rocket.Surgery.LaunchPad.Analyzers.UnknownTypeImports.Header.get -> Rocket.Surgery.LaunchPad.Generation.EquatableArray<string!>
+Rocket.Surgery.LaunchPad.Analyzers.UnknownTypeImports.Header.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.UnknownTypeImports.Namespace.get -> Rocket.Surgery.LaunchPad.Generation.EquatableArray<string!>
+Rocket.Surgery.LaunchPad.Analyzers.UnknownTypeImports.Namespace.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.UnknownTypeImports.UnknownTypeImports(Rocket.Surgery.LaunchPad.Generation.EquatableArray<string!> Header, Rocket.Surgery.LaunchPad.Generation.EquatableArray<string!> Namespace) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel
 Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel!
 Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel.AssemblyName.get -> string!
@@ -2810,7 +2822,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.operator ==(R
 static Rocket.Surgery.LaunchPad.Analyzers.FileImports.Around(Microsoft.CodeAnalysis.Compilation! compilation, Microsoft.CodeAnalysis.SyntaxNode! node) -> System.Collections.Generic.IEnumerable<string!>!
 static Rocket.Surgery.LaunchPad.Analyzers.FileImports.HasUnknownType(Microsoft.CodeAnalysis.ITypeSymbol! type) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.FileImports.NamespacesOf(Microsoft.CodeAnalysis.Compilation! compilation, Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.INamedTypeSymbol! target) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.INamespaceSymbol!>!
-static Rocket.Surgery.LaunchPad.Analyzers.FileImports.OfUnknownTypes(Microsoft.CodeAnalysis.Compilation! compilation, Microsoft.CodeAnalysis.INamedTypeSymbol! target, System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.ISymbol!>! members) -> System.Collections.Generic.IEnumerable<string!>!
+static Rocket.Surgery.LaunchPad.Analyzers.FileImports.OfUnknownTypes(Microsoft.CodeAnalysis.Compilation! compilation, Microsoft.CodeAnalysis.INamedTypeSymbol! target, System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.ISymbol!>! members, params (Microsoft.CodeAnalysis.INamedTypeSymbol? Named, Microsoft.CodeAnalysis.INamedTypeSymbol! By)[]! named) -> Rocket.Surgery.LaunchPad.Analyzers.UnknownTypeImports!
 static Rocket.Surgery.LaunchPad.Analyzers.FixAllDiagnostics.OfAsync(Microsoft.CodeAnalysis.CodeFixes.FixAllContext! context) -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.Diagnostic!>!>!
 static Rocket.Surgery.LaunchPad.Analyzers.FixAllDiagnostics.Scopes.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.CodeFixes.FixAllScope>
 static Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile.operator !=(Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile? left, Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile? right) -> bool
@@ -2901,6 +2913,8 @@ static Rocket.Surgery.LaunchPad.Analyzers.TrackingInterfaces.IsOptionalTracking(
 static Rocket.Surgery.LaunchPad.Analyzers.TrackingInterfaces.IsPropertyTracking(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.TrackingInterfaces.OptionalTrackingTarget(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> Microsoft.CodeAnalysis.INamedTypeSymbol?
 static Rocket.Surgery.LaunchPad.Analyzers.TrackingInterfaces.PropertyTrackingTarget(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> Microsoft.CodeAnalysis.INamedTypeSymbol?
+static Rocket.Surgery.LaunchPad.Analyzers.UnknownTypeImports.operator !=(Rocket.Surgery.LaunchPad.Analyzers.UnknownTypeImports? left, Rocket.Surgery.LaunchPad.Analyzers.UnknownTypeImports? right) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.UnknownTypeImports.operator ==(Rocket.Surgery.LaunchPad.Analyzers.UnknownTypeImports? left, Rocket.Surgery.LaunchPad.Analyzers.UnknownTypeImports? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel.Read(Microsoft.CodeAnalysis.Compilation! compilation) -> Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel!

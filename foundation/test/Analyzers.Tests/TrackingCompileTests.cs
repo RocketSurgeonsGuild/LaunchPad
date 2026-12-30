@@ -206,6 +206,8 @@ public class TrackingCompileTests() : GeneratorTest()
     [Arguments("LateKind? Late", "using Sample.Late;")]
     [Arguments("Alias? Late", "using Alias = Sample.Late.LateType;")]
     [Arguments("LateOfContracts? Late", "")]
+    // Two types have the name: the one in the namespace of the request is nearer than the one its file imports.
+    [Arguments("LateInBoth? Late", "using Sample.Late;")]
     public async Task Should_Find_A_Type_Another_Generator_Writes(string member, string imports)
     {
         var result = await Builder
@@ -214,6 +216,27 @@ public class TrackingCompileTests() : GeneratorTest()
                                Types,
                                "#nullable enable\n" + imports + "\nnamespace Sample.Contracts { public record Model { public " + member + " { get; init; } = default!; } }",
                                Requests(Both + " public partial record Second(int Id) : IPropertyTracking<Model>;")
+                           )
+                          .CompileAsync(TestContext.CancellationToken);
+
+        await Properties(result, "Patch", "Assigned").Should().HaveSingleItem();
+        await Properties(result, "Input", "Optional").Should().HaveSingleItem();
+    }
+
+    // As a type argument it is written where the tracking type names the request, not where the member is.
+    [Test]
+    [Arguments("public record Model<T> { public int Count { get; init; } }", "Model<LateType>")]
+    [Arguments("public record Model<T> { public T? Late { get; init; } }", "Model<LateType>")]
+    [Arguments("public record Model<T> { public T Late { get; init; } = default!; }", "Model<LateKind>")]
+    [Arguments("public class Outer<T> { public record Model { public T? Late { get; init; } } }", "Outer<LateType>.Model")]
+    public async Task Should_Find_A_Type_Argument_Another_Generator_Writes(string contracts, string target)
+    {
+        var result = await Builder
+                          .WithGenerator<InheritFromCompileTests.LateGenerator>()
+                          .AddSources(
+                               Contracts(contracts),
+                               "using Sample.Late;\n" + Requests($"public partial record Patch : IPropertyTracking<{target}>;"),
+                               Requests("public partial record Input : IOptionalTracking<Patch>;")
                            )
                           .CompileAsync(TestContext.CancellationToken);
 
