@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <IsAotCompatible>true</IsAotCompatible>
+        <PackageDescription>LaunchPad's access rules in ASP.NET Core: the user of an HTTP request, a Blazor Server session or a SignalR hub call is the caller of the requests sent in it, and [RequireAccessOf] refuses a call at the endpoint, before the request is read.</PackageDescription>
+        <PackageTags>$(PackageTags);dovetail;aspnetcore;authorization;scopes;policies;security;blazor;signalr;grpc</PackageTags>
+        <OpenApiGenerateDocumentsOnBuild>false</OpenApiGenerateDocumentsOnBuild>
+    </PropertyGroup>
+    <ItemGroup>
+        <!-- Blazor Server and SignalR's server are part of it, so the package brings neither. -->
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- The problem details of a refusal are written with the options its joints configure. -->
+        <ProjectReference Include="..\AspNetCore\Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
+        <ProjectReference Include="..\Authorization\Rocket.Surgery.LaunchPad.Authorization.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="Authorization.AspNetCore.Tests" />
+    </ItemGroup>
+</Project>

@@ -1,0 +1,53 @@
+#nullable enable
+override Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Authorization.AspNetCore.EndpointGuardPolicy.Order.get -> int
+override Rocket.Surgery.LaunchPad.Authorization.AspNetCore.SessionCircuitHandler.OnCircuitOpenedAsync(Microsoft.AspNetCore.Components.Server.Circuits.Circuit! circuit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+override Rocket.Surgery.LaunchPad.Authorization.AspNetCore.SessionCircuitHandler.Order.get -> int
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessFailureReason
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessFailureReason.AccessFailureReason(Microsoft.AspNetCore.Authorization.IAuthorizationHandler! handler, Rocket.Surgery.LaunchPad.Authorization.AccessRefusal! refusal) -> void
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessFailureReason.Refusal.get -> Rocket.Surgery.LaunchPad.Authorization.AccessRefusal!
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement.<Clone>$() -> Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement!
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement.AccessRequirement(System.Type! Request, Rocket.Surgery.LaunchPad.Authorization.AccessRules! Rules) -> void
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement.Deconstruct(out System.Type! Request, out Rocket.Surgery.LaunchPad.Authorization.AccessRules! Rules) -> void
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement.Equals(Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement? other) -> bool
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement.Request.get -> System.Type!
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement.Request.init -> void
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement.Rules.get -> Rocket.Surgery.LaunchPad.Authorization.AccessRules!
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement.Rules.init -> void
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirementHandler
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirementHandler.AccessRequirementHandler(System.IServiceProvider! services) -> void
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessResultHandler
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessResultHandler.AccessResultHandler() -> void
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessResultHandler.HandleAsync(Microsoft.AspNetCore.Http.RequestDelegate! next, Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.AspNetCore.Authorization.AuthorizationPolicy! policy, Microsoft.AspNetCore.Authorization.Policy.PolicyAuthorizationResult! authorizeResult) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AssemblyInfo
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.EndpointGuardCheck
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.EndpointGuardCheck.Configure(System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder!>! next) -> System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder!>!
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.EndpointGuardCheck.EndpointGuardCheck() -> void
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.EndpointGuardPolicy
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.EndpointGuardPolicy.AppliesToEndpoints(System.Collections.Generic.IReadOnlyList<Microsoft.AspNetCore.Http.Endpoint!>! endpoints) -> bool
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.EndpointGuardPolicy.ApplyAsync(Microsoft.AspNetCore.Http.HttpContext! httpContext, Microsoft.AspNetCore.Routing.Matching.CandidateSet! candidates) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.EndpointGuardPolicy.EndpointGuardPolicy() -> void
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.HubCallerFilter
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.HubCallerFilter.HubCallerFilter() -> void
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.HubCallerFilter.InvokeMethodAsync(Microsoft.AspNetCore.SignalR.HubInvocationContext! invocationContext, System.Func<Microsoft.AspNetCore.SignalR.HubInvocationContext!, System.Threading.Tasks.ValueTask<object?>>! next) -> System.Threading.Tasks.ValueTask<object?>
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.HubCallerFilter.OnConnectedAsync(Microsoft.AspNetCore.SignalR.HubLifetimeContext! context, System.Func<Microsoft.AspNetCore.SignalR.HubLifetimeContext!, System.Threading.Tasks.Task!>! next) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.HubCallerFilter.OnDisconnectedAsync(Microsoft.AspNetCore.SignalR.HubLifetimeContext! context, System.Exception? exception, System.Func<Microsoft.AspNetCore.SignalR.HubLifetimeContext!, System.Exception?, System.Threading.Tasks.Task!>! next) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.OptionaryConfigurationOptions
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.ScopeCallerProvider
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.ScopeCallerProvider.Dispose() -> void
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.ScopeCallerProvider.GetCallerAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Security.Claims.ClaimsPrincipal?>
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.ScopeCallerProvider.IsHubCall(Microsoft.AspNetCore.SignalR.HubCallerContext! connection) -> void
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.ScopeCallerProvider.IsSession() -> void
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.ScopeCallerProvider.ScopeCallerProvider(System.IServiceProvider! services, Rocket.Surgery.LaunchPad.Authorization.AccessGuard! guard, Microsoft.AspNetCore.Http.IHttpContextAccessor! accessor) -> void
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.SessionCircuitHandler
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.SessionCircuitHandler.SessionCircuitHandler(Rocket.Surgery.LaunchPad.Authorization.AspNetCore.ScopeCallerProvider! caller) -> void
+static Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement.operator !=(Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement? left, Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement? right) -> bool
+static Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement.operator ==(Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement? left, Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement? right) -> bool
+static Rocket.Surgery.LaunchPad.Authorization.AspNetCore.EndpointGuardCheck.Problem(Microsoft.AspNetCore.Http.Endpoint! endpoint) -> string?
+static Rocket.Surgery.LaunchPad.Authorization.AspNetCore.EndpointGuardCheck.Throw(System.Collections.Generic.IReadOnlyCollection<string!>! problems) -> void
+static Rocket.Surgery.LaunchPad.Authorization.AspNetCore.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

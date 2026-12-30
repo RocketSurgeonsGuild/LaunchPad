@@ -10,7 +10,6 @@ using Rocket.Surgery.LaunchPad.Foundation;
 var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddScoped<Caller>();
 builder.Services.AddScoped<ICallerProvider>(provider => provider.GetRequiredService<Caller>());
-builder.Services.AddSingleton<IAuthorizationRefusal<Answer>, AnswerRefusal>();
 builder.Services.Configure<AuthorizationOptions>(options => options.AddPolicy("Crew", policy => policy.RequireClaim("crew")));
 var host = await builder.ConfigureDovetail();
 // The self test runs here.
@@ -67,12 +66,6 @@ namespace Authorization.Aot
     }
 
     internal readonly union Answer(string, Unauthorized, Forbidden);
-
-    internal sealed class AnswerRefusal : IAuthorizationRefusal<Answer>
-    {
-        public Answer Create(Unauthorized problem) => problem;
-        public Answer Create(Forbidden problem) => problem;
-    }
 
     /// <summary>An attribute of the application's own, which the mediator can't check.</summary>
     [AttributeUsage(AttributeTargets.Class)]

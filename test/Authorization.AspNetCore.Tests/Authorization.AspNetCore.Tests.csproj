@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!--
+        The caller and the refusals of an ASP.NET Core application, wired by its joints: Minimal API, controllers, a code-first gRPC service, a
+        SignalR hub and Blazor Server sessions, each over its own protocol.
+    -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <IsPackable>false</IsPackable>
+        <!-- An application's build writes its JSON context from the manifests of its references; a test project has to ask for it. -->
+        <LaunchPadGenerateJsonContext>true</LaunchPadGenerateJsonContext>
+        <!-- One request states no rule on purpose, to see that the endpoint and the check refuse it. -->
+        <NoWarn>$(NoWarn);LPAD6001</NoWarn>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\Authorization.AspNetCore\Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" IncludeAssets="all" />
+        <!-- Its joints answer an action and a gRPC method that throw, as those of an application do. -->
+        <ProjectReference Include="..\..\src\AspNetCore.Mvc\Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" IncludeAssets="all" />
+        <ProjectReference Include="..\..\src\Grpc\Rocket.Surgery.LaunchPad.Grpc.csproj" IncludeAssets="all" />
+        <PackageReference Include="Grpc.Net.ClientFactory" />
+        <PackageReference Include="Joinery.Dovetail.Hosting" />
+        <PackageReference Include="Keryx" />
+        <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
+        <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+        <PackageReference Include="protobuf-net.Grpc.AspNetCore" />
+        <PackageReference Include="protobuf-net.Grpc.Reflection" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- ConfigureDovetail on the WebApplicationBuilder, as an ASP.NET Core application gets it -->
+        <DovetailHost
+            Include="WebApplication"
+            HostBuilderType="global::Microsoft.AspNetCore.Builder.WebApplicationBuilder"
+            HostBuilderName="builder"
+            HostType="global::Microsoft.AspNetCore.Builder.WebApplication"
+            HelperName="global::Joinery.Dovetail.DovetailHostApplicationHelpers"
+        />
+    </ItemGroup>
+    <!-- The OpenAPI XML comment generator fails on the duplicate JetBrains.Annotations documentation. -->
+    <Target Name="RemoveOpenApiXmlCommentGenerator" AfterTargets="ResolveLockFileAnalyzers">
+        <ItemGroup>
+            <Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'Microsoft.AspNetCore.OpenApi.SourceGenerators'" />
+        </ItemGroup>
+    </Target>
+</Project>

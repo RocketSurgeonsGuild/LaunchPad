@@ -38,7 +38,7 @@ public class OutboxMessage
     /// <summary>
     ///     When the event was published, in UTC, by the clock of the instance that published it. Nothing is decided by it.
     /// </summary>
-    public required DateTimeOffset Time { get; init; }
+    public required DateTime Time { get; init; }
 
     /// <summary>
     ///     The W3C <c>traceparent</c> of the publish, or null when it was part of no trace.
@@ -58,9 +58,9 @@ public class OutboxMessage
 
     /// <summary>
     ///     When the broker refused the event itself, by the store's clock, or null. A refused event stays in the outbox and is not sent again
-    ///     until this is set back to null.
+    ///     until this is set back to null. In UTC.
     /// </summary>
-    public DateTimeOffset? RefusedAt { get; init; }
+    public DateTime? RefusedAt { get; init; }
 
     /// <summary>
     ///     Why the broker refused the event, or null.
@@ -95,8 +95,7 @@ public class OutboxMessage
                 EventId = published.Id,
                 EventHost = eventHost,
                 EventName = eventName,
-                // PostgreSQL's timestamp with time zone takes UTC only.
-                Time = published.Time.ToUniversalTime(),
+                Time = published.Time.UtcDateTime,
                 TraceParent = published.TraceParent,
                 TraceState = published.TraceState,
                 Content = JsonSerializer.SerializeToUtf8Bytes(published.Event, (JsonTypeInfo<TEvent>)typeInfo),

@@ -1,0 +1,82 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4012,
+      Title: Setting of an event host or an event can't be read or names nothing,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,5)-(7,31),
+      MessageFormat: {0} sets {1}, but {2},
+      Message: Launched sets the Name of its [Event], but its value can't be read when the server is generated; use a literal, or a constant that no source generator writes,
+      Category: LaunchPad.Events
+    },
+    {
+      Id: LPAD4012,
+      Title: Setting of an event host or an event can't be read or names nothing,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,121)-(7,169),
+      MessageFormat: {0} sets {1}, but {2},
+      Message: LaunchEvents sets the Version of its [Sends<RocketLaunched>], but its value can't be read when the server is generated; use a literal, or a constant that no source generator writes,
+      Category: LaunchPad.Events
+    },
+    {
+      Id: LPAD4012,
+      Title: Setting of an event host or an event can't be read or names nothing,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,172)-(7,234),
+      MessageFormat: {0} sets {1}, but {2},
+      Message: LaunchEvents sets the Audience of its [Sends<CountdownHeld>], but its value can't be read when the server is generated; use a literal, or a constant that no source generator writes,
+      Category: LaunchPad.Events
+    },
+    {
+      Id: CS0103,
+      Title: ,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,18)-(7,25),
+      HelpLink: https://msdn.microsoft.com/query/roslyn.query?appId=roslyn&k=k(CS0103),
+      MessageFormat: The name '{0}' does not exist in the current context,
+      Message: The name 'Missing' does not exist in the current context,
+      Category: Compiler,
+      CustomTags: [
+        Compiler,
+        Telemetry,
+        NotConfigurable
+      ]
+    },
+    {
+      Id: CS0103,
+      Title: ,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,153)-(7,160),
+      HelpLink: https://msdn.microsoft.com/query/roslyn.query?appId=roslyn&k=k(CS0103),
+      MessageFormat: The name '{0}' does not exist in the current context,
+      Message: The name 'Missing' does not exist in the current context,
+      Category: Compiler,
+      CustomTags: [
+        Compiler,
+        Telemetry,
+        NotConfigurable
+      ]
+    },
+    {
+      Id: CS0103,
+      Title: ,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,217)-(7,224),
+      HelpLink: https://msdn.microsoft.com/query/roslyn.query?appId=roslyn&k=k(CS0103),
+      MessageFormat: The name '{0}' does not exist in the current context,
+      Message: The name 'Missing' does not exist in the current context,
+      Category: Compiler,
+      CustomTags: [
+        Compiler,
+        Telemetry,
+        NotConfigurable
+      ]
+    }
+  ]
+}

@@ -10,4 +10,9 @@ namespace Rocket.Surgery.LaunchPad.Authorization;
 internal sealed record AccessRefusal(AccessAnswer Answer, string Reason, string Rule, string? Mistake = null)
 {
     public const string NoRule = "none";
+
+    /// <summary>
+    ///     The rule the caller doesn't meet, or null when it isn't a rule that failed.
+    /// </summary>
+    public AccessRuleAttribute? Unmet { get; init; }
 }

@@ -45,6 +45,12 @@ internal sealed class WaitingPushes
     /// </summary>
     public bool IsInbox { get; set; }
 
+    /// <summary>Whether an inbox waits for <see cref="Answer" />, even when no event does.</summary>
+    public bool IsAsked { get; set; }
+
+    /// <summary>What became of the transaction when its commit returned.</summary>
+    public CommitAnswer Answer { get; private set; } = CommitAnswer.Unknown;
+
     /// <summary>
     ///     A context began a transaction, so nothing waits for it yet. Npgsql uses the object of a transaction again for the next one on the same
     ///     connection, whichever scope that is in, so what waited for one that was never committed has to go.
@@ -110,7 +116,12 @@ internal sealed class WaitingPushes
                 foreach (var push in pushes) push.Logger.LogCommitUnknown(null, push.EventType, push.EventId);
             }
 
-            if (status != TransactionStatus.Committed || created.IsAborted) return;
+            if (status != TransactionStatus.Committed) return;
+            if (created.IsAborted)
+            {
+                foreach (var push in pushes) push.Logger.LogNothingCommitted(null, push.EventType, push.EventId);
+                return;
+            }
 
             // The transaction that has ended can still be the ambient one here, and a push must not try to join it.
             using var suppressed = ExecutionContext.IsFlowSuppressed() ? default(AsyncFlowControl?) : ExecutionContext.SuppressFlow();
@@ -127,6 +138,32 @@ internal sealed class WaitingPushes
         }
 
         return created;
+    }
+
+    /// <summary>
+    ///     The commit returned without an error. Asks whether it kept anything, if somebody waits for it, and reports it if it did.
+    /// </summary>
+    public void Committed(DbContext? context, DbTransaction transaction)
+    {
+        var pushes = End();
+        if (pushes.Count == 0 && !IsAsked) return;
+        Answer = AbortedTransaction.After(context, transaction);
+        Report(Kept(pushes));
+    }
+
+    /// <inheritdoc cref="Committed" />
+    public async Task CommittedAsync(DbContext? context, DbTransaction transaction)
+    {
+        var pushes = End();
+        if (pushes.Count == 0 && !IsAsked) return;
+        Answer = await AbortedTransaction.AfterAsync(context, transaction).ConfigureAwait(false);
+        await ReportAsync(Kept(pushes)).ConfigureAwait(false);
+    }
+
+    /// <summary>Nothing of the transaction will be committed, whatever its commit says.</summary>
+    public void Aborted(Exception failure)
+    {
+        foreach (var push in End()) push.Logger.LogNothingCommitted(failure, push.EventType, push.EventId);
     }
 
     /// <summary>Reports the commit of events from code that can't wait asynchronously.</summary>
@@ -227,6 +264,18 @@ internal sealed class WaitingPushes
             _waiting.Clear();
             return waiting;
         }
+    }
+
+    private IReadOnlyList<WaitingPush> Kept(IReadOnlyList<WaitingPush> pushes)
+    {
+        if (Answer == CommitAnswer.Kept) return pushes;
+        foreach (var push in pushes)
+        {
+            if (Answer == CommitAnswer.Nothing) push.Logger.LogNothingCommitted(null, push.EventType, push.EventId);
+            else push.Logger.LogCommitUnknown(null, push.EventType, push.EventId);
+        }
+
+        return [];
     }
 
     private bool IsUsed(DbContext? besides, DbTransaction transaction)

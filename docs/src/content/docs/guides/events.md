@@ -482,12 +482,6 @@ dotnet ef migrations add Initial
 The migration creates `LaunchPadOutbox`, `LaunchPadOutboxLease` and `LaunchPadInbox` beside your own table. Add one again after an update of LaunchPad that
 changes them; `dotnet ef migrations has-pending-model-changes` tells.
 
-:::caution[The first migration of a new database]
-Entity Framework Core creates the table it keeps its migrations in, `__EFMigrationsHistory`. For now it creates LaunchPad's tables along with it, and the first migration then
-fails with `relation "LaunchPadInbox" already exists`, whether `MigrateAsync`, `dotnet ef database update` or a script applies it. Create that
-table first, as below. A database that has had a migration before is not affected.
-:::
-
 In production, apply migrations when you deploy, before the new version starts, and not from each instance. For development, do it in each service's `Program.cs`, before `RunAsync()`:
 
 ```csharp title="Program.cs"
@@ -495,9 +489,6 @@ if (app.Environment.IsDevelopment() && !DocumentBuild.IsRunning)
 {
     await using var scope = app.Services.CreateAsyncScope();
     var database = scope.ServiceProvider.GetRequiredService<LaunchContext>().Database; // TrackingContext in tracking
-    await database.ExecuteSqlRawAsync(
-        """CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" ("MigrationId" varchar(150) PRIMARY KEY, "ProductVersion" varchar(32) NOT NULL)"""
-    );
     await database.MigrateAsync();
 }
 ```
@@ -663,8 +654,10 @@ The services are deployed one at a time, and events wait in outboxes, subscripti
 
 ## Where it runs
 
-- **Databases.** The outbox and the inbox need PostgreSQL. With another provider the application stops when it starts. SQL Server is
-  [being added](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3504).
+- **Databases.** The outbox and the inbox work on any relational database of Entity Framework Core, and are tested on PostgreSQL, SQL Server and SQLite. For one of these, change the
+  provider's package and `UseNpgsql`, and make the migrations with it. [SQL Server](../../concepts/events/#sql-server) needs read committed snapshot isolation, and
+  [SQLite](../../concepts/events/#sqlite) has one writer at a time, so every other write waits while a handler runs. For another database, also reference
+  `Rocket.Surgery.LaunchPad.EntityFramework.Events` yourself, and try it out first: the [check at startup](../../concepts/events/#the-database) finds only part of what can go wrong.
 - **Azure Functions.** An application there receives through Service Bus triggers with `Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions`, and the event hosts and handlers
   stay as they are here. `Rocket.Surgery.LaunchPad.AzureFunctions.Events` sends an outbox on a timer. Read
   [Receiving in Azure Functions](../../concepts/events/#receiving-in-azure-functions) first: one setting there keeps events out of the dead-letter queue.

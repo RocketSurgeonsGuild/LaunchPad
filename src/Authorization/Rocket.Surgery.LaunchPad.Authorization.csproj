@@ -16,6 +16,13 @@
         <ProjectReference Include="..\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
     </ItemGroup>
     <ItemGroup>
+        <None Include="build/*.*" Pack="true" PackagePath="build" />
+        <None Include="buildTransitive/*.*" Pack="true" PackagePath="buildTransitive" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- It gives a scope its caller and asks the rules at the endpoint, neither of which an application should do by itself. -->
+        <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.Authorization.AspNetCore" />
         <InternalsVisibleTo Include="Authorization.Tests" />
+        <InternalsVisibleTo Include="Authorization.AspNetCore.Tests" />
     </ItemGroup>
 </Project>

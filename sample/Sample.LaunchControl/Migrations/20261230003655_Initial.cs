@@ -4,7 +4,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Sample.LaunchControl.Migrations;
 
 /// <inheritdoc />
-public partial class _20261229125910_Initial : Migration
+public partial class _20261230003655_Initial : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -32,7 +32,7 @@ public partial class _20261229125910_Initial : Migration
                 EventName = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: false),
                 Source = table.Column<string>(type: "text", nullable: true),
                 EventId = table.Column<string>(type: "text", nullable: false),
-                HandledAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                HandledAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
             },
             constraints: table =>
             {
@@ -48,11 +48,11 @@ public partial class _20261229125910_Initial : Migration
                 EventId = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
                 EventHost = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: false),
                 EventName = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: false),
-                Time = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                Time = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                 TraceParent = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
                 TraceState = table.Column<string>(type: "text", nullable: true),
                 Content = table.Column<byte[]>(type: "bytea", nullable: false),
-                RefusedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                RefusedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                 RefusedReason = table.Column<string>(type: "text", nullable: true)
             },
             constraints: table =>
@@ -66,7 +66,7 @@ public partial class _20261229125910_Initial : Migration
             {
                 Id = table.Column<int>(type: "integer", nullable: false),
                 Holder = table.Column<Guid>(type: "uuid", nullable: false),
-                ExpiresAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                ExpiresAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
             },
             constraints: table =>
             {

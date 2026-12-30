@@ -5,6 +5,8 @@
         <IsPackable>false</IsPackable>
         <!-- The struct request is boxed on purpose. -->
         <NoWarn>$(NoWarn);KRX021</NoWarn>
+        <!-- The mistakes the check has to catch at run time too, for a build whose analyzers didn't run. -->
+        <NoWarn>$(NoWarn);LPAD6001;LPAD6002;LPAD6003;LPAD6004;LPAD6009;LPAD6014</NoWarn>
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\src\Authorization\Rocket.Surgery.LaunchPad.Authorization.csproj" />

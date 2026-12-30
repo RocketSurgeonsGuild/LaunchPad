@@ -25,11 +25,6 @@ if (app.Environment.IsDevelopment() && !DocumentBuild.IsRunning)
 {
     await using var scope = app.Services.CreateAsyncScope();
     var database = scope.ServiceProvider.GetRequiredService<LaunchContext>().Database;
-    // A stopgap for a fault of LaunchPad's outbox and inbox, to be removed with it (#3511): when Entity Framework Core creates the table of its
-    // migrations, it creates theirs too, and the first migration then fails as they exist. It doesn't when it finds its table.
-    await database.ExecuteSqlRawAsync(
-        """CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" ("MigrationId" varchar(150) PRIMARY KEY, "ProductVersion" varchar(32) NOT NULL)"""
-    );
     await database.MigrateAsync();
 }
 

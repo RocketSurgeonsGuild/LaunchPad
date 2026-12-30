@@ -1,0 +1,32 @@
+﻿[
+  LPAD6006 ExcludeBehavior(typeof(AuthorizationCheck))
+  [assembly: ExcludeBehavior(typeof(AuthorizationCheck))] takes the check of the access rules out of every pipeline of this application, so nothing asks them; remove it,
+  LPAD6001 Request
+  Forgotten.Request has no access rule, so nobody can send it; add one to it or to a base class, or [AllowAnonymousRequest] if anyone may send it,
+  LPAD6002 Request
+  NoUnion.Request has an access rule, but its response Launch can't carry a refusal; answer with a union that has the cases Unauthorized and Forbidden,
+  LPAD6002 Request
+  HalfUnion.Request has an access rule, but its response Half can't carry a refusal; add the cases Unauthorized and Forbidden to it,
+  LPAD6003 RequireScope("a b")
+  [RequireScope] on Blank.Request names the scope "a b", which has white space in it; name each scope on its own,
+  LPAD6003 RequireAnyScope
+  [RequireAnyScope] on Blank.Request names no scope,
+  LPAD6003 RequirePolicy("")
+  [RequirePolicy] on Blank.Request names a blank policy, which ASP.NET Core would read as its default policy,
+  LPAD6004 RequireSignedIn
+  The mediator doesn't ask [RequireSignedIn] on Around: it is on the class around Around.Request, and only the rules of a request itself and of its base classes are asked; move it to the request,
+  LPAD6004 RequireSignedIn
+  The mediator doesn't ask [RequireSignedIn] on Launched: nobody sends a notification, a handler publishes it; put the rule on the request of that handler,
+  LPAD6004 RequireSignedIn
+  The mediator doesn't ask [RequireSignedIn] on Settings: it is no request, and the mediator asks nothing about anything else; put it on the request it is meant for, and guard an endpoint or a page with [Authorize],
+  LPAD6004 AllowAnonymousRequest
+  The mediator doesn't ask [AllowAnonymousRequest] on Open: it isn't inherited, so that every open request says so itself; put it on each of them,
+  LPAD6009 AllowAnonymousRequest
+  OnGuarded.Request says [AllowAnonymousRequest] and has the access rule [RequireScope("a")] of its base class Guarded; keep one of them, as the rule is asked and [AllowAnonymousRequest] is ignored,
+  LPAD6014 Authorize("Crew")
+  Nothing checks [Authorize] on Foreign.Request when a request is sent; put what it asks for in a policy and name it with [RequirePolicy] on the request,
+  LPAD6005 Patch
+  Edit.Patch changes Edit.Full and doesn't have its [RequireScope("a", "b")] and [RequirePolicy("Crew")], so a caller who may not send Edit.Full could learn from the patch whether the thing exists,
+  LPAD6007 Log
+  Log can run before the authorization check, so it sees requests that are refused and can answer them itself; order it after AuthorizationCheck, with a phase of Outermost or later and an order above int.MinValue
+]

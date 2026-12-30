@@ -12,8 +12,8 @@ using Sample.Tracking;
 namespace Sample.Tracking.Migrations;
 
 [DbContext(typeof(TrackingContext))]
-[Migration("20261229125917_Initial")]
-partial class _20261229125917_Initial
+[Migration("20261230003702_Initial")]
+partial class _20261230003702_Initial
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -30,7 +30,7 @@ partial class _20261229125917_Initial
                 b.Property<int>("Id")
                     .HasColumnType("integer");
 
-                b.Property<DateTimeOffset>("ExpiresAt")
+                b.Property<DateTime>("ExpiresAt")
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<Guid>("Holder")
@@ -56,7 +56,7 @@ partial class _20261229125917_Initial
                     .HasMaxLength(512)
                     .HasColumnType("character varying(512)");
 
-                b.Property<DateTimeOffset>("HandledAt")
+                b.Property<DateTime>("HandledAt")
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("Source")
@@ -101,13 +101,13 @@ partial class _20261229125917_Initial
                     .HasMaxLength(512)
                     .HasColumnType("character varying(512)");
 
-                b.Property<DateTimeOffset?>("RefusedAt")
+                b.Property<DateTime?>("RefusedAt")
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("RefusedReason")
                     .HasColumnType("text");
 
-                b.Property<DateTimeOffset>("Time")
+                b.Property<DateTime>("Time")
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("TraceParent")

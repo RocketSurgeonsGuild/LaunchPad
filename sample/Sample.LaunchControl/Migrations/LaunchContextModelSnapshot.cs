@@ -16,7 +16,7 @@ partial class LaunchContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229125910_Initial";
+    public override string LastMigrationId => "20261230003655_Initial";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -32,7 +32,7 @@ partial class LaunchContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Id")
                     .HasColumnType("integer");
 
-                b.Property<DateTimeOffset>("ExpiresAt")
+                b.Property<DateTime>("ExpiresAt")
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<Guid>("Holder")
@@ -58,7 +58,7 @@ partial class LaunchContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(512)
                     .HasColumnType("character varying(512)");
 
-                b.Property<DateTimeOffset>("HandledAt")
+                b.Property<DateTime>("HandledAt")
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("Source")
@@ -103,13 +103,13 @@ partial class LaunchContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(512)
                     .HasColumnType("character varying(512)");
 
-                b.Property<DateTimeOffset?>("RefusedAt")
+                b.Property<DateTime?>("RefusedAt")
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("RefusedReason")
                     .HasColumnType("text");
 
-                b.Property<DateTimeOffset>("Time")
+                b.Property<DateTime>("Time")
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("TraceParent")
