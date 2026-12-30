@@ -75,6 +75,15 @@ public abstract class TestDatabase : IAsyncInitializer, IAsyncDisposable
     /// <summary>Puts events in the inbox that were handled some time ago.</summary>
     public abstract FormattableString HandledBefore(int count, TimeSpan age, string prefix);
 
+    /// <summary>Puts events in the outbox that the broker refused some time ago.</summary>
+    public abstract FormattableString RefusedBefore(int count, TimeSpan age);
+
+    /// <summary>Runs a query so that its answer, or one after it, has the plan the database made.</summary>
+    public abstract string Explain(string query);
+
+    /// <summary>Tells the database how many rows a table has, which it finds out by itself after a while.</summary>
+    public abstract string CountRows(string table);
+
     /// <summary>Makes a database with the application's tables, those of the outbox and the inbox among them.</summary>
     public abstract Task<string> CreateDatabase(CancellationToken cancellationToken);
 
@@ -144,6 +153,16 @@ public sealed class PostgreSql : TestDatabase
          INSERT INTO "LaunchPadInbox" ("Key", "Subscription", "EventName", "EventId", "HandledAt")
          SELECT sha256(({prefix} || i)::bytea), 's', 'n', i::text, now() - {age} FROM generate_series(1, {count}) i
          """;
+
+    public override FormattableString RefusedBefore(int count, TimeSpan age) =>
+        $"""
+         INSERT INTO "LaunchPadOutbox" ("EventId", "EventHost", "EventName", "Time", "Content", "Attempts", "RefusedAt", "RefusedReason")
+         SELECT 'refused ' || i, {Application.EventHost}, 'Launched', now() - {age}, ''::bytea, 1, now() - {age}, 'too large' FROM generate_series(1, {count}) i
+         """;
+
+    public override string Explain(string query) => $"EXPLAIN {query}";
+
+    public override string CountRows(string table) => $"ANALYZE \"{table}\"";
 
     public override Task InitializeAsync() => _container.StartAsync();
 
@@ -229,6 +248,16 @@ public sealed class SqlServer : TestDatabase
          INSERT INTO "LaunchPadInbox" ("Key", "Subscription", "EventName", "EventId", "HandledAt")
          SELECT HASHBYTES('SHA2_256', {prefix} + CAST(value AS nvarchar(20))), 's', 'n', CAST(value AS nvarchar(20)), DATEADD(second, {-(int)age.TotalSeconds}, SYSUTCDATETIME()) FROM GENERATE_SERIES(1, {count})
          """;
+
+    public override FormattableString RefusedBefore(int count, TimeSpan age) =>
+        $"""
+         INSERT INTO "LaunchPadOutbox" ("EventId", "EventHost", "EventName", "Time", "Content", "Attempts", "RefusedAt", "RefusedReason")
+         SELECT CONCAT('refused ', value), {Application.EventHost}, 'Launched', DATEADD(second, {-(int)age.TotalSeconds}, SYSUTCDATETIME()), 0x7B7D, 1, DATEADD(second, {-(int)age.TotalSeconds}, SYSUTCDATETIME()), 'too large' FROM GENERATE_SERIES(1, {count})
+         """;
+
+    public override string Explain(string query) => $"SET STATISTICS XML ON; {query}";
+
+    public override string CountRows(string table) => $"UPDATE STATISTICS \"{table}\"";
 
     // A new database is a copy of the server's model, which is three times as fast as making the tables in each.
     public override async Task InitializeAsync()
@@ -323,6 +352,19 @@ public sealed class Sqlite : TestDatabase
          INSERT INTO "LaunchPadInbox" ("Key", "Subscription", "EventName", "EventId", "HandledAt")
          SELECT CAST({prefix} || value AS BLOB), 's', 'n', CAST(value AS TEXT), strftime('%Y-%m-%d %H:%M:%f', 'now', {$"-{(int)age.TotalSeconds} seconds"}) FROM numbers
          """;
+
+    // Each at a time of its own, written as Entity Framework Core does: the times are compared as text. SQLite takes an index for useless when it
+    // knows that most rows have the same value.
+    public override FormattableString RefusedBefore(int count, TimeSpan age) =>
+        $"""
+         WITH RECURSIVE numbers (value) AS (SELECT 1 UNION ALL SELECT value + 1 FROM numbers WHERE value < {count})
+         INSERT INTO "LaunchPadOutbox" ("EventId", "EventHost", "EventName", "Time", "Content", "Attempts", "RefusedAt", "RefusedReason")
+         SELECT 'refused ' || value, {Application.EventHost}, 'Launched', strftime('%Y-%m-%d %H:%M:%f', 'now', {$"-{(int)age.TotalSeconds} seconds"}), CAST('' AS BLOB), 1, rtrim(rtrim(strftime('%Y-%m-%d %H:%M:%f', 'now', '-' || ({age.TotalSeconds} + value / 1000.0) || ' seconds'), '0'), '.'), 'too large' FROM numbers
+         """;
+
+    public override string Explain(string query) => $"EXPLAIN QUERY PLAN {query}";
+
+    public override string CountRows(string table) => $"ANALYZE \"{table}\"";
 
     public override Task InitializeAsync() => Task.CompletedTask;
 

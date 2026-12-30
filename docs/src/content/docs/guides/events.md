@@ -619,7 +619,7 @@ it; the `id` of an event there is `messaging.message.id` on the spans. An applic
 
 - It is sent **at least once**. A process that dies between sending an event and deleting its row leaves it to be sent again, with the same ID.
 - **The order isn't promised**, not even for the events of one topic.
-- An event Service Bus **refuses**, such as one too large for its topic, stays in the table with the reason, and the others go on. Look for `RefusedAt`.
+- An event Service Bus **refuses**, such as one too large for its topic, stays in the table with the reason for 30 days, and the others go on. [Send it again](../../concepts/events/#refused-events) once it can be taken.
 - It ends at Service Bus. A topic without a subscription drops what it gets.
 
 **The inbox** promises that the changes a handler saves in its `DbContext` are committed once for each event, however often and however many at a time it is delivered.

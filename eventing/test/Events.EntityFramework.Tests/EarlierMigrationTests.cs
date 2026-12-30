@@ -7,7 +7,7 @@ namespace Events.EntityFramework.Tests;
 
 /// <summary>
 ///     An application's migrations name the types behind the tables, and one of them, <c>OutboxLease</c>, moved to another namespace since
-///     the first applications made theirs. The tables are the same ones, so there is nothing to migrate.
+///     the first applications made theirs. The tables are the same ones, so its new name is nothing to migrate.
 /// </summary>
 public class EarlierMigrationTests
 {
@@ -42,7 +42,7 @@ public class EarlierMigrationTests
         }
     }
 
-    // What dotnet ef migrations add wrote for PostgreSQL before the packages had their names of today.
+    // What dotnet ef migrations add wrote for PostgreSQL, with the names the packages had before.
     [DbContext(typeof(EarlierContext))]
     private sealed class EarlierContextModelSnapshot : ModelSnapshot
     {
@@ -108,6 +108,9 @@ public class EarlierMigrationTests
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(sequence);
 
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
                     b.Property<byte[]>("Content")
                         .IsRequired()
                         .HasColumnType("bytea");
@@ -133,6 +136,9 @@ public class EarlierMigrationTests
                     b.Property<string>("RefusedReason")
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("ReportedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("Time")
                         .HasColumnType("timestamp with time zone");
 
@@ -144,6 +150,8 @@ public class EarlierMigrationTests
                         .HasColumnType("text");
 
                     b.HasKey("Sequence");
+
+                    b.HasIndex("RefusedAt", "Sequence");
 
                     b.ToTable("LaunchPadOutbox");
                 });

@@ -39,15 +39,26 @@ Rocket.Surgery.LaunchPad.Events.IOutboxSender.SendBatchAsync(System.Threading.Ca
 Rocket.Surgery.LaunchPad.Events.IOutboxSender.VerifyAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.Events.IOutboxStore
 Rocket.Surgery.LaunchPad.Events.IOutboxStore.DeleteAsync(System.Collections.Generic.IReadOnlyCollection<Rocket.Surgery.LaunchPad.Events.OutboxMessage!>! messages, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.IOutboxStore.DeleteRefusedAsync(System.TimeSpan retention, int count, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+Rocket.Surgery.LaunchPad.Events.IOutboxStore.FailAsync(Rocket.Surgery.LaunchPad.Events.OutboxMessage! message, bool isReported, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.Events.IOutboxStore.ReadAsync(int count, System.Collections.Generic.IReadOnlyCollection<Rocket.Surgery.LaunchPad.Events.OutboxRoute>! except, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Events.OutboxMessage!>!>!
+Rocket.Surgery.LaunchPad.Events.IOutboxStore.ReadRefusedAsync(int count, Rocket.Surgery.LaunchPad.Events.OutboxMessage? after, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Events.OutboxMessage!>!>!
 Rocket.Surgery.LaunchPad.Events.IOutboxStore.RefuseAsync(Rocket.Surgery.LaunchPad.Events.OutboxMessage! message, string! reason, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.Events.IOutboxStore.ReleaseLeaseAsync(System.Guid holder, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.IOutboxStore.ResendRefusedAsync(string? eventId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 Rocket.Surgery.LaunchPad.Events.IOutboxStore.TakeLeaseAsync(System.Guid holder, System.TimeSpan duration, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 Rocket.Surgery.LaunchPad.Events.IOutboxStore.VerifyAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.IRefusedEvents
+Rocket.Surgery.LaunchPad.Events.IRefusedEvents.ListAsync(int count = 100, Rocket.Surgery.LaunchPad.Events.OutboxMessage? after = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Events.OutboxMessage!>!>!
+Rocket.Surgery.LaunchPad.Events.IRefusedEvents.Outbox.get -> string!
+Rocket.Surgery.LaunchPad.Events.IRefusedEvents.ResendAllAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+Rocket.Surgery.LaunchPad.Events.IRefusedEvents.ResendAsync(string! eventId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 Rocket.Surgery.LaunchPad.Events.Joints.EventsJoint
 Rocket.Surgery.LaunchPad.Events.Joints.EventsJoint.EventsJoint() -> void
 Rocket.Surgery.LaunchPad.Events.Joints.EventsJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
 Rocket.Surgery.LaunchPad.Events.OutboxMessage
+Rocket.Surgery.LaunchPad.Events.OutboxMessage.Attempts.get -> int
+Rocket.Surgery.LaunchPad.Events.OutboxMessage.Attempts.init -> void
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.Content.get -> byte[]!
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.Content.init -> void
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.EventHost.get -> string!
@@ -61,6 +72,8 @@ Rocket.Surgery.LaunchPad.Events.OutboxMessage.RefusedAt.get -> System.DateTime?
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.RefusedAt.init -> void
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.RefusedReason.get -> string?
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.RefusedReason.init -> void
+Rocket.Surgery.LaunchPad.Events.OutboxMessage.ReportedAt.get -> System.DateTime?
+Rocket.Surgery.LaunchPad.Events.OutboxMessage.ReportedAt.init -> void
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.Sequence.get -> long
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.Sequence.init -> void
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.Time.get -> System.DateTime
@@ -79,6 +92,12 @@ Rocket.Surgery.LaunchPad.Events.OutboxOptions.MaxRetryDelay.set -> void
 Rocket.Surgery.LaunchPad.Events.OutboxOptions.OutboxOptions() -> void
 Rocket.Surgery.LaunchPad.Events.OutboxOptions.PollingInterval.get -> System.TimeSpan
 Rocket.Surgery.LaunchPad.Events.OutboxOptions.PollingInterval.set -> void
+Rocket.Surgery.LaunchPad.Events.OutboxOptions.RefusedRetention.get -> System.TimeSpan?
+Rocket.Surgery.LaunchPad.Events.OutboxOptions.RefusedRetention.set -> void
+Rocket.Surgery.LaunchPad.Events.OutboxOptions.ReportAge.get -> System.TimeSpan
+Rocket.Surgery.LaunchPad.Events.OutboxOptions.ReportAge.set -> void
+Rocket.Surgery.LaunchPad.Events.OutboxOptions.ReportAttempts.get -> int
+Rocket.Surgery.LaunchPad.Events.OutboxOptions.ReportAttempts.set -> void
 Rocket.Surgery.LaunchPad.Events.OutboxOptions.SendInBackground.get -> bool
 Rocket.Surgery.LaunchPad.Events.OutboxOptions.SendInBackground.set -> void
 Rocket.Surgery.LaunchPad.Events.OutboxRegistrationExtensions

@@ -26,6 +26,11 @@ internal static class EventsModel
             MaxLength(message, nameof(OutboxMessage.EventHost), 512);
             MaxLength(message, nameof(OutboxMessage.EventName), 512);
             MaxLength(message, nameof(OutboxMessage.TraceParent), 128);
+            // The next to send are read past all that were refused, and the oldest of those are listed and deleted.
+            if (Property(message, nameof(OutboxMessage.RefusedAt)) is { } refusedAt && Property(message, nameof(OutboxMessage.Sequence)) is { } sequence)
+            {
+                message.HasIndex([refusedAt.Metadata, sequence.Metadata], fromDataAnnotation: true);
+            }
         }
 
         if (model.Entity(typeof(OutboxLease), fromDataAnnotation: true) is { } lease)
@@ -63,6 +68,7 @@ internal static class EventsModel
     public static void KeepTimes(IMutableModel model)
     {
         Time(typeof(OutboxMessage), nameof(OutboxMessage.Time));
+        Time(typeof(OutboxMessage), nameof(OutboxMessage.ReportedAt));
         Time(typeof(OutboxMessage), nameof(OutboxMessage.RefusedAt));
         Time(typeof(OutboxLease), nameof(OutboxLease.ExpiresAt));
         Time(typeof(InboxMessage), nameof(InboxMessage.HandledAt));

@@ -67,6 +67,12 @@ Rocket.Surgery.LaunchPad.Events.OutboxSender.VerifyAsync(System.Threading.Cancel
 Rocket.Surgery.LaunchPad.Events.Producers.AssemblyInfo
 Rocket.Surgery.LaunchPad.Events.Producers.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.Events.Producers.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.Events.RefusedEvents
+Rocket.Surgery.LaunchPad.Events.RefusedEvents.ListAsync(int count, Rocket.Surgery.LaunchPad.Events.OutboxMessage? after, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Events.OutboxMessage!>!>!
+Rocket.Surgery.LaunchPad.Events.RefusedEvents.Outbox.get -> string!
+Rocket.Surgery.LaunchPad.Events.RefusedEvents.RefusedEvents(string! outbox, Rocket.Surgery.LaunchPad.Events.IOutboxStore! store) -> void
+Rocket.Surgery.LaunchPad.Events.RefusedEvents.ResendAllAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+Rocket.Surgery.LaunchPad.Events.RefusedEvents.ResendAsync(string! eventId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 static readonly Rocket.Surgery.LaunchPad.Events.EventPushQueue.PushTimeout -> System.TimeSpan
 static Rocket.Surgery.LaunchPad.Durations.DurationRange.Check(System.TimeSpan value, System.TimeSpan minimum, System.TimeSpan maximum, string! name) -> System.TimeSpan
 static Rocket.Surgery.LaunchPad.Events.OutboxName.operator !=(Rocket.Surgery.LaunchPad.Events.OutboxName? left, Rocket.Surgery.LaunchPad.Events.OutboxName? right) -> bool

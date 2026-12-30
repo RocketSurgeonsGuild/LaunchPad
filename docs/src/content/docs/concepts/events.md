@@ -229,7 +229,8 @@ dotnet ef migrations add AddEvents
 
 - **Apply the migration before the application that needs it starts.** An application that already had an outbox gets a migration for
   `LaunchPadInbox`. Until the table is there every event it receives fails, and goes to the dead-letter queue after its last delivery.
-
+- **An application on an earlier preview needs another migration.** `LaunchPadOutbox` has two more columns, `Attempts` and `ReportedAt`, and an
+  index of `RefusedAt` and `Sequence`. Without the columns no event can be published or sent.
 - **You need no `IDesignTimeDbContextFactory`.** `dotnet ef` takes the `DbContext` from the application, with the tables. If you have one, it
   has to [apply the application's Joints](#a-design-time-factory), or its next migration drops them.
 - **Change them in `OnModelCreating`** like any table, for example `modelBuilder.Entity<OutboxMessage>().ToTable("outbox", "events")`. Two
@@ -370,8 +371,11 @@ killed, another one takes over once the lease has ended.
 
 - **A broker that can't be reached costs no event.** The events stay in the table, and are tried again after one second, then two, up to
   `MaxRetryDelay`. The events of other topics go on.
-- **An event the namespace refuses**, because it is larger than the topic takes, is logged as an error and set aside, so the ones behind it
-  are sent. Its row stays, with `RefusedAt` and `RefusedReason`; set `RefusedAt` to null to try it again.
+- **An event that keeps failing is logged as an error**, once, when it has failed `ReportAttempts` times or is older than `ReportAge`. The
+  entry has its name, its ID, its event host, how often it failed and how old it is, so you can alert on it. The event is never given up: it stays
+  first in line, and the later events of its topic wait behind it. Its row counts the `Attempts`, for all instances together.
+- **An event the namespace refuses**, because it is larger than the topic takes, is logged as an error and [set aside](#refused-events), so the
+  ones behind it are sent.
 - **A database that answers too slowly for the lease** costs no event either, but nothing is sent while it lasts. The instance logs a warning,
   gives the lease up so that a faster one can take over, and keeps trying. Raise `LeaseDuration` when that goes on.
 
@@ -381,6 +385,9 @@ killed, another one takes over once the lease has ended.
 | `PollingInterval`  | 1 second   | How often the sending instance looks for new events                                                                                                    |
 | `BatchSize`        | 100        | How many events it reads at a time                                                                                                                     |
 | `MaxRetryDelay`    | 30 seconds | The longest it waits before it tries again                                                                                                             |
+| `ReportAttempts`   | 20         | After how many failed attempts an event is logged as an error. With the other defaults that takes about eight minutes.                                 |
+| `ReportAge`        | 1 hour     | How long after its publish an event that can't be sent is logged as an error, even with fewer attempts                                                 |
+| `RefusedRetention` | 30 days    | How long a refused event is kept. Null keeps it until the application deletes it.                                                                      |
 | `SendInBackground` | on         | Whether this application's background service sends. Off, something else has to, such as [Azure Functions](#sending-from-azure-functions).             |
 
 | `AzureServiceBusOptions`                | Default              | Meaning                                                                                                  |
@@ -392,6 +399,32 @@ killed, another one takes over once the lease has ended.
 | `CreateTopics`                          | off                  | Creates the topics that don't exist when the application starts                                          |
 | `AdministrationConnectionString`        | `ConnectionString`   | What `CreateTopics` uses, where it is another one: the emulator manages its topics on another port       |
 | `ConfigureClient`                       |                      | Changes the other options of Azure's client, such as `TransportType`                                     |
+
+#### Refused events
+
+An event the broker refused stays in the outbox with the time and the reason. Trying it again as it is mostly ends the same way, so nothing does
+that by itself. Once the cause is gone, such as after the topic was given a larger limit, inject `IRefusedEvents` and send it again:
+
+```csharp
+app.MapGet("/outbox/refused", async (IRefusedEvents refused, CancellationToken cancellationToken) =>
+    ( await refused.ListAsync(cancellationToken: cancellationToken) )
+   .Select(message => new RefusedEvent(message.EventId, message.EventName, message.RefusedAt, message.RefusedReason))
+   .ToArray());
+
+app.MapPost("/outbox/refused/{eventId}", async (string eventId, IRefusedEvents refused, CancellationToken cancellationToken) =>
+    await refused.ResendAsync(eventId, cancellationToken) ? Results.Accepted() : Results.NotFound());
+
+public sealed record RefusedEvent(string Id, string Name, DateTime? RefusedAt, string? Reason);
+```
+
+Protect such endpoints like any other that administers the application, and declare `RefusedEvent[]` in its
+[JSON context](../../guides/json-and-native-aot/).
+
+- **It keeps its ID**, so a receiver that got it some other way skips it. `ResendAllAsync` does the same for all of them.
+- **`ListAsync` answers a page**, the ones first that were refused first. Pass the last event of a page to get the next one.
+- **After 30 days it is deleted**, by whichever instance sends, which logs how many it deleted. `RefusedRetention` changes that.
+- **There is one `IRefusedEvents` for each outbox.** An application with two `DbContext`s that have one injects
+  `IEnumerable<IRefusedEvents>`, and tells them apart by `Outbox`.
 
 ### Sending from Azure Functions
 
@@ -415,7 +448,9 @@ setting `LaunchPadOutboxSchedule`:
   `SendInBackground` to `false` in the other applications.
 - **The background services are off in the application that has the function**, since Azure Functions may stop it while no function runs. Set
   `OutboxOptions.SendInBackground` and `InboxOptions.CleanInBackground` to `true` to have both, on a plan that is always on.
-- **An event waits for the next run** when it can't be sent. A run fails only when the database can't be reached or used.
+- **An event waits for the next run** when it can't be sent. The run then ends with a warning that names the events, and
+  [an event that keeps failing](#who-sends) is logged as an error. A run fails only when the database can't be reached or used.
+- **It deletes [refused events](#refused-events) too** once they are older than `RefusedRetention`.
 - **A run that Azure Functions ends**, because it takes longer than the application's `functionTimeout`, loses no event. The lease ends by itself,
   and a later run goes on. When it can still say that it stops, the run ends after the send that is on its way and gives the lease up.
 
@@ -594,6 +629,9 @@ where it finds the inbox's transaction open. One without a phase runs before it,
 
 **Turn the inbox off** with `Inbox = false` on the event host. It then needs no `DbContext` to receive, and works under [native AOT](#native-aot). Every handler
 has to be safe to run twice for one event, one after the other or at the same time.
+
+An event host without an inbox adds no tables. If no other host of the application uses the `DbContext` for an outbox or an inbox, its model has lost all three, and the next migration
+**drops them**, with the events they remember. To keep them, such as for turning the inbox on again, call `modelBuilder.AddLaunchPadEvents()` in `OnModelCreating`.
 
 ### Retries
 
