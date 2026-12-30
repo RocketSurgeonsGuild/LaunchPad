@@ -67,6 +67,12 @@ namespace Sample
             return sink.ToResult();
         }
 
+        /// <inheritdoc />
+        void global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Schedule>.FindNested(global::Sample.Schedule value, global::Rocket.Surgery.LaunchPad.Validation.ValidatedFields fields)
+        {
+            fields.Add<global::Sample.Manifest>("Manifest", value.Manifest, _manifestValidator);
+        }
+
         /// <summary>
         ///     The rules of each member, as data.
         /// </summary>

@@ -1,4 +1,6 @@
 #nullable enable
+abstract Rocket.Surgery.LaunchPad.Validation.ValidatedMembers.TryValidate(string! member, out Rocket.Surgery.LaunchPad.Validation.ValidationResult result) -> bool
+abstract Rocket.Surgery.LaunchPad.Validation.ValidatedMembers.ValidateAsync(string! member, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Validation.ValidationResult>
 const Rocket.Surgery.LaunchPad.Validation.ValidationLimits.MaxSize = 65536 -> int
 const Rocket.Surgery.LaunchPad.Validation.ValidationLimits.MinSize = 256 -> int
 const Rocket.Surgery.LaunchPad.Validation.ValidationLimits.MoreFailuresMessage = "There are more failures than are listed here" -> string!
@@ -11,6 +13,10 @@ Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.LaunchPadJson
 Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.LaunchPadJsonSerializerContext(System.Text.Json.JsonSerializerOptions! options) -> void
 Rocket.Surgery.LaunchPad.Foundation.PageItems
 Rocket.Surgery.LaunchPad.Validation.LimitedText
+Rocket.Surgery.LaunchPad.Validation.ValidatedField.ValidatedField(string! path, string! member, Rocket.Surgery.LaunchPad.Validation.ValidatedMembers! members, string! prefix) -> void
+Rocket.Surgery.LaunchPad.Validation.ValidatedFields.ValidatedFields(Rocket.Surgery.LaunchPad.Validation.ObjectValidator! validator, System.IServiceProvider! services, object! value) -> void
+Rocket.Surgery.LaunchPad.Validation.ValidatedMembers
+Rocket.Surgery.LaunchPad.Validation.ValidatedMembers.ValidatedMembers() -> void
 Rocket.Surgery.LaunchPad.Validation.ValidationLimits.Scope
 Rocket.Surgery.LaunchPad.Validation.ValidationLimits.Scope.End() -> void
 Rocket.Surgery.LaunchPad.Validation.ValidationLimits.Scope.IsOutOfTime.get -> bool

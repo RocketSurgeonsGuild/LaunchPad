@@ -79,6 +79,13 @@ namespace Sample
             return sink.ToResult();
         }
 
+        /// <inheritdoc />
+        void global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Manifest>.FindNested(global::Sample.Manifest value, global::Rocket.Surgery.LaunchPad.Validation.ValidatedFields fields)
+        {
+            fields.Add<global::Sample.Booking>("Booking", value.Booking, _bookingValidator);
+            fields.Add<global::Sample.Booking>("Others", value.Others, _bookingValidator);
+        }
+
         /// <summary>
         ///     The rules of each member, as data.
         /// </summary>

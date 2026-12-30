@@ -76,6 +76,12 @@ namespace Sample
             return new(result);
         }
 
+        /// <inheritdoc />
+        void global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Point>.FindNested(global::Sample.Point value, global::Rocket.Surgery.LaunchPad.Validation.ValidatedFields fields)
+        {
+            ((global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.IPriced>)_iPricedGeneratedValidator).FindNested(value, fields);
+        }
+
         /// <summary>
         ///     The rules of each member, as data.
         /// </summary>

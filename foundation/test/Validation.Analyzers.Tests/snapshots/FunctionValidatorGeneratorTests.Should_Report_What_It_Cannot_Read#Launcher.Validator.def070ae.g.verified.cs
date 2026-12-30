@@ -83,6 +83,12 @@ public sealed class LauncherGeneratedValidator
         return sink.ToResult();
     }
 
+    /// <inheritdoc />
+    void global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Launcher>.FindNested(global::Launcher value, global::Rocket.Surgery.LaunchPad.Validation.ValidatedFields fields)
+    {
+        fields.Add<global::Engine>("Engine", value.Engine, _engineValidator);
+    }
+
     /// <summary>
     ///     The rules of each member, as data.
     /// </summary>

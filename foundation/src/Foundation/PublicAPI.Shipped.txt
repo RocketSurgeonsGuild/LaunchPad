@@ -345,6 +345,7 @@ Rocket.Surgery.LaunchPad.Validation.IMemberRules<T, TMember>.WithMessage(string!
 Rocket.Surgery.LaunchPad.Validation.IMemberRules<T, TMember>.WithName(string! name) -> Rocket.Surgery.LaunchPad.Validation.IMemberRules<T, TMember>!
 Rocket.Surgery.LaunchPad.Validation.IMemberRules<T, TMember>.WithSeverity(Rocket.Surgery.LaunchPad.Validation.ValidationSeverity severity) -> Rocket.Surgery.LaunchPad.Validation.IMemberRules<T, TMember>!
 Rocket.Surgery.LaunchPad.Validation.IValidateMembers<T>
+Rocket.Surgery.LaunchPad.Validation.IValidateMembers<T>.FindNested(T value, Rocket.Surgery.LaunchPad.Validation.ValidatedFields! fields) -> void
 Rocket.Surgery.LaunchPad.Validation.IValidateMembers<T>.TryValidateMember(T value, string! member, out Rocket.Surgery.LaunchPad.Validation.ValidationResult result) -> bool
 Rocket.Surgery.LaunchPad.Validation.IValidateMembers<T>.ValidateMemberAsync(T value, string! member, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Validation.ValidationResult>
 Rocket.Surgery.LaunchPad.Validation.IValidationBuilder<T>
@@ -361,6 +362,7 @@ Rocket.Surgery.LaunchPad.Validation.IValidator<T>.ValidateAsync(T value, System.
 Rocket.Surgery.LaunchPad.Validation.IValidatorDefinition<T>
 Rocket.Surgery.LaunchPad.Validation.IValidatorDefinition<T>.Validate(Rocket.Surgery.LaunchPad.Validation.IValidationBuilder<T>! v) -> void
 Rocket.Surgery.LaunchPad.Validation.ObjectValidator
+Rocket.Surgery.LaunchPad.Validation.ObjectValidator.Fields(System.IServiceProvider! services, object! value) -> Rocket.Surgery.LaunchPad.Validation.ValidatedFields!
 Rocket.Surgery.LaunchPad.Validation.ObjectValidator.ObjectValidator() -> void
 Rocket.Surgery.LaunchPad.Validation.ObjectValidator<T>
 Rocket.Surgery.LaunchPad.Validation.ObjectValidator<T>.ObjectValidator() -> void
@@ -463,6 +465,18 @@ Rocket.Surgery.LaunchPad.Validation.Rules.ValidationRuleAttribute
 Rocket.Surgery.LaunchPad.Validation.Rules.ValidationRuleAttribute.Method.get -> string!
 Rocket.Surgery.LaunchPad.Validation.Rules.ValidationRuleAttribute.Type.get -> System.Type!
 Rocket.Surgery.LaunchPad.Validation.Rules.ValidationRuleAttribute.ValidationRuleAttribute(System.Type! type, string! method) -> void
+Rocket.Surgery.LaunchPad.Validation.ValidatedField
+Rocket.Surgery.LaunchPad.Validation.ValidatedField.Contains(string! path) -> bool
+Rocket.Surgery.LaunchPad.Validation.ValidatedField.Path.get -> string!
+Rocket.Surgery.LaunchPad.Validation.ValidatedField.TryValidate(Rocket.Surgery.LaunchPad.Validation.ValidationLimits! limits, out Rocket.Surgery.LaunchPad.Validation.ValidationResult result) -> bool
+Rocket.Surgery.LaunchPad.Validation.ValidatedField.ValidateAsync(Rocket.Surgery.LaunchPad.Validation.ValidationLimits! limits, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Validation.ValidationResult>
+Rocket.Surgery.LaunchPad.Validation.ValidatedFields
+Rocket.Surgery.LaunchPad.Validation.ValidatedFields.Add(string! member, object? value) -> void
+Rocket.Surgery.LaunchPad.Validation.ValidatedFields.Add<T>(string! member, object? value, Rocket.Surgery.LaunchPad.Validation.IValidator<T>! validator) -> void
+Rocket.Surgery.LaunchPad.Validation.ValidatedFields.Add<TItem>(string! member, System.Collections.Generic.IEnumerable<TItem>? value, System.Action<TItem, Rocket.Surgery.LaunchPad.Validation.ValidatedFields!>! nested) -> void
+Rocket.Surgery.LaunchPad.Validation.ValidatedFields.AddHeld(string! member, object? value, bool hasRules) -> void
+Rocket.Surgery.LaunchPad.Validation.ValidatedFields.Find(object! owner, string! member) -> Rocket.Surgery.LaunchPad.Validation.ValidatedField?
+Rocket.Surgery.LaunchPad.Validation.ValidatedFields.Locate(string! path) -> (object! Owner, string! Member)
 Rocket.Surgery.LaunchPad.Validation.ValidatedMember
 Rocket.Surgery.LaunchPad.Validation.ValidatedMember.Name.get -> string!
 Rocket.Surgery.LaunchPad.Validation.ValidatedMember.Rules.get -> System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Validation.ValidatedRule!>!
@@ -717,6 +731,7 @@ static Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument(string! name,
 virtual Rocket.Surgery.LaunchPad.Foundation.Problem.EqualityContract.get -> System.Type!
 virtual Rocket.Surgery.LaunchPad.Foundation.Problem.Equals(Rocket.Surgery.LaunchPad.Foundation.Problem? other) -> bool
 virtual Rocket.Surgery.LaunchPad.Foundation.Problem.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Rocket.Surgery.LaunchPad.Validation.ObjectValidator.FindNested(System.IServiceProvider! services, object! value, Rocket.Surgery.LaunchPad.Validation.ValidatedFields! fields) -> void
 ~override Rocket.Surgery.LaunchPad.Foundation.NoContent.Equals(object obj) -> bool
 ~override Rocket.Surgery.LaunchPad.Foundation.NoContent.ToString() -> string
 ~override Rocket.Surgery.LaunchPad.Validation.ValidationResult.Equals(object obj) -> bool
