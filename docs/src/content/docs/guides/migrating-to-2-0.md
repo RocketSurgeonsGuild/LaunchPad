@@ -401,7 +401,8 @@ OpenTelemetry instrumentation or exporter, and the Joint that turns it on is wri
 - Remove the `Serilog` and `Telemetry` package references and reference the sinks, enrichers and instrumentations you use directly. See
   [Logging and telemetry sinks](../choosing-packages/#logging-and-telemetry-sinks).
 - An `ISerilogConvention` becomes an `ISerilogJoint` (`Joinery.Dovetail.Serilog`).
-- Request logging is `app.UseLaunchPadRequestLogging()`.
+- Request logging is `app.UseLaunchPadRequestLogging()`. Its events have no `QueryString` property unless
+  `LaunchPad:RequestLogging:IncludeQueryString` is `true`: see [Request logging](../#request-logging).
 
 ## Console applications use the console SDK
 

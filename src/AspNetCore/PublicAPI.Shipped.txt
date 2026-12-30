@@ -2,6 +2,7 @@
 const Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.SectionName = "LaunchPad:HealthChecks" -> string!
 const Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckResponseWriter.ContentType = "application/json; charset=utf-8" -> string!
 const Rocket.Surgery.LaunchPad.AspNetCore.Joints.SystemJsonTextJoint.KeepReflectionSwitch = "Rocket.Surgery.LaunchPad.AspNetCore.KeepJsonReflection" -> string!
+const Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLoggingOptions.SectionName = "LaunchPad:RequestLogging" -> string!
 Microsoft.Extensions.DependencyInjection.RocketSurgeryLaunchPadAspNetCoreValidatorsServiceCollectionExtensions
 override Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.GetHashCode() -> int
@@ -56,6 +57,10 @@ Rocket.Surgery.LaunchPad.AspNetCore.Joints.SystemJsonTextJoint.SystemJsonTextJoi
 Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadHealthCheckExtensions
 Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLogging
 Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLoggingExtensions
+Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLoggingOptions
+Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLoggingOptions.IncludeQueryString.get -> bool
+Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLoggingOptions.IncludeQueryString.set -> void
+Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLoggingOptions.LaunchPadRequestLoggingOptions() -> void
 Rocket.Surgery.LaunchPad.AspNetCore.Rivets.Exports
 Rocket.Surgery.LaunchPad.AspNetCore.UserIdempotencyScope
 Rocket.Surgery.LaunchPad.AspNetCore.UserIdempotencyScope.GetScope() -> string?

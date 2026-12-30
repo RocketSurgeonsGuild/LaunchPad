@@ -17,7 +17,8 @@ public static class LaunchPadRequestLoggingExtensions
     /// <remarks>
     ///     The request event is written to the Serilog <see cref="ILogger" /> in the container (Joinery.Dovetail.Serilog registers it), or to the
     ///     static <see cref="Log.Logger" /> when there is none. Its level comes from <see cref="LaunchPadRequestLogging.DefaultGetLevel" /> and
-    ///     its properties from <see cref="LaunchPadRequestLogging.DefaultEnrichDiagnosticContext" />.
+    ///     its properties from <see cref="LaunchPadRequestLogging.DefaultEnrichDiagnosticContext" />, which leaves out the query
+    ///     string unless <see cref="LaunchPadRequestLoggingOptions.IncludeQueryString" /> is on.
     /// </remarks>
     /// <param name="app"></param>
     /// <returns></returns>
