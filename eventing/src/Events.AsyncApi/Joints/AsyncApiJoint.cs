@@ -1,12 +1,7 @@
 using Bielu.AspNetCore.AsyncApi.Extensions;
 
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Mvc.ApiExplorer;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-
-using Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 
 namespace Rocket.Surgery.LaunchPad.Events.AsyncApi.Joints;
 
@@ -45,7 +40,6 @@ public class AsyncApiJoint : IServiceJoint, IHostCreatedJoint<WebApplication>
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(services);
         services.AddLaunchPadAsyncApi();
-        if (!services.Any(static z => z.ServiceType == typeof(EndpointDataSource))) RemoveOpenApi(services);
     }
 
     /// <inheritdoc />
@@ -54,21 +48,5 @@ public class AsyncApiJoint : IServiceJoint, IHostCreatedJoint<WebApplication>
         ArgumentNullException.ThrowIfNull(host);
         // An application whose hosts list no event has no document, and none of the services the endpoint needs.
         if (host.Services.GetServices<EventHostMetadata>().Any(static z => z.Events.Count > 0)) host.MapAsyncApi().WithOrder(EndpointOrder);
-    }
-
-    /// <summary>
-    ///     Takes OpenAPI out of an application without routing, such as a worker service, which gets <see cref="OpenApiJoint" /> with this
-    ///     package. What lists the operations needs the endpoints of a web application: without them the host isn't built where it checks its
-    ///     services, as it does in development, and the build can't write the OpenAPI document.
-    /// </summary>
-    private static void RemoveOpenApi(IServiceCollection services)
-    {
-        // Named by their assemblies: what lists the endpoints, and what the build finds a document by, are internal to theirs.
-        var explorer = typeof(ApiDescriptionGroupCollectionProvider).Assembly;
-        var openApi = typeof(OpenApiOptions).Assembly;
-        foreach (var service in services.Where(z => z.ServiceType.Assembly == openApi || ( !z.IsKeyedService && z.ImplementationType?.Assembly == explorer )).ToArray())
-        {
-            services.Remove(service);
-        }
     }
 }
