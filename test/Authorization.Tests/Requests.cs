@@ -419,6 +419,40 @@ public static partial class SendsOpenRequest
     }
 }
 
+public sealed record Note(string By, Guid Id);
+
+/// <summary>Anyone may send it, and it has an idempotency key.</summary>
+public static partial class SaveNote
+{
+    [AllowAnonymousRequest]
+    public sealed record Request(string Text) : IRequest<Answer>
+    {
+        [IdempotencyKey]
+        public string? Key { get; init; }
+    }
+
+    public readonly union Answer(Note, UnprocessableEntity, Conflict);
+
+    private static Answer Handle(Request request, Handled handled)
+    {
+        handled.Add();
+        return new Note(Callers.HandedOn(), Guid.NewGuid());
+    }
+}
+
+/// <summary>Sends <see cref="SaveNote" /> in a service scope that belongs to somebody else, or to nobody.</summary>
+public static partial class SavesNoteForAnother
+{
+    [RequireSignedIn]
+    public sealed record Request(SaveNote.Request Note, ServiceIdentity? Identity) : IRequest<Note>;
+
+    private static async ValueTask<Note> Handle(Request request, IServiceScopeFactory scopes, CancellationToken cancellationToken)
+    {
+        await using var scope = request.Identity is { } identity ? scopes.CreateAsyncScope(identity) : scopes.CreateAsyncScope();
+        return (Note)( await scope.ServiceProvider.GetRequiredService<ISender>().Send(request.Note, cancellationToken) ).Value!;
+    }
+}
+
 /// <summary>Sends a guarded request in a service scope it opens, which has no caller.</summary>
 public static partial class SendsGuardedRequestInNewScope
 {
@@ -450,7 +484,9 @@ public static partial class NeedsUserInConstructor
     }
 }
 
-[JsonSerializable(typeof(LaunchRocket.Request))]
+[JsonSerializable(typeof(LaunchRocket.Request), TypeInfoPropertyName = "LaunchRocketRequest")]
+[JsonSerializable(typeof(SaveNote.Request), TypeInfoPropertyName = "SaveNoteRequest")]
+[JsonSerializable(typeof(Note))]
 [JsonSerializable(typeof(Launch))]
 [JsonSerializable(typeof(Unauthorized))]
 [JsonSerializable(typeof(Forbidden))]

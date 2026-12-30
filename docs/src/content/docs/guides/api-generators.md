@@ -808,11 +808,13 @@ GraphQL carry the member as any other.
 
 The key is honored in the mediator, so every transport behaves alike. Foundation writes an idempotency behavior into every Keryx host. It
 looks the key up in the `IIdempotencyStore`: a key it has seen is answered with the response stored for it, and the handler does not run.
-The first request with a key runs, and what its handler returned is stored, a value case or an error case alike.
+The first request with a key runs, and what its handler returned is stored, a value case or an error case alike, unless it refuses the caller.
 
 - A request without a key (a null member) runs as usual and stores nothing.
 - Validation runs first, so a request that fails it stores nothing and can be corrected and sent again with the same key. A handler that
   throws stores nothing either, and releases the key, so a retry runs.
+- An `Unauthorized` or `Forbidden` case, any other case that answers 401 or 403, and a `Problem` that is one of them are not stored. A
+  caller who signs in or is given the right can send the request again with the same key.
 - A key belongs to its operation and its caller: the same key sent to two operations runs both, and so does the same key sent by two
   callers. See the next section.
 - Entries are kept 24 hours. Change that with `services.Configure<IdempotencyOptions>(o => o.Expiration = TimeSpan.FromHours(1))`.
@@ -851,6 +853,9 @@ caller is named by the `IIdempotencyScope` registered in the container:
   a key twice gets the stored response.
 - An anonymous request, a user with neither claim, and a host without the ASP.NET Core package have no caller: the key belongs to the
   operation alone, and every caller without one shares it.
+
+With `Rocket.Surgery.LaunchPad.Authorization` a key belongs to the caller that package checked: the token's issuer, the user's ID and the
+client, or a service identity. A signed-in caller without an ID is an error there ([Authorization](../../concepts/authorization/#stored-answers)).
 
 To scope keys otherwise, by tenant or by API client, register your own `IIdempotencyScope`. It replaces the default whether it is
 registered before or after LaunchPad's joints:
