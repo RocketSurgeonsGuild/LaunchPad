@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Text.Json;
 
+using Microsoft.Extensions.Logging;
+
 namespace Rocket.Surgery.LaunchPad.Foundation;
 
 /// <summary>
@@ -13,7 +15,8 @@ public static class IdempotencyBehavior
 {
     /// <summary>
     ///     Answers a request whose key was seen before with the response stored for it, and runs the handler of any other and stores what it
-    ///     answers. A handler that throws or refuses the caller stores nothing and releases the key.
+    ///     answers. A handler that throws or refuses the caller stores nothing and releases the key. A request whose key is empty runs as one without
+    ///     a key.
     /// </summary>
     /// <param name="request">The request.</param>
     /// <param name="key">The key its caller sent.</param>
@@ -23,6 +26,7 @@ public static class IdempotencyBehavior
     /// <param name="json">The application's JSON options.</param>
     /// <param name="options">How long an entry is kept: the defaults of <see cref="IdempotencyOptions" /> when null.</param>
     /// <param name="scope">Names the caller the key belongs to, if anything does.</param>
+    /// <param name="logger">Where to say that a response could not be stored, if anywhere.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <typeparam name="TRequest">The request.</typeparam>
     /// <typeparam name="TResponse">Its response.</typeparam>
@@ -30,7 +34,8 @@ public static class IdempotencyBehavior
     /// <remarks>
     ///     Two misuses of a key are answered through the response's cases, as the IETF draft for the <c>Idempotency-Key</c> header says, and the
     ///     handler does not run: a key sent again with a request whose JSON, without the key, differs from the first is answered with
-    ///     <see cref="UnprocessableEntity" /> (422), and a key whose first request is still running with <see cref="Conflict" /> (409).
+    ///     <see cref="UnprocessableEntity" /> (422), and a key whose first request is still running with <see cref="Conflict" /> (409). A key of more
+    ///     than 255 characters, with a control character in it, or that isn't valid Unicode is answered with <see cref="UnprocessableEntity" /> too.
     /// </remarks>
     public static async ValueTask<TResponse> HandleAsync<TRequest, TResponse>(
         TRequest request,
@@ -41,6 +46,7 @@ public static class IdempotencyBehavior
         JsonSerializerOptions json,
         IdempotencyOptions? options,
         IIdempotencyScope? scope,
+        ILogger? logger,
         CancellationToken cancellationToken
     )
     {
@@ -50,22 +56,26 @@ public static class IdempotencyBehavior
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(json);
 
+        // The header without a value, or a string of a .proto that wasn't set: the caller sent no key.
+        if (key.Length == 0) return await next(cancellationToken).ConfigureAwait(false);
+        if (IdempotencyKeys.Problem(key) is { } problem) return idempotent.KeyReused(new(problem));
+
         var expiration = ( options ?? new() ).Expiration;
         var hash = idempotent.Hash(request, json);
-        var storeKey = StoreKey(idempotent.Operation, scope?.GetScope(), key);
+        var storeKey = IdempotencyKeys.StoreKey(idempotent.Operation, scope?.GetScope(), key);
         var running = IdempotencyEntry.Running(hash);
-        if (await store.GetAsync(storeKey, cancellationToken).ConfigureAwait(false) is { } entry)
-        {
-            if (Answer(idempotent, json, entry, hash, out var answer)) return answer;
+        var entry = await store.GetAsync(storeKey, cancellationToken).ConfigureAwait(false);
+        if (entry is { } found && Answer(idempotent, json, found, hash, out var answer)) return answer;
 
-            // An entry this behavior can't read (one written before, or of a case the response no longer has) is replaced.
-            await store.SetAsync(storeKey, running, expiration, cancellationToken).ConfigureAwait(false);
-        }
-        else if (!await store.TryAddAsync(storeKey, running, expiration, cancellationToken).ConfigureAwait(false))
+        // An entry this behavior can't read (one written before, or of a case the response no longer has) is replaced.
+        var begun = entry is { } unreadable
+            ? await store.TryReplaceAsync(storeKey, unreadable, running, expiration, cancellationToken).ConfigureAwait(false)
+            : await store.TryAddAsync(storeKey, running, expiration, cancellationToken).ConfigureAwait(false);
+        if (!begun)
         {
             // Another request with the key began in between: it is still running, or was answered just now.
-            return await store.GetAsync(storeKey, cancellationToken).ConfigureAwait(false) is { } added && Answer(idempotent, json, added, hash, out var answer)
-                ? answer
+            return await store.GetAsync(storeKey, cancellationToken).ConfigureAwait(false) is { } added && Answer(idempotent, json, added, hash, out var other)
+                ? other
                 : idempotent.KeyInUse(KeyInUse());
         }
 
@@ -83,20 +93,24 @@ public static class IdempotencyBehavior
 
         // The work is done: the answer is stored, or the key released, even when the caller went away meanwhile (its token cancelled), or the
         // entry would stay running and every retry with the key would be answered Conflict until it expires.
-        if (idempotent.Write(response, json) is { } written)
-            await store.SetAsync(storeKey, IdempotencyEntry.Answered(hash, written), expiration, CancellationToken.None).ConfigureAwait(false);
-        else
+        if (idempotent.Write(response, json) is not { } written)
+        {
             await store.RemoveAsync(storeKey, CancellationToken.None).ConfigureAwait(false);
+            return response;
+        }
+
+        try
+        {
+            await store.SetAsync(storeKey, IdempotencyEntry.Answered(hash, written), expiration, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            // Too large for the store, or the store is gone. The work is done, so its caller gets the answer all the same.
+            if (logger is { }) IdempotencyLog.ResponseNotStored(logger, idempotent.Operation, exception);
+        }
 
         return response;
     }
-
-    // "{operation}:{key}" for a request with no caller, "{operation}@{caller}:{key}" for one with a caller. The caller is escaped, so the first
-    // ':' after the '@' ends it and no caller and key can make the key of another.
-    private static string StoreKey(string operation, string? caller, string key) =>
-        string.IsNullOrEmpty(caller)
-            ? string.Concat(operation, ":", key)
-            : string.Concat(operation, "@", Uri.EscapeDataString(caller), ":", key);
 
     // What a key that has an entry is answered with: false when the entry can't be read, and the request runs.
     private static bool Answer<TRequest, TResponse>(
@@ -126,7 +140,17 @@ public static class IdempotencyBehavior
             return true;
         }
 
-        return idempotent.TryRead(response, json, out answer);
+        try
+        {
+            return idempotent.TryRead(response, json, out answer);
+        }
+        catch (Exception exception) when (exception is not NotSupportedException)
+        {
+            // The case has other members than when the response was stored, or a constructor that doesn't take what it had. A type that isn't in the
+            // application's JSON context is a mistake, which stays one.
+            answer = default;
+            return false;
+        }
     }
 
     private static Conflict KeyInUse() => new("The request first sent with this idempotency key is still running; send it again once it is answered.");

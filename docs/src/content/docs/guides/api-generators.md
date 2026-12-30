@@ -829,7 +829,12 @@ The key is honored in the mediator, so every transport behaves alike. Foundation
 looks the key up in the `IIdempotencyStore`: a key it has seen is answered with the response stored for it, and the handler does not run.
 The first request with a key runs, and what its handler returned is stored, a value case or an error case alike, unless it refuses the caller.
 
-- A request without a key (a null member) runs as usual and stores nothing.
+- A request without a key (a null member, or an empty text as a gRPC client sends for a member that isn't set) runs as usual and stores
+  nothing.
+- A key has 255 characters at most, no control character, and is valid Unicode. One that breaks this rule is answered with the `UnprocessableEntity` case (or `Problem`, 422),
+  and the handler does not run.
+- Two requests that arrive at once with one key run the handler once. The other is answered with the `Conflict` case, or with the stored
+  response where the first is done by then.
 - Validation runs first, so a request that fails it stores nothing and can be corrected and sent again with the same key. A handler that
   throws stores nothing either, and releases the key, so a retry runs.
 - An `Unauthorized` or `Forbidden` case, any other case that answers 401 or 403, and a `Problem` that is one of them are not stored. A
@@ -843,9 +848,20 @@ The first request with a key runs, and what its handler returned is stored, a va
 
 A Keryx host that references `Microsoft.Extensions.Caching.Hybrid` gets the default store, which keeps the entries in HybridCache. It
 narrows the window for a double run and does not close it: an entry can be evicted, or lost when the process restarts, and a retry after
-that runs the handler again. An application that needs the window closed registers its own `IIdempotencyStore`, for example one that
+that runs the handler again. An application that has no distributed cache keeps its entries in memory, where only the process that ran a
+request knows its key. An application that needs the window closed registers its own `IIdempotencyStore`, for example one that
 writes the key in the same transaction as its data, and it replaces the default. Without HybridCache and without a store of its own, a
 host runs every request.
+
+The default store needs version 10 or later of `Microsoft.Extensions.Caching.Hybrid`. Two things can keep it from doing its work, and neither
+fails the request:
+
+- **The distributed cache can't be reached.** The request runs, and a warning says that its key wasn't checked. Its response is known only in
+  the memory of the process that ran it, also once the cache is back. Where the cache goes away while a handler runs, other processes answer a
+  retry with the `Conflict` case until the key is no longer in use. A process that starts during such a time takes nothing the cache had
+  before, and warns when it runs a request the cache has an entry for.
+- **The response is larger than HybridCache takes** (`HybridCacheOptions.MaximumPayloadBytes`, 1 MB, the key included). The caller gets it, and a warning
+  names the operation. The key stays in use, so a retry is answered with the `Conflict` case and doesn't run the handler again.
 
 Two misuses of a key are answered through the response's cases, as the IETF draft for the header says, and the handler does not run:
 
@@ -858,7 +874,10 @@ Two misuses of a key are answered through the response's cases, as the IETF draf
 The response needs both cases, or a `Problem` case, which carries either: a request with an `[IdempotencyKey]` member whose response
 has neither is LPAD1051. A key is marked in use when its first request begins, and the mark is kept as long as a stored response. A
 request whose process stops before it is answered leaves the key in use until then. The default store marks a key in use once in each
-process; a store of an application's own that adds an entry only where there is none (`TryAddAsync`) does it across processes.
+process; a store of an application's own that adds an entry only where there is none (`TryAddAsync`) does it across processes. An entry
+that can't be read any more, because an older version of the application wrote it, is replaced by the first request that comes
+(`TryReplaceAsync`), which then runs. The keys a store is given have 450 characters at most, however long the name of the operation or the
+ID of the caller is: a longer one is hashed.
 
 A key that is not a string is LPAD1049.
 

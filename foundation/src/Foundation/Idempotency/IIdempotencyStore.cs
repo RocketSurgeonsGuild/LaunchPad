@@ -8,8 +8,14 @@ namespace Rocket.Surgery.LaunchPad.Foundation;
 /// <remarks>
 ///     The behavior adds an entry with <see cref="TryAddAsync" /> when a request with a new key begins, which marks the key in use, replaces it
 ///     with <see cref="SetAsync" /> when the request is answered, and removes it with <see cref="RemoveAsync" /> when the handler throws or
-///     refuses the caller, so a retry runs. The entries are opaque: the behavior writes them through the application's JSON options and reads them back the same way. The key already
-///     names the operation and the caller (<see cref="IIdempotencyScope" />), so the keys of two operations, or of two callers, never collide.
+///     refuses the caller, so a retry runs. It replaces an entry it can't read, an earlier version's for example, with
+///     <see cref="TryReplaceAsync" />. That a handler runs once is up to these two methods: a store where they are atomic for every instance of the
+///     application, as a unique key of a database makes them, keeps that promise across instances.
+///     <para>
+///         The entries are opaque: the behavior writes them through the application's JSON options and reads them back the same way. The key
+///         already names the operation and the caller (<see cref="IIdempotencyScope" />), so the keys of two operations, or of two callers, never
+///         collide. It has 450 characters at most, none of which is a control character: a longer one is replaced by its hash.
+///     </para>
 /// </remarks>
 [PublicAPI]
 public interface IIdempotencyStore
@@ -35,6 +41,24 @@ public interface IIdempotencyStore
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Whether the entry was stored: false when the key already had one.</returns>
     ValueTask<bool> TryAddAsync(string key, ReadOnlyMemory<byte> entry, TimeSpan expiration, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///     Replaces the entry of a key only while it is still the one that was read, so of two requests that find the same entry they can't read, one
+    ///     runs.
+    /// </summary>
+    /// <param name="key">The key, the operation's name in front of the caller's.</param>
+    /// <param name="current">The entry that was read: another one is left alone.</param>
+    /// <param name="entry">The entry to put in its place.</param>
+    /// <param name="expiration">How long to keep it: <see cref="IdempotencyOptions.Expiration" />.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>Whether the entry was replaced: false when the key has another one by now, or none.</returns>
+    ValueTask<bool> TryReplaceAsync(
+        string key,
+        ReadOnlyMemory<byte> current,
+        ReadOnlyMemory<byte> entry,
+        TimeSpan expiration,
+        CancellationToken cancellationToken = default
+    );
 
     /// <summary>Removes the entry of a key, if it has one.</summary>
     /// <param name="key">The key, the operation's name in front of the caller's.</param>

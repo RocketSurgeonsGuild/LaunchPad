@@ -27,6 +27,17 @@ public sealed class RecordingStore : IIdempotencyStore
     public ValueTask<bool> TryAddAsync(string key, ReadOnlyMemory<byte> entry, TimeSpan expiration, CancellationToken cancellationToken = default) =>
         ValueTask.FromResult(_entries.TryAdd(key, (entry, expiration)));
 
+    public ValueTask<bool> TryReplaceAsync(
+        string key,
+        ReadOnlyMemory<byte> current,
+        ReadOnlyMemory<byte> entry,
+        TimeSpan expiration,
+        CancellationToken cancellationToken = default
+    ) =>
+        ValueTask.FromResult(
+            _entries.TryGetValue(key, out var stored) && stored.Entry.Span.SequenceEqual(current.Span) && _entries.TryUpdate(key, (entry, expiration), stored)
+        );
+
     public ValueTask RemoveAsync(string key, CancellationToken cancellationToken = default)
     {
         if (HonoursCancellation) cancellationToken.ThrowIfCancellationRequested();

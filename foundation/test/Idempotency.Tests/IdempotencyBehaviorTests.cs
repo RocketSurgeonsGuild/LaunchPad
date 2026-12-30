@@ -34,10 +34,13 @@ public class IdempotencyBehaviorTests
         return services.BuildServiceProvider(true);
     }
 
-    internal static async Task<TResponse> Send<TResponse>(IServiceProvider services, IRequest<TResponse> request)
+    internal static Task<TResponse> Send<TResponse>(IServiceProvider services, IRequest<TResponse> request) =>
+        Send(services, request, TestContext.Current!.Execution.CancellationToken);
+
+    internal static async Task<TResponse> Send<TResponse>(IServiceProvider services, IRequest<TResponse> request, CancellationToken cancellationToken)
     {
         await using var scope = services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<ISender>().Send(request, TestContext.Current!.Execution.CancellationToken);
+        return await scope.ServiceProvider.GetRequiredService<ISender>().Send(request, cancellationToken);
     }
 
     [Test]
@@ -400,6 +403,14 @@ public class IdempotencyBehaviorTests
 
         public ValueTask SetAsync(string key, ReadOnlyMemory<byte> entry, TimeSpan expiration, CancellationToken cancellationToken = default) =>
             store.SetAsync(key, entry, expiration, cancellationToken);
+
+        public ValueTask<bool> TryReplaceAsync(
+            string key,
+            ReadOnlyMemory<byte> current,
+            ReadOnlyMemory<byte> entry,
+            TimeSpan expiration,
+            CancellationToken cancellationToken = default
+        ) => ValueTask.FromResult(false);
 
         public ValueTask RemoveAsync(string key, CancellationToken cancellationToken = default) => store.RemoveAsync(key, cancellationToken);
     }
