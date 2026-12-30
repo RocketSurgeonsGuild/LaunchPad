@@ -339,6 +339,9 @@ document now lists only the hand-written endpoints.
 
 - A client generated from `/openapi/v1.json` is generated from the document of its audience instead: `/openapi/internal-v1.json`, or with
   Chirograph `DocumentName="internal-v1"` on its `OpenApiClient`.
+- In `v1`, a hand-written endpoint's parameters have the names the server binds (`user_id`, not `userId`), two controller actions of one name
+  have an operation ID each, and `text/plain` and the patch media types stay where they are all an endpoint has. A client generated from the
+  document may get other names for those. See [hand-written endpoints](../api-generators/#hand-written-endpoints).
 - A viewer the application set up by hand, such as Swagger UI pointed at `/openapi/v1.json`, no longer shows the generated operations.
   Point it at the document of each audience and version, or reference `Rocket.Surgery.LaunchPad.Scalar`, whose viewer lists every document.
 - Set `Audience = ApiAudience.Public` or `ApiAudience.Private` on an `[Operation<T>]` to move it to that audience's document. See
