@@ -120,6 +120,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static void EnsureSides(int value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             global::Sample.Rules.ValidatePolygon_Sides(value, ref sink);
         }
     }

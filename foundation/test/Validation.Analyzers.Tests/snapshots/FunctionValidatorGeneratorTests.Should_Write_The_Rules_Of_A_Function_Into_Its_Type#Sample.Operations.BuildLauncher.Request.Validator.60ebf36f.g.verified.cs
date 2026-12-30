@@ -146,6 +146,8 @@ namespace Sample.Operations
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public void EnsureName(string value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.NotEmpty(value))
             {
                 sink.Add("Name", "NotEmpty", "{Name} must not be empty", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Name"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value));
@@ -161,6 +163,8 @@ namespace Sample.Operations
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public void EnsureSerial(string? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             global::Sample.Operations.BuildLauncher.ValidateBuildLauncher_Request_Serial(value, _catalog, _time, ref sink);
         }
 
@@ -171,6 +175,8 @@ namespace Sample.Operations
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public void EnsureSeats(global::Sample.Operations.BuildLauncher.Request instance, int? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             global::Sample.Operations.BuildLauncher.ValidateBuildLauncher_Request_Seats(instance, value, _catalog, _time, ref sink);
         }
 
@@ -181,6 +187,8 @@ namespace Sample.Operations
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public void EnsureBuilt(global::Sample.Operations.BuildLauncher.Request instance, global::System.DateOnly value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             global::Sample.Operations.BuildLauncher.ValidateBuildLauncher_Request_Built(instance, value, _catalog, _time, ref sink);
         }
 
@@ -191,6 +199,8 @@ namespace Sample.Operations
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public void EnsureLaunched(global::Sample.Operations.BuildLauncher.Request instance, global::System.DateOnly? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             global::Sample.Operations.BuildLauncher.ValidateBuildLauncher_Request_Launched(instance, value, _catalog, _time, ref sink);
         }
 
@@ -201,6 +211,8 @@ namespace Sample.Operations
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public void EnsureBudget(global::Sample.Operations.BuildLauncher.Request instance, int value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             global::Sample.Operations.BuildLauncher.ValidateBuildLauncher_Request_Budget(instance, value, _catalog, _time, ref sink);
         }
 
@@ -211,6 +223,8 @@ namespace Sample.Operations
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public void EnsureTags(string[] value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             global::Sample.Operations.BuildLauncher.ValidateBuildLauncher_Request_Tags(value, _catalog, _time, ref sink);
         }
 
@@ -221,6 +235,8 @@ namespace Sample.Operations
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public void EnsureEngines(global::Sample.Operations.BuildLauncher.Request instance, global::System.Collections.Generic.IReadOnlyList<global::Sample.Operations.Engine> value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             global::Sample.Operations.BuildLauncher.ValidateBuildLauncher_Request_Engines(instance, value, _catalog, _time, ref sink);
         }
 
@@ -231,6 +247,8 @@ namespace Sample.Operations
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public void Ensure_Value(global::Sample.Operations.BuildLauncher.Request instance, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             global::Sample.Operations.BuildLauncher.ValidateBuildLauncher_Request(instance, _catalog, _time, ref sink);
         }
     }

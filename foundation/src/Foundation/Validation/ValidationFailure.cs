@@ -31,6 +31,34 @@ public sealed record ValidationFailure(
     public ValidationFailure(string path, string code, string message, ValidationSeverity severity = ValidationSeverity.Error)
         : this(path, code, message, severity, []) { }
 
+    /// <inheritdoc />
+    public bool Equals(ValidationFailure? other) =>
+        ReferenceEquals(this, other)
+     || ( other is not null
+         && Path == other.Path
+         && Code == other.Code
+         && Message == other.Message
+         && Severity == other.Severity
+         && All(Arguments).SequenceEqual(All(other.Arguments), SameArgument.Instance) );
+
+    /// <inheritdoc />
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Path);
+        hash.Add(Code);
+        hash.Add(Message);
+        hash.Add(Severity);
+        foreach (var argument in All(Arguments))
+        {
+            hash.Add(argument, SameArgument.Instance);
+        }
+
+        return hash.ToHashCode();
+    }
+
+    private static ImmutableArray<KeyValuePair<string, object?>> All(ImmutableArray<KeyValuePair<string, object?>> arguments) => arguments.IsDefault ? [] : arguments;
+
     /// <summary>
     ///     The failure as every transport tells its client: without the value, which the client sent, may be a password, and for a rule about the
     ///     whole request is everything in it.
@@ -39,11 +67,20 @@ public sealed record ValidationFailure(
     public ValidationError ToValidationError()
     {
         var arguments = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var (name, value) in Arguments)
+        foreach (var (name, value) in All(Arguments))
         {
             if (name != "Value" && ValidationJson.Format(value) is { } text) arguments[name] = text;
         }
 
         return new(Code, Message) { Arguments = arguments };
+    }
+
+    private sealed class SameArgument : IEqualityComparer<KeyValuePair<string, object?>>
+    {
+        public static SameArgument Instance { get; } = new();
+
+        public bool Equals(KeyValuePair<string, object?> x, KeyValuePair<string, object?> y) => x.Key == y.Key && Equals(x.Value, y.Value);
+
+        public int GetHashCode(KeyValuePair<string, object?> obj) => HashCode.Combine(obj.Key, obj.Value);
     }
 }

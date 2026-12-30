@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 
 using Rocket.Surgery.LaunchPad.Foundation;
@@ -12,65 +11,42 @@ namespace Rocket.Surgery.LaunchPad.Validation;
 [PublicAPI]
 public static class ValidationErrors
 {
+    private static readonly IReadOnlyDictionary<string, ValidationError[]> NoErrors = new Dictionary<string, ValidationError[]>();
+
     /// <summary>
     ///     The value of gRPC's <c>validation-failures-bin</c> trailer: a JSON array with an object for each error, of its <c>path</c>,
-    ///     <c>code</c>, <c>message</c> and <c>arguments</c>.
+    ///     <c>code</c>, <c>message</c> and <c>arguments</c>. There are no more than fit in <see cref="ValidationLimits.MaxFailuresSize" />.
     /// </summary>
     /// <param name="errors">The errors of the case, by path.</param>
     /// <returns>The UTF-8 bytes, or <see langword="null" /> where the case has no errors and needs no trailer.</returns>
     public static byte[]? ToUtf8Json(IReadOnlyDictionary<string, ValidationError[]>? errors)
     {
-        if (errors is not { Count: > 0 }) return null;
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream))
-        {
-            writer.WriteStartArray();
-            foreach (var (path, member) in errors)
-            {
-                foreach (var error in member)
-                {
-                    writer.WriteStartObject();
-                    writer.WriteString("path", path);
-                    writer.WriteString("code", error.Code);
-                    writer.WriteString("message", error.Message);
-                    writer.WriteStartObject("arguments");
-                    foreach (var (name, value) in error.Arguments)
-                    {
-                        writer.WriteString(name, value);
-                    }
-
-                    writer.WriteEndObject();
-                    writer.WriteEndObject();
-                }
-            }
-
-            writer.WriteEndArray();
-        }
-
-        return stream.ToArray();
+        return errors is not { Count: > 0 }
+            ? null
+            : LimitedText.Json(
+            All(errors),
+            Write,
+            ("", new(ValidationLimits.MoreFailures, ValidationLimits.MoreFailuresMessage)),
+            ValidationJson.BeforeBase64(ValidationLimits.Current.MaxFailuresSize)
+        );
     }
 
     /// <summary>
     ///     The detail of a gRPC status, for a person who doesn't read the trailer: the case's own detail, then a line for each error
-    ///     (<c>Stages[2].Thrust: Thrust must be greater than 0</c>).
+    ///     (<c>Stages[2].Thrust: Thrust must be greater than 0</c>), no more than fit in <see cref="ValidationLimits.MaxDetailSize" />. A detail that
+    ///     leaves the errors no room is shortened.
     /// </summary>
     /// <param name="detail">The detail of the case.</param>
     /// <param name="errors">The errors of the case, by path.</param>
     /// <returns>The text, or <see langword="null" /> where the case has neither.</returns>
     public static string? Describe(string? detail, IReadOnlyDictionary<string, ValidationError[]>? errors)
     {
-        var text = new StringBuilder(detail);
-        foreach (var (path, member) in errors ?? new Dictionary<string, ValidationError[]>())
-        {
-            foreach (var error in member)
-            {
-                if (text.Length > 0) text.Append('\n');
-                if (path.Length > 0) text.Append(path).Append(": ");
-                text.Append(error.Message);
-            }
-        }
-
-        return text.Length == 0 ? null : text.ToString();
+        return LimitedText.Lines(
+            string.IsNullOrEmpty(detail) ? null : detail,
+            [.. All(errors ?? NoErrors).Select(static z => (z.Item.Path.Length == 0 ? z.Item.Error.Message : z.Item.Path + ": " + z.Item.Error.Message, z.IsMore))],
+            ValidationLimits.MoreFailuresMessage,
+            ValidationLimits.Current.MaxDetailSize
+        );
     }
 
     /// <summary>
@@ -95,5 +71,24 @@ public static class ValidationErrors
             ),
             StringComparer.Ordinal
         );
+    }
+
+    private static IEnumerable<((string Path, ValidationError Error) Item, bool IsMore)> All(IReadOnlyDictionary<string, ValidationError[]> errors) =>
+        errors.SelectMany(static member => member.Value.Select(error => ((member.Key, error), error.Code == ValidationLimits.MoreFailures)));
+
+    private static void Write(Utf8JsonWriter writer, (string Path, ValidationError Error) item)
+    {
+        writer.WriteStartObject();
+        writer.WriteString("path", item.Path);
+        writer.WriteString("code", item.Error.Code);
+        writer.WriteString("message", item.Error.Message);
+        writer.WriteStartObject("arguments");
+        foreach (var (name, value) in item.Error.Arguments)
+        {
+            writer.WriteString(name, value);
+        }
+
+        writer.WriteEndObject();
+        writer.WriteEndObject();
     }
 }

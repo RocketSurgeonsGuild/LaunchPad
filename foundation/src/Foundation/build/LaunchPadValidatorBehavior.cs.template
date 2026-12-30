@@ -25,13 +25,14 @@ internal static class LaunchPadValidatorBehavior
         TNext next,
         global::System.Threading.CancellationToken cancellationToken,
         global::Rocket.Surgery.LaunchPad.Validation.IValidator<TRequest>? validator = null,
+        global::Microsoft.Extensions.Options.IOptions<global::Rocket.Surgery.LaunchPad.Validation.ValidationLimits>? limits = null,
         global::Rocket.Surgery.LaunchPad.Foundation.IUnprocessableEntityResult<TResponse>? result = null
     )
         where TRequest : global::Keryx.IRequest<TResponse>
         where TNext : struct, global::Keryx.INext<TResponse>
     {
         if (validator is null) return next.InvokeAsync(cancellationToken);
-        var validation = validator.ValidateAsync(request, cancellationToken);
+        var validation = ( limits?.Value ?? new() ).ValidateAsync(validator, request, cancellationToken);
 
         // The validator of a request none of whose rules waits has answered already.
         if (!validation.IsCompletedSuccessfully) return Awaited(validation, next, result, cancellationToken);
@@ -77,13 +78,14 @@ internal static class LaunchPadValidatorBehavior
         TRequest request,
         TNext next,
         global::System.Threading.CancellationToken cancellationToken,
-        global::Rocket.Surgery.LaunchPad.Validation.IValidator<TRequest>? validator = null
+        global::Rocket.Surgery.LaunchPad.Validation.IValidator<TRequest>? validator = null,
+        global::Microsoft.Extensions.Options.IOptions<global::Rocket.Surgery.LaunchPad.Validation.ValidationLimits>? limits = null
     )
         where TRequest : global::Keryx.IRequest
         where TNext : struct, global::Keryx.INext
     {
         if (validator is null) return next.InvokeAsync(cancellationToken);
-        var validation = validator.ValidateAsync(request, cancellationToken);
+        var validation = ( limits?.Value ?? new() ).ValidateAsync(validator, request, cancellationToken);
 
         // The validator of a request none of whose rules waits has answered already.
         if (!validation.IsCompletedSuccessfully) return AwaitedWithoutResponse(validation, next, cancellationToken);
@@ -106,24 +108,28 @@ internal static class LaunchPadValidatorBehavior
         TRequest request,
         TNext next,
         global::System.Threading.CancellationToken cancellationToken,
-        global::Rocket.Surgery.LaunchPad.Validation.IValidator<TRequest>? validator = null
+        global::Rocket.Surgery.LaunchPad.Validation.IValidator<TRequest>? validator = null,
+        global::Microsoft.Extensions.Options.IOptions<global::Rocket.Surgery.LaunchPad.Validation.ValidationLimits>? limits = null
     )
         where TRequest : global::Keryx.IStreamRequest<TItem>
         where TNext : struct, global::Keryx.IStreamNext<TItem>
     {
-        return validator is null ? next.InvokeAsync(cancellationToken) : Validated<TRequest, TItem, TNext>(request, next, validator, cancellationToken);
+        return validator is null
+            ? next.InvokeAsync(cancellationToken)
+            : Validated<TRequest, TItem, TNext>(request, next, validator, limits?.Value ?? new(), cancellationToken);
     }
 
     private static async global::System.Collections.Generic.IAsyncEnumerable<TItem> Validated<TRequest, TItem, TNext>(
         TRequest request,
         TNext next,
         global::Rocket.Surgery.LaunchPad.Validation.IValidator<TRequest> validator,
+        global::Rocket.Surgery.LaunchPad.Validation.ValidationLimits limits,
         [global::System.Runtime.CompilerServices.EnumeratorCancellation] global::System.Threading.CancellationToken cancellationToken
     )
         where TNext : struct, global::Keryx.IStreamNext<TItem>
     {
         // Thrown when the first item is asked for, before the handler has run or a transport has written anything.
-        Notice(( await validator.ValidateAsync(request, cancellationToken).ConfigureAwait(false) ).ThrowIfInvalid());
+        Notice(( await limits.ValidateAsync(validator, request, cancellationToken).ConfigureAwait(false) ).ThrowIfInvalid());
 
         // An extension method, which only a global using would find.
         await foreach (var item in global::System.Threading.Tasks.TaskAsyncEnumerableExtensions.ConfigureAwait(next.InvokeAsync(cancellationToken), false))

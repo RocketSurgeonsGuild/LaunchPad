@@ -22,13 +22,14 @@ internal static class LaunchPadNotificationValidatorBehavior
         TNotification notification,
         TNext next,
         global::System.Threading.CancellationToken cancellationToken,
-        global::Rocket.Surgery.LaunchPad.Validation.IValidator<TNotification>? validator = null
+        global::Rocket.Surgery.LaunchPad.Validation.IValidator<TNotification>? validator = null,
+        global::Microsoft.Extensions.Options.IOptions<global::Rocket.Surgery.LaunchPad.Validation.ValidationLimits>? limits = null
     )
         where TNotification : global::Keryx.INotification
         where TNext : struct, global::Keryx.INext
     {
         if (validator is null) return next.InvokeAsync(cancellationToken);
-        var validation = validator.ValidateAsync(notification, cancellationToken);
+        var validation = ( limits?.Value ?? new() ).ValidateAsync(validator, notification, cancellationToken);
 
         // The validator of a notification none of whose rules waits has answered already.
         if (!validation.IsCompletedSuccessfully) return Awaited(validation, next, cancellationToken);

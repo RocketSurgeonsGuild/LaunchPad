@@ -16,6 +16,12 @@ public sealed class ValidationNotices
     private static readonly AsyncLocal<ValidationNotices?> Ambient = new();
     private readonly List<ValidationFailure> _items = [];
     private bool _isComplete;
+    private ValidationFailure? _more;
+
+    /// <summary>
+    ///     How many notices there are at most, and the sizes of what the transport answers with.
+    /// </summary>
+    public ValidationLimits Limits { get; private init; } = new();
 
     /// <summary>
     ///     The notices of the request being handled, if a transport began them.
@@ -25,10 +31,11 @@ public sealed class ValidationNotices
     /// <summary>
     ///     Begins the notices of a request: they are <see cref="Current" /> for everything the caller awaits from here on.
     /// </summary>
+    /// <param name="limits">The application's limits: the defaults when null.</param>
     /// <returns>The notices, which the caller sends with the response.</returns>
-    public static ValidationNotices Begin()
+    public static ValidationNotices Begin(ValidationLimits? limits = null)
     {
-        var notices = new ValidationNotices();
+        var notices = new ValidationNotices { Limits = limits ?? new() };
         Ambient.Value = notices;
         return notices;
     }
@@ -50,12 +57,15 @@ public sealed class ValidationNotices
     /// <summary>
     ///     The warnings and information so far.
     /// </summary>
-    /// <returns>A copy: more may be added while the request runs.</returns>
+    /// <returns>
+    ///     A copy: more may be added while the request runs. Where there are more than <see cref="ValidationLimits.MaxFailures" /> it ends with an
+    ///     entry that says so (<see cref="ValidationLimits.MoreFailures" />).
+    /// </returns>
     public IReadOnlyList<ValidationFailure> ToList()
     {
         lock (_items)
         {
-            return [.. _items,];
+            return _more is null ? [.. _items] : [.. _items, _more];
         }
     }
 
@@ -82,9 +92,27 @@ public sealed class ValidationNotices
         lock (_items)
         {
             if (_isComplete) return;
+
+            // Where the list that was cut has errors only, their answer says that there are more: nobody knows whether one is a warning.
+            var hasNotices = result.Failures.Any(static z => z.Severity != ValidationSeverity.Error);
             foreach (var failure in result.Failures)
             {
-                if (failure.Severity != ValidationSeverity.Error) _items.Add(failure);
+                if (failure.Code == ValidationLimits.MoreFailures)
+                {
+                    if (hasNotices) _more ??= ValidationLimits.More(ValidationSeverity.Warning, failure.Message);
+                }
+                else if (failure.Severity == ValidationSeverity.Error)
+                {
+                    // The answer itself has the errors.
+                }
+                else if (_items.Count < Limits.MaxFailures)
+                {
+                    _items.Add(failure);
+                }
+                else
+                {
+                    _more ??= ValidationLimits.More(ValidationSeverity.Warning);
+                }
             }
         }
     }

@@ -19,6 +19,7 @@ namespace Sample
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidatePlanet_Star(global::Sample.Planet __instance, string? __value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
+            if (__sink.IsDone) return;
             {
                 bool __rule0(global::Sample.Planet planet, string? star) => star != planet.Name;
                 if (!__rule0(__instance, __value))
@@ -36,6 +37,7 @@ namespace Sample
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> ValidatePlanet_Name(string __value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink, global::System.Threading.CancellationToken __cancellationToken)
         {
+            if (__sink.IsDone) return __sink;
             {
                 async global::System.Threading.Tasks.ValueTask<bool> __rule0(string name, global::System.Threading.CancellationToken cancellationToken)
             { await Task.Yield(); return name != "Pluto"; }

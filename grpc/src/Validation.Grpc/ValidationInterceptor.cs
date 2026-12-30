@@ -1,6 +1,8 @@
 using Grpc.Core;
 using Grpc.Core.Interceptors;
 
+using Microsoft.Extensions.Options;
+
 using Rocket.Surgery.LaunchPad.Foundation;
 
 namespace Rocket.Surgery.LaunchPad.Validation.Grpc;
@@ -15,7 +17,7 @@ namespace Rocket.Surgery.LaunchPad.Validation.Grpc;
 ///     The trailers with failures are binary (their names end in <c>-bin</c>): a path such as <c>Stages[2].Thrust</c> is not a valid metadata
 ///     key, and a message need not be ASCII.
 /// </remarks>
-internal sealed class ValidationInterceptor : Interceptor
+internal sealed class ValidationInterceptor(IOptions<ValidationLimits>? limits = null) : Interceptor
 {
     /// <summary>The trailer of a rejected call: its errors, as UTF-8 JSON.</summary>
     public const string FailuresTrailer = "validation-failures-bin";
@@ -29,7 +31,7 @@ internal sealed class ValidationInterceptor : Interceptor
         UnaryServerMethod<TRequest, TResponse> continuation
     )
     {
-        var notices = ValidationNotices.Begin();
+        var notices = ValidationNotices.Begin(limits?.Value);
         try
         {
             return await continuation(request, context).ConfigureAwait(false);
@@ -52,7 +54,7 @@ internal sealed class ValidationInterceptor : Interceptor
         ServerStreamingServerMethod<TRequest, TResponse> continuation
     )
     {
-        var notices = ValidationNotices.Begin();
+        var notices = ValidationNotices.Begin(limits?.Value);
         try
         {
             await continuation(request, responseStream, context).ConfigureAwait(false);
@@ -78,6 +80,6 @@ internal sealed class ValidationInterceptor : Interceptor
 
     private static void AddNotices(ServerCallContext context, ValidationNotices notices)
     {
-        if (!notices.IsEmpty) context.ResponseTrailers.Add(NoticesTrailer, ValidationJson.ToUtf8Bytes(notices.ToList()));
+        if (!notices.IsEmpty) context.ResponseTrailers.Add(NoticesTrailer, ValidationJson.ToUtf8Bytes(notices.ToList(), notices.Limits));
     }
 }

@@ -398,6 +398,8 @@ longer referenced or supported.
   The gRPC status message of an `Invalid` or `UnprocessableEntity` a handler returns has a line for each of its errors after its detail.
 - **Warnings are notices everywhere.** The `notices` of a 422 are gone from its body: they are in the `Validation-Notices` header, as for an
   accepted request, and the requests LaunchPad's mediator validates have them there without code of yours.
+- **A list of failures has an end.** An answer has 100 failures at most, and one that was cut ends with an entry of the code `MoreFailures`
+  ([limits](../../concepts/validation/#limits)). A pattern that takes too long is a failure of its rule, where it was an unexpected error.
 - **A build can fail with LPAD1045.** It is reported for every request with rules whose response has no case for the failures, whether the
   rules are attributes, a `Validate` function, a class validator or those of a class or interface the request derives from. Make the response
   a union with an `UnprocessableEntity` case. Where you turn the error off, a request with errors throws `ValidationFailedException`, which

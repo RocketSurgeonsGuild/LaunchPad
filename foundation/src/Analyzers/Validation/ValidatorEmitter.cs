@@ -532,7 +532,8 @@ internal static class ValidatorEmitter
                 : $"    public {@static}void {member.Method}({parameters}ref {Sink} sink)"
         );
         line("    {");
-        var first = true;
+        line(member.IsAsync ? "        if (sink.IsDone) return sink;" : "        if (sink.IsDone) return;");
+        var first = false;
         void Separate()
         {
             if (!first) line("");
@@ -607,6 +608,7 @@ internal static class ValidatorEmitter
             line($"{indent}var index = 0;");
             line($"{indent}foreach (var item in {present})");
             line($"{indent}{{");
+            line($"{indent}    if (sink.IsDone) break;");
             if (nested.ItemCanBeNull)
             {
                 line($"{indent}    if (item is {{ }} each)");
@@ -709,6 +711,7 @@ internal static class ValidatorEmitter
                     : $"{accessibility} {@static}void {member.Method}({parameters}ref {Sink} __sink)"
             );
             Line("{");
+            Line(member.IsAsync ? "    if (__sink.IsDone) return __sink;" : "    if (__sink.IsDone) return;");
             foreach (var line in member.Body.TrimEnd('\n').Split('\n'))
             {
                 // A line of a copied lambda keeps the indentation it was written with.

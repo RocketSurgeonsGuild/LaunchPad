@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.Extensions.Options;
 
 namespace Rocket.Surgery.LaunchPad.Validation.Blazor;
 
@@ -23,7 +24,8 @@ namespace Rocket.Surgery.LaunchPad.Validation.Blazor;
 ///     <para>
 ///         The validator is found by the model's type among those the generated <c>Add...Validators</c> methods registered
 ///         (<see cref="ObjectValidators" />), with no reflection. A model without one is an error. A failure is shown on the field its
-///         path names; warnings and information are shown as messages too.
+///         path names; warnings and information are shown as messages too. A form shows no more failures than
+///         <see cref="ValidationLimits.MaxFailures" />, and says in its summary when there are more.
 ///     </para>
 /// </remarks>
 [PublicAPI]
@@ -65,6 +67,8 @@ public sealed class LaunchPadValidator : ComponentBase, IDisposable
         _editContext = null;
     }
 
+    private ValidationLimits Limits => ( Services.GetService(typeof(IOptions<ValidationLimits>)) as IOptions<ValidationLimits> )?.Value ?? new();
+
     private ObjectValidator Validator(EditContext context) =>
         _validator ??= Validators.Find(context.Model.GetType())
          ?? throw new InvalidOperationException(
@@ -82,7 +86,12 @@ public sealed class LaunchPadValidator : ComponentBase, IDisposable
 
     private async Task ValidateModel(EditContext context, ObjectValidator validator, CancellationToken cancellationToken)
     {
-        var result = await validator.ValidateAsync(Services, context.Model, cancellationToken).ConfigureAwait(true);
+        ValidationResult result;
+        using (Limits.Begin())
+        {
+            result = await validator.ValidateAsync(Services, context.Model, cancellationToken).ConfigureAwait(true);
+        }
+
         cancellationToken.ThrowIfCancellationRequested();
         if (ReferenceEquals(context, _editContext)) Report(context, result);
     }
@@ -107,10 +116,13 @@ public sealed class LaunchPadValidator : ComponentBase, IDisposable
         if (!ReferenceEquals(field.Model, context.Model)) return;
 
         var validator = Validator(context);
-        if (validator.TryValidateMember(Services, context.Model, field.FieldName, out var result))
+        using (Limits.Begin())
         {
-            Report(context, field, result);
-            return;
+            if (validator.TryValidateMember(Services, context.Model, field.FieldName, out var result))
+            {
+                Report(context, field, result);
+                return;
+            }
         }
 
         context.RegisterAsyncFieldValidator(field, cancellationToken => ValidateField(context, validator, field, cancellationToken));
@@ -118,7 +130,12 @@ public sealed class LaunchPadValidator : ComponentBase, IDisposable
 
     private async Task ValidateField(EditContext context, ObjectValidator validator, FieldIdentifier field, CancellationToken cancellationToken)
     {
-        var result = await validator.ValidateMemberAsync(Services, context.Model, field.FieldName, cancellationToken).ConfigureAwait(true);
+        ValidationResult result;
+        using (Limits.Begin())
+        {
+            result = await validator.ValidateMemberAsync(Services, context.Model, field.FieldName, cancellationToken).ConfigureAwait(true);
+        }
+
         // The field changed again, or the form went away, while its rules ran: a later validation answers for it.
         cancellationToken.ThrowIfCancellationRequested();
         if (ReferenceEquals(context, _editContext)) Report(context, field, result);

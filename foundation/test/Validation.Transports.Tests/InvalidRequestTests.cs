@@ -144,7 +144,7 @@ public class InvalidRequestTests
 
     private static int Handlers(WebApplication app) => app.Services.GetRequiredService<Handled>().Count;
 
-    internal static async Task<WebApplication> Start()
+    internal static async Task<WebApplication> Start(Action<IServiceCollection>? configure = null)
     {
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
         builder.WebHost.UseTestServer();
@@ -156,6 +156,7 @@ public class InvalidRequestTests
         builder.Services.AddControllers().AddApplicationPart(typeof(CraftsController).Assembly);
         builder.Services.AddCodeFirstGrpc();
         builder.Services.AddGraphQLServer().AddQueryType<Query>().AddMutationType().AddCraftsMutations().AddFlightsMutations().AddCargoMutations();
+        configure?.Invoke(builder.Services);
         var app = await builder.ConfigureDovetail(Cancellation);
         app.UseExceptionHandler();
         app.MapCraftsEndpoints();

@@ -191,7 +191,7 @@ internal sealed class RuleReader
         {
             if (attribute.ConstructorArguments is not [{ Value: string pattern }]) return;
             var options = Named(attribute, "Options") is { Value: int value } ? value : 0;
-            AddRule(context, attribute, Rule, "Matches", [AddRegex(context, attribute, pattern, pattern, options)]);
+            AddRule(context, attribute, Rule, "MatchesInTime", [AddRegex(context, attribute, pattern, pattern, options)]);
             return;
         }
 
@@ -335,7 +335,7 @@ internal sealed class RuleReader
                 break;
             case "RegularExpressionAttribute" when arguments is [{ Value: string pattern }]:
                 // The attribute matches the whole value.
-                AddRule(context, attribute, Rule, "Matches", [AddRegex(context, attribute, pattern, "^(?:" + pattern + ")$", 0)]);
+                AddRule(context, attribute, Rule, "MatchesInTime", [AddRegex(context, attribute, pattern, "^(?:" + pattern + ")$", 0)]);
                 break;
             case "EmailAddressAttribute":
                 AddRule(context, attribute, Rule, "EmailAddress", []);
