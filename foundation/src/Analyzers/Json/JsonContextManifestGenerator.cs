@@ -51,7 +51,8 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
                                     "\n",
                                     all.SelectMany(e => e.Split('\n')).Where(e => e.Length > 0).Distinct().OrderBy(e => e, StringComparer.Ordinal)
                                 )
-                            );
+                            )
+                           .WithTrackingName("JsonContextManifest");
         var hasManifest = context.CompilationProvider.Select(static (compilation, _) => compilation.GetTypeByMetadataName(ManifestAttribute) is { });
 
         context.RegisterSourceOutput(
@@ -65,7 +66,7 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
         );
     }
 
-    // The types one declaration lists, as fully qualified names, one per line (a string, so the step is cached by value).
+    // The types one declaration lists, as fully qualified names, one per line (a string, which compares by its value).
     private static string Listed(GeneratorSyntaxContext context, CancellationToken cancellationToken)
     {
         if (context.SemanticModel.GetDeclaredSymbol(context.Node, cancellationToken) is not INamedTypeSymbol type) return "";

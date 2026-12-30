@@ -34,9 +34,10 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var hosts = HostPipeline.Hosts(context, HostKind.MinimalApi);
-        context.RegisterSourceOutput(hosts, static (output, models) => Emit(output, models));
-        context.RegisterSourceOutput(hosts.Combine(JsonMetadataCoverage.Provider(context)), static (output, pair) => JsonMetadataCoverage.Report(output, pair.Left, pair.Right));
+        var readings = HostPipeline.Readings(context, HostKind.MinimalApi);
+        context.RegisterSourceOutput(HostPipeline.Hosts(readings), static (output, models) => Emit(output, models));
+        context.RegisterSourceOutput(readings, static (output, hosts) => HostDiagnostics.ReportHttp(output, hosts));
+        context.RegisterSourceOutput(readings.Combine(JsonMetadataCoverage.Provider(context)), static (output, pair) => JsonMetadataCoverage.Report(output, pair.Left, pair.Right));
     }
 
     private static void Emit(SourceProductionContext output, EquatableArray<HostModel> hosts)
@@ -52,23 +53,8 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
         var hintNames = new HintNames();
         foreach (var host in hosts)
         {
-            foreach (var diagnostic in host.Diagnostics) output.ReportDiagnostic(diagnostic.ToDiagnostic());
             if (!host.HasMediator) continue;
-            ServerEmit.ReportUnmappedVersions(output, host);
-            ServerEmit.ReportDeprecatedWithoutVersioning(output, host);
             output.AddSource(hintNames.Add(host.FullyQualifiedName, ".MinimalApi.g.cs"), Write(host, duplicateNames, groupVersions));
-        }
-
-        foreach (var (Key, Items) in hosts.SelectMany(h => h.Operations.Select(o => (Host: h, Operation: o)))
-                                       .GroupBy(x => (x.Operation.Verb, Route: "/" + x.Host.Route(x.Operation).ToLowerInvariant()))
-                                       .Where(g => g.Select(x => x.Host.Name).Distinct().Count() > 1)
-                                       .Select(g => (g.Key, Items: g.ToArray())))
-        {
-            var items = Items;
-            output.ReportDiagnostic(
-                DiagnosticInfo.Create(ApiDiagnostics.DuplicateRoute, items[1].Operation.Location, ServerEmit.Verb(Key.Verb), Key.Route, items[0].Host.Name, items[1].Host.Name)
-                              .ToDiagnostic()
-            );
         }
     }
 

@@ -24,10 +24,11 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var hosts = HostPipeline.Hosts(context, HostKind.GraphQLMutation);
+        var readings = HostPipeline.Readings(context, HostKind.GraphQLMutation);
         // HotChocolate has the directives since 16.
         var hasDirectives = context.CompilationProvider.Select(static (compilation, _) => compilation.GetTypeByMetadataName($"{Directives}.RequiresScopesAttribute") is { });
-        context.RegisterSourceOutput(hosts.Combine(hasDirectives), static (output, models) => Emit(output, models.Left, models.Right));
+        context.RegisterSourceOutput(HostPipeline.Hosts(readings).Combine(hasDirectives), static (output, models) => Emit(output, models.Left, models.Right));
+        context.RegisterSourceOutput(readings, static (output, hosts) => Report(output, hosts));
     }
 
     private const string Directives = "HotChocolate.Types.Composite";
@@ -37,41 +38,61 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
     {
         // The helpers use the transport's library, so only a project with a host of this kind gets them.
         if (!hosts.IsEmpty) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.GraphQLHelpers.g.cs", GraphQLHelpers);
-        var fields = new Dictionary<string, HostModel>(StringComparer.Ordinal);
         var hintNames = new HintNames();
-        foreach (var host in hosts)
+        var fields = Fields(hosts);
+        for (var i = 0; i < hosts.Length; i++)
         {
-            foreach (var diagnostic in host.Diagnostics) output.ReportDiagnostic(diagnostic.ToDiagnostic());
+            var host = hosts[i];
             if (!host.HasMediator) continue;
-
-            var operations = new List<OperationModel>();
-            foreach (var operation in host.Operations)
-            {
-                if (operation.Kind == RequestKind.Stream)
-                {
-                    output.ReportDiagnostic(DiagnosticInfo.Create(ApiDiagnostics.StreamOnGraphQL, operation.Location, operation.Name, host.Name).ToDiagnostic());
-                    continue;
-                }
-
-                if (operation.GraphQLIsQuery)
-                {
-                    output.ReportDiagnostic(DiagnosticInfo.Create(ApiDiagnostics.WrongGraphQLHostKind, operation.Location, operation.Name, "query", host.Name, "mutation").ToDiagnostic());
-                    continue;
-                }
-
-                // Every mutation host extends the one Mutation type, so a field name is taken once across all of them.
-                if (fields.TryGetValue(operation.GraphQLField, out var other))
-                {
-                    output.ReportDiagnostic(DiagnosticInfo.Create(ApiDiagnostics.DuplicateGraphQLField, operation.Location, operation.GraphQLField, other == host ? host.Name : $"{other.Name} and {host.Name}").ToDiagnostic());
-                    continue;
-                }
-
-                fields[operation.GraphQLField] = host;
-                operations.Add(operation);
-            }
-
+            var operations = fields.Where(field => field.Host == i && field.Problem is null).Select(field => host.Operations[field.Operation]).ToList();
             output.AddSource(hintNames.Add(host.FullyQualifiedName, ".GraphQL.g.cs"), Write(host, operations, hasDirectives));
         }
+    }
+
+    private static void Report(SourceProductionContext output, EquatableArray<HostReading> hosts)
+    {
+        var problems = Fields(hosts.Select(static reading => reading.Host).ToEquatableArray()).Where(static field => field.Problem is { }).ToLookup(static field => field.Host);
+        for (var i = 0; i < hosts.Length; i++)
+        {
+            HostDiagnostics.Report(output, hosts[i]);
+            foreach (var (_, operation, problem, arguments) in problems[i]) output.ReportDiagnostic(DiagnosticInfo.Create(problem!, hosts[i].OperationLocations[operation], arguments).ToDiagnostic());
+        }
+    }
+
+    // The operations of the hosts, by their index and their host's: each is a field of Mutation, or has a problem that keeps it out of the schema.
+    private static List<(int Host, int Operation, DiagnosticDescriptor? Problem, string[] Arguments)> Fields(EquatableArray<HostModel> hosts)
+    {
+        var result = new List<(int, int, DiagnosticDescriptor?, string[])>();
+        // Every mutation host extends the one Mutation type, so a field name is taken once across all of them.
+        var taken = new Dictionary<string, HostModel>(StringComparer.Ordinal);
+        for (var i = 0; i < hosts.Length; i++)
+        {
+            var host = hosts[i];
+            if (!host.HasMediator) continue;
+            for (var o = 0; o < host.Operations.Length; o++)
+            {
+                var operation = host.Operations[o];
+                if (operation.Kind == RequestKind.Stream)
+                {
+                    result.Add((i, o, ApiDiagnostics.StreamOnGraphQL, [operation.Name, host.Name]));
+                }
+                else if (operation.GraphQLIsQuery)
+                {
+                    result.Add((i, o, ApiDiagnostics.WrongGraphQLHostKind, [operation.Name, "query", host.Name, "mutation"]));
+                }
+                else if (taken.TryGetValue(operation.GraphQLField, out var other))
+                {
+                    result.Add((i, o, ApiDiagnostics.DuplicateGraphQLField, [operation.GraphQLField, other == host ? host.Name : $"{other.Name} and {host.Name}"]));
+                }
+                else
+                {
+                    taken.Add(operation.GraphQLField, host);
+                    result.Add((i, o, null, []));
+                }
+            }
+        }
+
+        return result;
     }
 
     private static string Write(HostModel host, List<OperationModel> operations, bool hasDirectives)

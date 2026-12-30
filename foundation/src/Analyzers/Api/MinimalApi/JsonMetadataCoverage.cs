@@ -67,44 +67,44 @@ internal static class JsonMetadataCoverage
                .WithTrackingName("EventJsonCoverage");
 
     /// <summary>Warns for each event a host sends that no context declares: publishing it would throw for want of a <c>JsonTypeInfo</c>.</summary>
-    public static void Report(SourceProductionContext output, EquatableArray<EventHostModel> hosts, JsonCoverage coverage)
+    public static void Report(SourceProductionContext output, EquatableArray<EventHostReading> hosts, JsonCoverage coverage)
     {
         if (!coverage.Required) return;
         var covered = new HashSet<string>(coverage.Types, StringComparer.Ordinal);
         var reported = new HashSet<string>(StringComparer.Ordinal);
         foreach (var host in hosts)
         {
-            foreach (var listing in host.Events)
+            foreach (var (listing, location) in host.Events)
             {
-                if (!covered.Contains(listing.Type) && reported.Add(listing.Type)) output.ReportDiagnostic(Missing(listing.Type, listing.Location, host.Name, listing.Name));
+                if (!covered.Contains(listing.Type) && reported.Add(listing.Type)) output.ReportDiagnostic(Missing(listing.Type, location, host.Host.Name, listing.Name));
             }
         }
     }
 
-    public static void Report(SourceProductionContext output, EquatableArray<HostModel> hosts, JsonCoverage coverage)
+    public static void Report(SourceProductionContext output, EquatableArray<HostReading> hosts, JsonCoverage coverage)
     {
         if (!coverage.Required) return;
         var covered = new HashSet<string>(coverage.Types, StringComparer.Ordinal);
         var reported = new HashSet<string>(StringComparer.Ordinal);
         foreach (var host in hosts)
         {
-            if (!host.HasMediator) continue;
-            foreach (var operation in host.Operations)
+            if (!host.Host.HasMediator) continue;
+            foreach (var (operation, location) in host.Operations)
             {
                 foreach (var type in JsonTypes(operation))
                 {
                     if (LaunchPadTypes.Contains(type) || covered.Contains(type) || !reported.Add(type)) continue;
-                    output.ReportDiagnostic(Missing(type, operation.Location, host.Name, operation.Name));
+                    output.ReportDiagnostic(Missing(type, location, host.Host.Name, operation.Name));
                 }
             }
         }
     }
 
     // The code fix (AddJsonSerializableCodeFix) reads the type from the properties, not the message.
-    private static Diagnostic Missing(string type, LocationInfo? location, string host, string member) =>
+    private static Diagnostic Missing(string type, LocationInfo location, string host, string member) =>
         Diagnostic.Create(
             ApiDiagnostics.JsonMetadataMissing,
-            location?.ToLocation() ?? Location.None,
+            location.ToLocation(),
             ImmutableDictionary<string, string?>.Empty.Add(TypeProperty, type),
             Display(type),
             host,

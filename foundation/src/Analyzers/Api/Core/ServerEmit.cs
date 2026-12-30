@@ -302,27 +302,6 @@ namespace /*Namespace*/
     /// <summary>Every version a host's operations are served under, in order of appearance.</summary>
     public static IReadOnlyList<string> Versions(HostModel host) => host.Operations.Select(o => Version(host, o)).OfType<string>().Distinct().ToArray();
 
-    /// <summary>LPAD1024 for a host whose operations have versions that nothing maps.</summary>
-    public static void ReportUnmappedVersions(Microsoft.CodeAnalysis.SourceProductionContext output, HostModel host)
-    {
-        // A version in the path needs nothing; one in the query string needs Asp.Versioning.
-        if (host.HasApiVersioning || !host.VersionInQueryString) return;
-        foreach (var operation in host.Operations.Where(o => Version(host, o) is { }))
-        {
-            output.ReportDiagnostic(DiagnosticInfo.Create(ApiDiagnostics.VersionNotMapped, operation.Location, operation.Name, Version(host, operation)!).ToDiagnostic());
-        }
-    }
-
-    /// <summary>LPAD1054 for each operation of a host whose request is <c>[Deprecated]</c>, when the server can't send its headers.</summary>
-    public static void ReportDeprecatedWithoutVersioning(Microsoft.CodeAnalysis.SourceProductionContext output, HostModel host)
-    {
-        if (host.WritesVersionHeaders) return;
-        foreach (var operation in host.Operations.Where(o => o.DeprecatedOn is { }))
-        {
-            output.ReportDiagnostic(DiagnosticInfo.Create(ApiDiagnostics.DeprecatedWithoutVersioning, operation.Location, host.Name, operation.Name).ToDiagnostic());
-        }
-    }
-
     /// <summary>
     ///     The entity tag helpers every HTTP transport's <c>ApiFormat</c> has: reading an <c>If-Match</c> header and writing an <c>ETag</c> one.
     /// </summary>

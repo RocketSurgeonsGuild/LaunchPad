@@ -189,7 +189,6 @@ internal sealed record OperationModel(
     bool RequestIsStruct,
     bool ResponseIsStruct,
     UnionModel? Union,
-    LocationInfo? Location,
     string? WireSummary = null,
     string? ResponseSummary = null,
     EquatableArray<DescriptionModel> ResponseDescriptions = default,
@@ -289,8 +288,6 @@ internal sealed record HostModel(
     // The project references Keryx. Without it (LPAD1002) the host serves nothing and has no operations.
     bool HasMediator,
     EquatableArray<OperationModel> Operations,
-    EquatableArray<DiagnosticInfo> Diagnostics,
-    LocationInfo? Location,
     // The server references Asp.Versioning.Http: the generated endpoints write the version headers of a route whose version is in the path,
     // and the dates of a [Deprecated] request, themselves.
     bool WritesVersionHeaders = false,

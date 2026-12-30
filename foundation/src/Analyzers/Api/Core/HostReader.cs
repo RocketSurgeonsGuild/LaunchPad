@@ -11,7 +11,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 /// </summary>
 internal static class HostReader
 {
-    public static HostModel Read(
+    public static HostReading Read(
         INamedTypeSymbol host,
         Compilation compilation,
         bool hasMediator,
@@ -41,6 +41,7 @@ internal static class HostReader
         var authorizes = CanAuthorize(host, kind, entries, diagnostics);
         var isServed = HasAddress(host, kind, settings, declaredRoutes, diagnostics) && authorizes && host.ContainingType is null;
         var operations = new List<OperationModel>();
+        var locations = new List<LocationInfo>();
         if (isServed && hasMediator)
         {
             // A proto-first host implements the rpcs of its Grpc.Tools service base: each operation is matched to one.
@@ -48,25 +49,28 @@ internal static class HostReader
             foreach (var entry in entries)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var operation = ReadOperation(entry, host, hostNoun, kind, compilation, documentation, diagnostics);
-                if (operation is { } && serviceBase is { }) operation = ProtoRpcs.Match(host, serviceBase, operation, diagnostics);
-                if (operation is { }) operations.Add(operation);
+                var location = LocationInfo.From(entry) ?? LocationInfo.None;
+                var operation = ReadOperation(entry, location, host, hostNoun, kind, compilation, documentation, diagnostics);
+                if (operation is { } && serviceBase is { }) operation = ProtoRpcs.Match(host, serviceBase, operation, location, diagnostics);
+                if (operation is null) continue;
+                operations.Add(operation);
+                locations.Add(location);
             }
 
             foreach (var duplicate in DuplicateRoutes(operations, kind, String(hostArgs, "Version")))
             {
-                var first = duplicate[0];
-                for (var i = 1; i < duplicate.Length; i++)
+                var first = operations[duplicate[0]];
+                foreach (var index in duplicate.Skip(1))
                 {
-                    var other = duplicate[i];
+                    var other = operations[index];
                     diagnostics.Add(
-                        DiagnosticInfo.Create(ApiDiagnostics.DuplicateRoute, other.Location, first.Verb.ToString().ToUpperInvariant(), RouteText.Join(group, first.Route), first.Name, other.Name)
+                        DiagnosticInfo.Create(ApiDiagnostics.DuplicateRoute, locations[index], first.Verb.ToString().ToUpperInvariant(), RouteText.Join(group, first.Route), first.Name, other.Name)
                     );
                 }
             }
         }
 
-        return new HostModel(
+        var model = new HostModel(
             host.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : null,
             host.Name,
             host.FullyQualified(),
@@ -96,16 +100,16 @@ internal static class HostReader
             kind is HostKind.MinimalApi or HostKind.Controller && compilation.GetTypeByMetadataName(OpenApiEmit.TransformerContext) is { },
             hasMediator,
             operations.ToEquatableArray(),
-            diagnostics.ToEquatableArray(),
-            LocationInfo.From(host),
             // The version headers are written with Asp.Versioning.Http's policy managers and reporter, on either HTTP transport.
             kind is HostKind.MinimalApi or HostKind.Controller && compilation.GetTypeByMetadataName("Asp.Versioning.IReportApiVersions") is { },
             compilation.GetTypeByMetadataName(AccessStatements.RequireAccessOf) is { }
         );
+        return new(model, diagnostics.ToEquatableArray(), LocationInfo.From(host) ?? LocationInfo.None, locations.ToEquatableArray());
     }
 
     private static OperationModel? ReadOperation(
         AttributeData entry,
+        LocationInfo location,
         INamedTypeSymbol host,
         string hostNoun,
         HostKind hostKind,
@@ -114,7 +118,6 @@ internal static class HostReader
         List<DiagnosticInfo> diagnostics
     )
     {
-        var location = LocationInfo.From(entry);
         if (entry.AttributeClass!.TypeArguments[0] is not INamedTypeSymbol request) return null;
         var args = Named(entry);
         var apiOperation = Named(request.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(KnownNames.ApiOperationAttribute)));
@@ -371,7 +374,6 @@ internal static class HostReader
             // A void operation (Unit included) answers Empty: its response isn't carried.
             responseNotNull is { } && requestKind != RequestKind.Void && IsStructMessage(responseNotNull),
             union,
-            location,
             Documentation.Summary(wireType, documentation),
             responseNotNull is INamedTypeSymbol describedResponse && requestKind != RequestKind.Void && !isUnit ? Documentation.Summary(describedResponse, documentation) : null,
             responseNotNull is INamedTypeSymbol documentedResponse && requestKind != RequestKind.Void && !isUnit
@@ -686,8 +688,12 @@ internal static class HostReader
 
     // Helpers for the loops in this file, so no loop body runs LINQ itself.
     // Two operations of different versions are told apart by their version, in the path or the query string.
-    private static IEnumerable<OperationModel[]> DuplicateRoutes(List<OperationModel> operations, HostKind kind, string? hostVersion) =>
-        operations.Where(_ => HostInference.IsHttp(kind)).GroupBy(o => (o.Verb, Route: NormalizeRoute(o.Route), Version: o.Version ?? hostVersion)).Where(g => g.Count() > 1).Select(g => g.ToArray());
+    private static IEnumerable<int[]> DuplicateRoutes(List<OperationModel> operations, HostKind kind, string? hostVersion) =>
+        !HostInference.IsHttp(kind)
+            ? []
+            : Enumerable.Range(0, operations.Count)
+                        .GroupBy(i => (operations[i].Verb, Route: NormalizeRoute(operations[i].Route), Version: operations[i].Version ?? hostVersion), static (_, same) => same.ToArray())
+                        .Where(static same => same.Length > 1);
 
     private static IEnumerable<IPropertySymbol> NewProperties(INamedTypeSymbol type, List<IPropertySymbol> properties) =>
         type.GetMembers()

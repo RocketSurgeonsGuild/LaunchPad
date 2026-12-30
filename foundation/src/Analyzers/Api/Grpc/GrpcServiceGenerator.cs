@@ -22,8 +22,9 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var hosts = HostPipeline.Hosts(context, HostKind.GrpcService);
-        context.RegisterSourceOutput(hosts, static (output, models) => Emit(output, models));
+        var readings = HostPipeline.Readings(context, HostKind.GrpcService);
+        context.RegisterSourceOutput(HostPipeline.Hosts(readings), static (output, models) => Emit(output, models));
+        context.RegisterSourceOutput(readings, static (output, hosts) => HostDiagnostics.Report(output, hosts));
     }
 
     private const string Generated = "global::Rocket.Surgery.LaunchPad.Api.Generated.Grpc";
@@ -36,7 +37,6 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
         var hintNames = new HintNames();
         foreach (var host in hosts)
         {
-            foreach (var diagnostic in host.Diagnostics) output.ReportDiagnostic(diagnostic.ToDiagnostic());
             if (!host.HasMediator) continue;
             output.AddSource(hintNames.Add(host.FullyQualifiedName, ".Grpc.g.cs"), Write(host));
         }

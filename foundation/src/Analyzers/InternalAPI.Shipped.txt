@@ -152,6 +152,9 @@ override Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<T>.GetHashCo
 override Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo.ToString() -> string!
@@ -189,9 +192,6 @@ override Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.ToString() 
 override Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.ToString() -> string!
-override Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlers.Equals(object? obj) -> bool
-override Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlers.GetHashCode() -> int
-override Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlers.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter.ToString() -> string!
@@ -213,6 +213,9 @@ override Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostDescription.ToString
 override Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription.ToString() -> string!
@@ -222,17 +225,21 @@ override Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.ToString() 
 override Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.ToString() -> string!
-override Rocket.Surgery.LaunchPad.Analyzers.GeneratedSources.Equals(object? obj) -> bool
-override Rocket.Surgery.LaunchPad.Analyzers.GeneratedSources.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.MutableModel.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.MutableModel.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Analyzers.MutableProperty.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.MutableProperty.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.MutableProperty.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Analyzers.Reading<T>.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Analyzers.Reading<T>.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Analyzers.Reading<T>.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Analyzers.SourceWriter.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel.GetHashCode() -> int
@@ -305,12 +312,18 @@ override Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.SourceModel.ToStrin
 override Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetModel.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetModel.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetModel.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeModel.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeModel.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeModel.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeResult.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeResult.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeResult.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatorFiles.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatorFiles.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatorFiles.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Mediators.MediatorRequestInterface.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Mediators.MediatorRequestInterface.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Mediators.MediatorRequestInterface.ToString() -> string!
@@ -611,14 +624,15 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo.Arguments.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!>
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo.Arguments.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo.Deconstruct(out string! Id, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? Location, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Arguments) -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo.DiagnosticInfo(string! Id, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? Location, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Arguments) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo.Deconstruct(out Microsoft.CodeAnalysis.DiagnosticDescriptor! Descriptor, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? Location, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Arguments) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo.Descriptor.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo.Descriptor.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo.DiagnosticInfo(Microsoft.CodeAnalysis.DiagnosticDescriptor! Descriptor, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? Location, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Arguments) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo.Equals(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo? other) -> bool
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo.Id.get -> string!
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo.Id.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo.Location.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo?
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo.Location.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo.ToDiagnostic() -> Microsoft.CodeAnalysis.Diagnostic!
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo.ToDiagnostic(Microsoft.CodeAnalysis.Compilation! compilation) -> Microsoft.CodeAnalysis.Diagnostic!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.Documentation
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DocumentationEntry
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DocumentationEntry.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DocumentationEntry!
@@ -650,6 +664,7 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<T>.Length.get -> int
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<T>.this[int index].get -> T
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.GrpcEmit
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostAttributes
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostDiagnostics
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostInference
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind.Controller = 2 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind
@@ -674,9 +689,7 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.DeclaresBaseType.get -> bo
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.DeclaresBaseType.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.DeclaresGraphQLType.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.DeclaresGraphQLType.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.Deconstruct(out string? Namespace, out string! Name, out string! FullyQualifiedName, out string! Accessibility, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind Kind, out string! Group, out string! RoutePrefix, out string? Version, out bool VersionInQueryString, out bool DeclaresBaseType, out string? DeclaredRoute, out bool DeclaresApiController, out bool DeclaresGraphQLType, out bool HasApiVersioning, out bool CanExportProto, out bool HasOpenApi, out bool HasMediator, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel!> Operations, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!> Diagnostics, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? Location, out bool WritesVersionHeaders, out bool HasEndpointAccess) -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.Diagnostics.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!>
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.Diagnostics.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.Deconstruct(out string? Namespace, out string! Name, out string! FullyQualifiedName, out string! Accessibility, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind Kind, out string! Group, out string! RoutePrefix, out string? Version, out bool VersionInQueryString, out bool DeclaresBaseType, out string? DeclaredRoute, out bool DeclaresApiController, out bool DeclaresGraphQLType, out bool HasApiVersioning, out bool CanExportProto, out bool HasOpenApi, out bool HasMediator, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel!> Operations, out bool WritesVersionHeaders, out bool HasEndpointAccess) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.DocumentName(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel! operation) -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.Equals(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel? other) -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.FullyQualifiedName.get -> string!
@@ -693,11 +706,9 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.HasMediator.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.HasOpenApi.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.HasOpenApi.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.HasVersionSegments.get -> bool
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.HostModel(string? Namespace, string! Name, string! FullyQualifiedName, string! Accessibility, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind Kind, string! Group, string! RoutePrefix, string? Version, bool VersionInQueryString, bool DeclaresBaseType, string? DeclaredRoute, bool DeclaresApiController, bool DeclaresGraphQLType, bool HasApiVersioning, bool CanExportProto, bool HasOpenApi, bool HasMediator, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel!> Operations, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!> Diagnostics, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? Location, bool WritesVersionHeaders = false, bool HasEndpointAccess = false) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.HostModel(string? Namespace, string! Name, string! FullyQualifiedName, string! Accessibility, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind Kind, string! Group, string! RoutePrefix, string? Version, bool VersionInQueryString, bool DeclaresBaseType, string? DeclaredRoute, bool DeclaresApiController, bool DeclaresGraphQLType, bool HasApiVersioning, bool CanExportProto, bool HasOpenApi, bool HasMediator, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel!> Operations, bool WritesVersionHeaders = false, bool HasEndpointAccess = false) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.Kind.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.Kind.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.Location.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo?
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.Location.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.Name.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.Name.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.Namespace.get -> string?
@@ -719,6 +730,20 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.WritesVersionHeaders.get -
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.WritesVersionHeaders.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostPipeline
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReader
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading!
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading.Deconstruct(out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel! Host, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!> Diagnostics, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo! Location, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo!> OperationLocations) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading.Diagnostics.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!>
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading.Diagnostics.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading.Equals(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading? other) -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading.Host.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel!
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading.Host.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading.HostReading(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel! Host, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!> Diagnostics, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo! Location, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo!> OperationLocations) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading.Location.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo!
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading.Location.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading.OperationLocations.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo!>
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading.OperationLocations.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading.Operations.get -> System.Collections.Generic.IEnumerable<(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel! Operation, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo! Location)>!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HttpVerb
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HttpVerb.Delete = 4 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HttpVerb
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HttpVerb.Get = 0 -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HttpVerb
@@ -830,7 +855,7 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.CreatedLocationRoute.
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.CreatedLocationRoute.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.CreatedLocationTokens.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!>
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.CreatedLocationTokens.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.Deconstruct(out string! Name, out string! RequestType, out string! RequestDisplayName, out bool RequestSupportsWith, out string? InputType, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.RequestKind Kind, out string? ResponseType, out string? ResponseTypeNotNull, out bool ResponseNullable, out bool ResponseIsNullableValueType, out bool ResponseIsUnit, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> ResponseMembers, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HttpVerb Verb, out int SuccessStatusCode, out string! Route, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> RouteTokens, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel!> Members, out bool CanConstruct, out string? Summary, out string? Description, out string! EndpointName, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Tags, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Policies, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Roles, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> AuthenticationSchemes, out bool AllowAnonymous, out string? Version, out string? CreatedLocationRequest, out string? CreatedLocationRoute, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> CreatedLocationTokens, out string! GraphQLField, out bool GraphQLIsQuery, out string? ResponseGraphQLName, out string! WireGraphQLName, out bool WireNeedsGraphQLName, out bool RequestIsMessage, out bool ResponseIsMessage, out bool RequestIsStruct, out bool ResponseIsStruct, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionModel? Union, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? Location, out string? WireSummary, out string? ResponseSummary, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DescriptionModel!> ResponseDescriptions, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.RpcModel? Rpc, out string? ETagMember, out bool IsDeprecated, out string? DeprecationMessage, out bool StartsWork, out string? RetryAfterMember, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.PageKind Paging, out string? PageParameter, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationAudience Audience, out string? DeprecatedOn, out string? SunsetOn, out string? DeprecationLink, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.AccessRuleModel!> AccessRules, out bool AllowsAnonymousRequest) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.Deconstruct(out string! Name, out string! RequestType, out string! RequestDisplayName, out bool RequestSupportsWith, out string? InputType, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.RequestKind Kind, out string? ResponseType, out string? ResponseTypeNotNull, out bool ResponseNullable, out bool ResponseIsNullableValueType, out bool ResponseIsUnit, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> ResponseMembers, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HttpVerb Verb, out int SuccessStatusCode, out string! Route, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> RouteTokens, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel!> Members, out bool CanConstruct, out string? Summary, out string? Description, out string! EndpointName, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Tags, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Policies, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Roles, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> AuthenticationSchemes, out bool AllowAnonymous, out string? Version, out string? CreatedLocationRequest, out string? CreatedLocationRoute, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> CreatedLocationTokens, out string! GraphQLField, out bool GraphQLIsQuery, out string? ResponseGraphQLName, out string! WireGraphQLName, out bool WireNeedsGraphQLName, out bool RequestIsMessage, out bool ResponseIsMessage, out bool RequestIsStruct, out bool ResponseIsStruct, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionModel? Union, out string? WireSummary, out string? ResponseSummary, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DescriptionModel!> ResponseDescriptions, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.RpcModel? Rpc, out string? ETagMember, out bool IsDeprecated, out string? DeprecationMessage, out bool StartsWork, out string? RetryAfterMember, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.PageKind Paging, out string? PageParameter, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationAudience Audience, out string? DeprecatedOn, out string? SunsetOn, out string? DeprecationLink, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.AccessRuleModel!> AccessRules, out bool AllowsAnonymousRequest) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.DeprecatedOn.get -> string?
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.DeprecatedOn.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.DeprecationLink.get -> string?
@@ -860,13 +885,11 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.IsDeprecated.init -> 
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.IsPrivateGet.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.Kind.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.RequestKind
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.Kind.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.Location.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo?
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.Location.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.Members.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel!>
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.Members.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.Name.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.Name.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.OperationModel(string! Name, string! RequestType, string! RequestDisplayName, bool RequestSupportsWith, string? InputType, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.RequestKind Kind, string? ResponseType, string? ResponseTypeNotNull, bool ResponseNullable, bool ResponseIsNullableValueType, bool ResponseIsUnit, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> ResponseMembers, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HttpVerb Verb, int SuccessStatusCode, string! Route, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> RouteTokens, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel!> Members, bool CanConstruct, string? Summary, string? Description, string! EndpointName, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Tags, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Policies, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Roles, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> AuthenticationSchemes, bool AllowAnonymous, string? Version, string? CreatedLocationRequest, string? CreatedLocationRoute, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> CreatedLocationTokens, string! GraphQLField, bool GraphQLIsQuery, string? ResponseGraphQLName, string! WireGraphQLName, bool WireNeedsGraphQLName, bool RequestIsMessage, bool ResponseIsMessage, bool RequestIsStruct, bool ResponseIsStruct, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionModel? Union, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? Location, string? WireSummary = null, string? ResponseSummary = null, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DescriptionModel!> ResponseDescriptions = default(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DescriptionModel!>), Rocket.Surgery.LaunchPad.Analyzers.Api.Core.RpcModel? Rpc = null, string? ETagMember = null, bool IsDeprecated = false, string? DeprecationMessage = null, bool StartsWork = false, string? RetryAfterMember = null, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.PageKind Paging = Rocket.Surgery.LaunchPad.Analyzers.Api.Core.PageKind.None, string? PageParameter = null, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationAudience Audience = Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationAudience.Internal, string? DeprecatedOn = null, string? SunsetOn = null, string? DeprecationLink = null, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.AccessRuleModel!> AccessRules = default(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.AccessRuleModel!>), bool AllowsAnonymousRequest = false) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.OperationModel(string! Name, string! RequestType, string! RequestDisplayName, bool RequestSupportsWith, string? InputType, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.RequestKind Kind, string? ResponseType, string? ResponseTypeNotNull, bool ResponseNullable, bool ResponseIsNullableValueType, bool ResponseIsUnit, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> ResponseMembers, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HttpVerb Verb, int SuccessStatusCode, string! Route, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> RouteTokens, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel!> Members, bool CanConstruct, string? Summary, string? Description, string! EndpointName, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Tags, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Policies, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Roles, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> AuthenticationSchemes, bool AllowAnonymous, string? Version, string? CreatedLocationRequest, string? CreatedLocationRoute, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> CreatedLocationTokens, string! GraphQLField, bool GraphQLIsQuery, string? ResponseGraphQLName, string! WireGraphQLName, bool WireNeedsGraphQLName, bool RequestIsMessage, bool ResponseIsMessage, bool RequestIsStruct, bool ResponseIsStruct, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.UnionModel? Union, string? WireSummary = null, string? ResponseSummary = null, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DescriptionModel!> ResponseDescriptions = default(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DescriptionModel!>), Rocket.Surgery.LaunchPad.Analyzers.Api.Core.RpcModel? Rpc = null, string? ETagMember = null, bool IsDeprecated = false, string? DeprecationMessage = null, bool StartsWork = false, string? RetryAfterMember = null, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.PageKind Paging = Rocket.Surgery.LaunchPad.Analyzers.Api.Core.PageKind.None, string? PageParameter = null, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationAudience Audience = Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationAudience.Internal, string? DeprecatedOn = null, string? SunsetOn = null, string? DeprecationLink = null, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.AccessRuleModel!> AccessRules = default(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.AccessRuleModel!>), bool AllowsAnonymousRequest = false) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.PageParameter.get -> string?
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.PageParameter.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.Paging.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.PageKind
@@ -1092,9 +1115,7 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.AsyncShape.get ->
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.AsyncShape.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Containers.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!>
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Containers.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Deconstruct(out string? Namespace, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Containers, out string! MetadataName, out string! Accessibility, out string! GetRequestReturnType, out string! AsyncShape, out string! Patch, out string! Request, out string! Response, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter!> Parameters, out string! Sender, out Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag? EntityTag, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!> Diagnostics) -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Diagnostics.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!>
-Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Diagnostics.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Deconstruct(out string? Namespace, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Containers, out string! MetadataName, out string! Accessibility, out string! GetRequestReturnType, out string! AsyncShape, out string! Patch, out string! Request, out string! Response, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter!> Parameters, out string! Sender, out Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag? EntityTag) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.EntityTag.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag?
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.EntityTag.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Equals(Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel? other) -> bool
@@ -1108,20 +1129,13 @@ Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Parameters.get ->
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Parameters.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Patch.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Patch.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.PatchHandlerModel(string? Namespace, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Containers, string! MetadataName, string! Accessibility, string! GetRequestReturnType, string! AsyncShape, string! Patch, string! Request, string! Response, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter!> Parameters, string! Sender, Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag? EntityTag, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!> Diagnostics) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.PatchHandlerModel(string? Namespace, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Containers, string! MetadataName, string! Accessibility, string! GetRequestReturnType, string! AsyncShape, string! Patch, string! Request, string! Response, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter!> Parameters, string! Sender, Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag? EntityTag) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Request.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Request.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Response.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Response.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Sender.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.Sender.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlers
-Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlers.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlers!
-Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlers.Deconstruct(out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel!> Handlers) -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlers.Equals(Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlers? other) -> bool
-Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlers.Handlers.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel!>
-Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlers.Handlers.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlers.PatchHandlers(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel!> Handlers) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter!
 Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter.Deconstruct(out string! Type, out string! Name, out bool IsCancellationToken) -> void
@@ -1239,11 +1253,11 @@ Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.AuthenticationSchemes.g
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.AuthenticationSchemes.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.DbContext.get -> string?
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.DbContext.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Deconstruct(out string? Namespace, out string! Name, out string! FullyQualifiedName, out string! Accessibility, out Rocket.Surgery.LaunchPad.Analyzers.Events.EventTransportKind Transport, out string! Route, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Policies, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Roles, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> AuthenticationSchemes, out bool AllowAnonymous, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel!> Events, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? Location) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Deconstruct(out string? Namespace, out string! Name, out string! FullyQualifiedName, out string! Accessibility, out Rocket.Surgery.LaunchPad.Analyzers.Events.EventTransportKind Transport, out string! Route, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Policies, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Roles, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> AuthenticationSchemes, out bool AllowAnonymous, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel!> Events) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Description.get -> string?
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Description.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Equals(Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel? other) -> bool
-Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.EventHostModel(string? Namespace, string! Name, string! FullyQualifiedName, string! Accessibility, Rocket.Surgery.LaunchPad.Analyzers.Events.EventTransportKind Transport, string! Route, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Policies, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Roles, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> AuthenticationSchemes, bool AllowAnonymous, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel!> Events, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? Location) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.EventHostModel(string? Namespace, string! Name, string! FullyQualifiedName, string! Accessibility, Rocket.Surgery.LaunchPad.Analyzers.Events.EventTransportKind Transport, string! Route, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Policies, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Roles, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> AuthenticationSchemes, bool AllowAnonymous, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel!> Events) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Events.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel!>
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Events.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.FullyQualifiedName.get -> string!
@@ -1251,8 +1265,6 @@ Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.FullyQualifiedName.init
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.HasInbox.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.HasInbox.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Identifier.get -> string!
-Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Location.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo?
-Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Location.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Name.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Name.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Namespace.get -> string?
@@ -1269,6 +1281,18 @@ Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Transport.get -> Rocket
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Transport.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostPipeline
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading!
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading.Deconstruct(out Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel! Host, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo! Location, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo!> EventLocations) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading.Equals(Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading? other) -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading.EventHostReading(Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel! Host, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo! Location, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo!> EventLocations) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading.EventLocations.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo!>
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading.EventLocations.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading.Events.get -> System.Collections.Generic.IEnumerable<(Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel! Listing, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo! Location)>!
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading.Host.get -> Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel!
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading.Host.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading.Location.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo!
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading.Location.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription!
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription.Address.get -> string?
@@ -1287,7 +1311,7 @@ Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription.Receives.get -
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription.Receives.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel!
-Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.Deconstruct(out string! Type, out string! Name, out string! DocumentName, out bool IsObsolete, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? Location) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.Deconstruct(out string! Type, out string! Name, out string! DocumentName, out bool IsObsolete) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.Deprecation.get -> Rocket.Surgery.LaunchPad.Analyzers.Events.EventDeprecationModel?
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.Deprecation.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.Description.get -> string?
@@ -1295,12 +1319,10 @@ Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.Description.init -> 
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.DocumentName.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.DocumentName.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.Equals(Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel? other) -> bool
-Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.EventListingModel(string! Type, string! Name, string! DocumentName, bool IsObsolete, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? Location) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.EventListingModel(string! Type, string! Name, string! DocumentName, bool IsObsolete) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.IsObsolete.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.IsObsolete.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.IsReceived.get -> bool
-Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.Location.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo?
-Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.Location.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.Name.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.Name.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.Request.get -> string?
@@ -1328,6 +1350,16 @@ Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.Problem.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.Setting.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.Setting.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.UnreadableSetting(string! Host, string! Setting, string! Problem, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? Location) -> void
+Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile
+Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile!
+Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile.AddTo(Microsoft.CodeAnalysis.SourceProductionContext context) -> void
+Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile.Deconstruct(out string! HintName, out string! Text) -> void
+Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile.Equals(Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile? other) -> bool
+Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile.GeneratedFile(string! HintName, string! Text) -> void
+Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile.HintName.get -> string!
+Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile.HintName.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile.Text.get -> string!
+Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile.Text.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame
 Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame!
 Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.AddedUsings.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!>
@@ -1341,13 +1373,6 @@ Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.Namespace.get -> string?
 Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.Namespace.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.Usings.get -> string?
 Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.Usings.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.GeneratedSources
-Rocket.Surgery.LaunchPad.Analyzers.GeneratedSources.AddSource(string! hintName, string! text) -> void
-Rocket.Surgery.LaunchPad.Analyzers.GeneratedSources.AddTo(Microsoft.CodeAnalysis.SourceProductionContext context) -> void
-Rocket.Surgery.LaunchPad.Analyzers.GeneratedSources.Equals(Rocket.Surgery.LaunchPad.Analyzers.GeneratedSources? other) -> bool
-Rocket.Surgery.LaunchPad.Analyzers.GeneratedSources.GeneratedSources() -> void
-Rocket.Surgery.LaunchPad.Analyzers.GeneratedSources.ReportDiagnostic(Microsoft.CodeAnalysis.Diagnostic! diagnostic) -> void
-Rocket.Surgery.LaunchPad.Analyzers.GeneratedSources.Texts.get -> System.Collections.Generic.IEnumerable<string!>!
 Rocket.Surgery.LaunchPad.Analyzers.GeneratorDiagnostics
 Rocket.Surgery.LaunchPad.Analyzers.Helpers
 Rocket.Surgery.LaunchPad.Analyzers.HintNames
@@ -1361,19 +1386,15 @@ Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Containers.get -> Rocket.Surgery
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Containers.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Declaration.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Declaration.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Deconstruct(out string? Namespace, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Containers, out string! Declaration, out string! Name, out string! Target, out string! Hint, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.MutableProperty!> Properties, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> ConstructorArguments, out string? NonPartialType, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? NonPartialLocation) -> void
+Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Deconstruct(out string? Namespace, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Containers, out string! Declaration, out string! Name, out string! Target, out string! Hint, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.MutableProperty!> Properties, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> ConstructorArguments) -> void
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Equals(Rocket.Surgery.LaunchPad.Analyzers.MutableModel? other) -> bool
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Hint.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Hint.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.MutableModel.MutableModel(string? Namespace, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Containers, string! Declaration, string! Name, string! Target, string! Hint, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.MutableProperty!> Properties, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> ConstructorArguments, string? NonPartialType, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? NonPartialLocation) -> void
+Rocket.Surgery.LaunchPad.Analyzers.MutableModel.MutableModel(string? Namespace, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> Containers, string! Declaration, string! Name, string! Target, string! Hint, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.MutableProperty!> Properties, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!> ConstructorArguments) -> void
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Name.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Name.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Namespace.get -> string?
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Namespace.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.MutableModel.NonPartialLocation.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo?
-Rocket.Surgery.LaunchPad.Analyzers.MutableModel.NonPartialLocation.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.MutableModel.NonPartialType.get -> string?
-Rocket.Surgery.LaunchPad.Analyzers.MutableModel.NonPartialType.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Properties.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.MutableProperty!>
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Properties.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.MutableModel.Target.get -> string!
@@ -1391,6 +1412,14 @@ Rocket.Surgery.LaunchPad.Analyzers.MutableProperty.Name.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.MutableProperty.Name.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.MutableProperty.Type.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.MutableProperty.Type.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Reading<T>
+Rocket.Surgery.LaunchPad.Analyzers.Reading<T>.Deconstruct(out T? Model, out Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!> Diagnostics) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Reading<T>.Diagnostics.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!>
+Rocket.Surgery.LaunchPad.Analyzers.Reading<T>.Diagnostics.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Reading<T>.Model.get -> T?
+Rocket.Surgery.LaunchPad.Analyzers.Reading<T>.Model.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Reading<T>.Reading(T? Model, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!> Diagnostics) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Readings
 Rocket.Surgery.LaunchPad.Analyzers.SourceWriter
 Rocket.Surgery.LaunchPad.Analyzers.SourceWriter.CloseBlock(string! suffix = "") -> Rocket.Surgery.LaunchPad.Analyzers.SourceWriter!
 Rocket.Surgery.LaunchPad.Analyzers.SourceWriter.CloseFile(int opened) -> void
@@ -1465,8 +1494,8 @@ Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Container.g
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Container.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Containers.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!>
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Containers.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.ContributorModel(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetModel! Target, string! Container, bool IsClass, bool IsPublic, string! HintName, string! Order, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!> Usings, string! Namespace, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!> NamespaceUsings, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!> Containers, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.DependencyModel!> Dependencies, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributedMemberModel!> Members, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!> Fields, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel? Links, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel!> Includes, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel! Location) -> void
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Deconstruct(out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetModel! Target, out string! Container, out bool IsClass, out bool IsPublic, out string! HintName, out string! Order, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!> Usings, out string! Namespace, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!> NamespaceUsings, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!> Containers, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.DependencyModel!> Dependencies, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributedMemberModel!> Members, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!> Fields, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel? Links, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel!> Includes, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel! Location) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.ContributorModel(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetModel! Target, string! Container, bool IsClass, bool IsPublic, string! HintName, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!> Usings, string! Namespace, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!> NamespaceUsings, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!> Containers, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.DependencyModel!> Dependencies, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributedMemberModel!> Members, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!> Fields, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel? Links, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel!> Includes) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Deconstruct(out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetModel! Target, out string! Container, out bool IsClass, out bool IsPublic, out string! HintName, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!> Usings, out string! Namespace, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!> NamespaceUsings, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!> Containers, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.DependencyModel!> Dependencies, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributedMemberModel!> Members, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!> Fields, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel? Links, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel!> Includes) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Dependencies.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.DependencyModel!>
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Dependencies.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Equals(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel? other) -> bool
@@ -1482,29 +1511,29 @@ Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.IsPublic.ge
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.IsPublic.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Links.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel?
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Links.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Location.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel!
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Location.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Members.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributedMemberModel!>
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Members.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Namespace.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Namespace.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.NamespaceUsings.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!>
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.NamespaceUsings.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Order.get -> string!
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Order.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Target.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetModel!
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Target.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Usings.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!>
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel.Usings.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorResult
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorResult.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorResult!
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorResult.ContributorResult(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel? Model, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.DiagnosticModel!> Diagnostics) -> void
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorResult.Deconstruct(out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel? Model, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.DiagnosticModel!> Diagnostics) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorResult.ContributorResult(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel? Model, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.DiagnosticModel!> Diagnostics, string! Order, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel!> IncludeLocations) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorResult.Deconstruct(out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel? Model, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.DiagnosticModel!> Diagnostics, out string! Order, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel!> IncludeLocations) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorResult.Diagnostics.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.DiagnosticModel!>
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorResult.Diagnostics.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorResult.Equals(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorResult? other) -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorResult.IncludeLocations.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel!>
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorResult.IncludeLocations.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorResult.Model.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel?
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorResult.Model.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorResult.Order.get -> string!
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorResult.Order.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.CopiedMemberModel
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.CopiedMemberModel.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.CopiedMemberModel!
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.CopiedMemberModel.CopiedMemberModel(string! Name, string! Type) -> void
@@ -1556,11 +1585,9 @@ Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.FunctionReader
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.GeneratedParts
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel!
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel.Deconstruct(out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.SourceLinkModel! Source, out string! Name, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.CopiedMemberModel!> Members, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel! Location) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel.Deconstruct(out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.SourceLinkModel! Source, out string! Name, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.CopiedMemberModel!> Members) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel.Equals(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel? other) -> bool
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel.InheritLinkModel(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.SourceLinkModel! Source, string! Name, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.CopiedMemberModel!> Members, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel! Location) -> void
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel.Location.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel!
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel.Location.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel.InheritLinkModel(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.SourceLinkModel! Source, string! Name, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.CopiedMemberModel!> Members) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel.Members.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.CopiedMemberModel!>
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel.Members.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel.Name.get -> string!
@@ -1571,16 +1598,14 @@ Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel!
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel.Declared.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.CopiedMemberModel!>
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel.Declared.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel.Deconstruct(out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel! Location, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.SourceLinkModel!> IsA, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel!> Inherits, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.MutableLinkModel? Mutable, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.CopiedMemberModel!> Declared) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel.Deconstruct(out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.SourceLinkModel!> IsA, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel!> Inherits, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.MutableLinkModel? Mutable, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.CopiedMemberModel!> Declared) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel.Equals(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel? other) -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel.Inherits.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel!>
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel.Inherits.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel.IsA.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.SourceLinkModel!>
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel.IsA.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel.IsEmpty.get -> bool
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel.LinkModel(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel! Location, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.SourceLinkModel!> IsA, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel!> Inherits, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.MutableLinkModel? Mutable, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.CopiedMemberModel!> Declared) -> void
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel.Location.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel!
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel.Location.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel.LinkModel(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.SourceLinkModel!> IsA, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel!> Inherits, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.MutableLinkModel? Mutable, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.CopiedMemberModel!> Declared) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel.Mutable.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.MutableLinkModel?
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel.Mutable.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkReader
@@ -1736,7 +1761,6 @@ Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ResolvedMember.TakesServices
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ResolvedMember.Type.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ResolvedMember.Waits.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.Resolver
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.Resolver.Diagnostics.get -> System.Collections.Generic.List<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.DiagnosticModel!>!
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.Resolver.Resolver() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleBinder
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleBinder.Bound
@@ -1867,6 +1891,17 @@ Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetModel.ValidatorFullNam
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetModel.ValidatorName.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetModel.ValidatorName.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetReader
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule!
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule.Arguments.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!>
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule.Arguments.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule.Deconstruct(out string! Owner, out int Index, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!> Arguments) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule.Equals(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule? other) -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule.Index.get -> int
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule.Index.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule.Owner.get -> string!
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule.Owner.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule.UncarriedRule(string! Owner, int Index, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<string!> Arguments) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeModel
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeModel.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeModel!
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeModel.Deconstruct(out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetModel! Target, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.MemberModel!> Members, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel? Links) -> void
@@ -1880,14 +1915,25 @@ Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeModel.Target.in
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeModel.ValidatedTypeModel(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetModel! Target, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.MemberModel!> Members, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel? Links) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeResult
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeResult.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeResult!
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeResult.Deconstruct(out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeModel? Model, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.DiagnosticModel!> Diagnostics) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeResult.Deconstruct(out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeModel? Model, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.DiagnosticModel!> Diagnostics, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel!> InheritLocations) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeResult.Diagnostics.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.DiagnosticModel!>
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeResult.Diagnostics.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeResult.Equals(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeResult? other) -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeResult.InheritLocations.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel!>
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeResult.InheritLocations.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeResult.Model.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeModel?
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeResult.Model.init -> void
-Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeResult.ValidatedTypeResult(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeModel? Model, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.DiagnosticModel!> Diagnostics) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeResult.ValidatedTypeResult(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeModel? Model, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.DiagnosticModel!> Diagnostics, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel!> InheritLocations) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatorFiles
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatorFiles.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatorFiles!
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatorFiles.Deconstruct(out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile!> Files, out Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule!> Uncarried) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatorFiles.Equals(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatorFiles? other) -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatorFiles.Files.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile!>
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatorFiles.Files.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatorFiles.Uncarried.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule!>
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatorFiles.Uncarried.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatorFiles.ValidatorFiles(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile!> Files, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule!> Uncarried) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatorEmitter
 Rocket.Surgery.LaunchPad.Generation.InheritFromMembers
 Rocket.Surgery.LaunchPad.Generation.MutableMembers
@@ -2069,7 +2115,6 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerActionTypes.
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers.ControllerJsonMetadataAnalyzer.UsesJsonOptions(Microsoft.CodeAnalysis.Compilation! compilation, Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptions! options) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.AccessRuleModel.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.AccessRuleModel? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.AccessRuleModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.AccessRuleModel.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.AccessRuleModel? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.AccessRuleModel? right) -> bool
-static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.All.get -> System.Collections.Generic.IReadOnlyList<Microsoft.CodeAnalysis.DiagnosticDescriptor!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.AllowAnonymousWithAccessRule.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.AllowAnonymousWithAuthorization.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.AuthorizationNotEnforceable.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
@@ -2085,7 +2130,6 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.EndpointFormMe
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.EndpointJsonMetadataMissing.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.EndpointReturnsStream.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.EntityTagTypeNotSupported.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.Find(string! id) -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.GrpcSerialization.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.HostAuthorizationIgnored.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiDiagnostics.HostMustBePartial.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
@@ -2228,7 +2272,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax.VoidType.get -> Roc
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax.With(Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeExpression! target, System.Collections.Generic.IEnumerable<(string! Name, Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeExpression! Value)>! assignments) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeExpression!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax.Xml(string! text) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax.YieldReturn(Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeExpression! value) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeStatement!
-static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.CreatedLocations.ResolveCreatedLocations(this Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel![]! hosts) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel![]!
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.CreatedLocations.ResolveCreatedLocations(this Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading![]! readings) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading![]!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DeprecatedDates.Day(string? text) -> System.DateTime?
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DeprecatedDates.Find(Microsoft.CodeAnalysis.INamedTypeSymbol! request) -> (Microsoft.CodeAnalysis.AttributeData! Attribute, Microsoft.CodeAnalysis.INamedTypeSymbol! Type)?
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DeprecatedDates.Problem(string? date, string? sunset) -> string?
@@ -2260,6 +2304,9 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.GrpcEmit.WireRequest(Rocket.S
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.GrpcEmit.WireResponse(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel! host, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel! operation) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeType!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostAttributes.Ignored(Microsoft.CodeAnalysis.AttributeData! data, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind kind) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.IgnoredAttribute
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostAttributes.IsInherited(Microsoft.CodeAnalysis.INamedTypeSymbol! attribute) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostDiagnostics.Report(Microsoft.CodeAnalysis.SourceProductionContext output, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading!> hosts) -> void
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostDiagnostics.Report(Microsoft.CodeAnalysis.SourceProductionContext output, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading! host) -> void
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostDiagnostics.ReportHttp(Microsoft.CodeAnalysis.SourceProductionContext output, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading!> hosts) -> void
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostInference.Describe(this Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind kind) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostInference.Infer(Microsoft.CodeAnalysis.INamedTypeSymbol! host, Microsoft.CodeAnalysis.Compilation! compilation) -> (Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind Kind, string? Problem)
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostInference.IsHttp(this Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind kind) -> bool
@@ -2267,11 +2314,15 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostInference.ProtoServiceBas
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostPipeline.Hosts(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context, params Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind[]! kinds) -> Microsoft.CodeAnalysis.IncrementalValueProvider<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel!>>
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostPipeline.Hosts(Microsoft.CodeAnalysis.IncrementalValueProvider<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading!>> readings) -> Microsoft.CodeAnalysis.IncrementalValueProvider<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel!>>
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostPipeline.Readings(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context, params Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind[]! kinds) -> Microsoft.CodeAnalysis.IncrementalValueProvider<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading!>>
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReader.AttributeName(Microsoft.CodeAnalysis.INamedTypeSymbol! attribute) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReader.IgnoredAttributes(Microsoft.CodeAnalysis.INamedTypeSymbol! host, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostKind kind, Microsoft.CodeAnalysis.AttributeData![]! entries) -> System.Collections.Generic.IEnumerable<(Microsoft.CodeAnalysis.AttributeData! Attribute, string![]! Arguments)>!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReader.Obsolete(Microsoft.CodeAnalysis.INamedTypeSymbol! request) -> Microsoft.CodeAnalysis.AttributeData?
-static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReader.Read(Microsoft.CodeAnalysis.INamedTypeSymbol! host, Microsoft.CodeAnalysis.Compilation! compilation, bool hasMediator, System.Collections.Generic.IReadOnlyDictionary<string!, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DocumentationEntry!>! documentation, System.Threading.CancellationToken cancellationToken) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel!
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReader.Read(Microsoft.CodeAnalysis.INamedTypeSymbol! host, Microsoft.CodeAnalysis.Compilation! compilation, bool hasMediator, System.Collections.Generic.IReadOnlyDictionary<string!, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DocumentationEntry!>! documentation, System.Threading.CancellationToken cancellationToken) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReader.UnreadableAuthorization(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, Microsoft.CodeAnalysis.TypedConstant>>! arguments) -> System.Collections.Generic.IEnumerable<(string! Setting, string! Problem)>!
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading? right) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.FullyQualified(this Microsoft.CodeAnalysis.ITypeSymbol! symbol) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.FullyQualifiedNullable(this Microsoft.CodeAnalysis.ITypeSymbol! symbol) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.InheritsFrom(this Microsoft.CodeAnalysis.ITypeSymbol! symbol, string! metadataName) -> bool
@@ -2281,6 +2332,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.KnownNames.MetadataName(this 
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo.From(Microsoft.CodeAnalysis.AttributeData! attribute) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo?
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo.From(Microsoft.CodeAnalysis.ISymbol! symbol) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo?
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo.From(Microsoft.CodeAnalysis.Location? location) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo?
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo.None.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MappingModel.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MappingModel? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MappingModel? right) -> bool
@@ -2302,7 +2354,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OpenApiEmit.Transformer(Rocke
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OpenApiEmit.TransformerParameters.get -> System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeParameter!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel? right) -> bool
-static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ProtoRpcs.Match(Microsoft.CodeAnalysis.INamedTypeSymbol! host, Microsoft.CodeAnalysis.INamedTypeSymbol! serviceBase, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel! operation, System.Collections.Generic.List<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!>! diagnostics) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel?
+static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ProtoRpcs.Match(Microsoft.CodeAnalysis.INamedTypeSymbol! host, Microsoft.CodeAnalysis.INamedTypeSymbol! serviceBase, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel! operation, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.LocationInfo! location, System.Collections.Generic.List<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!>! diagnostics) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel?
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.RouteText.Join(params string?[]! parts) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.RouteText.Tokens(string! route) -> System.Collections.Generic.IEnumerable<string!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.RouteText.VersionSegment(string! version) -> string!
@@ -2328,8 +2380,6 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ServerEmit.LocationSyntax(str
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ServerEmit.NeedsDefaultPolicy(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel! operation) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ServerEmit.Parameter(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.MemberModel! member) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ServerEmit.Parameters(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel! operation, bool withSender, string! cancellationToken) -> System.Collections.Generic.IEnumerable<(Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeParameter! Parameter, bool HasTryParse, bool IsOptional)>!
-static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ServerEmit.ReportDeprecatedWithoutVersioning(Microsoft.CodeAnalysis.SourceProductionContext output, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel! host) -> void
-static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ServerEmit.ReportUnmappedVersions(Microsoft.CodeAnalysis.SourceProductionContext output, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel! host) -> void
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ServerEmit.RequiresEntityTag(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel! operation) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ServerEmit.ResponseHeaderHelpers.get -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ServerEmit.SetPageLinks(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.OperationModel! operation, string! format, Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeExpression! context, Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeExpression! value) -> System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeStatement!>!
@@ -2375,16 +2425,13 @@ static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonMetadataCoverage.Is
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonMetadataCoverage.IsRequired(Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptions! options) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonMetadataCoverage.Provider(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> Microsoft.CodeAnalysis.IncrementalValueProvider<Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage!>
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonMetadataCoverage.Provider<T>(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context, Microsoft.CodeAnalysis.IncrementalValueProvider<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<T>> hosts) -> Microsoft.CodeAnalysis.IncrementalValueProvider<Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage!>
-static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonMetadataCoverage.Report(Microsoft.CodeAnalysis.SourceProductionContext output, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostModel!> hosts, Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage! coverage) -> void
-static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonMetadataCoverage.Report(Microsoft.CodeAnalysis.SourceProductionContext output, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel!> hosts, Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage! coverage) -> void
+static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonMetadataCoverage.Report(Microsoft.CodeAnalysis.SourceProductionContext output, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.HostReading!> hosts, Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage! coverage) -> void
+static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonMetadataCoverage.Report(Microsoft.CodeAnalysis.SourceProductionContext output, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading!> hosts, Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonCoverage! coverage) -> void
 static Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage.Read(Microsoft.CodeAnalysis.Compilation! compilation, System.Threading.CancellationToken cancellationToken) -> Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonOptionsUsage!
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchEntityTag? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerModel? right) -> bool
-static Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlers.Empty.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlers!
-static Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlers.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlers? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlers? right) -> bool
-static Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlers.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlers? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlers? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter? left, Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchParameter? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.Around(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.INamedTypeSymbol!>!
@@ -2439,15 +2486,18 @@ static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostDescriptionEmit.Regist
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostEndpoint.Authorize(Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel! host) -> System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Analyzers.Api.Code.CodeStatement!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel? left, Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel? left, Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel? right) -> bool
-static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostPipeline.Hosts(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> Microsoft.CodeAnalysis.IncrementalValueProvider<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel!>>
+static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostPipeline.Hosts(Microsoft.CodeAnalysis.IncrementalValueProvider<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading!>> readings, Rocket.Surgery.LaunchPad.Analyzers.Events.EventTransportKind transport) -> Microsoft.CodeAnalysis.IncrementalValueProvider<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel!>>
+static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostPipeline.Readings(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> Microsoft.CodeAnalysis.IncrementalValueProvider<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading!>>
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostPipeline.UnreadableSettings(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> Microsoft.CodeAnalysis.IncrementalValueProvider<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting!>>
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.DefaultName(Microsoft.CodeAnalysis.ITypeSymbol! type) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.EntityFrameworkAssemblies(Microsoft.CodeAnalysis.Compilation! compilation, Microsoft.CodeAnalysis.INamedTypeSymbol! dbContext) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.IAssemblySymbol!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.EventsContext(Microsoft.CodeAnalysis.INamedTypeSymbol! host, Microsoft.CodeAnalysis.Compilation! compilation, System.Threading.CancellationToken cancellationToken) -> (Microsoft.CodeAnalysis.INamedTypeSymbol! DbContext, string! Tables)?
-static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.Read(Microsoft.CodeAnalysis.INamedTypeSymbol! host, Microsoft.CodeAnalysis.Compilation! compilation, System.Action<Microsoft.CodeAnalysis.Diagnostic!>? report, System.Threading.CancellationToken cancellationToken, System.Collections.Generic.IReadOnlyDictionary<string!, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DocumentationEntry!>? documentation = null) -> Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel?
+static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.Read(Microsoft.CodeAnalysis.INamedTypeSymbol! host, Microsoft.CodeAnalysis.Compilation! compilation, System.Action<Microsoft.CodeAnalysis.Diagnostic!>? report, System.Threading.CancellationToken cancellationToken, System.Collections.Generic.IReadOnlyDictionary<string!, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DocumentationEntry!>? documentation = null) -> Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading?
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.Types(Microsoft.CodeAnalysis.INamespaceOrTypeSymbol! container, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.INamedTypeSymbol!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.UnreadableSettings(Microsoft.CodeAnalysis.INamedTypeSymbol! host, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.WireName(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> string!
+static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading? left, Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading? right) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading? left, Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription? left, Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription? left, Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingDescription? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel? left, Rocket.Surgery.LaunchPad.Analyzers.Events.EventListingModel? right) -> bool
@@ -2459,10 +2509,12 @@ static Rocket.Surgery.LaunchPad.Analyzers.Events.EventNames.Packages(Rocket.Surg
 static Rocket.Surgery.LaunchPad.Analyzers.Events.ReceivedRequests.Find(Microsoft.CodeAnalysis.INamedTypeSymbol! host, Microsoft.CodeAnalysis.Compilation! compilation, System.Threading.CancellationToken cancellationToken) -> Rocket.Surgery.LaunchPad.Analyzers.Events.ReceivedRequests?
 static Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting? left, Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting? left, Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting? right) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile.HintNameRelativeTo(Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax! declaration, string! suffix) -> string!
+static Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile.operator !=(Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile? left, Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile? right) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile.operator ==(Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile? left, Rocket.Surgery.LaunchPad.Analyzers.GeneratedFile? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.operator !=(Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame? left, Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.operator ==(Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame? left, Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame? right) -> bool
-static Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.Read(Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax! declaration, Microsoft.CodeAnalysis.INamespaceSymbol! containingNamespace, System.Collections.Generic.IEnumerable<string!>! namespaces, System.Collections.Generic.ICollection<Microsoft.CodeAnalysis.Diagnostic!>! diagnostics) -> Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame!
-static Rocket.Surgery.LaunchPad.Analyzers.GeneratedSources.HintNameRelativeTo(Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax! declaration, string! suffix) -> string!
+static Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame.Read(Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax! declaration, Microsoft.CodeAnalysis.INamespaceSymbol! containingNamespace, System.Collections.Generic.IEnumerable<string!>! namespaces, System.Collections.Generic.ICollection<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!>! diagnostics) -> Rocket.Surgery.LaunchPad.Analyzers.GeneratedFileFrame!
 static Rocket.Surgery.LaunchPad.Analyzers.GeneratorDiagnostics.MemberCannotBeCopiedFromMetadata.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.GeneratorDiagnostics.MustBePartial.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.GeneratorDiagnostics.ParameterMustBeSameTypeOfObject.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
@@ -2479,6 +2531,8 @@ static Rocket.Surgery.LaunchPad.Analyzers.MutableModel.operator !=(Rocket.Surger
 static Rocket.Surgery.LaunchPad.Analyzers.MutableModel.operator ==(Rocket.Surgery.LaunchPad.Analyzers.MutableModel? left, Rocket.Surgery.LaunchPad.Analyzers.MutableModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.MutableProperty.operator !=(Rocket.Surgery.LaunchPad.Analyzers.MutableProperty? left, Rocket.Surgery.LaunchPad.Analyzers.MutableProperty? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.MutableProperty.operator ==(Rocket.Surgery.LaunchPad.Analyzers.MutableProperty? left, Rocket.Surgery.LaunchPad.Analyzers.MutableProperty? right) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Readings.Refused<T>(Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo! diagnostic) -> Rocket.Surgery.LaunchPad.Analyzers.Reading<T!>!
+static Rocket.Surgery.LaunchPad.Analyzers.Readings.RegisterOutputs<T>(this Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context, Microsoft.CodeAnalysis.IncrementalValuesProvider<Rocket.Surgery.LaunchPad.Analyzers.Reading<T!>?> readings, string! modelsStep, System.Action<Microsoft.CodeAnalysis.SourceProductionContext, T!>! write) -> void
 static Rocket.Surgery.LaunchPad.Analyzers.SourceWriter.Modifiers(Microsoft.CodeAnalysis.SyntaxTokenList modifiers) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.SymbolExtensions.AddDistinctUsingStatements(this Microsoft.CodeAnalysis.SyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.UsingDirectiveSyntax!> usingDirectiveSyntax, Microsoft.CodeAnalysis.SyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.UsingDirectiveSyntax!> namespaces) -> Microsoft.CodeAnalysis.SyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.UsingDirectiveSyntax!>
 static Rocket.Surgery.LaunchPad.Analyzers.SymbolExtensions.AddDistinctUsingStatements(this Microsoft.CodeAnalysis.SyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.UsingDirectiveSyntax!> usingDirectiveSyntax, System.Collections.Generic.IEnumerable<string!>! namespaces) -> Microsoft.CodeAnalysis.SyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.UsingDirectiveSyntax!>
@@ -2499,7 +2553,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.SyntaxExtensions.GetParentDeclarations
 static Rocket.Surgery.LaunchPad.Analyzers.SyntaxExtensions.GetParentDeclarationsWithSelf(this Microsoft.CodeAnalysis.INamedTypeSymbol! source) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.INamedTypeSymbol!>!
 static Rocket.Surgery.LaunchPad.Analyzers.SyntaxExtensions.GetSyntaxName(this Microsoft.CodeAnalysis.CSharp.Syntax.NameSyntax! nameSyntax) -> string?
 static Rocket.Surgery.LaunchPad.Analyzers.SyntaxExtensions.IsAttribute(this Microsoft.CodeAnalysis.CSharp.Syntax.AttributeSyntax! attributeSyntax, string! attributePrefixes) -> bool
-static Rocket.Surgery.LaunchPad.Analyzers.SyntaxExtensions.ReparentDeclaration(this Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax! classToNest, Rocket.Surgery.LaunchPad.Analyzers.GeneratedSources! output, Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax! source) -> Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax!
+static Rocket.Surgery.LaunchPad.Analyzers.SyntaxExtensions.ReparentDeclaration(this Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax! classToNest, System.Collections.Generic.List<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DiagnosticInfo!>! diagnostics, Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax! source) -> Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax!
 static Rocket.Surgery.LaunchPad.Analyzers.SyntaxLayout.ToText(Microsoft.CodeAnalysis.SyntaxNode! root, string! endOfLine = "\r\n") -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.SyntaxLayout.ToText(Microsoft.CodeAnalysis.SyntaxNode! root, string! endOfLine, System.Collections.Generic.IReadOnlyDictionary<Microsoft.CodeAnalysis.SyntaxToken, string!>? documentation) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.TrackingInterfaces.IsDeclaredOn(Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax! declaration, Microsoft.CodeAnalysis.SemanticModel! model, System.Func<Microsoft.CodeAnalysis.INamedTypeSymbol!, bool>! isInterface, System.Threading.CancellationToken cancellationToken) -> bool
@@ -2538,9 +2592,9 @@ static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel.oper
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkReader.Key(Microsoft.CodeAnalysis.ITypeSymbol! type) -> string!
-static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkReader.Read(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.Compilation! compilation) -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel!
-static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkReader.ReadForeign(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.Compilation! compilation, Microsoft.CodeAnalysis.Location? location) -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel!
-static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkReader.ReadInclude(Microsoft.CodeAnalysis.INamedTypeSymbol! target, Microsoft.CodeAnalysis.INamedTypeSymbol! other, Microsoft.CodeAnalysis.Compilation! compilation, Microsoft.CodeAnalysis.Location? location) -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel!
+static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkReader.Read(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.Compilation! compilation) -> (Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel! Links, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel!> InheritLocations)
+static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkReader.ReadForeign(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.Compilation! compilation) -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkModel!
+static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LinkReader.ReadInclude(Microsoft.CodeAnalysis.INamedTypeSymbol! target, Microsoft.CodeAnalysis.INamedTypeSymbol! other, Microsoft.CodeAnalysis.Compilation! compilation) -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.InheritLinkModel!
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel.Create(Microsoft.CodeAnalysis.Location? location) -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel!
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel.None.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel!
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.LocationModel? right) -> bool
@@ -2556,7 +2610,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ReadModel.operator ==
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ReferencedValidators.For(Microsoft.CodeAnalysis.Compilation! compilation) -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ReferencedValidators!
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RegexModel.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RegexModel? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RegexModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RegexModel.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RegexModel? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RegexModel? right) -> bool
-static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.Resolver.Resolve(System.Collections.Immutable.ImmutableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeModel!> attributed, System.Collections.Immutable.ImmutableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel!> contributed) -> (System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.MergedModel!>! Models, System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.DiagnosticModel!>! Diagnostics)
+static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.Resolver.Resolve(System.Collections.Immutable.ImmutableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeModel!> attributed, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel!> contributed) -> (System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.MergedModel!>! Models, System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule!>! Uncarried)
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleBinder.Bind(Microsoft.CodeAnalysis.SemanticModel! model, int position, string! container, string! method, System.Collections.Generic.IEnumerable<string!>! arguments, out bool found) -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleBinder.Bound?
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleBinder.Bound.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleBinder.Bound? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleBinder.Bound? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleBinder.Bound.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleBinder.Bound? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.RuleBinder.Bound? right) -> bool
@@ -2582,6 +2636,8 @@ static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetReader.Namespac
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetReader.Read(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.IAssemblySymbol! assembly) -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetModel!
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetReader.ValidatorName(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.TargetReader.ValidatorName(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.IAssemblySymbol! assembly) -> string!
+static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule? right) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.UncarriedRule? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeModel.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeModel? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeModel.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeModel? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeModel? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeResult.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeResult? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatedTypeResult? right) -> bool
@@ -2611,6 +2667,9 @@ static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.Pri
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.RelevantAttributesOf(Microsoft.CodeAnalysis.ISymbol! member) -> System.Collections.Generic.List<Microsoft.CodeAnalysis.AttributeData!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.TypeOf(Microsoft.CodeAnalysis.ISymbol! member) -> Microsoft.CodeAnalysis.ITypeSymbol!
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.Underlying(Microsoft.CodeAnalysis.ITypeSymbol! type) -> Microsoft.CodeAnalysis.ITypeSymbol!
+static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatorFiles.None.get -> Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatorFiles!
+static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatorFiles.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatorFiles? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatorFiles? right) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatorFiles.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatorFiles? left, Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidatorFiles? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatorEmitter.Contributor(Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ContributorModel! model) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatorEmitter.JointRegistration(Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel! compilation, bool registers) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatorEmitter.Registration(System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.MergedModel!>! models, Rocket.Surgery.LaunchPad.Analyzers.Validation.CompilationModel! compilation) -> string!
@@ -2651,3 +2710,7 @@ virtual Rocket.Surgery.LaunchPad.Patterns.PatternNode.Children.get -> System.Col
 ~override Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated.ToString() -> string
 ~override Rocket.Surgery.LaunchPad.Analyzers.EntityFramework.ApplicationCall.Equals(object obj) -> bool
 ~override Rocket.Surgery.LaunchPad.Analyzers.EntityFramework.ApplicationCall.ToString() -> string
+~Rocket.Surgery.LaunchPad.Analyzers.Reading<T>.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Reading<T>!
+~Rocket.Surgery.LaunchPad.Analyzers.Reading<T>.Equals(Rocket.Surgery.LaunchPad.Analyzers.Reading<T>? other) -> bool
+~static Rocket.Surgery.LaunchPad.Analyzers.Reading<T>.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Reading<T>? left, Rocket.Surgery.LaunchPad.Analyzers.Reading<T>? right) -> bool
+~static Rocket.Surgery.LaunchPad.Analyzers.Reading<T>.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Reading<T>? left, Rocket.Surgery.LaunchPad.Analyzers.Reading<T>? right) -> bool

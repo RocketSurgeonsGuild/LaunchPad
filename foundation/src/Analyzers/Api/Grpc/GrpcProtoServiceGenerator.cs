@@ -27,14 +27,15 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var hosts = HostPipeline.Hosts(context, HostKind.GrpcProtoService);
+        var readings = HostPipeline.Readings(context, HostKind.GrpcProtoService);
         var maps = context.SyntaxProvider.ForAttributeWithMetadataName(KnownNames.MapAttribute, IsClass, static (c, _) => Mappings(c, reverse: false)).Collect();
         var reverseMaps = context.SyntaxProvider.ForAttributeWithMetadataName(KnownNames.ReverseMapAttribute, IsClass, static (c, _) => Mappings(c, reverse: true)).Collect();
         var referenced = context.CompilationProvider.Select(static (compilation, _) => compilation.GetTypeByMetadataName(KnownNames.MapAttribute) is { });
         var mappings = maps.Combine(reverseMaps)
                            .Select(static (pair, _) => Flatten(pair.Left, pair.Right))
                            .WithTrackingName("ProtoMappings");
-        context.RegisterSourceOutput(hosts.Combine(mappings).Combine(referenced), static (output, input) => Emit(output, input.Left.Left, input.Left.Right, input.Right));
+        context.RegisterSourceOutput(HostPipeline.Hosts(readings).Combine(mappings).Combine(referenced), static (output, input) => Emit(output, input.Left.Left, input.Left.Right, input.Right));
+        context.RegisterSourceOutput(readings.Combine(mappings).Combine(referenced), static (output, input) => Report(output, input.Left.Left, input.Left.Right, input.Right));
     }
 
     private static bool IsClass(SyntaxNode node, CancellationToken _) => node is Microsoft.CodeAnalysis.CSharp.Syntax.ClassDeclarationSyntax;
@@ -102,34 +103,91 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
         if (hosts.IsEmpty) return;
         if (mappingReferenced) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.GrpcProtoHelpers.g.cs", GrpcProtoHelpers);
         if (hosts.Any(h => h.Operations.Any(ServerEmit.NeedsDefaultPolicy))) output.AddSource("Rocket.Surgery.LaunchPad.Api.Generated.GrpcProtoDefaultPolicy.g.cs", ServerEmit.DefaultPolicyHelper(GeneratedDefaultPolicy));
+        var mappers = ByTypes(mappings);
+        var hintNames = new HintNames();
+        foreach (var host in hosts)
+        {
+            if (host.HasMediator && mappingReferenced) output.AddSource(hintNames.Add(host.FullyQualifiedName, ".GrpcProto.g.cs"), Write(host, mappers));
+        }
+    }
+
+    private static void Report(SourceProductionContext output, EquatableArray<HostReading> hosts, EquatableArray<MappingModel> mappings, bool mappingReferenced)
+    {
+        var mappers = ByTypes(mappings);
+        foreach (var reading in hosts)
+        {
+            HostDiagnostics.Report(output, reading);
+            if (!reading.Host.HasMediator) continue;
+            if (!mappingReferenced)
+            {
+                output.ReportDiagnostic(DiagnosticInfo.Create(ApiDiagnostics.MappingNotReferenced, reading.Location, reading.Host.Name).ToDiagnostic());
+                continue;
+            }
+
+            foreach (var (operation, location) in reading.Operations)
+            {
+                foreach (var (problem, arguments) in MissingMappings(reading.Host, operation, mappers)) output.ReportDiagnostic(DiagnosticInfo.Create(problem, location, arguments).ToDiagnostic());
+            }
+        }
+    }
+
+    // The first mapping of each pair of types, in the order they were found.
+    private static Dictionary<(string Source, string Destination), MappingModel> ByTypes(EquatableArray<MappingModel> mappings)
+    {
         var mappers = new Dictionary<(string Source, string Destination), MappingModel>();
         foreach (var mapping in mappings)
         {
             if (!mappers.ContainsKey((mapping.Source, mapping.Destination))) mappers.Add((mapping.Source, mapping.Destination), mapping);
         }
 
-        var hintNames = new HintNames();
-        foreach (var host in hosts)
-        {
-            foreach (var diagnostic in host.Diagnostics) output.ReportDiagnostic(diagnostic.ToDiagnostic());
-            if (!host.HasMediator) continue;
-            if (!mappingReferenced)
-            {
-                output.ReportDiagnostic(DiagnosticInfo.Create(ApiDiagnostics.MappingNotReferenced, host.Location, host.Name).ToDiagnostic());
-                continue;
-            }
-
-            output.AddSource(hintNames.Add(host.FullyQualifiedName, ".GrpcProto.g.cs"), Write(host, mappers, output));
-        }
+        return mappers;
     }
 
-    private static string Write(HostModel host, Dictionary<(string Source, string Destination), MappingModel> mappers, SourceProductionContext output)
+    // What is missing of the mappings an operation needs, declared by the user: the proto request to the request (or its input type), and the
+    // response (the union's value case) to the proto response. A void operation answers an empty proto response. An error case mapped to a
+    // proto message travels in the case-bin trailer, so its mapping is checked the same way.
+    private static IEnumerable<(DiagnosticDescriptor Problem, string[] Arguments)> MissingMappings(
+        HostModel host,
+        OperationModel operation,
+        Dictionary<(string Source, string Destination), MappingModel> mappers
+    )
+    {
+        var rpc = operation.Rpc!;
+        var needed = new List<(string Source, string Destination)> { (rpc.RequestMessage, operation.WireType) };
+        if (operation.Kind != RequestKind.Void) needed.Add((operation.ResponseTypeNotNull!, rpc.ResponseMessage));
+        foreach (var (source, destination) in needed)
+        {
+            if (!mappers.TryGetValue((source, destination), out var mapping))
+            {
+                yield return (ApiDiagnostics.MappingNotDeclared, [operation.Name, host.Name, Display(source), Display(destination)]);
+            }
+            else if (IsEmpty(mapping))
+            {
+                yield return NotInPlace(mapping);
+            }
+        }
+
+        foreach (var error in operation.Union?.Errors ?? EquatableArray<UnionCaseModel>.Empty)
+        {
+            if (FindProtoMessage(mappers, error.Type) is { } mapping && IsEmpty(mapping)) yield return NotInPlace(mapping);
+        }
+
+        // A proto message is filled in place: ZeroAlloc.Mapping's constructor form would leave it empty.
+        static bool IsEmpty(MappingModel mapping) => mapping is { InPlace: false, DestinationIsProtoMessage: true };
+
+        static (DiagnosticDescriptor, string[]) NotInPlace(MappingModel mapping) =>
+            (ApiDiagnostics.MappingNotInPlace, [Display(mapping.Mapper), Display(mapping.Source), Display(mapping.Destination)]);
+
+        static string Display(string type) => type.Replace("global::", "");
+    }
+
+    private static string Write(HostModel host, Dictionary<(string Source, string Destination), MappingModel> mappers)
     {
         var methods = new List<CodeMember>();
         foreach (var operation in host.Operations)
         {
             // Grpc.AspNetCore puts the attributes of the rpc's override on its endpoint.
-            if (Operation(host, operation, mappers, output) is { } method) methods.Add(method.WithAttributeLists(ServerEmit.AuthorizationAttributes(host, operation, GeneratedDefaultPolicy)));
+            if (!MissingMappings(host, operation, mappers).Any()) methods.Add(Operation(operation, mappers).WithAttributeLists(ServerEmit.AuthorizationAttributes(host, operation, GeneratedDefaultPolicy)));
         }
 
         var version = typeof(GrpcProtoServiceGenerator).Assembly.GetName().Version;
@@ -148,53 +206,16 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
         return Render(host.Namespace, [implementation, extensions]).AllowObsolete(host);
     }
 
-    private static CodeMethod? Operation(
-        HostModel host,
-        OperationModel operation,
-        Dictionary<(string Source, string Destination), MappingModel> mappers,
-        SourceProductionContext output
-    )
+    // One whose mappings are all there.
+    private static CodeMethod Operation(OperationModel operation, Dictionary<(string Source, string Destination), MappingModel> mappers)
     {
         var rpc = operation.Rpc!;
-        // The mappings this operation needs, declared by the user: the proto request to the request (or its input type), and the response
-        // (the union's value case) to the proto response. A void operation answers an empty proto response.
-        var missing = false;
-        // A proto message is filled in place: ZeroAlloc.Mapping's constructor form would leave it empty.
-        CodeExpression Call(MappingModel mapping, CodeExpression value)
-        {
-            if (mapping.InPlace) return Invoke(Member($"{Generated}.ApiGrpcProtoMapping", "Into"), value, New(Type(mapping.Destination)), Member(mapping.Mapper, "Map"));
-            if (!mapping.DestinationIsProtoMessage) return Invoke(Member(mapping.Mapper, "Map"), value);
-            output.ReportDiagnostic(
-                DiagnosticInfo.Create(ApiDiagnostics.MappingNotInPlace, operation.Location, mapping.Mapper.Replace("global::", ""), mapping.Source.Replace("global::", ""), mapping.Destination.Replace("global::", ""))
-                              .ToDiagnostic()
-            );
-            missing = true;
-            return Default;
-        }
-
-        CodeExpression Map(string source, string destination, CodeExpression value)
-        {
-            if (mappers.TryGetValue((source, destination), out var mapping)) return Call(mapping, value);
-            output.ReportDiagnostic(
-                DiagnosticInfo.Create(ApiDiagnostics.MappingNotDeclared, operation.Location, operation.Name, host.Name, source.Replace("global::", ""), destination.Replace("global::", ""))
-                              .ToDiagnostic()
-            );
-            missing = true;
-            return Default;
-        }
-
-        var mappedRequest = Map(rpc.RequestMessage, operation.WireType, Id("request"));
-        CodeExpression? Response(CodeExpression? value) =>
-            value is null ? New(Type(rpc.ResponseMessage)) : Map(operation.ResponseTypeNotNull!, rpc.ResponseMessage, value);
-        // Checked up front, so a missing response mapping is reported once, not per case.
-        if (operation.Kind != RequestKind.Void) Response(Id("__value"));
-        // An error case mapped to a proto message travels in the case-bin trailer, so its mapping is checked the same way.
-        foreach (var error in operation.Union?.Errors ?? EquatableArray<UnionCaseModel>.Empty)
-        {
-            if (FindProtoMessage(mappers, error.Type) is { } mapping) Call(mapping, Id("__error"));
-        }
-
-        if (missing) return null;
+        CodeExpression Call(MappingModel mapping, CodeExpression value) => mapping.InPlace
+            ? Invoke(Member($"{Generated}.ApiGrpcProtoMapping", "Into"), value, New(Type(mapping.Destination)), Member(mapping.Mapper, "Map"))
+            : Invoke(Member(mapping.Mapper, "Map"), value);
+        var mappedRequest = Call(mappers[(rpc.RequestMessage, operation.WireType)], Id("request"));
+        CodeExpression Response(CodeExpression? value) =>
+            value is null ? New(Type(rpc.ResponseMessage)) : Call(mappers[(operation.ResponseTypeNotNull!, rpc.ResponseMessage)], value);
 
         var send = ServerDispatch.Send(operation, Ct);
         var body = new List<CodeStatement>
@@ -212,7 +233,7 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
                 New(Type("global::Grpc.Core.Status"), Member("global::Grpc.Core.StatusCode", "NotFound"), Literal(operation.Name + " found nothing"))
             )
         );
-        CodeStatement Write(CodeExpression value) => Statement(Await(Invoke(Member(Id("responseStream"), "WriteAsync"), Response(value)!)));
+        CodeStatement Write(CodeExpression value) => Statement(Await(Invoke(Member(Id("responseStream"), "WriteAsync"), Response(value))));
 
         // A union: the value case answers as usual, each error case is the case's status with its name in the case trailer and, when the user
         // maps the case to a proto message, that message in the case-bin trailer.
