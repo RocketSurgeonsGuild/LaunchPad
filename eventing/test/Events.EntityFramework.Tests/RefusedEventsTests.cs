@@ -67,6 +67,24 @@ public class RefusedEventsTests(TestDatabase database) : OutboxTest(database)
         await messages.Single(message => message.Sequence == waiting.Sequence).Attempts.Should().BeEqualTo(1);
     }
 
+    // Somebody else sends one of them again, or deletes it, after its page was read.
+    [Test]
+    public async Task Should_Resend_All_The_Others_When_One_Is_Changed_Meanwhile()
+    {
+        var other = new OtherChange();
+        using var host = Build(new FakeSender(), NotInBackground, services => services.ConfigureDbContext<LaunchContext>(options => options.AddInterceptors(other)));
+        await host.WithContext(context => context.Database.ExecuteSqlAsync(Database.RefusedBefore(350, TimeSpan.FromHours(1)), Cancellation));
+        var refused = host.Services.GetRequiredService<IRefusedEvents>();
+        var first = ( await refused.ListAsync(1, cancellationToken: Cancellation) ).Single();
+        using var another = Build(new FakeSender(), NotInBackground);
+        other.Make = () => Store(another).ResendRefusedAsync(first.EventId, Cancellation);
+
+        await ( await refused.ResendAllAsync(Cancellation) ).Should().BeEqualTo(349);
+
+        await ( other.Make is null ).Should().BeTrue();
+        await ( await refused.ListAsync(cancellationToken: Cancellation) ).Should().BeEmpty();
+    }
+
     [Test]
     public async Task Should_Delete_What_Was_Refused_Too_Long_Ago()
     {
@@ -135,6 +153,20 @@ public class RefusedEventsTests(TestDatabase database) : OutboxTest(database)
     private static void NotInBackground(OutboxOptions options) => options.SendInBackground = false;
 
     private static IOutboxSender Outbox(IHost host) => host.Services.GetServices<IOutboxSender>().Single();
+
+    /// <summary>Changes something right before the next transaction begins, once.</summary>
+    private sealed class OtherChange : DbTransactionInterceptor
+    {
+        public Func<Task>? Make { get; set; }
+
+        public override async ValueTask<InterceptionResult<DbTransaction>> TransactionStartingAsync(DbConnection connection, TransactionStartingEventData eventData, InterceptionResult<DbTransaction> result, CancellationToken cancellationToken = default)
+        {
+            if (Make is not { } make) return result;
+            Make = null;
+            await make();
+            return result;
+        }
+    }
 
     /// <summary>The plan of each query of the outbox's messages.</summary>
     private sealed class Plans(TestDatabase database) : DbCommandInterceptor

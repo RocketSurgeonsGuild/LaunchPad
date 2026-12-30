@@ -122,7 +122,7 @@ internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes, EventsD
 
     public async Task<int> ResendRefusedAsync(string? eventId, CancellationToken cancellationToken)
     {
-        // From the last to the first, so that one that is refused again meanwhile, which is behind all others then, isn't sent a second time.
+        // Up to the last one there is now, so that one that is refused again meanwhile, which is behind all others then, isn't sent a second time.
         var before = await WithContextAsync((context, token) => Messages(context).MaxAsync(message => message.RefusedAt, token), cancellationToken).ConfigureAwait(false);
         return before is null
             ? 0
@@ -183,7 +183,7 @@ internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes, EventsD
                                                  var rows = 0;
                                                  foreach (var key in keys)
                                                  {
-                                                     var row = Row(context, key.Sequence, key.EventId).Where(message => message.RefusedAt != null);
+                                                     var row = which(Row(context, key.Sequence, key.EventId).Where(message => message.RefusedAt != null));
                                                      rows += await change(row, retryToken).ConfigureAwait(false) > 0 ? 1 : 0;
                                                  }
 
@@ -195,8 +195,8 @@ internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes, EventsD
                                      )
                                     .ConfigureAwait(false);
             changed += batch;
-            // Fewer than were read means that another instance does the same.
-            if (keys.Count < size || batch < keys.Count) break;
+            // One that somebody else changed after it was read counts for them. It isn't read again, so this ends.
+            if (keys.Count < size) break;
         }
 
         return changed;

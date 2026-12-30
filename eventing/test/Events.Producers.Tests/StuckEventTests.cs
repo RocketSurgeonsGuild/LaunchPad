@@ -202,6 +202,33 @@ public class StuckEventTests
         await _outbox.Messages.Should().HaveSingleItem();
     }
 
+    // The first run after an upgrade can find very many of them.
+    [Test]
+    public async Task Should_Send_What_Waits_Between_Two_Batches_Of_Old_Events()
+    {
+        var refuses = true;
+        var broker = new MemoryBroker(events => refuses ? throw new EventRefusedException("too large") : new(events.Count));
+        using var host = Build(broker);
+        _outbox.Add("Launched", Enumerable.Range(0, 250).Select(number => $"{number}"));
+        await host.Sender().SendAllAsync(Cancellation);
+        _time.Advance(TimeSpan.FromDays(31));
+        refuses = false;
+        var left = new List<int>();
+        _outbox.Before = (question, _) =>
+        {
+            if (question != nameof(IOutboxStore.DeleteRefusedAsync)) return Task.CompletedTask;
+            left.Add(broker.Sent.Count);
+            _outbox.Add("Launched", $"while batch {left.Count} is deleted");
+            return Task.CompletedTask;
+        };
+
+        await host.Sender().SendAllAsync(Cancellation);
+
+        await left.Should().BeEquivalentTo([0, 1, 2], CollectionOrdering.Matching);
+        await _outbox.Waiting.Should().BeEquivalentTo(["while batch 3 is deleted"]);
+        await _logs.Of(LogLevel.Information).Count(message => message.StartsWith("Deleted 250 events", StringComparison.Ordinal)).Should().BeEqualTo(1);
+    }
+
     // The sender looks once an hour, and one that can't delete goes on sending.
     [Test]
     public async Task Should_Go_On_Sending_When_Refused_Events_Can_Not_Be_Deleted()
@@ -239,9 +266,11 @@ public class StuckEventTests
         await host.Sender().SendAllAsync(Cancellation);
         await said().Should().BeEqualTo(2);
 
-        // Another instance sends it.
+        // Another instance sends it, while this one would still wait before it tries again.
         fails = false;
         using (var other = Build(new MemoryBroker())) await other.Sender().SendAllAsync(Cancellation);
+        await host.Sender().SendAllAsync(Cancellation);
+        await said().Should().BeEqualTo(2);
         _time.Advance(TimeSpan.FromMinutes(5));
         await host.Sender().SendAllAsync(Cancellation);
         await said().Should().BeEqualTo(2);

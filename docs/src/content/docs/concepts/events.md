@@ -230,7 +230,8 @@ dotnet ef migrations add AddEvents
 - **Apply the migration before the application that needs it starts.** An application that already had an outbox gets a migration for
   `LaunchPadInbox`. Until the table is there every event it receives fails, and goes to the dead-letter queue after its last delivery.
 - **An application on an earlier preview needs another migration.** `LaunchPadOutbox` has two more columns, `Attempts` and `ReportedAt`, and an
-  index of `RefusedAt` and `Sequence`. Without the columns no event can be published or sent.
+  index of `RefusedAt` and `Sequence`. Without the columns no event can be published or sent. Refused events used to stay for good, and now
+  [those older than 30 days are deleted](#refused-events) as soon as the application runs: set `RefusedRetention` to `null` first to keep them.
 - **You need no `IDesignTimeDbContextFactory`.** `dotnet ef` takes the `DbContext` from the application, with the tables. If you have one, it
   has to [apply the application's Joints](#a-design-time-factory), or its next migration drops them.
 - **Change them in `OnModelCreating`** like any table, for example `modelBuilder.Entity<OutboxMessage>().ToTable("outbox", "events")`. Two
@@ -421,7 +422,7 @@ Protect such endpoints like any other that administers the application, and decl
 [JSON context](../../guides/json-and-native-aot/).
 
 - **It keeps its ID**, so a receiver that got it some other way skips it. `ResendAllAsync` does the same for all of them.
-- **`ListAsync` answers a page**, the ones first that were refused first. Pass the last event of a page to get the next one.
+- **`ListAsync` answers a page**, the ones first that were refused first. Pass the last event of a page to get the next one: `await refused.ListAsync(100, page[^1], cancellationToken)`.
 - **After 30 days it is deleted**, by whichever instance sends, which logs how many it deleted. `RefusedRetention` changes that.
 - **There is one `IRefusedEvents` for each outbox.** An application with two `DbContext`s that have one injects
   `IEnumerable<IRefusedEvents>`, and tells them apart by `Outbox`.

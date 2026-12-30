@@ -33,6 +33,7 @@ internal sealed partial class OutboxSender(
     private readonly List<OutboxMessage> _sent = [];
     private readonly HeldLease _lease = new(store, options.LeaseDuration, timeProvider);
     private long? _cleaned;
+    private int _deleted;
     private bool _verified;
     private bool _sending;
     private bool _tooLate;
@@ -54,11 +55,14 @@ internal sealed partial class OutboxSender(
         InTurnAsync(
             async token =>
             {
+                // A slow database is worth a word for each run, as nothing is sent then.
+                _tooLate = false;
                 try
                 {
                     while (await SendNextAsync(token).ConfigureAwait(false) == TimeSpan.Zero) token.ThrowIfCancellationRequested();
-                    // Or it looks like a run that had nothing to send. Without the lease it is another's to say.
-                    if (_sending && _delays.Count > 0) LogNotAllSent(outbox, string.Join(", ", _delays.Keys.Select(route => $"{route.EventName} of {route.EventHost}")));
+                    // Or it looks like a run that had nothing to send. Without the lease it is another's to say. Another may also have sent it since
+                    // this one tried.
+                    if (_sending && _delays.Count > 0 && ( await store.ReadAsync(1, [], token).ConfigureAwait(false) ).Count > 0) LogNotAllSent(outbox, string.Join(", ", _delays.Keys.Select(route => $"{route.EventName} of {route.EventHost}")));
                 }
                 finally
                 {
@@ -142,34 +146,30 @@ internal sealed partial class OutboxSender(
             if (!await SendAsync(route.Key, [.. route], cancellationToken).ConfigureAwait(false)) return Standby;
         }
 
-        await CleanAsync(cancellationToken).ConfigureAwait(false);
-        return messages.Count >= options.BatchSize ? TimeSpan.Zero : options.PollingInterval;
+        var isClean = await CleanAsync(cancellationToken).ConfigureAwait(false);
+        return messages.Count >= options.BatchSize || !isClean ? TimeSpan.Zero : options.PollingInterval;
     }
 
-    // Nothing depends on it, so it never keeps events from being sent.
-    private async Task CleanAsync(CancellationToken cancellationToken)
+    // Nothing depends on it, so it never keeps events from being sent: one batch, and then what waits comes first again. Returns whether there
+    // is no other.
+    private async Task<bool> CleanAsync(CancellationToken cancellationToken)
     {
-        if (options.RefusedRetention is not { } retention || ( _cleaned is { } last && timeProvider.GetElapsedTime(last) < _cleaningInterval )) return;
-        _cleaned = timeProvider.GetTimestamp();
-        var deleted = 0;
+        if (options.RefusedRetention is not { } retention || ( _cleaned is { } last && timeProvider.GetElapsedTime(last) < _cleaningInterval )) return true;
         try
         {
-            int batch;
-            do
-            {
-                batch = await store.DeleteRefusedAsync(retention, CleaningBatchSize, cancellationToken).ConfigureAwait(false);
-                deleted += batch;
-            }
-            while (batch >= CleaningBatchSize);
+            var batch = await store.DeleteRefusedAsync(retention, CleaningBatchSize, cancellationToken).ConfigureAwait(false);
+            _deleted += batch;
+            if (batch >= CleaningBatchSize) return false;
         }
         catch (Exception e) when (!cancellationToken.IsCancellationRequested)
         {
             LogNotCleaned(e, outbox, _cleaningInterval);
         }
-        finally
-        {
-            if (deleted > 0) LogCleaned(deleted, outbox, retention);
-        }
+
+        _cleaned = timeProvider.GetTimestamp();
+        if (_deleted > 0) LogCleaned(_deleted, outbox, retention);
+        _deleted = 0;
+        return true;
     }
 
     // An instance that gets the lease but too late to use it would go on renewing it, and keep a faster one from sending. So it gives it up.
@@ -237,8 +237,9 @@ internal sealed partial class OutboxSender(
         var attempts = message.Attempts + 1;
         var age = timeProvider.GetUtcNow() - Published(message);
         var isReported = message.ReportedAt is null && ( attempts >= options.ReportAttempts || age >= options.ReportAge );
-        await store.FailAsync(message, isReported, CancellationToken.None).ConfigureAwait(false);
+        // Before the outbox knows of it, as one entry too many is better than none.
         if (isReported) LogStuck(exception, message.EventName, message.EventId, message.EventHost, attempts, age);
+        await store.FailAsync(message, isReported, CancellationToken.None).ConfigureAwait(false);
     }
 
     private async Task DeleteSentAsync(CancellationToken cancellationToken)
@@ -297,7 +298,7 @@ internal sealed partial class OutboxSender(
     [LoggerMessage(LogLevel.Warning, "The old refused events in the outbox of {Outbox} could not be deleted; it is tried again in {Interval}")]
     private partial void LogNotCleaned(Exception exception, string outbox, TimeSpan interval);
 
-    [LoggerMessage(LogLevel.Error, "{EventName} ({EventId}) of {EventHost} was refused and is not sent again; it stays in the outbox with the reason")]
+    [LoggerMessage(LogLevel.Error, "{EventName} ({EventId}) of {EventHost} was refused and is not sent again by itself; it stays in the outbox with the reason, and IRefusedEvents can send it again")]
     private partial void LogRefused(Exception exception, string eventName, string eventId, string eventHost);
 
     [LoggerMessage(LogLevel.Warning, "The outbox has {EventName} of {EventHost}, which this instance has no event host for; it looks again in {Delay}")]

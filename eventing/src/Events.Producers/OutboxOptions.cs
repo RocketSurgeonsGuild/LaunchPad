@@ -62,7 +62,7 @@ public sealed class OutboxOptions
 
     /// <summary>
     ///     How long after its publish an event that can't be sent is logged as an error, even before it has failed
-    ///     <see cref="ReportAttempts" /> times. An hour by default.
+    ///     <see cref="ReportAttempts" /> times. An hour by default. It counts from the publish for a refused event that is sent again too.
     /// </summary>
     public TimeSpan ReportAge { get; set => field = DurationRange.Check(value, TimeSpan.FromSeconds(1), TimeSpan.FromDays(3650), nameof(ReportAge)); } = TimeSpan.FromHours(1);
 

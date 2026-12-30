@@ -131,10 +131,14 @@ public partial class DocumentOutboxTests
         await using var others = Services(database, fast);
         await Launch(services, "39A", save: true);
 
+        // The background service asks again every few seconds, and says it once.
+        for (var question = 0; question < 2; question++) await services.GetRequiredService<IOutboxSender>().SendBatchAsync(Cancellation);
+        await logs.Messages.Single().Should().Contain("OutboxOptions.LeaseDuration");
+        // A run of a timer says it each time, or it would look like one that had nothing to send.
         for (var run = 0; run < 2; run++) await services.GetRequiredService<IOutboxSender>().SendAllAsync(Cancellation);
+        await logs.Messages.Count(message => message.Contains("OutboxOptions.LeaseDuration", StringComparison.Ordinal)).Should().BeEqualTo(3);
 
         await slow.Sent.Should().BeEmpty();
-        await logs.Messages.Single().Should().Contain("OutboxOptions.LeaseDuration");
         await database.Holder.Should().BeNull();
 
         database.EveryLeaseTakes = TimeSpan.Zero;
