@@ -1,0 +1,31 @@
+# EventCommit
+
+- Kind: `class`
+- Package: [Rocket.Surgery.LaunchPad.Events.Producers](/LaunchPad/pr-preview/pr-3730/api/rocket.surgery.launchpad.events.producers.md)
+- Version: `2.0.1-pr.1760`
+- Namespace: `Rocket.Surgery.LaunchPad.Events`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3730-merge.Sha.7a6c757b4eaeae18096e9a0a35d2b7a6ec1a9982/eventing/src/Events.Producers/EventCommit.cs)
+
+What waits for the changes one event was published with: the hosts that push the event to connected clients, which can't take a push back. Whoever saves those changes says when they are committed, with [EventCommit.CommittedAsync](/LaunchPad/pr-preview/pr-3730/api/rocket.surgery.launchpad.events.producers/eventcommit/methods.md#committedasync). When they are rolled back or never saved it says nothing, and nothing is pushed.
+
+## Definition
+
+```csharp
+namespace Rocket.Surgery.LaunchPad.Events;
+
+public sealed class EventCommit
+{
+    // ...
+}
+```
+
+## Properties
+
+- [EventId](/LaunchPad/pr-preview/pr-3730/api/rocket.surgery.launchpad.events.producers/eventcommit/properties.md#eventid) : `string` `get` -- The ID of the publish, for a log.
+- [EventType](/LaunchPad/pr-preview/pr-3730/api/rocket.surgery.launchpad.events.producers/eventcommit/properties.md#eventtype) : `Type` `get` -- The type the event was published as, for a log.
+
+## Methods
+
+- [AllCommittedAsync(IEnumerable<EventCommit>)](/LaunchPad/pr-preview/pr-3730/api/rocket.surgery.launchpad.events.producers/eventcommit/methods.md#allcommittedasync-ienumerable-eventcommit) : `ValueTask` `static` -- Says that the changes of several events are committed, as [EventCommit.CommittedAsync](/LaunchPad/pr-preview/pr-3730/api/rocket.surgery.launchpad.events.producers/eventcommit/methods.md#committedasync) does for one. They are pushed one after the other, and what isn't pushed ten seconds later is given up, so that a commit with many events doesn't wait longer than one with a single event.
+- [CommittedAsync](/LaunchPad/pr-preview/pr-3730/api/rocket.surgery.launchpad.events.producers/eventcommit/methods.md#committedasync) : `ValueTask` -- Says that the changes are committed, which pushes the event. Only the first call does anything, so a commit that is reported twice pushes once.

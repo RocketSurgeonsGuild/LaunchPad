@@ -1,0 +1,27 @@
+# InheritFromAttribute<T> Constructors
+
+- Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3730/api/rocket.surgery.launchpad.foundation.md)
+- Type: [InheritFromAttribute<T>](/LaunchPad/pr-preview/pr-3730/api/rocket.surgery.launchpad.foundation/inheritfromattribute-1.md)
+- Kind: `Constructors`
+- Members: `1`
+
+Allows you copy the properties of the another class or interface, and include a helper method to copy content to the given record.
+
+<a id="constructor"></a>
+
+## InheritFromAttribute
+
+- Name: `Constructor`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3730-merge.Sha.7a6c757b4eaeae18096e9a0a35d2b7a6ec1a9982/foundation/src/Foundation/InheritFromAttribute.cs#L18-L24)
+
+Create the inherit from attribute
+
+```csharp
+public sealed class InheritFromAttribute<T>
+{
+    public InheritFromAttribute()
+    {
+        // ...
+    }
+}
+```

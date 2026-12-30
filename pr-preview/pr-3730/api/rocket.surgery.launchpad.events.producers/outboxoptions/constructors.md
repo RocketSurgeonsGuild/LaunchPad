@@ -1,0 +1,25 @@
+# OutboxOptions Constructors
+
+- Package: [Rocket.Surgery.LaunchPad.Events.Producers](/LaunchPad/pr-preview/pr-3730/api/rocket.surgery.launchpad.events.producers.md)
+- Type: [OutboxOptions](/LaunchPad/pr-preview/pr-3730/api/rocket.surgery.launchpad.events.producers/outboxoptions.md)
+- Kind: `Constructors`
+- Members: `1`
+
+How the outboxes of an application are sent.
+
+<a id="constructor"></a>
+
+## OutboxOptions
+
+- Name: `Constructor`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3730-merge.Sha.7a6c757b4eaeae18096e9a0a35d2b7a6ec1a9982/eventing/src/Events.Producers/OutboxOptions.cs#L16-L47)
+
+```csharp
+public sealed class OutboxOptions
+{
+    public OutboxOptions()
+    {
+        // ...
+    }
+}
+```
