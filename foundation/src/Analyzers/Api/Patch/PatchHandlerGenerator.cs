@@ -131,7 +131,7 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
             }
 
             var parameters = getRequest.Parameters
-                                       .Select(p => new PatchParameter(p.Type.FullyQualifiedNullable(), p.Name, p.Type.Is("System.Threading.CancellationToken")))
+                                       .Select(p => new PatchParameter(p.Type.FullyQualifiedNullable(), p.Identifier(), p.Type.Is("System.Threading.CancellationToken")))
                                        .ToEquatableArray();
 
             var model = new PatchHandlerModel(

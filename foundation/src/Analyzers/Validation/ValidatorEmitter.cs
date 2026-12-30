@@ -44,8 +44,8 @@ internal static class ValidatorEmitter
 
         public string Add(string type, string name)
         {
-            var parameter = Unique(name);
-            Fields.Add((type, "_" + parameter, parameter));
+            var parameter = Unique(name.TrimStart('@'));
+            Fields.Add((type, "_" + parameter, Identifiers.Escape(parameter)));
             return "_" + parameter;
         }
 
@@ -164,7 +164,7 @@ internal static class ValidatorEmitter
         Line("    /// </summary>");
         foreach (var field in fields)
         {
-            Line($"    /// <param name=\"{field.Parameter}\">What the rules declared for the type take.</param>");
+            Line($"    /// <param name=\"{field.Parameter.TrimStart('@')}\">What the rules declared for the type take.</param>");
         }
 
         Line("    /// <param name=\"messages\">What replaces the rules' messages, if anything does.</param>");
@@ -304,7 +304,7 @@ internal static class ValidatorEmitter
             Line("    {");
             foreach (var member in model.Resolved)
             {
-                Line("        " + Call("", new(member), "value", static z => "value." + z));
+                Line("        " + Call("", new(member), "value", static z => "value." + Identifiers.Escape(z)));
             }
 
             if (model.DeclaredAsync) Line("        return sink;");
@@ -411,7 +411,7 @@ internal static class ValidatorEmitter
             foreach (var member in source.Members)
             {
                 if (member.Member.Length == 0) continue;
-                For(member.Member).Add((Call(context.Receiver(new CarriedCall(source, member)), member, "value", z => cast + z), member.IsAsync));
+                For(member.Member).Add((Call(context.Receiver(new CarriedCall(source, member)), member, "value", z => cast + Identifiers.Escape(z)), member.IsAsync));
             }
         }
 
@@ -419,13 +419,13 @@ internal static class ValidatorEmitter
         {
             foreach (var call in entry.Value)
             {
-                For(entry.Key).Add((Call(context.Receiver(call), call.Member, "value", static z => "value." + z), call.Member.IsAsync));
+                For(entry.Key).Add((Call(context.Receiver(call), call.Member, "value", static z => "value." + Identifiers.Escape(z)), call.Member.IsAsync));
             }
         }
 
         foreach (var member in model.Resolved.Where(static z => z.Name.Length > 0))
         {
-            For(member.Name).Add((Call("", new(member), "value", static z => "value." + z), member.IsAsync));
+            For(member.Name).Add((Call("", new(member), "value", static z => "value." + Identifiers.Escape(z)), member.IsAsync));
         }
 
         var anyAsync = calls.Any(static z => Waits(z.Calls));
@@ -520,7 +520,7 @@ internal static class ValidatorEmitter
             member.Name.Length == 0
                 ? $"    ///     The rules of a <see cref=\"{target.DocumentationName}\" /> as a whole."
                 : member.Attributes is not null
-                    ? $"    ///     The rules of <see cref=\"{target.DocumentationName}.{member.Name}\" />."
+                    ? $"    ///     The rules of <see cref=\"{target.DocumentationName}.{Identifiers.Escape(member.Name)}\" />."
                     : $"    ///     The rules of <c>{member.Name}</c>."
         );
         line("    /// </summary>");
@@ -695,7 +695,7 @@ internal static class ValidatorEmitter
             Line("/// <summary>");
             Line(
                 member.Member.Length > 0
-                    ? $"///     The rules Validate declares for <see cref=\"{model.Target.DocumentationName}.{member.Member}\" />."
+                    ? $"///     The rules Validate declares for <see cref=\"{model.Target.DocumentationName}.{Identifiers.Escape(member.Member)}\" />."
                     : $"///     The rules Validate declares for a <see cref=\"{model.Target.DocumentationName}\" /> as a whole."
             );
             Line("/// </summary>");

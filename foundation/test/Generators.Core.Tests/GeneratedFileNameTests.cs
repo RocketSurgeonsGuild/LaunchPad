@@ -46,6 +46,12 @@ public class GeneratedFileNameTests
             new("Event/Launch.cs", "Sample.@event", null, "Launch"),
             new("Class/Launch.cs", "Sample", "@class", "Launch"),
             new("Struct.cs", "Sample", null, "@struct"),
+            // names a type can have only with the @, though they are no reserved words
+            new("Record.cs", "Sample", null, "@record"),
+            new("File.cs", "Sample", "@required", "@file"),
+            new("Extension.cs", "Sample", "@closed", "@extension"),
+            new("Union.cs", "Sample", "@partial", "@union"),
+            new("Scoped.cs", "Sample", null, "@scoped"),
             new("A_B.cs", "Sample", null, "A_B"),
             new("A.cs", "Sample", "A", "B"),
             new("B_C.cs", "Sample", "A", "B_C"),
@@ -192,7 +198,7 @@ public class GeneratedFileNameTests
                     internal sealed partial class {{name}}(ISender sender)
                     {
                         private ValueTask<Model> Handle(PatchModel{{index}} request, CancellationToken cancellationToken) => HandlePatch(request, cancellationToken);
-                        private partial ValueTask<GetModel> GetRequest(PatchModel{{index}} request, CancellationToken cancellationToken) => ValueTask.FromResult(new GetModel(request.Id));
+                        private partial ValueTask<GetModel> GetRequest(PatchModel{{index}} @event, CancellationToken @out) => ValueTask.FromResult(new GetModel(@event.Id));
                     }
                     """
             ),
@@ -261,6 +267,12 @@ public class GeneratedFileNameTests
     [Arguments("public static partial class Rules { private static void Validate(IValidationBuilder<One.Rocket> v) => v.Ensure(x => x.Name).NotEmpty(); private static void Validate(IValidationBuilder<Two.Rocket> v) => v.Ensure(x => x.Name).NotEmpty(); }")]
     [Arguments("public static partial class Rules { private static void Validate(IValidationBuilder<One.Rocket> v) => v.Ensure(x => x.Name).NotEmpty(); private static void Validate(IValidationBuilder<One.Rocket> v, System.TimeProvider clock) => v.Ensure(x => x.Name).NotEmpty(); private static void Validate(IValidationBuilder<Rocket2> v) => v.Ensure(x => x.Name).NotEmpty(); }")]
     [Arguments("public static partial class Rules { private static void Validate(IValidationBuilder<Sku> v) => v.Ensure(x => x.Name).NotEmpty(); private static void Validate(IValidationBuilder<SKU> v) => v.Ensure(x => x.Name).NotEmpty(); }")]
+    // A member of Order, the member of a type in it, and each of the two types as a whole.
+    [Arguments("public static partial class Rules { private static void Validate(IValidationBuilder<Order> v) { v.Ensure(x => x.Line_Name).NotEmpty(); v.Ensure(x => x.Line).NotEmpty(); v.Ensure(x => x).Must(z => z.Line is { }); } private static void Validate(IValidationBuilder<Order.Lines> v) => v.Ensure(x => x).Must(z => z.Name is { }); private static void Validate(IValidationBuilder<Order.Line_> v) { v.Ensure(x => x.Name).NotEmpty(); v.Ensure(x => x).Must(z => z.Name is { }); } }")]
+    [Arguments("public static partial class Rules { private static void Validate(IValidationBuilder<Keywords> v, System.TimeProvider @event) => v.Ensure(x => x.@class).NotEmpty().Must(@is => @is.Length < @event.GetUtcNow().Year); }")]
+    // A field and a parameter of the validator are named after the class.
+    [Arguments("public partial class Event(System.TimeProvider clock) : IValidatorDefinition<Keywords> { public void Validate(IValidationBuilder<Keywords> v) => v.Ensure(x => x.@class).Must(z => z.Length < clock.GetUtcNow().Year); }")]
+    [Arguments("[Rocket.Surgery.LaunchPad.Primitives.StringPrimitive] public sealed partial record Code; [Rocket.Surgery.LaunchPad.Primitives.ValueObject] public readonly partial record struct Keyword { public int @int { get; init; } public string @class { get; init; } public string? @event { get; init; } public Code @is { get; init; } public Code? @out { get; init; } }")]
     public async Task Should_Write_Files_Beside_Each_Other(string declaration, CancellationToken cancellationToken)
     {
         var compilation = Compile(
@@ -268,7 +280,7 @@ public class GeneratedFileNameTests
                 Parse("Contracts.cs", Declarations),
                 Parse(
                     "Types.cs",
-                    "namespace Sample.One { public record Rocket(string Name); } namespace Sample.Two { public record Rocket(string Name); } namespace Sample { public record Rocket2(string Name); public record Sku(string Name); public record SKU(string Name); public partial record Codes { public string? Code { get; init; } } }"
+                    "namespace Sample.One { public record Rocket(string Name); } namespace Sample.Two { public record Rocket(string Name); } namespace Sample { public record Rocket2(string Name); public record Order(string Line_Name, string Line) { public record Lines(string Name); public record Line_(string Name); } public record Keywords(string @class); public record Sku(string Name); public record SKU(string Name); public partial record Codes { public string? Code { get; init; } } }"
                 ),
                 Parse("Declaration.cs", $"namespace Sample {{ {declaration} }}"),
             ]
@@ -279,11 +291,64 @@ public class GeneratedFileNameTests
         CompilerDiagnostics.AssertCompiles(compilation, output, [], cancellationToken);
     }
 
+    // A function's file is named after the type it validates, and not after how many others there are.
+    [Test]
+    public async Task Should_Name_The_File_Of_A_Function_By_What_It_Validates(CancellationToken cancellationToken)
+    {
+        const string types = "namespace Sample.One { public record Rocket(string Name); } namespace Sample.Two { public record Rocket(string Name); }";
+        string[] functions = [.. sourceArray.Select(z => $"namespace Sample {{ public static partial class Rules {{ private static void Validate(IValidationBuilder<{z}.Rocket> v) => v.Ensure(x => x.Name).NotEmpty(); }} }}")];
+
+        var both = Files(functions);
+        await Files([functions[1], functions[0]]).Should().BeEquivalentTo(both);
+        await Files([functions[1]]).Except(both).Should().BeEmpty();
+
+        string[] Files(string[] declarations) =>
+            [
+                .. Driver([typeof(ValidatorGenerator)])
+                  .RunGenerators(Compile([Parse("Contracts.cs", Declarations), Parse("Types.cs", types), .. declarations.Select((z, index) => Parse($"{index}.cs", z))]), cancellationToken)
+                  .GetRunResult()
+                  .GeneratedTrees.Select(z => Path.GetFileName(z.FilePath))
+                  .Where(static z => z.StartsWith("Sample.Rules.", StringComparison.Ordinal)),
+            ];
+    }
+
+    // The validator of a type in another assembly is found by its name: without it, the rules of that type would be left out.
+    [Test]
+    [MethodDataSource(nameof(PlaceNames))]
+    public async Task Should_Run_The_Rules_Of_Another_Assembly(Place place, CancellationToken cancellationToken)
+    {
+        var declaration = $"[Validate] public partial record {place.Name}([property: NotEmpty] string Name);";
+        if (place.Container is { } container) declaration = $"public static partial class {container} {{ {declaration} }}";
+        var library = Compile([Parse("Usings.cs", RuleUsings), Parse("Library.cs", place.Namespace.Length == 0 ? declaration : $"namespace {place.Namespace} {{ {declaration} }}")])
+           .WithAssemblyName("Library");
+        var x = Driver([typeof(ValidatorGenerator)]).RunGeneratorsAndUpdateCompilation(library, out var built, out _, cancellationToken);
+        using var assembly = new MemoryStream();
+        await built.Emit(assembly, cancellationToken: cancellationToken).Success.Should().BeTrue();
+
+        var application = CSharpCompilation.Create(
+            "Application",
+            [Parse("Usings.cs", RuleUsings), Parse("Derived.cs", $"namespace App {{ [Validate] public record Derived(string Name) : global::{place.FullName}(Name); }}")],
+            [.. GeneratorCachingTests.References, MetadataReference.CreateFromImage(assembly.ToArray())],
+            library.Options
+        );
+        var validator = Driver([typeof(ValidatorGenerator)]).RunGeneratorsAndUpdateCompilation(application, out var output, out _, cancellationToken).GetRunResult().GeneratedTrees.Single(static z => z.FilePath.Contains("App.Derived.", StringComparison.Ordinal));
+
+        await validator.ToString().Should().Contain("GeneratedValidator.ValidateDeclared(");
+        CompilerDiagnostics.AssertCompiles(application, output, [], cancellationToken);
+    }
+
+    private const string RuleUsings = "global using Rocket.Surgery.LaunchPad.Validation.Rules;";
+
+    public static IEnumerable<Func<Place>> PlaceNames() => Places.Select(z => (Func<Place>)( () => z ));
+
     // Both attributes write the same members, which can't compile. The compiler says so where the members are, and not that nothing was written.
     [Test]
-    public async Task Should_Write_A_File_For_Each_Of_Two_Mutable_Attributes(CancellationToken cancellationToken)
+    [Arguments("[Mutable(typeof(Ship))] [Mutable<Ship>] public partial class Edit;", "")]
+    [Arguments("[Mutable(typeof(Ship))] public partial class Edit;", "[Mutable(typeof(Model))] public partial class Edit;")]
+    [Arguments("[Mutable<Ship>] public partial class Edit;", "[Mutable<Ship>] public partial class Edit;")]
+    public async Task Should_Write_A_File_For_Each_Of_Two_Mutable_Attributes(string first, string second, CancellationToken cancellationToken)
     {
-        var compilation = Compile([Parse("Contracts.cs", Declarations), Parse("Declaration.cs", "namespace Sample { [Mutable(typeof(Ship))] [Mutable<Ship>] public partial class Edit; }")]);
+        var compilation = Compile([Parse("Contracts.cs", Declarations), Parse("One.cs", $"namespace Sample {{ {first} }}"), Parse("Two.cs", $"namespace Sample {{ {second} }}")]);
         var result = Driver(Generators).RunGenerators(compilation, cancellationToken).GetRunResult().Results.Single(z => z.Generator.GetGeneratorType() == typeof(MutableGenerator));
 
         await result.Exception.Should().BeNull();
@@ -336,6 +401,7 @@ public class GeneratedFileNameTests
 
     // Roslyn's own, which AddEmbeddedAttributeDefinition writes.
     private const string RoslynAttribute = "Microsoft.CodeAnalysis.EmbeddedAttribute.cs";
+    private static readonly string[] sourceArray = new[] { "One", "Two" };
 
     private static GeneratorRunResult Result(GeneratorDriver driver, Case test) => driver.GetRunResult().Results.Single(z => z.Generator.GetGeneratorType() == test.Generator);
 
