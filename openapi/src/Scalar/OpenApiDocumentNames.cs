@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -32,4 +33,16 @@ internal sealed class OpenApiDocumentNames(IServiceCollection services)
     );
 
     public IReadOnlyList<string> Names => _names.Value;
+
+    /// <summary>
+    ///     The names in the order the viewer lists them. It opens the first, so the documents no endpoint is in come last: that is the
+    ///     default one where every operation is a generated one, which has the document of its audience and version.
+    /// </summary>
+    /// <param name="services">The services of the running application.</param>
+    public IReadOnlyList<string> InViewer(IServiceProvider services)
+    {
+        var endpoints = services.GetRequiredService<IApiDescriptionGroupCollectionProvider>().ApiDescriptionGroups.Items.SelectMany(static group => group.Items).ToArray();
+        var options = services.GetRequiredService<IOptionsMonitor<OpenApiOptions>>();
+        return [.. Names.OrderBy(name => endpoints.Any(options.Get(name).ShouldInclude) ? 0 : 1)];
+    }
 }

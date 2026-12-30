@@ -22,7 +22,8 @@ namespace Rocket.Surgery.LaunchPad.Scalar.Joints;
 ///         (<c>LaunchPadEnableScalar=false</c>) and maps the documents it chooses.
 ///     </para>
 ///     <para>
-///         The viewer opens the first document it lists, so the OpenAPI documents come first whatever order the joints ran in.
+///         The viewer opens the first document it lists, so the OpenAPI documents come first whatever order the joints ran in,
+///         and of those the ones that have an endpoint.
 ///     </para>
 /// </remarks>
 /// <seealso cref="IServiceJoint" />
@@ -55,7 +56,7 @@ public sealed class ScalarJoint : IServiceJoint, IHostCreatedJoint<WebApplicatio
            .MapScalarApiReference(
                 static (options, httpContext) =>
                 {
-                    options.AddDocuments(httpContext.RequestServices.GetRequiredService<OpenApiDocumentNames>().Names);
+                    options.AddDocuments(httpContext.RequestServices.GetRequiredService<OpenApiDocumentNames>().InViewer(httpContext.RequestServices));
                     options.AddDocuments(
                         httpContext.RequestServices.GetServices<ApiDocument>().Select(static document => new ScalarDocument(document.Title, RoutePattern: document.Url))
                     );

@@ -1225,16 +1225,32 @@ document is built.
     `Rocket.Surgery.LaunchPad.OpenApi`. The rules constrain the request type's schema in the
     components, so every operation that carries the type shows them. A member whose schema is a shared reference (a domain primitive) keeps it.
 
-Domain primitives are described by the Primitives package's own transformer (see [domain primitives](../../concepts/domain-primitives/)). LaunchPad's
-OpenAPI filters for hand-written endpoints (`OpenApiJoint` in `Rocket.Surgery.LaunchPad.OpenApi`: operation ids, parameter names, the 201 header, the 401/403 header, media types)
-skip generated endpoints, which carry `GeneratedCodeAttribute` metadata with the tool `Rocket.Surgery.LaunchPad.Api`.
+Domain primitives are described by the Primitives package's own transformer (see [domain primitives](../../concepts/domain-primitives/)). Generated endpoints
+carry `GeneratedCodeAttribute` metadata with the tool `Rocket.Surgery.LaunchPad.Api`, and the rest of LaunchPad's transformers leave them alone.
+
+#### Hand-written endpoints
+
+`OpenApiJoint` in `Rocket.Surgery.LaunchPad.OpenApi` completes what ASP.NET Core says of a hand-written endpoint, and changes nothing the
+server binds or answers with:
+
+- **Parameters** keep the names the server binds, so `user_id` is `user_id`. A path parameter has the name its path has, also where the
+  action's parameter differs in case, and one that no parameter of the endpoint binds is described as text.
+- **Operation IDs**: a controller action without one gets the name of its action (`List`). Where a document has several of that name, the
+  controller's name comes first (`RocketsList`, `CrewList`). An endpoint name or an ID of your own stays. An endpoint with several verbs has
+  one name for all of them, so the first keeps it and the others get their verb after it (`Launch`, `LaunchPut`).
+- **Media types**: MVC adds `text/plain` and the patch types to every action. They are left out where the endpoint has another media type,
+  and stay where they are all it has.
+- **Headers**: a declared 201 has the `Location` header and a declared 401 has `WWW-Authenticate`. A declared 403 has `WWW-Authenticate`
+  only where the server sends it, which is where the endpoint has `RequireAccessOf` for a request whose rules name a scope. A header the
+  application describes itself stays as it is.
 
 ### Viewing the documents
 
 `Rocket.Surgery.LaunchPad.Scalar` serves the documents and the [Scalar](https://scalar.com) viewer for them, with no code of your own. Its
 `ScalarJoint` runs after LaunchPad's `OpenApiJoint` and, once `ConfigureDovetail()` has built the `WebApplication`, maps
 `/openapi/{documentName}.json` and the viewer at `/scalar`. The viewer offers every document the application registered: `v1`, and one for
-each audience and version of its operations (`private`, `internal-v2`, `public-v2`, ...), whoever registered it.
+each audience and version of its operations (`private`, `internal-v2`, `public-v2`, ...), whoever registered it. A document that lists no
+endpoint comes last, so the viewer doesn't open on an empty `v1` where every operation is a generated one.
 
 Both are served in every environment (ADR-0018): an API's description is no secret, its authorization is what protects it, and a front end
 team needs the private document of the deployed application. An application that calls `app.MapOpenApi()` itself keeps its own mapping,

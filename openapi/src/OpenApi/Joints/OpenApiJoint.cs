@@ -51,10 +51,12 @@ public sealed class OpenApiJoint : IServiceJoint
                                                   options.AddSchemaTransformer<AssignedSchemaFilter>();
                                                   options.AddSchemaTransformer<ProblemDetailsSchemaFilter>();
                                                   options.AddSchemaTransformer<FileSchemaFilter>();
+                                                  options.AddOperationTransformer<PathParameterFilter>();
                                                   options.AddOperationTransformer<OperationIdFilter>();
-                                                  options.AddOperationTransformer<StatusCode201Filter>();
+                                                  options.AddDocumentTransformer<OperationIdFilter>();
+                                                  options.AddOperationTransformer<LocationHeaderFilter>();
                                                   options.AddOperationTransformer<OperationMediaTypesFilter>();
-                                                  options.AddOperationTransformer<AuthorizeFilter>();
+                                                  options.AddOperationTransformer<ChallengeHeaderFilter>();
                                               }
         );
     }
