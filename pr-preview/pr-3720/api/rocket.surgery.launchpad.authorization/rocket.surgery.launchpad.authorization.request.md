@@ -1,0 +1,24 @@
+# Request
+
+- Kind: `struct`
+- Package: [Rocket.Surgery.LaunchPad.Authorization](/LaunchPad/pr-preview/pr-3720/api/rocket.surgery.launchpad.authorization.md)
+- Version: `2.0.1-pr.1726`
+- Namespace: `Rocket.Surgery.LaunchPad.Authorization`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3720-merge.Sha.41e976c52f494648358101235d91c3e00a9bc2d3/foundation/src/Authorization/SelfTest/AuthorizationProbes.cs)
+- Implements: `IRequest<int?>`, `IAuthorizationProbe`
+
+The request.
+
+## Definition
+
+```csharp
+namespace Rocket.Surgery.LaunchPad.Authorization;
+
+public sealed readonly struct Request
+    : Keryx.IRequest<int?>,
+      Rocket.Surgery.LaunchPad.Authorization.IAuthorizationProbe
+{
+    // ...
+}
+```
