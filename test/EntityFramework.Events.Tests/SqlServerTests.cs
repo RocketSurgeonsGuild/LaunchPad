@@ -52,31 +52,25 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
         using var admin = Build(new FakeSender());
         if (!isOn) await Execute(admin, Off);
         var (name, password) = ($"few_{Guid.NewGuid():n}", $"Aa1!{Guid.NewGuid():n}");
+        // It goes with the server when the tests are done. It can't be dropped while the server still has a session of it, as it does for a moment after
+        // the client is done.
         await Execute(admin, $"CREATE LOGIN {name} WITH PASSWORD = '{password}'");
-        try
-        {
-            await Execute(admin, $"CREATE USER {name} FOR LOGIN {name}; ALTER ROLE db_datareader ADD MEMBER {name}; ALTER ROLE db_datawriter ADD MEMBER {name}");
-            await Execute(admin, $"USE master; DENY VIEW ANY DATABASE TO {name}; DENY VIEW ANY DEFINITION TO {name}");
-            var sender = new FakeSender();
-            var few = new SqlConnectionStringBuilder(ConnectionString) { UserID = name, Password = password }.ConnectionString;
-            using var host = Build(sender, services: services => services.ConfigureDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, few)));
+        await Execute(admin, $"CREATE USER {name} FOR LOGIN {name}; ALTER ROLE db_datareader ADD MEMBER {name}; ALTER ROLE db_datawriter ADD MEMBER {name}");
+        await Execute(admin, $"USE master; DENY VIEW ANY DATABASE TO {name}; DENY VIEW ANY DEFINITION TO {name}");
+        var sender = new FakeSender();
+        var few = new SqlConnectionStringBuilder(ConnectionString) { UserID = name, Password = password }.ConnectionString;
+        using var host = Build(sender, services: services => services.ConfigureDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, few)));
 
-            if (!isOn)
-            {
-                await Assert.That(() => host.StartAsync(Cancellation)).Throws<InvalidOperationException>().WithMessageContaining(Message);
-                return;
-            }
-
-            await host.StartAsync(Cancellation);
-            await host.Launch("39A", Cancellation);
-            await HostExtensions.Until(() => !sender.Sent.IsEmpty, Cancellation);
-            await host.StopAsync(Cancellation);
-        }
-        finally
+        if (!isOn)
         {
-            SqlConnection.ClearAllPools();
-            await Execute(admin, $"DROP USER {name}; DROP LOGIN {name}");
+            await Assert.That(() => host.StartAsync(Cancellation)).Throws<InvalidOperationException>().WithMessageContaining(Message);
+            return;
         }
+
+        await host.StartAsync(Cancellation);
+        await host.Launch("39A", Cancellation);
+        await HostExtensions.Until(() => !sender.Sent.IsEmpty, Cancellation);
+        await host.StopAsync(Cancellation);
     }
 
     // It is no reason to stop the application that its database isn't there yet, and none to forget the check.
