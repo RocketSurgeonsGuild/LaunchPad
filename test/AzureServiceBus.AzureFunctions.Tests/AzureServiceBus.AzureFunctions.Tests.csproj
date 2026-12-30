@@ -7,6 +7,7 @@
         <PackageReference Include="Joinery.Dovetail.Hosting" />
         <PackageReference Include="Keryx" />
         <PackageReference Include="Microsoft.Extensions.Hosting" />
+        <Compile Include="..\Shared\TestLogs.cs" Link="Shared\TestLogs.cs" />
         <ProjectReference Include="..\..\src\AsyncApi\Rocket.Surgery.LaunchPad.AsyncApi.csproj" />
         <ProjectReference Include="..\..\src\Foundation.Events.Receiving\Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.csproj" />
         <ProjectReference Include="..\..\src\AzureServiceBus.AzureFunctions\Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions.csproj" />
