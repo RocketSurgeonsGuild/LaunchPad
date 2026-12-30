@@ -109,6 +109,7 @@ public partial class PathPatternTests
     [GeneratedRegex(@"api-reference [^""]*--output (\S+?)[\s""]")]
     private static partial Regex ApiReferenceOutput();
 
-    [GeneratedRegex("^(?:[^/.]+/)?((?:src|test)/.+)$")]
+    // Not the tests of the samples, which stay below sample/.
+    [GeneratedRegex("^(?:(?!sample/)[^/.]+/)?((?:src|test)/.+)$")]
     private static partial Regex ProjectFile();
 }

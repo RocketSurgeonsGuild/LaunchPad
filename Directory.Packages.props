@@ -184,7 +184,7 @@
         <PackageVersion Include="Alba" Version="9.0.1" />
         <PackageVersion Include="Autofac.Extensions.DependencyInjection" Version="11.0.3" />
         <PackageVersion Include="Bogus" Version="35.6.5" />
-        <!-- test/Sample.BlazorServer.Tests renders the sample's forms and fills them in -->
+        <!-- sample/test/Sample.BlazorServer.Tests renders the sample's forms and fills them in -->
         <PackageVersion Include="bunit" Version="2.16.3" />
         <PackageVersion Include="CsCheck" Version="5.0.2" />
         <PackageVersion Include="Dapper" Version="2.1.100" />
@@ -224,7 +224,7 @@
         <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="11.0.1" />
         <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.1" />
         <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.1" />
-        <!-- test/Sample.AppHost.Tests. Keep it on the version of the Aspire.Hosting packages in sample/Directory.Packages.props. -->
+        <!-- sample/test/Sample.AppHost.Tests. Keep it on the version of the Aspire.Hosting packages in sample/Directory.Packages.props. -->
         <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.2" />
         <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
         <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
