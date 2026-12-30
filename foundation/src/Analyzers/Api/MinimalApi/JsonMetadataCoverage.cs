@@ -25,7 +25,7 @@ internal sealed record JsonCoverage(bool Required, EquatableArray<string> Types)
 ///         alike (ADR 0007).
 ///     </para>
 ///     <para>
-///         The check runs in every project with a host, whether it is published with native AOT or not; <c>LaunchPadApiRequireJsonContext=false</c>
+///         The check runs in every project with a Minimal API or event host, whether it is published with native AOT or not; <c>LaunchPadApiRequireJsonContext=false</c>
 ///         turns it off. Hand-written endpoints and controllers have analyzers of their own (<see cref="EndpointJsonMetadataAnalyzer" />).
 ///         A type counts as declared when a context in the compilation or a referenced assembly declares it, or one of the types it reaches
 ///         through public properties, collections or base types.
@@ -54,7 +54,7 @@ internal static class JsonMetadataCoverage
 
     /// <summary>
     ///     The types the contexts of the project and its references declare. Only a project that has <paramref name="hosts" /> looks for them: that
-    ///     goes through every type of every reference with a context, which takes most of a generator's time.
+    ///     goes through every type of every reference that uses System.Text.Json, which takes most of a generator's time.
     /// </summary>
     public static IncrementalValueProvider<JsonCoverage> Provider<T>(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<EquatableArray<T>> hosts)
         where T : IEquatable<T> =>

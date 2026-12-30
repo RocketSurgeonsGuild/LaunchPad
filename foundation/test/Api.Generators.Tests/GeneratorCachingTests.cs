@@ -476,10 +476,11 @@ public class GeneratorCachingTests
     // generator does. A project without a host has nothing to check.
     [Test]
     [Arguments(typeof(MinimalApiGenerator), "[Operation<GetRocket>] public static partial class RocketsEndpoints;")]
+    [Arguments(typeof(MinimalApiGenerator), "[Operation<GetRocket>] public static partial class RocketsEndpoints;", "[Operation<GetRocket>] public partial class RocketsController;")]
     [Arguments(typeof(ServerSentEventsGenerator), "[EventHost(EventTransport.ServerSentEvents)] [Sends<CountdownHeld>] public static partial class LaunchEvents;")]
     [Arguments(typeof(SignalRGenerator), "[EventHost(EventTransport.SignalR)] [Sends<CountdownHeld>] public static partial class LaunchEvents;")]
     [Arguments(typeof(AzureServiceBusGenerator), "[EventHost(EventTransport.AzureServiceBus)] [Sends<CountdownHeld>] public static partial class LaunchEvents;")]
-    public async Task Should_Look_For_Json_Contexts_Only_Where_There_Is_A_Host(Type generator, string host)
+    public async Task Should_Look_For_Json_Contexts_Only_Where_There_Is_A_Host(Type generator, string host, string otherHost = "")
     {
         const string context = """
             namespace Sample
@@ -489,7 +490,7 @@ public class GeneratorCachingTests
                 public abstract class RocketsJsonContext() : System.Text.Json.Serialization.JsonSerializerContext(null);
             }
             """;
-        var (driver, compilation) = Run(generator, Wrong(""), [context]);
+        var (driver, compilation) = Run(generator, Wrong(otherHost), [context]);
         await Found().Should().BeEmpty();
 
         driver = driver.RunGenerators(Edit(compilation, "Declaration.cs", Wrong(host)), TestContext.Current!.Execution.CancellationToken);
