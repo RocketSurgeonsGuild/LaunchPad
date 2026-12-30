@@ -53,7 +53,7 @@ internal static class EventHostReader
     /// <param name="report">Takes what is wrong with the host.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <param name="documentation">The documentation of the types in referenced assemblies (<see cref="Documentation.Provider" />).</param>
-    public static EventHostModel? Read(
+    public static EventHostReading? Read(
         INamedTypeSymbol host,
         Compilation compilation,
         Action<Diagnostic>? report,
@@ -139,8 +139,8 @@ internal static class EventHostReader
         }
 
         var events = ReadEvents(host, transport, listings, compilation, Report, documentation, cancellationToken);
-        return canEmit
-            ? new EventHostModel(
+        if (!canEmit) return null;
+        var model = new EventHostModel(
                 host.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : null,
                 host.Name,
                 host.FullyQualified(),
@@ -151,11 +151,10 @@ internal static class EventHostReader
                 roles.ToEquatableArray(),
                 schemes.ToEquatableArray(),
                 allowAnonymous,
-                events.ToEquatableArray(),
-                LocationInfo.From(attributeLocation)
+                events.Select(e => e.Listing).ToEquatableArray()
             )
-            { DbContext = dbContext?.FullyQualified(), HasInbox = hasInbox, Subscription = subscription, Description = Documentation.Summary(host, documentation) }
-            : null;
+        { DbContext = dbContext?.FullyQualified(), HasInbox = hasInbox, Subscription = subscription, Description = Documentation.Summary(host, documentation) };
+        return new(model, LocationInfo.From(attributeLocation) ?? LocationInfo.None, events.Select(e => e.Location).ToEquatableArray());
     }
 
     /// <summary>
@@ -344,7 +343,7 @@ internal static class EventHostReader
         }
     }
 
-    private static List<EventListingModel> ReadEvents(
+    private static List<(EventListingModel Listing, LocationInfo Location)> ReadEvents(
         INamedTypeSymbol host,
         EventTransportKind transport,
         IEnumerable<AttributeData> listings,
@@ -354,7 +353,7 @@ internal static class EventHostReader
         CancellationToken cancellationToken
     )
     {
-        var events = new List<EventListingModel>();
+        var events = new List<(EventListingModel Listing, LocationInfo Location)>();
         var sent = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
         var received = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
         ReceivedRequests? requests = null;
@@ -452,12 +451,15 @@ internal static class EventHostReader
 
             var audience = Argument(listing, "Audience") is int value ? (OperationAudience)value : OperationAudience.Internal;
             events.Add(
-                new(type.FullyQualified(), name, DocumentNames.For(audience, version), IsObsolete(type) || request is { } && IsObsolete(request), LocationInfo.From(location))
-                {
-                    Description = Documentation.Summary(type.OriginalDefinition, documentation),
-                    Deprecation = Deprecation(type),
-                    Request = request?.FullyQualified(),
-                }
+                (
+                    new(type.FullyQualified(), name, DocumentNames.For(audience, version), IsObsolete(type) || request is { } && IsObsolete(request))
+                    {
+                        Description = Documentation.Summary(type.OriginalDefinition, documentation),
+                        Deprecation = Deprecation(type),
+                        Request = request?.FullyQualified(),
+                    },
+                    LocationInfo.From(location) ?? LocationInfo.None
+                )
             );
         }
 

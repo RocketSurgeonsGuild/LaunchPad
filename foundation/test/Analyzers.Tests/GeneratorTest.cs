@@ -55,8 +55,7 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
            .AddReferences([.. references])
            // a contracts library is compiled with nullable reference types, so its metadata carries the annotations
            .AddSources("#nullable enable\n" + source)
-           .Build()
-           .GenerateAsync(cancellationToken);
+           .CompileAsync(cancellationToken);
 
     public AssemblyLoadContext AssemblyLoadContext { get; } = new CollectibleTestAssemblyLoadContext();
     protected GeneratorTestContextBuilder Builder { get; set; } = null!;

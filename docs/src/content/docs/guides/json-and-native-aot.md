@@ -35,6 +35,10 @@ application itself are still reported by LPAD1030.
 | `LaunchPadJsonContextName`      | `LaunchPadJsonContext`                      | The class name.    |
 | `LaunchPadJsonContextNamespace` | `$(RootNamespace)`                          | The namespace.     |
 
+A project that sets no `RootNamespace` has its name for one. Where that isn't a namespace C# can read, the context is in the one the .NET
+templates would write: `rocket_api` for `rocket-api` and `_2fast` for `2fast`. Dovetail takes the root namespace as it is, so give such a
+project a `RootNamespace`, or say where Dovetail's files go with `DovetailImportNamespace` and `DovetailExportNamespace`.
+
 ## Chaining a context of your own
 
 For types the generated context doesn't cover, declare a context and register it, in a [Joint](../../concepts/joints/) or in the host's services:

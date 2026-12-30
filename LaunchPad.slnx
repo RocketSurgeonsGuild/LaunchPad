@@ -110,9 +110,17 @@
   <Folder Name="/foundation/test/">
     <Project Path="foundation/test/Analyzers.Tests/Analyzers.Tests.csproj" />
     <Project Path="foundation/test/Api.Functional.Tests/Api.Functional.Tests.csproj" />
-    <Project Path="foundation/test/Api.Generators.Tests/Api.Generators.Tests.csproj" />
+    <Project Path="foundation/test/AspNetCore.Mvc.Tests/AspNetCore.Mvc.Tests.csproj" />
     <Project Path="foundation/test/AspNetCore.Tests/AspNetCore.Tests.csproj" />
     <Project Path="foundation/test/Extensions.Tests/Extensions.Tests.csproj" />
+    <Project Path="foundation/test/Generators.Authorization.Tests/Generators.Authorization.Tests.csproj" />
+    <Project Path="foundation/test/Generators.Core.Tests/Generators.Core.Tests.csproj" />
+    <Project Path="foundation/test/Generators.Eventing.Tests/Generators.Eventing.Tests.csproj" />
+    <Project Path="foundation/test/Generators.Grpc.Tests/Generators.Grpc.Tests.csproj" />
+    <Project Path="foundation/test/Generators.Helpers.Tests/Generators.Helpers.Tests.csproj" />
+    <Project Path="foundation/test/Generators.Hosts.Tests/Generators.Hosts.Tests.csproj" />
+    <Project Path="foundation/test/Generators.Json.Tests/Generators.Json.Tests.csproj" />
+    <Project Path="foundation/test/Generators.TestSupport/Generators.TestSupport.csproj" />
     <Project Path="foundation/test/Hosting.Tests/Hosting.Tests.csproj" />
     <Project Path="foundation/test/Idempotency.AspNetCore.Tests/Idempotency.AspNetCore.Tests.csproj" />
     <Project Path="foundation/test/Idempotency.Tests/Idempotency.Tests.csproj" />
@@ -134,6 +142,7 @@
     <Project Path="foundation/test/Validation.Blazor.Tests/Validation.Blazor.Tests.csproj" />
     <Project Path="foundation/test/Validation.Tests.Contracts/Validation.Tests.Contracts.csproj" />
     <Project Path="foundation/test/Validation.Tests/Validation.Tests.csproj" />
+    <Project Path="foundation/test/Validation.Transports.Tests/Validation.Transports.Tests.csproj" />
     <Project Path="foundation/test/TestSupport/TestSupport.csproj" />
   </Folder>
   <Folder Name="/foundation/test/Api/" />

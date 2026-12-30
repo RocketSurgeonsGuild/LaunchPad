@@ -79,7 +79,6 @@ public class CompositionGeneratorTests
             true
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -163,7 +162,6 @@ public class CompositionGeneratorTests
             true
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -217,7 +215,6 @@ public class CompositionGeneratorTests
             true
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -286,9 +283,7 @@ public class CompositionGeneratorTests
                                   }
                                   """
                               )
-                             .Build()
-                             .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
-        await contracts.ShouldCompileCleanly();
+                             .CompileAsync(TestContext.Current!.Execution.CancellationToken);
 
         var result = await TestBuilder
                           .Create(true)
@@ -340,8 +335,7 @@ public class CompositionGeneratorTests
                                }
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
+                          .CompileAsync(TestContext.Current!.Execution.CancellationToken);
 
         await Verify(result);
     }
@@ -428,10 +422,8 @@ public class CompositionGeneratorTests
                                }
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
+                          .CompileAsync(TestContext.Current!.Execution.CancellationToken);
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -470,8 +462,7 @@ public class CompositionGeneratorTests
                                }
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.Current!.Execution.CancellationToken);
+                          .CompileAsync(TestContext.Current!.Execution.CancellationToken, "CS1061");
 
         await result.TryGetResult<ValidatorGenerator>(out var output).Should().BeTrue();
         await output!.Diagnostics.Select(z => z.Id + " on line " + z.Location.GetLineSpan().StartLinePosition.Line).Distinct().Should().BeEquivalentTo(

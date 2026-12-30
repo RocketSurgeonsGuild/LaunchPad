@@ -51,26 +51,15 @@ internal static class GeneratorTestBuilder
     ///     Runs the generator on <paramref name="source" />; with <paramref name="regex" /> the regular expression generator too, which implements
     ///     the <c>[GeneratedRegex]</c> members of the source (its output is left out of the snapshot).
     /// </summary>
-    public static Task<GeneratorTestResults> Generate(string source, bool nodaTime = false, bool regex = false)
+    /// <remarks>
+    ///     The project compiles with no error or warning but the <paramref name="expected" /> ones. A type the generator reports isn't completed,
+    ///     so a smart enum lacks its constructor (CS1729) and the classes of its members (CS0246), and what these would use.
+    /// </remarks>
+    public static Task<GeneratorTestResults> Generate(string source, bool nodaTime = false, bool regex = false, params string[] expected)
     {
         var builder = Create(nodaTime);
         if (regex) builder = builder.WithGenerator(RegexGenerator.Type).IgnoreOutputFile("RegexGenerator.g.cs");
-        return builder.AddSources("#nullable enable\n" + source).Build().GenerateAsync(TestContext.Current!.Execution.CancellationToken);
-    }
-
-    /// <summary>
-    ///     Checks that what the generator wrote compiles without an error or a warning: the snapshot shows the errors only.
-    /// </summary>
-    public static async Task ShouldCompileCleanly(this GeneratorTestResults result)
-    {
-        var problems = result.FinalCompilation
-                             .GetDiagnostics()
-                             .Where(static z => z.Severity >= DiagnosticSeverity.Warning)
-                             // assembly version unification, which the .NET SDK leaves out of every build too (NoWarn)
-                             .Where(static z => z.Id is not ( "CS1701" or "CS1702" ))
-                             .Select(static z => z.ToString())
-                             .ToArray();
-        await Assert.That(problems).IsEmpty();
+        return builder.AddSources("#nullable enable\n" + source).CompileAsync(TestContext.Current!.Execution.CancellationToken, expected);
     }
 }
 

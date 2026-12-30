@@ -21,8 +21,8 @@ public sealed class EventHostsGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var hosts = EventHostPipeline.Hosts(context)
-                                     .Select(static (hosts, _) => hosts.Select(host => $"{host.FullyQualifiedName}.Add{host.Name}").ToEquatableArray())
+        var hosts = EventHostPipeline.Readings(context)
+                                     .Select(static (hosts, _) => hosts.Select(reading => $"{reading.Host.FullyQualifiedName}.Add{reading.Host.Name}").ToEquatableArray())
                                      .WithTrackingName("EventHostRegistrations");
         // A template is the project's own source, so this generator sees the joint.
         var hasJoint = context.CompilationProvider.Select(static (compilation, _) => compilation.Assembly.GetTypeByMetadataName(JointName) is { });

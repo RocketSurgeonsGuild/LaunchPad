@@ -36,8 +36,7 @@ public class MutableGeneratorTests() : GeneratorTest()
                                }
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await result.TryGetResult<MutableGenerator>(out var output).Should().BeTrue();
         await output!.Diagnostics.Should().BeEmpty();
 
@@ -101,8 +100,7 @@ public class MutableGeneratorTests() : GeneratorTest()
                                }
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await result.TryGetResult<MutableGenerator>(out var output).Should().BeTrue();
         await output!.Diagnostics.Should().BeEmpty();
         var viewModelType = result.Assembly!.GetType("Sample.BlazorWasm.Forms.RocketForm")!;
@@ -134,8 +132,7 @@ public class MutableGeneratorTests() : GeneratorTest()
                                }
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await result.TryGetResult<MutableGenerator>(out var output).Should().BeTrue();
         await output!.Diagnostics.Should().BeEmpty();
 
@@ -168,8 +165,7 @@ public class MutableGeneratorTests() : GeneratorTest()
                                }
                                """
                            )
-                          .Build()
-                          .GenerateAsync(TestContext.CancellationToken);
+                          .CompileAsync(TestContext.CancellationToken);
         await result.TryGetResult<MutableGenerator>(out var output).Should().BeTrue();
         var diagnostic = await output!.Diagnostics.Should().HaveSingleItem();
         await diagnostic.Id.Should().BeEqualTo("LPAD0001");

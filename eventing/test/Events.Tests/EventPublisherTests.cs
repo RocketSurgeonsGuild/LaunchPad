@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.Tests;
 
@@ -151,7 +152,7 @@ public class EventPublisherTests
     [Test]
     public async Task Should_Log_A_Push_That_Fails_After_The_Commit()
     {
-        var (logs, failure) = (new Logs(), new InvalidOperationException("no JSON metadata"));
+        var (logs, failure) = (new TestLogs(), new InvalidOperationException("no JSON metadata"));
         using var request = new CancellationTokenSource();
         var (outbox, failing, second) = (new Outbox(), new Pusher(failure), new Pusher());
         await using var services = Services([outbox], [failing, second], collection => collection.AddLogging(logging => logging.AddProvider(logs)));
@@ -161,9 +162,8 @@ public class EventPublisherTests
         await outbox.Commits.Single()!.CommittedAsync();
 
         await second.Pushed.Count.Should().BeEqualTo(1);
-        var error = logs.Errors.Single();
-        await error.Exception.Should().BeSameReferenceAs(failure);
-        await error.Message.Should().Contain(outbox.Added.Single().Id);
+        await logs.Failures.Single().Should().BeSameReferenceAs(failure);
+        await logs.Of(LogLevel.Error).Single().Should().Contain($"({outbox.Added.Single().Id}) was committed");
     }
 
     // The commit waits for the push, and with it the request and its database connection.
@@ -172,7 +172,7 @@ public class EventPublisherTests
     [Arguments(true)]
     public async Task Should_Give_Up_On_A_Push_That_Takes_Too_Long_After_The_Commit(bool looksAtItsToken)
     {
-        var (logs, time) = (new Logs(), new FakeTimeProvider(_now));
+        var (logs, time) = (new TestLogs(), new FakeTimeProvider(_now));
         var (outbox, hanging, second) = (new Outbox(), new Pusher { Hangs = looksAtItsToken ? token => Task.Delay(Timeout.Infinite, token) : _ => new TaskCompletionSource().Task }, new Pusher());
         await using var services = Services([outbox], [hanging, second], collection => collection.AddSingleton<TimeProvider>(time).AddLogging(logging => logging.AddProvider(logs)));
         await Publish(services, new Launched("39A"));
@@ -183,7 +183,8 @@ public class EventPublisherTests
         await committed.WaitAsync(TimeSpan.FromSeconds(10), Cancellation);
 
         await second.Pushed.Count.Should().BeEqualTo(1);
-        await ( logs.Errors.Single().Exception is TimeoutException ).Should().BeTrue();
+        await ( logs.Failures.Single() is TimeoutException ).Should().BeTrue();
+        await logs.Of(LogLevel.Error).Should().HaveSingleItem();
     }
 
     // Nothing will say whether what the event is about was saved.
@@ -284,24 +285,6 @@ public class EventPublisherTests
             Commits.Add(commit);
             return CommitsAtOnce && commit is { } ? commit.CommittedAsync() : ValueTask.CompletedTask;
         }
-    }
-
-    private sealed class Logs : ILoggerProvider, ILogger
-    {
-        public List<(string Message, Exception? Exception)> Errors { get; } = [];
-
-        public ILogger CreateLogger(string categoryName) => this;
-
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-
-        public bool IsEnabled(LogLevel logLevel) => logLevel == LogLevel.Error;
-
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-        {
-            if (logLevel == LogLevel.Error) Errors.Add((formatter(state, exception), exception));
-        }
-
-        public void Dispose() { }
     }
 
     private sealed class Transaction(bool isOpen) : IEventTransaction

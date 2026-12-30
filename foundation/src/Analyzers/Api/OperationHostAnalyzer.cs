@@ -84,7 +84,7 @@ public sealed class OperationHostAnalyzer : DiagnosticAnalyzer
 
         var settings = host.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(KnownNames.OperationHostAttribute));
         if (settings is null) return;
-        foreach (var setting in settings.NamedArguments.Select(n => n.Key))
+        foreach (var setting in AttributeSettings.Of(settings).Keys)
         {
             var applies = setting switch
             {

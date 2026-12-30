@@ -9,8 +9,9 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 /// </summary>
 internal static class CreatedLocations
 {
-    public static HostModel[] ResolveCreatedLocations(this HostModel[] hosts)
+    public static HostReading[] ResolveCreatedLocations(this HostReading[] readings)
     {
+        var hosts = readings.Select(static reading => reading.Host).ToArray();
         for (var index = 0; index < hosts.Length; index++)
         {
             var host = hosts[index];
@@ -20,7 +21,7 @@ internal static class CreatedLocations
             }
 
             var candidates = Candidates(hosts, host);
-            var diagnostics = new List<DiagnosticInfo>(host.Diagnostics);
+            var diagnostics = new List<DiagnosticInfo>(readings[index].Diagnostics);
             var operations = host.Operations.AsImmutableArray().ToBuilder();
             for (var o = 0; o < operations.Count; o++)
             {
@@ -30,7 +31,7 @@ internal static class CreatedLocations
                 if (Host is null || Operation is null)
                 {
                     diagnostics.Add(
-                        DiagnosticInfo.Create(ApiDiagnostics.CreatedLocationInvalid, operation.Location, operation.Name, Answer(operation), $"no {host.Kind.Describe()} host exposes {request.Replace("global::", "")} as a GET")
+                        DiagnosticInfo.Create(ApiDiagnostics.CreatedLocationInvalid, readings[index].OperationLocations[o], operation.Name, Answer(operation), $"no {host.Kind.Describe()} host exposes {request.Replace("global::", "")} as a GET")
                     );
                     continue;
                 }
@@ -51,7 +52,7 @@ internal static class CreatedLocations
                 if (missing is { })
                 {
                     diagnostics.Add(
-                        DiagnosticInfo.Create(ApiDiagnostics.CreatedLocationInvalid, operation.Location, operation.Name, Answer(operation), $"its response has no member for {Operation.Name}'s route value '{missing}'")
+                        DiagnosticInfo.Create(ApiDiagnostics.CreatedLocationInvalid, readings[index].OperationLocations[o], operation.Name, Answer(operation), $"its response has no member for {Operation.Name}'s route value '{missing}'")
                     );
                     continue;
                 }
@@ -63,10 +64,11 @@ internal static class CreatedLocations
                 };
             }
 
-            hosts[index] = host with { Operations = new(operations.ToImmutable()), Diagnostics = new([.. diagnostics]) };
+            hosts[index] = host with { Operations = new(operations.ToImmutable()) };
+            readings[index] = readings[index] with { Host = hosts[index], Diagnostics = new([.. diagnostics]) };
         }
 
-        return hosts;
+        return readings;
     }
 
     private static string Answer(OperationModel operation) => operation.StartsWork ? "202 Accepted" : "201 Created";

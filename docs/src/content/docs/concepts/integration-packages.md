@@ -31,12 +31,13 @@ small packages, which the [LaunchPad SDK](../launchpad-sdk/) chooses for you.
 | `.Authorization` of LaunchPad   | `.Authorization.AspNetCore`, in an ASP.NET Core application ([access rules](../authorization/#aspnet-core))      |
 
 LaunchPad has [validation of its own](../validation/), in `Rocket.Surgery.LaunchPad.Foundation`, and a validation failure is an error
-case, not an exception. Foundation writes a validation behavior into each application that uses Keryx, LaunchPad's mediator. The
+case of the response. Foundation writes a validation behavior into each application that uses Keryx, LaunchPad's mediator. The
 behavior checks each request that has rules before the handler runs and answers one that fails with the `UnprocessableEntity` case of
 its response (see [validation](../../guides/api-generators/#validation)). Each transport answers that case in its own error shape, as it
-does any error case, so no transport needs a package to report those failures. The Validation packages do the rest:
+does any error case, so no transport needs a package to report those failures. For a response without that case, which LPAD1045 reports, the
+behavior throws `ValidationFailedException`. The Validation packages do the rest:
 `Rocket.Surgery.LaunchPad.Validation.AspNetCore` writes the rules into the OpenAPI schemas, `Rocket.Surgery.LaunchPad.Validation.Blazor`
-validates forms, and each of the four answers a `ValidationFailedException` an application throws itself (`ThrowIfInvalid()`) in its
+validates forms, and each of the four answers a `ValidationFailedException`, that of the behavior or one of your own (`ThrowIfInvalid()`), in its
 transport's error shape. The SDK adds the Blazor package to a Blazor WebAssembly application and to a project that references
 `Microsoft.AspNetCore.Components.Web`. A Blazor Server application references it itself: it gets Blazor from the shared framework,
 which is no package reference for the SDK to detect.

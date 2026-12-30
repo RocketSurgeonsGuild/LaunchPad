@@ -25,7 +25,6 @@ public class DatePrimitiveGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -52,7 +51,6 @@ public class DatePrimitiveGeneratorTests
             """
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -80,7 +78,6 @@ public class DatePrimitiveGeneratorTests
             nodaTime: true
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 
@@ -108,7 +105,6 @@ public class DatePrimitiveGeneratorTests
             nodaTime: true
         );
 
-        await result.ShouldCompileCleanly();
         await Verify(result);
     }
 }
