@@ -261,8 +261,8 @@ Both now also name the case a union response has for them, `Unauthorized` or `Fo
 trailers and the GraphQL extensions.
 
 A **GraphQL error** has a message and a code from LaunchPad only for LaunchPad's own exceptions and those that implement
-`IProblemDetailsData`. Any other exception is Hot Chocolate's to describe: the error says `Unexpected Execution Error` and has no `UNKNOWN`
-code, and `IncludeExceptionDetails` adds the exception's message and stack trace. To tell a client more, answer an error case or throw one of
+`IProblemDetailsData`, which have the code `UNKNOWN`. Any other exception a field throws is HotChocolate's to describe: the error says
+`Unexpected Execution Error` and has no code, and `IncludeExceptionDetails` adds the exception's message and stack trace. To tell a client more, answer an error case or throw one of
 LaunchPad's exceptions.
 
 ## Operations are exposed through operation hosts

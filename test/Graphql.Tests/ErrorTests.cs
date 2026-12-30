@@ -16,7 +16,7 @@ namespace Graphql.Tests;
 /// <summary>What a GraphQL server wired by its joints tells a client about a field that throws.</summary>
 public class ErrorTests
 {
-    // What Hot Chocolate says of an exception it doesn't know.
+    // What HotChocolate says of an exception it doesn't know.
     private const string Unexpected = "Unexpected Execution Error";
 
     [Test]
@@ -44,7 +44,7 @@ public class ErrorTests
     }
 
     [Test]
-    public async Task Should_Leave_An_Unexpected_Exception_To_Hot_Chocolate()
+    public async Task Should_Leave_An_Unexpected_Exception_To_HotChocolate()
     {
         var error = await Error("unexpected", details: false);
 
@@ -53,7 +53,7 @@ public class ErrorTests
         await error.ToJsonString().Should().NotContain("Server=db1");
     }
 
-    // The application asked for the details of its exceptions, which Hot Chocolate adds as extensions.
+    // The application asked for the details of its exceptions, which HotChocolate adds as extensions.
     [Test]
     public async Task Should_Give_The_Details_Of_An_Unexpected_Exception_When_The_Application_Asks_For_Them()
     {

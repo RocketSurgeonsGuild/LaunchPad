@@ -639,9 +639,10 @@ answered as the `Unauthorized` and `Forbidden` cases of a union response, so a c
 Over HTTP the exception handler answers an exception as ProblemDetails, so the application calls `UseExceptionHandler()`; over gRPC
 LaunchPad's interceptors answer it.
 
-A GraphQL error has the message of one of these exceptions, and of an exception of your own that implements `IProblemDetailsData`. For any
-other exception it says what Hot Chocolate says, `Unexpected Execution Error`, and has the exception's message and stack trace in its
-extensions only where the application sets Hot Chocolate's `IncludeExceptionDetails`:
+A GraphQL error has the message of one of these exceptions, and of an exception of your own that implements `IProblemDetailsData`, whose code
+is `UNKNOWN`. For any other exception a field throws it says what HotChocolate says, `Unexpected Execution Error`, without a code. The
+exception's message and stack trace are in its extensions only where HotChocolate's `IncludeExceptionDetails` is on. By default that is while
+a debugger is attached; to have it in development:
 
 ```csharp
 builder.Services.AddGraphQLServer().ModifyRequestOptions(options => options.IncludeExceptionDetails = builder.Environment.IsDevelopment());

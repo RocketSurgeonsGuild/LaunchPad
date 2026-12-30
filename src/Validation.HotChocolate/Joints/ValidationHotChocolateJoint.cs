@@ -13,8 +13,8 @@ namespace Rocket.Surgery.LaunchPad.HotChocolate.Joints;
 /// </summary>
 /// <remarks>
 ///     Adds the <see cref="ValidationErrorFilter" /> to the GraphQL builder the other GraphQL joints share. Runs after the
-///     <see cref="GraphqlJoint" />, so the filter comes after LaunchPad's error filter, which rebuilds every error from its exception and would
-///     collapse the one error per failure this filter reports.
+///     <see cref="GraphqlJoint" />, so the filter comes after LaunchPad's error filter, which makes one error of all the failures for an
+///     application without this package.
 /// </remarks>
 /// <seealso cref="IServiceJoint" />
 [PublicAPI]
