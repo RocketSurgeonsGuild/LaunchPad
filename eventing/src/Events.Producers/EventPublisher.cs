@@ -85,24 +85,31 @@ internal sealed partial class EventPublisher(IServiceProvider services, TimeProv
     {
         using var timeout = new CancellationTokenSource(PushTimeout, timeProvider);
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, giveUp, cancellationToken);
-        var push = pusher.PushAsync(published, limit.Token).AsTask();
+        Task? push = null;
         try
         {
+            push = pusher.PushAsync(published, limit.Token).AsTask();
             await push.WaitAsync(limit.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException e) when (limit.IsCancellationRequested)
         {
             // One that doesn't look at its token is left to itself. It may have failed at this very moment too.
 #pragma warning disable CA2025 // Its token is cancelled by now, and stays so when the source is disposed.
-            _ = LogLateAsync(push, pusher.GetType(), typeof(TEvent), published.Id);
+            if (push is { }) _ = LogLateAsync(push, cancellationToken.IsCancellationRequested ? LogLevel.Debug : LogLevel.Error, pusher.GetType(), typeof(TEvent), published.Id);
 #pragma warning restore CA2025
             cancellationToken.ThrowIfCancellationRequested();
+            // The pushes of a commit share their time, so this one may have had none at all.
+            if (!timeout.IsCancellationRequested)
+            {
+                throw new TimeoutException($"{pusher.GetType()} did not push {typeof(TEvent)} before the pushes of its commit had used up their {PushTimeout.TotalSeconds:0} seconds, so it was given up.", e);
+            }
+
             throw new TimeoutException($"{pusher.GetType()} did not push {typeof(TEvent)} within {PushTimeout.TotalSeconds:0} seconds, so it was given up.", e);
         }
     }
 
-    // Nobody waits for it any more, so nobody else would hear of what it says.
-    private async Task LogLateAsync(Task push, Type pusher, Type eventType, string eventId)
+    // Nobody waits for it any more, so nobody else would hear of what it says. After its caller cancelled it, that it failed is no news.
+    private async Task LogLateAsync(Task push, LogLevel level, Type pusher, Type eventType, string eventId)
     {
         try
         {
@@ -112,7 +119,7 @@ internal sealed partial class EventPublisher(IServiceProvider services, TimeProv
         catch (OperationCanceledException) { }
         catch (Exception e)
         {
-            LogFailedLate(e, pusher, eventType, eventId);
+            LogFailedLate(level, e, pusher, eventType, eventId);
         }
     }
 
@@ -141,6 +148,6 @@ internal sealed partial class EventPublisher(IServiceProvider services, TimeProv
     [LoggerMessage(LogLevel.Error, "{EventType} ({EventId}) was committed, but an event host could not push it to its clients")]
     private partial void LogNotPushed(Exception exception, Type eventType, string eventId);
 
-    [LoggerMessage(LogLevel.Error, "{Pusher} was given up while it pushed {EventType} ({EventId}), and failed later")]
-    private partial void LogFailedLate(Exception exception, Type pusher, Type eventType, string eventId);
+    [LoggerMessage("{Pusher} was given up while it pushed {EventType} ({EventId}), and failed later")]
+    private partial void LogFailedLate(LogLevel level, Exception exception, Type pusher, Type eventType, string eventId);
 }

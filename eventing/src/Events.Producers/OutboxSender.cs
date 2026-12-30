@@ -160,8 +160,9 @@ internal sealed partial class OutboxSender(
         OutgoingEvent[] events = [.. messages.Select(Outgoing)];
         for (var next = 0; next < events.Length;)
         {
+            if (!await CanSendAsync(await _lease.RenewAsync(sender.MaxSendDuration, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false)) return false;
+            // After the lease, as the database can take its time to answer.
             cancellationToken.ThrowIfCancellationRequested();
-            if (!await CanSendAsync(await _lease.RenewAsync(sender.MaxSendDuration, CancellationToken.None).ConfigureAwait(false)).ConfigureAwait(false)) return false;
             int sent;
             try
             {

@@ -380,6 +380,43 @@ public class OutboxSenderTests
         await outbox.Holder.Should().BeNull();
     }
 
+    // The first send took so long that the database is asked for the lease again, and the application stops while it answers or doesn't.
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Should_Not_Start_Another_Send_When_It_Is_Stopped_While_It_Asks_For_The_Lease(bool answers)
+    {
+        var (time, asked, answer) = (new FakeTimeProvider(), new TaskCompletionSource(), new TaskCompletionSource());
+        var outbox = new MemoryOutbox(time);
+        var broker = new MemoryBroker(
+            _ =>
+            {
+                time.Advance(TimeSpan.FromSeconds(31));
+                return new(1);
+            }
+        )
+        { MaxSendDuration = TimeSpan.FromSeconds(30) };
+        outbox.Add("Launched", "1", "2");
+        outbox.Before = async (question, token) =>
+        {
+            if (question != nameof(IOutboxStore.TakeLeaseAsync) || outbox.LeasesTaken == 0) return;
+            asked.TrySetResult();
+            await ( answers ? answer.Task : answer.Task.WaitAsync(token) );
+        };
+        using var host = OutboxHost.Build(outbox, broker, time: time);
+        using var stopping = new CancellationTokenSource();
+        var run = host.Sender().SendAllAsync(stopping.Token);
+        await asked.Task.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+
+        await stopping.CancelAsync();
+        if (answers) answer.SetResult();
+
+        await Assert.That(() => run.WaitAsync(TimeSpan.FromSeconds(30), Cancellation)).Throws<OperationCanceledException>();
+        await broker.Sent.Should().BeEquivalentTo(["1"]);
+        await outbox.Waiting.Should().BeEquivalentTo(["2"]);
+        await outbox.Holder.Should().BeNull();
+    }
+
     [Test]
     public async Task Should_Go_On_In_The_Background_After_The_Outbox_Could_Not_Be_Read()
     {
