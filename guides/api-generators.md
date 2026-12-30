@@ -250,6 +250,22 @@ A caller that is turned away never reaches the handler:
   `Name` of `[ApiHeader]` or `[ApiQuery]` (or ASP.NET Core's `[FromHeader]` and `[FromQuery]`) on a member. Bound by the member's own name
   instead, a header that only your gateway sets could be sent by any caller.
 
+A request can also state its own [access rules](../../concepts/authorization/), such as `[RequireScope("rockets:write")]`. In a server that
+references `Rocket.Surgery.LaunchPad.Authorization.AspNetCore`, a Minimal API endpoint, a controller action and a gRPC method ask the rules
+of their request before they read it:
+
+- A caller who is refused gets 401 or 403, or `Unauthenticated` or `PermissionDenied`, and never a 400, 422 or 428. Only the operations whose
+  request has a rule are guarded, so one without a rule stays as open as it is beside them.
+- The rules are added to the settings above, to a fallback policy and to `RequireAuthorization()` on the group. `[AllowAnonymousRequest]` puts
+  nothing on the endpoint, so it opens none.
+- `AllowAnonymous` on an operation whose request has a rule is LPAD1060, and so is `[AllowAnonymous]` on the class of its controller or gRPC
+  service, or on one it derives from. The operation is left out of the server.
+- A GET whose request has a rule sends `Cache-Control: private`, whatever it answers, unless the application or the handler set the header.
+- Without the package the endpoint asks nothing, and the mediator refuses when the request is sent. On GraphQL it always does for now.
+
+A generated Minimal API endpoint, with a rule or without, calls ASP.NET Core's `DisableCookieRedirect()`: with cookie sign-in it answers 401 or
+403 instead of redirecting to a sign-in page, as a controller does.
+
 Attributes you write on a host's class apply to all of its operations, if its transport reads them. One that says who may call, from where or
 how often and that the transport never reads is LPAD1058:
 
@@ -291,7 +307,7 @@ how often and that the transport never reads is LPAD1058:
   An analyzer reports LPAD1058 for it, but the host is still generated, so don't turn that error off. LPAD1057 doesn't cover it: write
   `[AllowAnonymous]` on a host yourself.
 
-LPAD1056 to LPAD1059 are errors, and what they are about is also left out of the generated server, so turning one of them off
+LPAD1056 to LPAD1060 are errors, and what they are about is also left out of the generated server, so turning one of them off
 never opens an operation or moves it: the operation is not served, or none of the host's where it is the host's own attribute or setting.
 
 ```csharp
@@ -696,7 +712,7 @@ which have no 304, are unchanged.
 - The comparison is weak: a `W/` prefix on either side is ignored. `If-None-Match` may list several entity tags, and matches when any of
   them does; `*` matches any response.
 - Only the value case of the response answers 304. An error case, or a null response that answers 404, answers as it always does, without
-  `Cache-Control`.
+  `Cache-Control` (or with `private`, where the request has an [access rule](#authorization)).
 - A `Cache-Control` the application sets before the endpoint answers (a middleware, `[ResponseCache]` on a controller, or a handler
   through `IHttpContextAccessor`) is kept, on the 200 and on the 304.
 - Other verbs, and responses without an `[ETag]` member, are unchanged.
@@ -1522,6 +1538,7 @@ filters don't apply. `test/Api/Aot` publishes such a server with `PublishAot` an
 | LPAD1057 | Error    | An operation sets `Policy`, `Roles` or `AuthenticationSchemes`, but it or its host allows anyone.          |
 | LPAD1058 | Error    | An attribute on a host's class limits who may call it, but its transport never reads it.                   |
 | LPAD1059 | Error    | An authorization setting is blank, or it, a route, an audience or a header's name can't be read.           |
+| LPAD1060 | Error    | An operation or its host allows anyone, but its request has an access rule.                                |
 
 LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed; the IDs aren't reused.
 
