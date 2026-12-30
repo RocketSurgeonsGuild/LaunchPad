@@ -36,6 +36,11 @@ public partial class RetiredRocketsController : ControllerBase
     [GeneratedCode("Rocket.Surgery.LaunchPad.Api", "version")]
     public async Task<IActionResult> DeleteRocket([FromRoute(Name = "id")] Guid @id, CancellationToken __cancellationToken)
     {
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
         var __wire = new global::Sample.Contracts.Rockets.DeleteRocket.Request(@id);
         var __request = __wire;
         var __sender = HttpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();

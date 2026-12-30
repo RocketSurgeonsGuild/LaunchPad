@@ -19,7 +19,7 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints;
 [DovetailExport]
 [AfterJoint<SystemJsonTextJoint>]
 [DovetailCategory(DovetailCategory.Application)]
-public class MvcSystemJsonTextJoint : IServiceJoint
+public sealed class MvcSystemJsonTextJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services)

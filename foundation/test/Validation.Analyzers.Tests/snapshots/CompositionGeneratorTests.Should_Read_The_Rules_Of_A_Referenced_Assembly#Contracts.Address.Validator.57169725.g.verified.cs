@@ -77,6 +77,12 @@ namespace Contracts
             return sink.ToResult();
         }
 
+        /// <inheritdoc />
+        void global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Contracts.Address>.FindNested(global::Contracts.Address value, global::Rocket.Surgery.LaunchPad.Validation.ValidatedFields fields)
+        {
+            ((global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Contracts.Address>)_addressGeneratedValidator).FindNested(value, fields);
+        }
+
         /// <summary>
         ///     The rules of each member, as data.
         /// </summary>
@@ -109,6 +115,8 @@ namespace Contracts
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static async global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Validation.ValidationSink> EnsureCity(string? value, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink, global::System.Threading.CancellationToken cancellationToken)
         {
+            if (sink.IsDone) return sink;
+
             sink = await global::Sample.Rules.ValidateAddress_City(value, sink, cancellationToken).ConfigureAwait(false);
             return sink;
         }

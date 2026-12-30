@@ -3,6 +3,7 @@ using System.Diagnostics;
 using EntityFramework.Events.Tests.Sender;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -75,8 +76,82 @@ public class OutboxPublishTests(TestDatabase database) : OutboxTest(database)
             if (clear) scope.ServiceProvider.GetRequiredService<LaunchContext>().ChangeTracker.Clear();
         }
 
-        await Logs.Of(LogLevel.Warning).Single().Should().StartWith("Launched (");
+        var warning = Logs.Of(LogLevel.Warning).Single();
+        await warning.Should().StartWith("Launched (");
+        await Guid.TryParse(warning["Launched (".Length..warning.IndexOf(')')], out _).Should().BeTrue();
         await ( await Waiting(host) ).Should().BeEqualTo(0);
+    }
+
+    // The application has the exception, and it did call SaveChangesAsync.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Not_Warn_About_An_Event_Whose_Save_Failed(bool clear)
+    {
+        using var host = Build(new FakeSender());
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
+            context.Launches.Add(new() { Pad = null! });
+            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), Cancellation);
+            await Assert.That(async () => await context.SaveChangesAsync(Cancellation)).Throws<DbUpdateException>();
+            if (clear) context.ChangeTracker.Clear();
+        }
+
+        await Logs.Of(LogLevel.Warning).Should().BeEmpty();
+        await ( await Waiting(host) ).Should().BeEqualTo(0);
+    }
+
+    // An interceptor that publishes what the entities have to say is part of the save.
+    [Test]
+    public async Task Should_Not_Warn_About_An_Event_That_Is_Published_By_A_Save_That_Fails()
+    {
+        using var host = Build(
+            new FakeSender(),
+            services: services => services.ConfigureDbContext<LaunchContext>((provider, options) => options.AddInterceptors(new PublishingInterceptor(provider)))
+        );
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
+            context.Launches.Add(new() { Pad = null! });
+            await Assert.That(async () => await context.SaveChangesAsync(Cancellation)).Throws<DbUpdateException>();
+        }
+
+        await Logs.Of(LogLevel.Warning).Should().BeEmpty();
+    }
+
+    // Nothing threw, so nothing but the warning says that the event is lost.
+    [Test]
+    public async Task Should_Warn_About_An_Event_Whose_Save_An_Interceptor_Suppressed()
+    {
+        using var host = Build(new FakeSender(), services: services => services.ConfigureDbContext<LaunchContext>(options => options.AddInterceptors(new SuppressingInterceptor())));
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
+            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), Cancellation);
+            await context.SaveChangesAsync(Cancellation);
+        }
+
+        await Logs.Of(LogLevel.Warning).Single().Should().Contain("was published but never saved");
+    }
+
+    // No save was tried for the second event, and none for the first one either, once it had left the context.
+    [Test]
+    public async Task Should_Warn_About_An_Event_That_No_Save_Was_Tried_For()
+    {
+        using var host = Build(new FakeSender());
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
+            var publisher = scope.ServiceProvider.GetRequiredService<IEventPublisher>();
+            await publisher.PublishAsync(new Launched("39A"), Cancellation);
+            context.ChangeTracker.Clear();
+            context.Launches.Add(new() { Pad = null! });
+            await Assert.That(async () => await context.SaveChangesAsync(Cancellation)).Throws<DbUpdateException>();
+            await publisher.PublishAsync(new Launched("40"), Cancellation);
+        }
+
+        await Logs.Of(LogLevel.Warning).Count(warning => warning.Contains("was published but never saved", StringComparison.Ordinal)).Should().BeEqualTo(2);
     }
 
     [Test]
@@ -136,4 +211,19 @@ public class OutboxPublishTests(TestDatabase database) : OutboxTest(database)
     }
 
     private sealed record Unknown;
+
+    private sealed class PublishingInterceptor(IServiceProvider services) : SaveChangesInterceptor
+    {
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            await services.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), cancellationToken);
+            return result;
+        }
+    }
+
+    private sealed class SuppressingInterceptor : SaveChangesInterceptor
+    {
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
+            new(InterceptionResult<int>.SuppressWithResult(0));
+    }
 }

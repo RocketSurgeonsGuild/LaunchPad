@@ -62,7 +62,7 @@ lists what the SDK adds for each technology.
 | [Rocket.Surgery.LaunchPad.Foundation][nuget-foundation] | [![nuget-foundation-badge]][nuget-foundation] | JSON, resilience and service discovery joints, validation, the standard error cases and the JSON context build |
 | [Rocket.Surgery.LaunchPad.Analyzers][nuget-analyzers]   | [![nuget-analyzers-badge]][nuget-analyzers]   | The source generators Foundation carries: operation and event hosts, property tracking, JSON converters      |
 | [Rocket.Surgery.LaunchPad.Hosting][nuget-hosting]       | [![nuget-hosting-badge]][nuget-hosting]       | Health check, Serilog and OpenTelemetry joints, written into the application as templates          |
-| [Rocket.Surgery.LaunchPad.AspNetCore][nuget-aspnetcore] | [![nuget-aspnetcore-badge]][nuget-aspnetcore] | OpenAPI, problem details, request logging, health check endpoints and System.Text.Json for ASP.NET Core |
+| [Rocket.Surgery.LaunchPad.AspNetCore][nuget-aspnetcore] | [![nuget-aspnetcore-badge]][nuget-aspnetcore] | Problem details, request logging, health check endpoints and System.Text.Json for ASP.NET Core |
 | Rocket.Surgery.LaunchPad.AspNetCore.Mvc | not published yet | MVC controllers and Razor Pages: application parts, MVC JSON options, request logging filters |
 
 ### Integrations
@@ -70,14 +70,14 @@ lists what the SDK adds for each technology.
 | Package                                                                           | NuGet                                                                   | What it does                                                                                                                              |
 | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | [Rocket.Surgery.LaunchPad.Grpc][nuget-grpc]                                       | [![nuget-grpc-badge]][nuget-grpc]                                       | gRPC services on ASP.NET Core                                                                                                             |
-| [Rocket.Surgery.LaunchPad.HotChocolate][nuget-hotchocolate]                       | [![nuget-hotchocolate-badge]][nuget-hotchocolate]                       | HotChocolate GraphQL servers: error filter, `Void` scalar and nested type names; strong IDs are `ID` scalars through the Primitives Joint |
+| [Rocket.Surgery.LaunchPad.HotChocolate][nuget-hotchocolate]                       | [![nuget-hotchocolate-badge]][nuget-hotchocolate]                       | HotChocolate GraphQL servers: error filter and nested type names; strong IDs are `ID` scalars through the Primitives Joint |
 | [Rocket.Surgery.LaunchPad.StrawberryShake][nuget-strawberryshake]                 | [![nuget-strawberryshake-badge]][nuget-strawberryshake]                 | Scalar serializers for StrawberryShake GraphQL clients                                                                                    |
-| [Rocket.Surgery.LaunchPad.EntityFramework][nuget-entityframework]                 | [![nuget-entityframework-badge]][nuget-entityframework]                 | A base `DbContext` for EF Core; keys that are `Guid` strong IDs get their values through the Primitives Joint                             |
 | Rocket.Surgery.LaunchPad.NodaTime                                                 | not published yet                                                       | The NodaTime clock, System.Text.Json converters and Serilog policy                                                                        |
 | Rocket.Surgery.LaunchPad.NodaTime.HotChocolate                                    | not published yet                                                       | NodaTime scalars for HotChocolate                                                                                                         |
 | Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake                                 | not published yet                                                       | NodaTime scalar serializers for StrawberryShake                                                                                           |
 | [Rocket.Surgery.LaunchPad.Spatial][nuget-spatial]                                 | [![nuget-spatial-badge]][nuget-spatial]                                 | NetTopologySuite GeoJSON and WKT serialization and a Serilog policy                                                                       |
 | [Rocket.Surgery.LaunchPad.StrawberryShake.Spatial][nuget-strawberryshake-spatial] | [![nuget-strawberryshake-spatial-badge]][nuget-strawberryshake-spatial] | NetTopologySuite serializers for StrawberryShake                                                                                          |
+| Rocket.Surgery.LaunchPad.OpenApi | not published yet | OpenAPI documents of an application's endpoints and generated operations, with its validation rules; an application can leave it out |
 | Rocket.Surgery.LaunchPad.Scalar                                                   | not published yet                                                       | The OpenAPI documents of each audience and version, and the Scalar viewer for them and other packages' documents, in every environment     |
 | Rocket.Surgery.LaunchPad.AsyncApi | not published yet | An AsyncAPI document of each audience and version of an application's events, served, listed in Scalar and written by the build |
 | Rocket.Surgery.LaunchPad.Authorization | not published yet | Access rules on Keryx requests (`[RequireScope]`, `[RequirePolicy]` and others), checked in the mediator before anything else runs |
@@ -105,10 +105,10 @@ LaunchPad's own validation is part of `Rocket.Surgery.LaunchPad.Foundation` ([#3
 
 | Package                                          | NuGet             | What it does                                                                                                                                                                                                                 |
 | ------------------------------------------------ | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rocket.Surgery.LaunchPad.Validation.AspNetCore   | not published yet | Validation failures as 422 problem details with codes and placeholder values, warnings in a response header, and the rules in OpenAPI                                                                                        |
-| Rocket.Surgery.LaunchPad.Validation.Grpc         | not published yet | Validation failures as `InvalidArgument` with the failures in a trailer, and warnings in a trailer of successful calls                                                                                                       |
-| Rocket.Surgery.LaunchPad.Validation.HotChocolate | not published yet | Validation failures as GraphQL `VALIDATION` errors, and warnings as an extension of the result                                                                                                                               |
-| Rocket.Surgery.LaunchPad.Validation.Blazor       | not published yet | A `LaunchPadValidator` component: a form's fields validated one at a time, asynchronously where a rule waits, and the whole model on submit                                                                                  |
+| Rocket.Surgery.LaunchPad.Validation.AspNetCore   | not published yet | Validation failures as 422 problem details with codes and placeholder values, and warnings in a response header                                                                                        |
+| Rocket.Surgery.LaunchPad.Validation.Grpc         | not published yet | Validation failures as `InvalidArgument` with the failures in a trailer, and warnings in a trailer of every call                                                                                                             |
+| Rocket.Surgery.LaunchPad.Validation.HotChocolate | not published yet | A rejected request as one GraphQL error with its failures, and warnings as an extension of the result                                                                                                                               |
+| Rocket.Surgery.LaunchPad.Validation.Blazor       | not published yet | A `LaunchPadValidator` component: a form's fields validated one at a time, asynchronously where a rule waits, and the whole model on submit. Components that show the warnings |
 
 ## Contributing
 
@@ -128,8 +128,6 @@ LaunchPad's own validation is part of `Rocket.Surgery.LaunchPad.Foundation` ([#3
 [nuget-analyzers-badge]: https://img.shields.io/nuget/v/Rocket.Surgery.LaunchPad.Analyzers.svg?logo=nuget&style=flat
 [nuget-aspnetcore]: https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.AspNetCore/
 [nuget-aspnetcore-badge]: https://img.shields.io/nuget/v/Rocket.Surgery.LaunchPad.AspNetCore.svg?logo=nuget&style=flat
-[nuget-entityframework]: https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.EntityFramework/
-[nuget-entityframework-badge]: https://img.shields.io/nuget/v/Rocket.Surgery.LaunchPad.EntityFramework.svg?logo=nuget&style=flat
 [nuget-foundation]: https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Foundation/
 [nuget-foundation-badge]: https://img.shields.io/nuget/v/Rocket.Surgery.LaunchPad.Foundation.svg?logo=nuget&style=flat
 [nuget-grpc]: https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Grpc/

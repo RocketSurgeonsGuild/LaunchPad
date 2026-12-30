@@ -19,7 +19,7 @@ namespace Rocket.Surgery.LaunchPad.Foundation.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Core)]
-public class DefaultJoint : IServiceJoint
+public sealed class DefaultJoint : IServiceJoint
 {
     /// <summary>
     ///     Registers the specified context.

@@ -3,14 +3,13 @@ using Grpc.AspNetCore.Server;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-using Rocket.Surgery.LaunchPad.Grpc.Validation;
-using Rocket.Surgery.LaunchPad.Validation;
+using Rocket.Surgery.LaunchPad.Grpc.Joints;
 
-namespace Rocket.Surgery.LaunchPad.Grpc.Joints;
+namespace Rocket.Surgery.LaunchPad.Validation.Grpc.Joints;
 
 /// <summary>
 ///     Turns a <see cref="ValidationFailedException" /> into an <see cref="global::Grpc.Core.StatusCode.InvalidArgument" /> status with the
-///     failures in a trailer, and sends the warnings of a call that succeeded in a trailer too.
+///     failures in a trailer, and sends the warnings of a call in a trailer too, whether it succeeded or not.
 ///     Implements the <see cref="IServiceJoint" />
 /// </summary>
 /// <remarks>
@@ -23,7 +22,7 @@ namespace Rocket.Surgery.LaunchPad.Grpc.Joints;
 [DovetailExport]
 [AfterJoint<GrpcJoint>]
 [DovetailCategory(DovetailCategory.Application)]
-public class ValidationGrpcJoint : IServiceJoint
+public sealed class ValidationGrpcJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services)

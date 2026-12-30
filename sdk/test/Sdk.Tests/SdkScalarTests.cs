@@ -3,8 +3,7 @@ using Sdk.Tests.Scaffolding;
 namespace Sdk.Tests;
 
 /// <summary>
-///     An ASP.NET Core application, which has OpenAPI through <c>Rocket.Surgery.LaunchPad.AspNetCore</c>, gets
-///     <c>Rocket.Surgery.LaunchPad.Scalar</c>, which serves its documents and the Scalar viewer. <c>LaunchPadEnableScalar</c> set to
+///     An ASP.NET Core application gets <c>Rocket.Surgery.LaunchPad.Scalar</c>, which serves its documents and the Scalar viewer. <c>LaunchPadEnableScalar</c> set to
 ///     <c>false</c> leaves it out, and so does <c>LaunchPadEnableAspNetCore</c> set to <c>false</c>.
 /// </summary>
 /// <param name="targetFramework">The target framework of the throwaway projects.</param>
