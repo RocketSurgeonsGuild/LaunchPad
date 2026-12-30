@@ -61,11 +61,14 @@
     <Project Path="sample/Sample.Classic.Restful/Sample.Classic.Restful.csproj" />
     <Project Path="sample/Sample.Command/Sample.Command.csproj" />
     <Project Path="sample/Sample.Core/Sample.Core.csproj" />
+    <Project Path="sample/Sample.Events/Sample.Events.csproj" />
     <Project Path="sample/Sample.Graphql/Sample.Graphql.csproj" />
     <Project Path="sample/Sample.Grpc/Sample.Grpc.csproj" />
+    <Project Path="sample/Sample.LaunchControl/Sample.LaunchControl.csproj" />
     <Project Path="sample/Sample.Minimal/Sample.Minimal.csproj" />
     <Project Path="sample/Sample.Pages/Sample.Pages.csproj" />
     <Project Path="sample/Sample.Restful/Sample.Restful.csproj" />
+    <Project Path="sample/Sample.Tracking/Sample.Tracking.csproj" />
     <Project Path="sample/Sample.Worker/Sample.Worker.csproj" />
   </Folder>
   <Folder Name="/src/">
@@ -153,6 +156,7 @@
     <Project Path="test/EntityFramework.Events.Tests/EntityFramework.Events.Tests.csproj" />
     <Project Path="test/EntityFramework.Tests/EntityFramework.Tests.csproj" />
     <Project Path="test/NodaTime.Serilog.Tests/NodaTime.Serilog.Tests.csproj" />
+    <Project Path="test/Sample.AppHost.Tests/Sample.AppHost.Tests.csproj" />
     <Project Path="test/Sample.BlazorServer.Tests/Sample.BlazorServer.Tests.csproj" />
     <Project Path="test/Sample.BlazorWasm.Tests/Sample.BlazorWasm.Tests.csproj" />
     <Project Path="test/Sample.Classic.Restful.Tests/Sample.Classic.Restful.Tests.csproj" />

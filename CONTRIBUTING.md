@@ -68,6 +68,18 @@ The Aspire CLI is in `.config/mise.toml`, at the version of the `Aspire.Hosting.
 them together. The AppHost adds the samples by path and Aspire builds each one before it starts it. `Sample.Command` runs a command and
 exits, so it starts only when you start it from the dashboard.
 
+**The events sample needs Docker**: `launch-control` and `tracking` (`sample/Sample.LaunchControl`, `sample/Sample.Tracking`) send each other events
+through PostgreSQL and [Floci's emulator](https://floci.io/floci-az/) of Azure Service Bus. The emulator gets the Docker socket, as it starts its
+broker in a container of its own. Without Docker those containers are shown as unhealthy, the two services wait for them, and the other samples run. The
+commands of `launch-control` in the dashboard launch rockets, one of them twice; the page of `tracking` shows what arrives. `test/Sample.AppHost.Tests` runs the
+same in CI, and is skipped without Docker anywhere else. The [guide](docs/src/content/docs/guides/events.md) takes its code from the sample, so change them together.
+
+The two services have migrations. After a change to their models, or to LaunchPad's outbox or inbox, add one in the folder of each:
+
+```bash
+dotnet ef migrations add NAME --framework net11.0
+```
+
 The dashboard shows the samples' logs, traces and metrics because Aspire sets `OTEL_EXPORTER_OTLP_ENDPOINT` for them: the samples
 apply the LaunchPad SDK (`sample/Directory.Build.props`), which adds OpenTelemetry and Serilog's OpenTelemetry sink, and export only when
 that variable is set.

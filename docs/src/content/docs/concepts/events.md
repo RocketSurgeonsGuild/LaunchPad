@@ -13,6 +13,7 @@ LaunchPad writes the code that carries them. One publish sends the event over ev
 | [Server-sent events](#server-sent-events) | the browsers and other clients connected | once the application's changes are committed, to whoever is connected then           |
 | [SignalR](#signalr)                       | the browsers and other clients connected | once the application's changes are committed, to whoever is connected then           |
 
+[Events between two services](../../guides/events/) builds a service that publishes and one that receives, step by step.
 The reasons behind the design are in
 [ADR 0019](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0019-events-are-declared-on-event-hosts.md) and
 [ADR 0020](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0020-launchpad-carries-events-itself.md).

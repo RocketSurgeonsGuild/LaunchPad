@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Rockets in sight</title>
+        <link rel="stylesheet" href="tracking.css" />
+        <script src="tracking.js" type="module"></script>
+    </head>
+    <body>
+        <header>
+            <h1>Rockets in sight</h1>
+            <p id="connection" role="status">Connecting</p>
+        </header>
+        <main>
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Rocket</th>
+                        <th scope="col">Station</th>
+                        <th scope="col">In sight since</th>
+                        <th scope="col">Launch</th>
+                    </tr>
+                </thead>
+                <tbody id="tracks" aria-live="polite"></tbody>
+            </table>
+            <p id="empty">No ground station sees a rocket. Launch one from the Aspire dashboard, with a command of <code>launch-control</code>.</p>
+        </main>
+    </body>
+</html>
