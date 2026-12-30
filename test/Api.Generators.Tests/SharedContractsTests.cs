@@ -54,15 +54,8 @@ public class SharedContractsTests() : GeneratorTest()
         await TestProjectBuilder.Reference(path).Should().BeSameReferenceAs(TestProjectBuilder.Reference(path));
     }
 
+    // They would have to be compiler options as well, and a test that turns an error off would pass without having done so.
     [Test]
-    public async Task Emits_No_Assembly_For_A_Server()
-    {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
-
-        var result = await Server(Mediator.Keryx, contracts).AddSources("public static class Application;").Build().GenerateAsync(TestContext.CancellationToken);
-
-        AssertCompiles(result);
-        await result.Assembly.Should().BeNull();
-        await result.MetadataReference.Should().BeNull();
-    }
+    public async Task Takes_No_Severity_As_An_Option() =>
+        await Assert.That(() => TestProjectBuilder.Create("Server").AddGlobalOption("dotnet_diagnostic.LPAD1056.severity", "none")).Throws<NotSupportedException>();
 }

@@ -38,7 +38,7 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
     /// </summary>
     protected bool AttributesInHostSource { get; set; }
 
-    // A real project compiles against the whole shared framework; the harness's defaults are minimal, so hand it the same set.
+    // A real project compiles against the whole shared framework; so a server does too.
     protected static readonly MetadataReference[] FrameworkReferences =
         [.. ( (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")! )
        .Split(Path.PathSeparator)
@@ -46,11 +46,11 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
        .Where(path => path.Contains("Microsoft.NETCore.App", StringComparison.Ordinal) || path.Contains("Microsoft.AspNetCore.App", StringComparison.Ordinal))
        .Select(TestProjectBuilder.Reference)];
 
-    // The harness's default references, which a contracts project compiles against with the mediator.
+    // The few assemblies a contracts project compiles against with the mediator, the testing harness's own defaults.
     private static readonly MetadataReference[] ContractsReferences =
         [.. new[] { "mscorlib.dll", "netstandard.dll", "System.dll", "System.Core.dll", "System.Private.CoreLib.dll", "System.Runtime.dll" }.Select(name => TestProjectBuilder.Reference(Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, name)))];
 
-    // The harness runs every generator in its own driver, but in a real build the transport generators see the base package's post-init
+    // A test project runs every generator in its own driver, but in a real build the transport generators see the base package's post-init
     // output (the attributes). Emit that output once and hand it to server and client compilations as one ordinary source: the harness
     // doesn't keep the order of several sources between the compilations it builds for a code fix, and would report the swap as an edit.
     // The embedded attribute's own file goes last, after the files with using directives.
