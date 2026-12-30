@@ -21,7 +21,7 @@ namespace Generators.Core.Tests;
 /// <summary>
 ///     Every code fix of LaunchPad and of Primitives that offers fix all, which is the only way <c>dotnet format</c> applies one. Roslyn makes each
 ///     fix on the file as it was and merges the changes, so two that touch the same text can drop or repeat something; the diagnostics of a case
-///     are as close together as they can be. A fix that isn't in <see cref="Table" /> fails <see cref="Should_Cover_Every_Fix_All" />.
+///     are as close together as code is written: on one member, or on members that follow each other. A fix that isn't in <see cref="Table" /> fails <see cref="Should_Cover_Every_Fix_All" />.
 /// </summary>
 public class FixAllTests
 {
@@ -197,6 +197,7 @@ public class FixAllTests
                 {
                     public sealed record Message(Second.Held Event) : Received<Second.Held>(Event);
                 }
+
                 """
             ) { Other = Requests },
             new(
@@ -856,20 +857,77 @@ public class FixAllTests
         await left.Where(z => z.Id == test.Id && z.Location.SourceTree?.FilePath == Input).Should().BeEmpty();
     }
 
+    // For a solution, the request of a referenced project is enough: a second one of the event is LPAD4037.
+    [Test]
+    [Arguments(FixAllScope.Document, "\n")]
+    [Arguments(FixAllScope.Project, "\n")]
+    [Arguments(FixAllScope.Solution, "\n")]
+    [Arguments(FixAllScope.Solution, "\r\n")]
+    public async Task Should_Write_One_Request_For_Projects_That_Reference_Each_Other(FixAllScope scope, string endOfLine)
+    {
+        var cancellationToken = TestContext.Current!.Execution.CancellationToken;
+        var library = Add(new AdhocWorkspace().CurrentSolution, "Library", ("Library.cs", Host("Library")), ("Requests.cs", Requests));
+        // Before the library's file by its name: the order of the projects counts, not that of the files.
+        var application = Add(library.Solution, "Application", ("Application.cs", Host("Application")));
+        application = application.Solution.AddProjectReference(application.Id, new(library.Id)).GetProject(application.Id)!;
+        var solution = application.Solution;
+        var reported = ( await Report(solution.GetProject(library.Id)!, cancellationToken) ).AddRange(await Report(application, cancellationToken)).Where(z => z.Id == "LPAD4036").ToImmutableArray();
+        await reported.Length.Should().BeEqualTo(2);
+
+        var fix = new ReceivedRequestCodeFix();
+        var document = application.Documents.Single();
+        var context = scope == FixAllScope.Document
+            ? new FixAllContext(document, fix, scope, nameof(ReceivedRequestCodeFix), ["LPAD4036"], new Reported(reported), cancellationToken)
+            : new FixAllContext(application, fix, scope, nameof(ReceivedRequestCodeFix), ["LPAD4036"], new Reported(reported), cancellationToken);
+        var operations = await ( await fix.GetFixAllProvider().GetFixAsync(context) )!.GetOperationsAsync(cancellationToken);
+        var changed = operations.OfType<ApplyChangesOperation>().Single().ChangedSolution;
+
+        await ( await Text(library.Id, "Library.cs") ).Should().BeEqualTo(Host("Library") + ( scope == FixAllScope.Solution ? Request() : "" ));
+        await ( await Text(application.Id, "Application.cs") ).Should().BeEqualTo(Host("Application") + ( scope == FixAllScope.Solution ? "" : Request() ));
+
+        async Task<string> Text(ProjectId project, string name) => ( await changed.GetProject(project)!.Documents.Single(z => z.Name == name).GetTextAsync(cancellationToken) ).ToString();
+
+        string Host(string name) => Lines(
+            $$"""
+              using Rocket.Surgery.LaunchPad.Events;
+
+              namespace Sample;
+
+              [EventHost(EventTransport.AzureServiceBus, Subscription = "{{name}}")]
+              [Receives<RocketLaunched>]
+              public static partial class {{name}}Events;
+
+              """
+        );
+
+        string Request() => Lines(
+            """
+
+            public static partial class OnRocketLaunched
+            {
+                public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event);
+            }
+
+            """
+        );
+
+        string Lines(string text) => text.ReplaceLineEndings(endOfLine);
+    }
+
     private const string Input = "Input.cs";
 
-    private static Project Project(Case test)
+    private static Project Project(Case test) => Add(new AdhocWorkspace().CurrentSolution, "Sample", (Input, test.Source), ("Other.cs", test.Other));
+
+    private static Project Add(Solution solution, string name, params ReadOnlySpan<(string Name, string Text)> files)
     {
         var id = ProjectId.CreateNewId();
-        var solution = new AdhocWorkspace()
-                      .CurrentSolution
-                      .AddProject(id, "Sample", "Sample", LanguageNames.CSharp)
-                      .WithProjectCompilationOptions(id, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary))
-                      .WithProjectParseOptions(id, ParseOptions)
-                      .AddMetadataReferences(id, GeneratorCachingTests.Libraries)
-                      .AddAnalyzerReference(id, new Generators());
-        solution = solution.AddDocument(DocumentId.CreateNewId(id), Input, SourceText.From(test.Source, Encoding.UTF8), filePath: Input)
-                           .AddDocument(DocumentId.CreateNewId(id), "Other.cs", SourceText.From(test.Other, Encoding.UTF8), filePath: "Other.cs");
+        solution = solution
+                  .AddProject(id, name, name, LanguageNames.CSharp)
+                  .WithProjectCompilationOptions(id, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary))
+                  .WithProjectParseOptions(id, ParseOptions)
+                  .AddMetadataReferences(id, GeneratorCachingTests.Libraries)
+                  .AddAnalyzerReference(id, new Generators());
+        foreach (var (Name, Text) in files) solution = solution.AddDocument(DocumentId.CreateNewId(id), Name, SourceText.From(Text, Encoding.UTF8), filePath: Name);
         return solution.GetProject(id)!;
     }
 
@@ -918,6 +976,7 @@ public class FixAllTests
 
         public override Task<IEnumerable<Diagnostic>> GetProjectDiagnosticsAsync(Project project, CancellationToken cancellationToken) => Task.FromResult<IEnumerable<Diagnostic>>([]);
 
-        public override Task<IEnumerable<Diagnostic>> GetAllDiagnosticsAsync(Project project, CancellationToken cancellationToken) => Task.FromResult<IEnumerable<Diagnostic>>(diagnostics);
+        public override Task<IEnumerable<Diagnostic>> GetAllDiagnosticsAsync(Project project, CancellationToken cancellationToken) =>
+            Task.FromResult(diagnostics.Where(z => project.Documents.Any(document => document.FilePath == z.Location.SourceTree?.FilePath)));
     }
 }
