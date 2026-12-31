@@ -229,7 +229,7 @@ public class InboxTransactionTests(TestDatabase database) : InboxTest(database)
                     {
                         await step();
                     }
-                    catch (Exception)
+                    catch (Exception e) when (e is InvalidOperationException or DbException or DbUpdateException)
                     {
                         refused++;
                     }
@@ -241,7 +241,7 @@ public class InboxTransactionTests(TestDatabase database) : InboxTest(database)
         );
 
         if (answer == "retry") await ( await receive() ).Value.Should().BeEqualTo(new Retry());
-        else await Assert.That(receive).ThrowsException();
+        else await Assert.That(receive).Throws<InvalidOperationException>();
         await refused.Should().BeGreaterThanOrEqualTo(6);
         await ( await Pads(host) ).Should().BeEmpty();
         await ( await Handled(host) ).Should().BeEqualTo(0);
@@ -269,15 +269,15 @@ public class InboxTransactionTests(TestDatabase database) : InboxTest(database)
                 await LoseConnection(context, token);
                 foreach (var pad in (string[])["40", "41"])
                 {
-                    await Assert.That(() => other.Launches.CountAsync(token)).ThrowsException();
-                    await Assert.That(() => Launch(pad)(other, token)).ThrowsException();
+                    await Assert.That(() => other.Launches.CountAsync(token)).Throws<InvalidOperationException>();
+                    await Assert.That(() => Launch(pad)(other, token)).Throws<InvalidOperationException>();
                 }
 
                 return new Done();
             }
         );
 
-        await Assert.That(receive).ThrowsException();
+        await Assert.That(receive).Throws<InvalidOperationException>();
         await ( await Pads(host) ).Should().BeEmpty();
         await ( await Handled(host) ).Should().BeEqualTo(0);
     }

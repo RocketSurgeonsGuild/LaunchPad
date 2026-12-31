@@ -169,12 +169,12 @@ public class OutboxMetricsTests
 
     [Test]
     [Arguments(0, 0, HealthStatus.Healthy)]
-    [Arguments(3, 299, HealthStatus.Healthy)]
-    [Arguments(3, 301, HealthStatus.Degraded)]
+    [Arguments(3, 119, HealthStatus.Healthy)]
+    [Arguments(3, 121, HealthStatus.Degraded)]
     [Arguments(4, 1, HealthStatus.Degraded)]
     public async Task Should_Report_An_Outbox_That_Falls_Behind(int waiting, int seconds, HealthStatus expected)
     {
-        using var host = await Start(services: services => services.Configure<OutboxHealthOptions>(options => options.MaxWaiting = 3));
+        using var host = await Start(services: services => services.Configure<OutboxHealthOptions>(options => (options.MaxWaiting, options.MaxAge) = (3, TimeSpan.FromMinutes(2))));
         for (var i = 0; i < waiting; i++) _outbox.Add("Launched", $"{i}");
         _time.Advance(TimeSpan.FromSeconds(seconds));
 

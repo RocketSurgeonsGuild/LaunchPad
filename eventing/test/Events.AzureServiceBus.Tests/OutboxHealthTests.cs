@@ -4,6 +4,7 @@ using Events.AzureServiceBus.Tests.Handlers;
 using Events.Producers.ServerSentEvents.Tests.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Rocket.Surgery.LaunchPad.AspNetCore;
@@ -30,7 +31,10 @@ public class OutboxHealthTests(Sqlite server)
         await ( await Get(app, "/health/ready") ).Should().BeEqualTo((HttpStatusCode.OK, "Healthy"));
 
         await app.Launch(new(Guid.NewGuid(), "39A", LaunchWindow.Primary));
-        await Task.Delay(TimeSpan.FromSeconds(1.5), Cancellation);
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<LaunchContext>().Set<OutboxMessage>().ExecuteUpdateAsync(set => set.SetProperty(message => message.Time, _ => DateTime.UtcNow.AddHours(-1)), Cancellation);
+        }
 
         await ( await Get(app, "/health/ready") ).Should().BeEqualTo((HttpStatusCode.OK, "Degraded"));
         await ( await Get(app, "/health/live") ).Should().BeEqualTo((HttpStatusCode.OK, "Healthy"));
@@ -55,7 +59,6 @@ public class OutboxHealthTests(Sqlite server)
             options => (options.ConnectionString, options.AdministrationConnectionString, options.CreateTopics) = (broker.ConnectionString, broker.AdministrationConnectionString, true)
         );
         builder.Services.Configure<OutboxOptions>(options => (options.SendInBackground, options.MeasuringInterval) = (false, TimeSpan.FromMilliseconds(1)));
-        builder.Services.Configure<OutboxHealthOptions>(options => options.MaxAge = TimeSpan.FromSeconds(1));
         var app = await builder.ConfigureDovetail(Cancellation);
         app.MapLaunchPadHealthChecks();
         await using (var scope = app.Services.CreateAsyncScope())

@@ -267,7 +267,7 @@ public class OutboxSenderTests
             var before = sends;
             await host.Sender().SendBatchAsync(Cancellation);
             await sends.Should().BeEqualTo(before + 1);
-            await logs.Messages(LogLevel.Warning).Last().Should().EndWith($"{TimeSpan.FromSeconds(delay)}");
+            await logs.Messages(LogLevel.Warning).Last().Should().EndWith($"\"{TimeSpan.FromSeconds(delay)}\"");
 
             time.Advance(TimeSpan.FromSeconds(delay) - TimeSpan.FromTicks(1));
             outbox.Add("Held", "held");
@@ -284,7 +284,7 @@ public class OutboxSenderTests
         outbox.Add("Launched", "2");
         await host.Sender().SendBatchAsync(Cancellation);
 
-        await logs.Messages(LogLevel.Warning).Last().Should().EndWith($"{TimeSpan.FromSeconds(1)}");
+        await logs.Messages(LogLevel.Warning).Last().Should().EndWith($"\"{TimeSpan.FromSeconds(1)}\"");
     }
 
     [Test]
@@ -301,7 +301,7 @@ public class OutboxSenderTests
 
         await logs.Messages(LogLevel.Error)
                   .Take(9)
-                  .Select(message => TimeSpan.Parse(message[( message.LastIndexOf(' ') + 1 )..], System.Globalization.CultureInfo.InvariantCulture).TotalSeconds)
+                  .Select(message => TimeSpan.Parse(message[( message.LastIndexOf(' ') + 1 )..].Trim('"'), System.Globalization.CultureInfo.InvariantCulture).TotalSeconds)
                   .Should()
                   .BeEquivalentTo([1d, 2d, 4d, 8d, 16d, 30d, 30d, 1d, 2d], CollectionOrdering.Matching);
     }

@@ -63,10 +63,12 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
         await ActivityContext.Parse((string)properties["traceparent"], null).TraceId.Should().BeEqualTo(trace);
         await receiver.CompleteMessageAsync(message, Cancellation);
 
-        // Nothing else comes: neither what was rolled back nor the same event again.
-        await ( await receiver.ReceiveMessageAsync(TimeSpan.FromSeconds(3), Cancellation) is null ).Should().BeTrue();
+        // The next one is the next that is launched, and neither what was rolled back nor the same event again.
+        var next = Guid.NewGuid();
+        var nextTrace = await host.Launch(new(next, "40", LaunchWindow.Primary));
+        await ( await receiver.ReceiveMessageAsync(TimeSpan.FromSeconds(60), Cancellation) ).Body.ToString().Should().Contain($"{next}");
         await host.StopAsync(Cancellation);
-        await spans.All.Single(span => span.OperationName == "send RocketLaunched" && span.GetTagItem("messaging.system") is "servicebus").TraceId.Should().BeEqualTo(trace);
+        await spans.All.Where(span => span.OperationName == "send RocketLaunched" && span.GetTagItem("messaging.system") is "servicebus").Select(span => span.TraceId).Should().BeEquivalentTo([trace, nextTrace]);
     }
 
     // One request, one publish: a service behind the topic and the application's own clients get the same event, in the trace of the request.
@@ -101,9 +103,12 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
         await sent.GetProperty("id").GetString().Should().BeEqualTo(message.MessageId);
         await receiver.CompleteMessageAsync(message, Cancellation);
 
-        // Nor does anything come twice.
-        await ( await receiver.ReceiveMessageAsync(TimeSpan.FromSeconds(3), Cancellation) is null ).Should().BeTrue();
-        await called.Reader.TryRead(out _).Should().BeFalse();
+        // Nor does anything come twice: what each of them gets next is the next event.
+        await Launch("40", rollBack: false);
+        await ( await receiver.ReceiveMessageAsync(TimeSpan.FromSeconds(60), Cancellation) ).Body.ToString().Should().Contain("\"pad\":\"40\"");
+        await streamed.MoveNextAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+        await streamed.Current.Data.Should().Contain("\"pad\":\"40\"");
+        await ( await called.Reader.ReadAsync(Cancellation).AsTask().WaitAsync(TimeSpan.FromSeconds(30), Cancellation) ).Event.GetProperty("pad").GetString().Should().BeEqualTo("40");
         await app.StopAsync(Cancellation);
         var publish = spans.All.Single(span => span.OperationName == "publish RocketLaunched" && span.TraceId == trace);
         await spans.All.Where(span => span.OperationName == "send RocketLaunched" && span.ParentSpanId == publish.SpanId)
@@ -147,7 +152,7 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
         await using var services = Services("missing", createTopics: false);
         var sender = AzureServiceBusEventSender.Create(services, "missing");
 
-        await Assert.That(async () => await sender.SendAsync([Event("1"), Event("2")], Cancellation)).Throws<Exception>().And.IsNotTypeOf<EventRefusedException>();
+        await ( await Assert.That(async () => await sender.SendAsync([Event("1"), Event("2")], Cancellation)).Throws<ServiceBusException>() )!.Reason.Should().BeEqualTo(ServiceBusFailureReason.MessagingEntityNotFound);
     }
 
     // A request publishes an event, whose handler sends a request, which publishes an event a library handles.

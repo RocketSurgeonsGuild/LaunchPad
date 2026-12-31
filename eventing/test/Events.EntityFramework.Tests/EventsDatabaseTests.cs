@@ -155,7 +155,7 @@ public class EventsDatabaseTests(TestDatabase database) : OutboxTest(database)
 
         // Once for the outbox and the inbox.
         await Logs.Of(LogLevel.Warning).Single(warning => warning.Contains("It is checked before they first use it", StringComparison.Ordinal)).Should().Contain($"{typeof(LaunchContext)}").And.Contain("no such table");
-        await Assert.That(() => host.Services.GetServices<IInboxCleaner>().Single().CleanAsync(Cancellation)).Throws<Exception>().WithMessageContaining("no such table");
+        await Assert.That(() => host.Services.GetServices<IInboxCleaner>().Single().CleanAsync(Cancellation)).Throws<SqliteException>().WithMessageContaining("no such table");
     }
 
     // Everyone who needs it waits for the same check, and it leaves no row.

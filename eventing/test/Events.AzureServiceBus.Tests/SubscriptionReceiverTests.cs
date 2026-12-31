@@ -25,11 +25,14 @@ public partial class SubscriptionReceiverTests
     [Test]
     public async Task Should_Not_Stop_A_Handler_For_A_Renewal_That_May_Work_The_Next_Time()
     {
-        await using var receiver = Receiver();
-        var (delivery, handler) = (new Delivery(DateTimeOffset.UtcNow.AddSeconds(30)), new Handler());
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        await using var receiver = Receiver(time);
+        var (delivery, handler) = (new Delivery(time.GetUtcNow().AddSeconds(30)), new Handler());
         var handled = receiver.HandleAsync(Subscription(handler), handler, delivery);
 
-        await delivery.LoseLock(new ServiceBusException("Away.", ServiceBusFailureReason.ServiceCommunicationProblem)).WaitAsync(TimeSpan.FromMilliseconds(200)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        _ = delivery.LoseLock(new ServiceBusException("Away.", ServiceBusFailureReason.ServiceCommunicationProblem));
+        // The lock isn't over before that, and another renewal can still come.
+        await Advance(time, 29);
         await handler.Token.IsCancellationRequested.Should().BeFalse();
         handler.Finish.SetResult(new Done());
         await handled;
@@ -93,14 +96,15 @@ public partial class SubscriptionReceiverTests
     [Test]
     public async Task Should_Hold_An_Event_That_Waits_Where_No_Place_Is_Left()
     {
-        await using var receiver = Receiver(configure: options => options.RetryDelay = TimeSpan.FromMinutes(4));
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        await using var receiver = Receiver(time, options => options.RetryDelay = TimeSpan.FromMinutes(4));
         var places = new WaitingPlaces(1, new Locks());
-        var (first, second, handler) = (new Delivery(DateTimeOffset.UtcNow.AddMinutes(1)), new Delivery(DateTimeOffset.UtcNow.AddMinutes(1)), new Handler());
+        var (first, second, handler) = (new Delivery(time.GetUtcNow().AddMinutes(10)), new Delivery(time.GetUtcNow().AddMinutes(10)), new Handler());
         handler.Finish.SetResult(new Retry());
 
         await receiver.HandleAsync(Subscription(handler), handler, first, places).WaitAsync(TimeSpan.FromSeconds(20));
         var handled = receiver.HandleAsync(Subscription(handler), handler, second, places);
-        await Task.Delay(200);
+        await Advance(time, 60);
         await handled.IsCompleted.Should().BeFalse();
 
         // Both are given back at once when the application stops.
@@ -126,7 +130,7 @@ public partial class SubscriptionReceiverTests
         if (stops) await Wait.Until(() => log.Entries.Count == 1, Cancellation);
         time.Advance(TimeSpan.FromSeconds(5));
 
-        await log.Entries.Count(record => record.Level == LogLevel.Error && record.Message.StartsWith("The handler of RocketLaunched (1) goes on although its time of 00:02:00 is over", StringComparison.Ordinal)).Should().BeEqualTo(stops ? 0 : 1);
+        await log.Entries.Count(record => record.Level == LogLevel.Error && record.Message.StartsWith("The handler of RocketLaunched (1) goes on although its time of \"00:02:00\" is over", StringComparison.Ordinal)).Should().BeEqualTo(stops ? 0 : 1);
         handler.Finish.TrySetResult(new Done());
         await receiver.DisposeAsync();
         await handled.WaitAsync(TimeSpan.FromSeconds(20));

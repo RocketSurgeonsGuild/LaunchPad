@@ -59,7 +59,7 @@ public class EventTimeTests(TestDatabase database) : OutboxTest(database)
             var ends = await leases.Select(lease => lease.ExpiresAt).SingleAsync(Cancellation);
             await ( ends - before ).Should().BeGreaterThanOrEqualTo(TimeSpan.FromSeconds(90));
             await ( await store.TakeLeaseAsync(second, TimeSpan.FromMinutes(1), Cancellation) ).Should().BeFalse();
-            // At another part of a second.
+            // Nothing is waited for: the next round is to ask at another part of a second, and the clock is the database's.
             await Task.Delay(130, Cancellation);
         }
 

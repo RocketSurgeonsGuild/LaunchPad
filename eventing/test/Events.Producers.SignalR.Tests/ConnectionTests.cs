@@ -22,6 +22,7 @@ public class ConnectionTests
 {
     private const string Crew = "/events/crew";
     private const string Everyone = "/live/countdown";
+    private const string Own = "/own";
 
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
@@ -97,12 +98,15 @@ public class ConnectionTests
     [Arguments(Everyone, "tourist", true, true)]
     public async Task Should_Keep_The_Others_Connected(string route, string? role, bool expires, bool option)
     {
-        await using var app = await Application.Start(builder => builder.Services.Configure<SignalREventsOptions>(options => options.CloseOnAuthenticationExpiration = option));
+        await using var app = await Application.Start(builder => builder.Services.Configure<SignalREventsOptions>(options => options.CloseOnAuthenticationExpiration = option), app => app.MapHub<OwnHub>(Own, options => options.CloseOnAuthenticationExpiration = true));
         await using var client = new Listener(app.Client(route, role, expires: expires ? DateTimeOffset.UtcNow.AddSeconds(2) : null), ["RocketLaunched", "countdown.held"]);
         await client.Connection.Connect();
 
-        // SignalR looks once in a second.
-        await Task.Delay(TimeSpan.FromSeconds(4), Cancellation);
+        // The connection of a hub of the application's own, whose user's token expires later, is closed: SignalR has looked at this one by then.
+        await using var closed = app.Client(Own, "tourist", expires: DateTimeOffset.UtcNow.AddSeconds(3));
+        var closing = Closed(closed);
+        await closed.StartAsync(Cancellation);
+        await closing.WaitAsync(Wait.Limit, Cancellation);
 
         await client.Connection.State.Should().BeEqualTo(HubConnectionState.Connected);
         await app.Publish(new RocketLaunched(Guid.NewGuid(), "39A", LaunchWindow.Primary));
@@ -359,6 +363,9 @@ public class ConnectionTests
             return false;
         }
     }
+
+    /// <summary>A hub of the application's own, whose settings are its own too.</summary>
+    private sealed class OwnHub : Hub;
 }
 
 /// <summary>A hub that is in no other class.</summary>

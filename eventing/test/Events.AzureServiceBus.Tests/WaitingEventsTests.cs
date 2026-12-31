@@ -42,16 +42,21 @@ public class WaitingEventsTests
     {
         using var broker = new FakeServiceBus();
         var handler = new Handler();
-        using var host = await Start(broker, handler, options => (options.MaxConcurrentEvents, options.CountWaitingEvents, options.MaxWaitingEvents) = (2, counts, waiting));
+        using var host = await Start(broker, handler, options => (options.MaxConcurrentEvents, options.CountWaitingEvents, options.MaxWaitingEvents, options.RetryDelay) = (2, counts, waiting, TimeSpan.FromSeconds(5)));
+        // Long enough that none comes back while the others are still taken.
+        var settledBefore = -1;
+        handler.OnHandled = id =>
+        {
+            if (id == "fine") settledBefore = broker.AllSettled.Count;
+        };
 
         await Send(broker, [.. Enumerable.Range(1, expected).Select(i => $"fails-{i}"), "fine"]);
-        await Wait.Until(() => handler.Handled.Count >= expected, Cancellation);
-        await Task.Delay(500, Cancellation);
+        await Wait.Until(() => settledBefore >= 0, Cancellation);
 
-        await handler.Handled.Count.Should().BeEqualTo(expected);
-        await broker.AllSettled.Should().BeEmpty();
+        // It was taken once one of those that wait had been given back, and not before.
+        await settledBefore.Should().BeGreaterThan(0);
+        await handler.Handled.Take(expected).Should().BeEquivalentTo(Enumerable.Range(1, expected).Select(i => $"fails-{i}"));
         await host.StopAsync(Cancellation);
-        await broker.AllSettled.Count(settled => settled.Outcome == "abandoned").Should().BeEqualTo(expected);
     }
 
     // No more handlers run at a time for it.
@@ -124,10 +129,13 @@ public class WaitingEventsTests
 
         public int MostAtATime { get; private set; }
 
+        public Action<string>? OnHandled { get; set; }
+
         public async ValueTask<Outcome> ReceiveAsync(IncomingEvent incoming, CancellationToken cancellationToken)
         {
             lock (_lock) MostAtATime = Math.Max(MostAtATime, ++_running);
             Handled.Enqueue(incoming.Id);
+            OnHandled?.Invoke(incoming.Id);
             await Task.Delay(Takes, cancellationToken);
             lock (_lock) _running--;
             return incoming.Id == "bad"

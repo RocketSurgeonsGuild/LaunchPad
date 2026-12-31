@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Transactions;
 using Events.EntityFramework.Tests.Sender;
 using Microsoft.EntityFrameworkCore;
@@ -197,7 +198,7 @@ public class PushAfterRollbackTests(TestDatabase database) : PushTest(database)
         await app.Save();
         await app.PublishOnlyToClients("40");
 
-        await Assert.That(() => Fail(app.Context, failure)).Throws<Exception>();
+        await Fail(app.Context, failure);
         // ReSharper disable once MethodHasAsyncOverloadWithCancellation
         if (sync) transaction.Commit();
         else await transaction.CommitAsync(Cancellation);
@@ -225,7 +226,7 @@ public class PushAfterRollbackTests(TestDatabase database) : PushTest(database)
             await app.Context.Database.OpenConnectionAsync(Cancellation);
             await app.Publish("39A");
             await app.Save();
-            await Assert.That(() => Fail(app.Context, failure)).Throws<Exception>();
+            await Fail(app.Context, failure);
             transaction.Complete();
         }
 
@@ -248,7 +249,7 @@ public class PushAfterRollbackTests(TestDatabase database) : PushTest(database)
             await app.Publish("39A");
             await app.Save();
             await app.Context.Database.ExecuteSqlRawAsync(Database.Savepoint("pad"), Cancellation);
-            await Assert.That(() => Fail(app.Context, "statement")).Throws<Exception>();
+            await Fail(app.Context, "statement");
             await app.Context.Database.ExecuteSqlRawAsync(Database.RollbackToSavepoint("pad"), Cancellation);
             transaction.Complete();
         }
@@ -289,7 +290,7 @@ public class PushAfterRollbackTests(TestDatabase database) : PushTest(database)
                 next = new(host);
                 await next.Context.Should().BeSameReferenceAs(first);
                 await next.Context.Database.BeginTransactionAsync(Cancellation);
-                await Assert.That(() => Fail(next.Context, "statement")).Throws<Exception>();
+                await Fail(next.Context, "statement");
             }
 
             transaction.Complete();
@@ -417,28 +418,30 @@ public class PushAfterRollbackTests(TestDatabase database) : PushTest(database)
     /// <summary>What is left after the commit of a transaction in which a statement failed.</summary>
     private string[] Committed(params string[] pads) => Database.FailureEndsTransaction ? [] : pads;
 
-    /// <summary>Makes a statement fail, after which PostgreSQL refuses every other one in the transaction.</summary>
+    /// <summary>Makes the database refuse something, and checks that it was the database that did.</summary>
     private async Task Fail(LaunchContext context, string how)
     {
         switch (how)
         {
             case "statement":
-                await context.Database.ExecuteSqlRawAsync(Database.FailingStatement, Cancellation);
+                await Assert.That(() => context.Database.ExecuteSqlRawAsync(Database.FailingStatement, Cancellation)).Throws<DbException>();
                 break;
             case "cancelled query":
                 using (var soon = new CancellationTokenSource(TimeSpan.FromMilliseconds(200)))
                 {
-                    await context.Database.ExecuteSqlRawAsync(Database.Sleep, soon.Token);
+                    // SqlClient says that the query failed when it was cancelled.
+                    var cancelled = await Assert.That(() => context.Database.ExecuteSqlRawAsync(Database.Sleep, soon.Token)).Throws<Exception>();
+                    await ( cancelled is OperationCanceledException or DbException ).Should().BeTrue();
                 }
 
                 break;
             case "save":
                 context.Bookings.Add(new() { Id = 7 });
-                await context.SaveChangesAsync(Cancellation);
+                await Assert.That(() => context.SaveChangesAsync(Cancellation)).Throws<DbUpdateException>();
                 break;
             case "reading":
                 // The third row fails, when the statement has begun to answer.
-                await context.Database.SqlQueryRaw<int>(Database.FailingQuery).ToListAsync(Cancellation);
+                await Assert.That(() => context.Database.SqlQueryRaw<int>(Database.FailingQuery).ToListAsync(Cancellation)).Throws<DbException>();
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(how), how, null);

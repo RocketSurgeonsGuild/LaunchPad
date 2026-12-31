@@ -143,10 +143,13 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
             await context.SaveChangesAsync(Cancellation);
         }
 
-        await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => host.WithContext(async other =>
+        // At once, so that they are two connections.
+        var begun = new[] { new TaskCompletionSource(), new TaskCompletionSource() };
+        await Task.WhenAll(begun.Select(one => host.WithContext(async other =>
         {
             await using var serializable = await other.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, Cancellation);
-            await Task.Delay(100, Cancellation);
+            one.SetResult();
+            await Task.WhenAll(begun.Select(each => each.Task)).WaitAsync(Wait.Limit, Cancellation);
             await serializable.CommitAsync(Cancellation);
             return 0;
         })));
@@ -326,8 +329,8 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         await first.Send();
         await first.Until(async () => await Received() >= hangAfter * RecordingSender.EventsPerSend, Cancellation);
         await second.Send();
-        // While the first holds the lease, the second sends nothing.
-        await Task.Delay(500, Cancellation);
+        // While the first holds the lease, the second is refused it and sends nothing before it asks again.
+        await second.Until(() => Task.FromResult(second.Refusals > 1), Cancellation);
         await ( await Received() ).Should().BeEqualTo(hangAfter * RecordingSender.EventsPerSend);
         await first.Kill();
         await publisher.WithContext(context => context.Set<OutboxLease>().ExecuteUpdateAsync(set => set.SetProperty(held => held.ExpiresAt, _ => DateTime.UtcNow.AddSeconds(-1)), Cancellation));

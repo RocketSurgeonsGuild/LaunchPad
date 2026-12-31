@@ -28,7 +28,9 @@ public class InboxCleaningTests(TestDatabase database) : InboxTest(database)
 
         await host.StartAsync(Cancellation);
         await Wait.Until(async () => await Handled(host) == 10, Cancellation);
-        await Task.Delay(200, Cancellation);
+        // It deletes this one the next time, and has looked at the new ones once more by then.
+        await Insert(host, 1, TimeSpan.FromDays(8), "next");
+        await Wait.Until(async () => await Handled(host) <= 10, Cancellation);
         await host.StopAsync(Cancellation);
 
         await ( await Handled(host) ).Should().BeEqualTo(10);
@@ -126,7 +128,9 @@ public class InboxCleaningTests(TestDatabase database) : InboxTest(database)
 
         await host.StartAsync(Cancellation);
         await Wait.Until(async () => sends ? await Waiting(host) == 0 : await Handled(host) == 0, Cancellation);
-        await Task.Delay(200, Cancellation);
+        // The service of the other never began.
+        var began = host.Services.GetServices<IHostedService>().OfType<BackgroundService>().Where(service => service.ExecuteTask is { }).Select(service => service.GetType().Name);
+        await began.Where(name => name is "InboxBackgroundService" or "OutboxBackgroundService").Should().BeEquivalentTo([sends ? "OutboxBackgroundService" : "InboxBackgroundService"]);
         await host.StopAsync(Cancellation);
 
         await ( await Handled(host) ).Should().BeEqualTo(sends ? 5 : 0);

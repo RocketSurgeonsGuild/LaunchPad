@@ -46,6 +46,7 @@ public abstract class OutboxTest(TestDatabase database)
                 configure?.Invoke(options);
             }
         );
+        database.Watch(builder.Services);
         services?.Invoke(builder.Services);
         return builder.Build();
     }

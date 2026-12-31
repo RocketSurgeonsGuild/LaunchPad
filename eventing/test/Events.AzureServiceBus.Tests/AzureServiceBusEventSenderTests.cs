@@ -111,20 +111,33 @@ public class AzureServiceBusEventSenderTests
 
     // The namespace calls a topic that isn't there a permanent error, but it is there once somebody deploys it.
     [Test]
-    [Arguments("amqp:not-found")]
-    [Arguments("amqp:unauthorized-access")]
-    [Arguments("amqp:resource-limit-exceeded")]
-    [Arguments("com.microsoft:server-busy")]
-    [Arguments("amqp:internal-error")]
-    public async Task Should_Not_Blame_An_Event_For_The_Topic(string error)
+    [Arguments("amqp:not-found", ServiceBusFailureReason.MessagingEntityNotFound)]
+    [Arguments("amqp:resource-limit-exceeded", ServiceBusFailureReason.QuotaExceeded)]
+    [Arguments("com.microsoft:server-busy", ServiceBusFailureReason.ServiceBusy)]
+    [Arguments("amqp:internal-error", ServiceBusFailureReason.GeneralError)]
+    public async Task Should_Not_Blame_An_Event_For_The_Topic(string error, ServiceBusFailureReason reason)
     {
         using var broker = new FakeServiceBus();
         broker.Refuse = _ => new Error(error) { Description = error };
         await using var services = Services(broker);
 
-        await Assert.That(async () => await Sender(services).SendAsync([Event("1")], Cancellation)).Throws<Exception>().And.IsNotTypeOf<EventRefusedException>();
+        await ( await Assert.That(async () => await Sender(services).SendAsync([Event("1")], Cancellation)).Throws<ServiceBusException>() )!.Reason.Should().BeEqualTo(reason);
 
         // It was the topic's answer that was thrown, and not a connection that failed.
+        await broker.Transfers.Should().BeEqualTo(1);
+        await broker.Messages.Should().BeEmpty();
+    }
+
+    // The client has another exception for this one.
+    [Test]
+    public async Task Should_Not_Blame_An_Event_For_A_Topic_It_May_Not_Send_To()
+    {
+        using var broker = new FakeServiceBus();
+        broker.Refuse = _ => new Error("amqp:unauthorized-access");
+        await using var services = Services(broker);
+
+        await Assert.That(async () => await Sender(services).SendAsync([Event("1")], Cancellation)).Throws<UnauthorizedAccessException>();
+
         await broker.Transfers.Should().BeEqualTo(1);
         await broker.Messages.Should().BeEmpty();
     }
@@ -146,7 +159,7 @@ public class AzureServiceBusEventSenderTests
         await using var services = Services(broker);
         var sender = Sender(services);
 
-        await Assert.That(async () => await sender.SendAsync([Event("1")], Cancellation)).Throws<Exception>().And.IsNotTypeOf<EventRefusedException>();
+        await ( await Assert.That(async () => await sender.SendAsync([Event("1")], Cancellation)).Throws<ServiceBusException>() )!.Reason.Should().BeEqualTo(ServiceBusFailureReason.MessagingEntityNotFound);
         broker.Existing.Add("rocket.launched");
         await sender.SendAsync([Event("1")], Cancellation);
 
@@ -188,7 +201,7 @@ public class AzureServiceBusEventSenderTests
         );
         var start = Stopwatch.GetTimestamp();
 
-        await Assert.That(async () => await Sender(services).SendAsync([Event("1"), Event("2")], Cancellation)).Throws<Exception>().And.IsNotTypeOf<EventRefusedException>();
+        await Assert.That(async () => await Sender(services).SendAsync([Event("1"), Event("2")], Cancellation)).Throws<ServiceBusException>();
 
         await Stopwatch.GetElapsedTime(start).Should().BeLessThan(TimeSpan.FromSeconds(13));
     }

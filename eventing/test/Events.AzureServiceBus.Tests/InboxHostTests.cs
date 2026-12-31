@@ -57,15 +57,17 @@ public class InboxHostTests(DatabaseServer server)
     {
         using var broker = new FakeServiceBus();
         var database = server.NewDatabase;
-        using var first = await Start(broker, database: database);
-        using var second = await Start(broker, database: database);
+        using var first = await Start(broker, NoSender, database);
+        using var second = await Start(broker, NoSender, database);
         var finish = new TaskCompletionSource();
         Launching(first, finish.Task);
         Launching(second, finish.Task);
 
         await Send(broker, "copied");
         await Send(broker, "copied");
-        await Wait.Until(async () => await Query(first, context => context.Database.SqlQueryRaw<int>(server.WaitingForALock).SingleAsync(Cancellation)) == 1, Cancellation);
+        // One handler runs, and the other's event waits for its row.
+        await Wait.Until(() => first.Services.GetRequiredService<Handling>().All.Count + second.Services.GetRequiredService<Handling>().All.Count == 1, Cancellation);
+        await Wait.Until(async () => await Query(first, context => server.WaitingForALock(context, Cancellation)) == 1, Cancellation);
         await broker.AllSettled.Should().BeEmpty();
         finish.SetResult();
         for (var i = 0; i < 2; i++) await ( await broker.Settlement() ).Outcome.Should().BeEqualTo("completed");
@@ -73,6 +75,9 @@ public class InboxHostTests(DatabaseServer server)
 
         await ( first.Services.GetRequiredService<Handling>().All.Count + second.Services.GetRequiredService<Handling>().All.Count ).Should().BeEqualTo(1);
         await ( await Launches(first) ).Should().BeEqualTo(1);
+
+        // One that asks for its lease would wait for the same lock as the second event.
+        static void NoSender(IServiceCollection services) => services.Configure<OutboxOptions>(options => options.SendInBackground = false);
     }
 
     // The database's session ends at the inbox's commit, before or after it is kept, and in both cases the application only hears that the
@@ -162,7 +167,7 @@ public class InboxHostTests(DatabaseServer server)
         host.Services.GetRequiredService<Handling>().Answer = async (handled, cancellationToken) =>
         {
             if (handled.Message.DeliveryCount > 1) return new Done();
-            await Assert.That(() => holds.Handlers.Last().Database.ExecuteSqlRawAsync(server.Failure.Statement, cancellationToken)).ThrowsException();
+            await Assert.That(() => holds.Handlers.Last().Database.ExecuteSqlRawAsync(server.Failure.Statement, cancellationToken)).Throws<DbException>();
             return new Done();
         };
 

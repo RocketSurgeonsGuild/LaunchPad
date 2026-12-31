@@ -29,7 +29,9 @@ public class SqliteTests(TestDatabase database) : OutboxTest(database)
         await using var transaction = await context.Database.BeginTransactionAsync(Cancellation);
         await Publish("39A");
 
-        await Task.Delay(500, Cancellation);
+        // The sender has looked again, or waits to write.
+        var (writers, answered) = (( (Sqlite)Database ).Writers, ( (Sqlite)Database ).Writers.Answered(ConnectionString));
+        await Wait.Until(() => writers.Waiting(ConnectionString) > 0 || writers.Answered(ConnectionString) >= answered + 2, Cancellation);
         await sender.Sent.Should().BeEmpty();
         await transaction.CommitAsync(Cancellation);
 
@@ -105,7 +107,7 @@ public class SqliteTests(TestDatabase database) : OutboxTest(database)
                                  await Launch(context, "39A", token);
                                  await Assert.That(() => context.Database.ExecuteSqlRawAsync("INSERT OR ROLLBACK INTO \"LaunchPadInbox\" SELECT * FROM \"LaunchPadInbox\"", token)).Throws<SqliteException>();
                                  context.ChangeTracker.Clear();
-                                 await Assert.That(() => Launch(context, "40", token)).ThrowsException();
+                                 await Assert.That(() => Launch(context, "40", token)).Throws<InvalidOperationException>();
                                  context.ChangeTracker.Clear();
                                  return new Done();
                              }
@@ -165,7 +167,7 @@ public class SqliteTests(TestDatabase database) : OutboxTest(database)
         await running.Task;
 
         var cleaning = Task.Run(() => Cleaner(host).CleanAsync(Cancellation));
-        await Task.Delay(500, Cancellation);
+        await Wait.Until(async () => await Database.WaitingForALock(ConnectionString, Cancellation) is { }, Cancellation);
         await cleaning.IsCompleted.Should().BeFalse();
         finish.SetResult();
         await handling;

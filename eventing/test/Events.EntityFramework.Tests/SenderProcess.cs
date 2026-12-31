@@ -28,6 +28,9 @@ internal sealed class SenderProcess : IAsyncDisposable
 
     public int Id => _process.Id;
 
+    /// <summary>How often it asked for the lease and didn't get it.</summary>
+    public int Refusals => _output.Count(line => line.EndsWith(SenderOutput.Refused, StringComparison.Ordinal));
+
     /// <summary>Starts an instance on a database whose tables are there. It sends nothing until <see cref="Send" />.</summary>
     /// <param name="database">The kind of the database.</param>
     /// <param name="connectionString">The database.</param>

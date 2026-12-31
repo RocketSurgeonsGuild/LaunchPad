@@ -1,3 +1,5 @@
+using System.Data.Common;
+
 using Events.EntityFramework.Tests.Sender;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -180,7 +182,8 @@ public class InboxConcurrencyTests(TestDatabase database) : InboxTest(database)
             {
                 await receive(first, then);
             }
-            catch (Exception)
+            // Entity Framework Core wraps what may be tried again.
+            catch (Exception e) when (e.GetBaseException() is DbException)
             {
                 Interlocked.Increment(ref lost);
                 await receive(first, then);

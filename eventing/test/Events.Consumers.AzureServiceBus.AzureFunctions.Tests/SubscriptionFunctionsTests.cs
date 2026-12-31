@@ -98,7 +98,7 @@ public class SubscriptionFunctionsTests
         await host.StartAsync(Cancellation);
 
         await logs.Warnings.Count(warning => warning.Contains("MaxConcurrentEvents", StringComparison.Ordinal)).Should().BeEqualTo(1);
-        await logs.Warnings.Count(warning => warning.Contains("MaxHandlingTime is 01:00:00", StringComparison.Ordinal)).Should().BeEqualTo(1);
+        await logs.Warnings.Count(warning => warning.Contains("MaxHandlingTime is \"01:00:00\"", StringComparison.Ordinal)).Should().BeEqualTo(1);
     }
 
     [Test]

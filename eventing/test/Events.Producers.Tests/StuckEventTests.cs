@@ -42,7 +42,7 @@ public class StuckEventTests
 
         await Errors.Single()
                     .Should()
-                    .StartWith($"Launched ({_outbox.Messages[0].EventId}) of Tests.LaunchEvents can't be sent: it failed 3 times and was published 00:02:00 ago.");
+                    .StartWith($"Launched ({_outbox.Messages[0].EventId}) of Tests.LaunchEvents can't be sent: it failed 3 times and was published \"00:02:00\" ago.");
         // Neither dropped nor set aside, and the events of another topic went on.
         await _outbox.Waiting.Should().BeEquivalentTo(["1", "2"], CollectionOrdering.Matching);
         await _outbox.Messages.Select(message => message.Attempts).Should().BeEquivalentTo([6, 0], CollectionOrdering.Matching);
@@ -58,7 +58,7 @@ public class StuckEventTests
 
         await host.Sender().SendAllAsync(Cancellation);
 
-        await Errors.Single().Should().Contain("it failed 1 times and was published 01:00:00 ago");
+        await Errors.Single().Should().Contain("it failed 1 times and was published \"01:00:00\" ago");
     }
 
     [Test]
@@ -187,7 +187,7 @@ public class StuckEventTests
         await Wait.Until(() => _outbox.Messages.Count == 1, Cancellation);
         await host.StopAsync(Cancellation);
 
-        await _logs.Messages(LogLevel.Information).Single(message => message.StartsWith("Deleted", StringComparison.Ordinal)).Should().BeEqualTo("Deleted 250 events from the outbox of launches that were refused more than 30.00:00:00 ago");
+        await _logs.Messages(LogLevel.Information).Single(message => message.StartsWith("Deleted", StringComparison.Ordinal)).Should().BeEqualTo("Deleted 250 events from the outbox of launches that were refused more than \"30.00:00:00\" ago");
     }
 
     [Test]

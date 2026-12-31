@@ -1,16 +1,11 @@
 using System.Data.Common;
-
 using Events.EntityFramework.Tests.Sender;
-
 using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
-
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
-
 using Rocket.Surgery.LaunchPad.Tests;
-
 using Testcontainers.PostgreSql;
-
 using TUnit.Core.Interfaces;
 
 namespace Events.EntityFramework.Tests;
@@ -69,7 +64,10 @@ public abstract class TestDatabase : IAsyncInitializer, IAsyncDisposable
     /// <summary>Ends a session, as a failover does.</summary>
     public abstract Task Disconnect(string connectionString, int session, CancellationToken cancellationToken);
 
-    /// <summary>A session that waits for a lock, or null.</summary>
+    /// <summary>Has an application say what the database doesn't, before it is built.</summary>
+    public virtual void Watch(IServiceCollection services) { }
+
+    /// <summary>A session that waits for a lock, or null. Something else is known to have it.</summary>
     public abstract Task<int?> WaitingForALock(string connectionString, CancellationToken cancellationToken);
 
     /// <summary>Puts events in the inbox that were handled some time ago.</summary>
@@ -339,12 +337,13 @@ public sealed class Sqlite : TestDatabase
 
     public override Task Disconnect(string connectionString, int session, CancellationToken cancellationToken) => throw Without("has no sessions that something else can end");
 
-    // A file doesn't say who waits for it. By then whoever was about to does.
-    public override async Task<int?> WaitingForALock(string connectionString, CancellationToken cancellationToken)
-    {
-        await Task.Delay(500, cancellationToken);
-        return 0;
-    }
+    public override Task<int?> WaitingForALock(string connectionString, CancellationToken cancellationToken) =>
+        Task.FromResult<int?>(Writers.Waiting(connectionString) > 0 ? 0 : null);
+
+    /// <summary>Who waits to write, as a file doesn't say it.</summary>
+    internal SqliteWriters Writers { get; } = new();
+
+    public override void Watch(IServiceCollection services) => services.ConfigureDbContext<LaunchContext>(options => options.AddInterceptors(Writers));
 
     public override FormattableString HandledBefore(int count, TimeSpan age, string prefix) =>
         $"""

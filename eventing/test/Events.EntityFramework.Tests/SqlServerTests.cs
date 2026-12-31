@@ -325,7 +325,9 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
             }
         );
 
-        await Assert.That(receive).ThrowsException();
+        // Entity Framework Core suggests an execution strategy, with SQL Server's own error inside.
+        var failure = await Assert.That(receive).Throws<InvalidOperationException>();
+        await ( failure!.InnerException as SqlException )!.Message.Should().Contain("Snapshot isolation transaction aborted due to update conflict");
         await ( await Pads(host) ).Should().BeEmpty();
         await receive();
         await receive();
