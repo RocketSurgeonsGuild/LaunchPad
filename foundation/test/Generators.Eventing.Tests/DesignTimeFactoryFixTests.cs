@@ -153,15 +153,17 @@ public class DesignTimeFactoryFixTests() : GeneratorTest()
         await result.Message.Should().NotContain("remove it");
     }
 
-    // The outbox of an event host in a library, whose joint the application applies.
+    // The outbox or the inbox of an event host in a library, whose joint the application applies. The code the generator writes for the host uses
+    // the package of its direction, and not the one both share.
     [Test]
-    public async Task Should_Report_A_Factory_That_Leaves_Out_The_Outbox_Of_A_Referenced_Event_Host()
+    [Arguments("[Sends<string>]", "Producers.EntityFramework.OutboxServiceCollectionExtensions", "outbox")]
+    [Arguments("[Receives<string>]", "Consumers.EntityFramework.InboxServiceCollectionExtensions", "inbox")]
+    public async Task Should_Report_A_Factory_That_Leaves_Out_The_Tables_Of_A_Referenced_Event_Host(string listing, string used, string missing)
     {
-        // The code the generator writes for the host uses the package of the outbox.
-        const string library = "public class LaunchContext(DbContextOptions<LaunchContext> options) : DbContext(options); [EventHost(EventTransport.AzureServiceBus)] [Sends<string>] public static partial class LaunchEvents { static partial void Register(); static partial void Register() => typeof(Rocket.Surgery.LaunchPad.Events.EntityFramework.EventsModelBuilderExtensions).ToString(); }";
+        var library = "public class LaunchContext(DbContextOptions<LaunchContext> options) : DbContext(options); [EventHost(EventTransport.AzureServiceBus)] " + listing + " public static partial class LaunchEvents { static partial void Register(); static partial void Register() => typeof(Rocket.Surgery.LaunchPad.Events." + used + ").ToString(); }";
         var result = await Fixes(new() { Context = "", Library = library });
 
-        await result!.Message.Should().Contain("don't have the outbox of LaunchEvents;");
+        await result!.Message.Should().Contain($"don't have the {missing} of LaunchEvents;");
         await result.Titles.Should().BeEquivalentTo([Remove, Apply], CollectionOrdering.Matching);
     }
 

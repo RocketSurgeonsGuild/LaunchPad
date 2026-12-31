@@ -12,7 +12,8 @@
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
         <ProjectReference Include="$(EventingSource)Events.AzureServiceBus/Rocket.Surgery.LaunchPad.Events.AzureServiceBus.csproj" />
         <ProjectReference Include="$(EventingSource)Events.Consumers/Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
-        <ProjectReference Include="$(EventingSource)Events.EntityFramework/Rocket.Surgery.LaunchPad.Events.EntityFramework.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.Consumers.EntityFramework/Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.Producers.EntityFramework/Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.csproj" />
         <ProjectReference Include="$(FoundationSource)Primitives/Rocket.Surgery.LaunchPad.Primitives.csproj" />
         <ProjectReference Include="$(FoundationSource)Primitives.Analyzers/Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj" />
         <ProjectReference Include="../Generators.TestSupport/Generators.TestSupport.csproj" />

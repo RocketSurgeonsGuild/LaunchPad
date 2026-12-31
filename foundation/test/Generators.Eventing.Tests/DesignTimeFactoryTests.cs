@@ -7,7 +7,9 @@ using Rocket.Surgery.Extensions.Testing.SourceGenerators;
 using Rocket.Surgery.LaunchPad.Analyzers.EntityFramework;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
 using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
 using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
 
 namespace Generators.Eventing.Tests;
 
@@ -164,5 +166,6 @@ public class DesignTimeFactoryTests() : EventHostTest()
            .WithAnalyzer<EventHostAnalyzer>()
            .WithAnalyzer<DesignTimeFactoryAnalyzer>()
            .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.EventHostMetadata).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.IEventPublisher).Assembly, typeof(DbContext).Assembly)
-           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization).Assembly, typeof(AzureServiceBusOptions).Assembly, typeof(EventsModelBuilderExtensions).Assembly);
+           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization).Assembly, typeof(AzureServiceBusOptions).Assembly, typeof(EventsModelBuilderExtensions).Assembly)
+           .AddReferences(typeof(OutboxServiceCollectionExtensions).Assembly, typeof(InboxServiceCollectionExtensions).Assembly);
 }

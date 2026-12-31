@@ -1,4 +1,6 @@
+using System.IO.Compression;
 using System.Runtime.InteropServices;
+using System.Xml.Linq;
 
 using Sdk.Tests.Scaffolding;
 
@@ -17,7 +19,9 @@ public class SdkEventPackageTests(string targetFramework)
     private const string AsyncApi = "Rocket.Surgery.LaunchPad.Events.AsyncApi";
     private const string AzureServiceBus = "Rocket.Surgery.LaunchPad.Events.AzureServiceBus";
     private const string AzureFunctions = "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions";
-    private const string Outbox = "Rocket.Surgery.LaunchPad.Events.EntityFramework";
+    private const string Outbox = "Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework";
+    private const string Inbox = "Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework";
+    private const string Shared = "Rocket.Surgery.LaunchPad.Events.EntityFramework";
     private const string Receiving = "Rocket.Surgery.LaunchPad.Events.Consumers";
     private const string ServerSentEvents = "Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents";
     private const string SignalR = "Rocket.Surgery.LaunchPad.Events.Producers.SignalR";
@@ -88,8 +92,11 @@ public class SdkEventPackageTests(string targetFramework)
     public async Task Should_Add_Receiving_And_The_Inbox_Beside_The_Azure_Functions_Triggers(string provider)
     {
         await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx]) ).Should().BeEquivalentTo([Receiving]);
-        await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx, provider]) ).Should().BeEquivalentTo([Outbox, Receiving]);
+        await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx, provider]) ).Should().BeEquivalentTo([Outbox, Inbox, Receiving]);
+        await ( await Added(HostModel.GenericHost, [AzureFunctions, provider]) ).Should().BeEquivalentTo([Outbox, Inbox]);
         await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx, provider], "LaunchPadEnableEventsAzureServiceBus") ).Should().BeEmpty();
+        await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx, provider], "LaunchPadEnableEventsConsumers") ).Should().BeEquivalentTo([Outbox]);
+        await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx, provider], "LaunchPadEnableEventsEntityFramework") ).Should().BeEquivalentTo([Receiving]);
     }
 
     /// <summary>
@@ -110,6 +117,20 @@ public class SdkEventPackageTests(string targetFramework)
     [Test]
     public async Task Should_Add_The_Outbox_For_The_Transport_Package() =>
         await ( await Added(HostModel.GenericHost, [AzureServiceBus, Npgsql]) ).Should().BeEquivalentTo([Outbox, AsyncApi]);
+
+    /// <summary>
+    ///     The inbox is added beside Keryx, which handles what is received: an application without it only sends.
+    /// </summary>
+    [Test]
+    [Arguments(Npgsql)]
+    [Arguments(SqlServer)]
+    [Arguments(Sqlite)]
+    public async Task Should_Add_The_Inbox_Beside_Keryx(string provider)
+    {
+        await ( await Added(HostModel.GenericHost, [AzureServiceBus, provider, Keryx]) ).Should().BeEquivalentTo([Outbox, Inbox, Receiving, AsyncApi]);
+        await ( await Added(HostModel.AspNetCore, [ServiceBus, provider, Keryx]) ).Should().BeEquivalentTo([AzureServiceBus, Outbox, Inbox, Receiving, AsyncApi]);
+        await ( await Added(HostModel.AspNetCore, [provider, Keryx]) ).Should().BeEmpty();
+    }
 
     /// <summary>
     ///     What receives is added beside Keryx, whichever way the project gets the transport, and not without the transport.
@@ -145,10 +166,10 @@ public class SdkEventPackageTests(string targetFramework)
         await ( await Added(HostModel.WebAssembly, [AzureServiceBus]) ).Should().BeEmpty();
 
     /// <summary>
-    ///     Each switch leaves its package out, and the one of Azure Service Bus everything that follows from it.
+    ///     Each switch leaves its packages out, and the one of Azure Service Bus everything that follows from it.
     /// </summary>
     [Test]
-    [Arguments("LaunchPadEnableEventsAsyncApi", new[] { AzureServiceBus, Outbox, Receiving })]
+    [Arguments("LaunchPadEnableEventsAsyncApi", new[] { AzureServiceBus, Outbox, Inbox, Receiving })]
     [Arguments("LaunchPadEnableEventsEntityFramework", new[] { AzureServiceBus, Receiving, AsyncApi })]
     [Arguments("LaunchPadEnableEventsConsumers", new[] { AzureServiceBus, Outbox, AsyncApi })]
     [Arguments("LaunchPadEnableEventsAzureServiceBus", new string[0])]
@@ -317,6 +338,62 @@ public class SdkEventPackageTests(string targetFramework)
     }
 
     /// <summary>
+    ///     An event that is delivered twice is handled once, in an application with the inbox's package alone and in one that publishes an event in
+    ///     the same transaction, which the SDK gives both packages.
+    /// </summary>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Handle_An_Event_Once(bool sends)
+    {
+        var packed = await PackedSdk.Pack();
+        using var tree = new SdkTree(packed, targetFramework);
+        var worker = HostModelShape
+                    .Project(HostModel.GenericHost, targetFramework)
+                    .Property("ImplicitUsings", "enable")
+                    .ItemPackageReference(AzureServiceBus, packed.Version)
+                    .ItemPackageReference(Keryx, Repository.PackageVersion(Keryx, targetFramework))
+                    .ItemPackageReference(Sqlite, Repository.PackageVersion(Sqlite, targetFramework));
+        if (!sends) worker.Property("LaunchPadEnableEventsEntityFramework", "false").ItemPackageReference(Inbox, packed.Version);
+        tree.AddProject("once", HostModel.GenericHost, worker);
+        var program = sends
+            ? OnceReceiver.Replace("[Receives<PadCleaned>]", "[Receives<PadCleaned>]\n[Sends<PadReady>]", StringComparison.Ordinal)
+                          .Replace("await context.SaveChangesAsync", "await publisher.PublishAsync(new PadReady(message.Event.Pad), cancellationToken);\n        await context.SaveChangesAsync", StringComparison.Ordinal)
+            : OnceReceiver;
+        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "once", "Program.cs"), program, Cancellation);
+
+        await tree.Build("once", Cancellation);
+        var output = await tree.Run("once", Cancellation);
+
+        await output.Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
+            $"""
+            1: Done
+            1: Done
+            2: Done
+            handled: 2
+            waiting: {( sends ? 2 : 0 )}
+            """
+        );
+        await Directory.GetFiles(Path.Combine(tree.Directory, "once", "bin"), $"{Outbox}.dll", SearchOption.AllDirectories).Any().Should().BeEqualTo(sends);
+    }
+
+    /// <summary>
+    ///     The outbox and the inbox use what is internal to the package they share, so an application can't have it in another version.
+    /// </summary>
+    [Test]
+    [Arguments(Outbox)]
+    [Arguments(Inbox)]
+    public async Task Should_Ask_For_Exactly_Its_Own_Version_Of_The_Shared_Package(string package)
+    {
+        var packed = await PackedSdk.Pack();
+        await using var archive = await ZipFile.OpenReadAsync(Path.Combine(packed.Feed, $"{package}.{packed.Version}.nupkg"), Cancellation);
+        await using var nuspec = await archive.Entries.Single(z => z.FullName.EndsWith(".nuspec", StringComparison.Ordinal)).OpenAsync(Cancellation);
+        var dependencies = ( await XDocument.LoadAsync(nuspec, LoadOptions.None, Cancellation) ).Descendants().Where(z => z.Name.LocalName == "dependency").ToArray();
+
+        await dependencies.Where(z => (string?)z.Attribute("id") == Shared).Select(z => (string)z.Attribute("version")!).Distinct().Should().BeEquivalentTo([$"[{packed.Version}]"]);
+    }
+
+    /// <summary>
     ///     A native AOT application that references a transport package serves its document, and only the libraries under it warn.
     /// </summary>
     [Test]
@@ -356,7 +433,7 @@ public class SdkEventPackageTests(string targetFramework)
         foreach (var package in packages) project.ItemPackageReference(package);
         tree.AddProject("app", host, project);
 
-        string[] events = [AsyncApi, AzureServiceBus, Outbox, Receiving, ServerSentEvents, SignalR, "Rocket.Surgery.LaunchPad.Events", "Rocket.Surgery.LaunchPad.Events.Producers", "Rocket.Surgery.LaunchPad.Events.AzureFunctions", AzureFunctions];
+        string[] events = [AsyncApi, AzureServiceBus, Outbox, Inbox, Shared, Receiving, ServerSentEvents, SignalR, "Rocket.Surgery.LaunchPad.Events", "Rocket.Surgery.LaunchPad.Events.Producers", "Rocket.Surgery.LaunchPad.Events.AzureFunctions", AzureFunctions];
         var references = ( await tree.Evaluate("app", Cancellation) ).PackageReferences;
         return [.. events.Where(z => references.Contains($"{z} {{LaunchPadVersion}} (SDK)"))];
     }
@@ -521,6 +598,92 @@ public class SdkEventPackageTests(string targetFramework)
             private static void Validate(IValidationBuilder<PadCleaned> v) => v.Ensure(x => x.Pad).NotEmpty();
 
             private static ValueTask<Outcome> Handle(Message message) => new(new Done());
+        }
+        """;
+
+    private const string OnceReceiver = """
+        #nullable enable
+        using System;
+        using System.Linq;
+        using System.Text.Json.Serialization;
+        using System.Threading;
+        using System.Threading.Tasks;
+        using Keryx;
+        using Microsoft.EntityFrameworkCore;
+        using Microsoft.Extensions.DependencyInjection;
+        using Microsoft.Extensions.Hosting;
+        using Microsoft.Extensions.Logging;
+        using Rocket.Surgery.LaunchPad.Events;
+        using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
+        using Rocket.Surgery.LaunchPad.Foundation;
+        using Throwaway;
+
+        var builder = Host.CreateApplicationBuilder(args);
+        builder.Logging.ClearProviders();
+        builder.Services.AddDbContext<PadContext>(options => options.UseSqlite("Data Source=pads.db"));
+        builder.Services.Configure<OutboxOptions>(options => options.SendInBackground = false);
+        builder.Services.Configure<AzureServiceBusOptions>(
+            options =>
+            {
+                options.ConnectionString = "Endpoint=sb://nowhere.invalid;SharedAccessKeyName=none;SharedAccessKey=none";
+                // There is no namespace: the events come from below.
+                options.Receive = false;
+            }
+        );
+        builder.Services.AddJsonTypeInfoResolver(OnceJson.Default);
+        using var host = await builder.ConfigureDovetail();
+        await using (var scope = host.Services.CreateAsyncScope()) await scope.ServiceProvider.GetRequiredService<PadContext>().Database.EnsureCreatedAsync();
+        await host.StartAsync();
+        foreach (var id in new[] { "1", "1", "2" })
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var outcome = await scope.ServiceProvider.GetRequiredService<ISender>().Send(new OnPadCleaned.Message(new PadCleaned("39A")) { Id = id, Subscription = "pad-crew" });
+            Console.WriteLine($"{id}: {outcome.Value!.GetType().Name}");
+        }
+
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<PadContext>();
+            Console.WriteLine($"handled: {await context.Cleanings.CountAsync()}");
+            Console.WriteLine($"waiting: {await context.Set<OutboxMessage>().CountAsync()}");
+        }
+
+        await host.StopAsync();
+
+        public record PadCleaned(string Pad);
+
+        public record PadReady(string Pad);
+
+        public sealed class Cleaning
+        {
+            public int Id { get; set; }
+
+            public required string Pad { get; set; }
+        }
+
+        public sealed class PadContext(DbContextOptions<PadContext> options) : DbContext(options)
+        {
+            public DbSet<Cleaning> Cleanings => Set<Cleaning>();
+        }
+
+        [JsonSerializable(typeof(PadCleaned))]
+        [JsonSerializable(typeof(PadReady))]
+        internal sealed partial class OnceJson : JsonSerializerContext;
+
+        [EventHost(EventTransport.AzureServiceBus, Subscription = "pad-crew")]
+        [Receives<PadCleaned>]
+        public static partial class PadReceipts;
+
+        public static partial class OnPadCleaned
+        {
+            public sealed record Message(PadCleaned Event) : Received<PadCleaned>(Event);
+
+            private static async ValueTask<Outcome> Handle(Message message, PadContext context, IEventPublisher publisher, CancellationToken cancellationToken)
+            {
+                context.Cleanings.Add(new() { Pad = message.Event.Pad });
+                await context.SaveChangesAsync(cancellationToken);
+                return new Done();
+            }
         }
         """;
 

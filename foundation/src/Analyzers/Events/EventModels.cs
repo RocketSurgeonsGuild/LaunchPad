@@ -119,15 +119,25 @@ internal static class EventNames
     public const string AzureServiceBusNamespace = "Rocket.Surgery.LaunchPad.Events.AzureServiceBus";
     public const string AzureServiceBusOptions = AzureServiceBusNamespace + ".AzureServiceBusOptions";
 
-    /// <summary>The package with the outbox a host over a broker needs to send events, and with the inbox of one that receives them.</summary>
-    public const string OutboxPackage = "Rocket.Surgery.LaunchPad.Events.EntityFramework";
+    /// <summary>The package with the outbox a host over a broker needs to send events, and what its generated code calls.</summary>
+    public const string OutboxPackage = "Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework";
 
-    /// <summary>The name of that package's assembly, which an assembly that uses it references.</summary>
-    public const string OutboxAssembly = "Rocket.Surgery.LaunchPad.Events.EntityFramework";
-
-    public const string OutboxNamespace = "Rocket.Surgery.LaunchPad.Events.EntityFramework";
+    public const string OutboxNamespace = "Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework";
     public const string OutboxExtensions = OutboxNamespace + ".OutboxServiceCollectionExtensions";
-    public const string InboxExtensions = OutboxNamespace + ".InboxServiceCollectionExtensions";
+
+    /// <summary>The package with the inbox a host over a broker needs to handle each event it receives once, and what its generated code calls.</summary>
+    public const string InboxPackage = "Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework";
+
+    public const string InboxNamespace = "Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework";
+    public const string InboxExtensions = InboxNamespace + ".InboxServiceCollectionExtensions";
+
+    /// <summary>The namespace and the assembly of what both share: the tables in the model of a DbContext.</summary>
+    public const string TablesNamespace = "Rocket.Surgery.LaunchPad.Events.EntityFramework";
+
+    public const string TablesAssembly = "Rocket.Surgery.LaunchPad.Events.EntityFramework";
+
+    /// <summary>The names of the assemblies of which one that has an event host over a broker references at least one.</summary>
+    public static readonly string[] StoreAssemblies = [OutboxPackage, InboxPackage, TablesAssembly];
 
     /// <summary>The packages a host needs: the transport as a sentence names it, the package, and a type the package has.</summary>
     /// <param name="transport">The host's transport.</param>

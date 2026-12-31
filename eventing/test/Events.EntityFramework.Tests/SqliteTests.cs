@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Rocket.Surgery.LaunchPad.Events;
-using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
 
 #pragma warning disable CA2025 // Every task that uses a host is awaited before the host is disposed
 

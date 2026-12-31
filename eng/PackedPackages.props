@@ -25,7 +25,9 @@
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Authorization.AspNetCore" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Authorization.HotChocolate" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.AzureServiceBus" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.EntityFramework" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Foundation" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.Producers" />

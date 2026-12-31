@@ -4,7 +4,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Rocket.Surgery.LaunchPad.Events.EntityFramework;
+using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+
+namespace Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
 
 /// <summary>
 ///     Adds a published event to the scope's DbContext, where the application's own SaveChanges writes it.

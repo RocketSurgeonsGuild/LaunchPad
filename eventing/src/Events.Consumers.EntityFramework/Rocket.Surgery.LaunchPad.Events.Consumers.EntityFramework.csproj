@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <PackageDescription>The inbox of LaunchPad's event hosts on Entity Framework Core, tested on PostgreSQL, SQL Server and SQLite: a received event is recorded in the same transaction as the changes of its handler, so that it is handled once.</PackageDescription>
+        <PackageTags>$(PackageTags);entityframeworkcore;efcore;events;inbox;postgresql;sqlserver;sqlite</PackageTags>
+        <LaunchPadJointUsings>false</LaunchPadJointUsings>
+    </PropertyGroup>
+    <ItemGroup>
+        <!-- It uses that package's internals. -->
+        <ProjectReference Include="..\Events.EntityFramework\Rocket.Surgery.LaunchPad.Events.EntityFramework.csproj" ExactVersion="true" />
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="Events.EntityFramework.Tests" />
+    </ItemGroup>
+</Project>

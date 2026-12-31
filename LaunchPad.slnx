@@ -67,10 +67,12 @@
     <Project Path="eventing/src/Events.AzureFunctions/Rocket.Surgery.LaunchPad.Events.AzureFunctions.csproj" />
     <Project Path="eventing/src/Events.AzureServiceBus/Rocket.Surgery.LaunchPad.Events.AzureServiceBus.csproj" />
     <Project Path="eventing/src/Events.Consumers.AzureServiceBus.AzureFunctions/Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions.csproj" />
+    <Project Path="eventing/src/Events.Consumers.EntityFramework/Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.csproj" />
     <Project Path="eventing/src/Events.EntityFramework/Rocket.Surgery.LaunchPad.Events.EntityFramework.csproj" />
     <Project Path="eventing/src/Events/Rocket.Surgery.LaunchPad.Events.csproj" />
     <Project Path="eventing/src/Events.Consumers/Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
     <Project Path="eventing/src/Events.Producers/Rocket.Surgery.LaunchPad.Events.Producers.csproj" />
+    <Project Path="eventing/src/Events.Producers.EntityFramework/Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.csproj" />
     <Project Path="eventing/src/Events.Producers.ServerSentEvents/Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.csproj" />
     <Project Path="eventing/src/Events.Producers.SignalR/Rocket.Surgery.LaunchPad.Events.Producers.SignalR.csproj" />
   </Folder>

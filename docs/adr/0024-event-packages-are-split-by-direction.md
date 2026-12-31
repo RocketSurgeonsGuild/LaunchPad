@@ -41,4 +41,4 @@ A reference also becomes readable. `Events.Producers.AzureServiceBus` in a proje
 - There are more packages, and an application that sends and receives over Azure Service Bus with an outbox and an inbox has nine of them. It names few itself, as the LaunchPad SDK adds most.
 - An application that only sends still has the inbox's table in its database, as both directions share one model. A later release can then start to receive without a migration.
 - The packages of events were never published before 2.0, so no old name is kept.
-- The new packages come one by one. Until the split of a technology is done, its base package has both directions.
+- The new packages come one by one. Until the split of a technology is done, its base package has both directions, and until `Events.Consumers` has all that receives, the inbox needs only `Events`.

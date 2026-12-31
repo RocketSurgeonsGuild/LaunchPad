@@ -1,13 +1,14 @@
 using System.Text.Json;
 
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Rocket.Surgery.LaunchPad.Events.EntityFramework;
+using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+
+namespace Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
 
 /// <summary>
 ///     Registers the outbox of event hosts.
@@ -42,6 +43,7 @@ public static class OutboxServiceCollectionExtensions
         if (services.TryAddOutbox(outbox, static provider => new OutboxStore<TContext>(provider.GetRequiredService<IServiceScopeFactory>(), provider.GetRequiredService<EventsDatabase<TContext>>(), provider.GetRequiredService<OutboxTables>())))
         {
             services.AddEventsTo<TContext>();
+            services.TryAddSingleton<OutboxTables>();
         }
 
         services.AddScoped<IEventOutbox<TEvent>>(
@@ -54,21 +56,5 @@ public static class OutboxServiceCollectionExtensions
             )
         );
         return services;
-    }
-
-    /// <summary>
-    ///     Adds the tables to a context's model, watches its commits, and has events only clients get wait for its transactions. A context with
-    ///     both an outbox and an inbox needs it once.
-    /// </summary>
-    internal static void AddEventsTo<TContext>(this IServiceCollection services)
-        where TContext : DbContext
-    {
-        if (services.Any(service => !service.IsKeyedService && service.ImplementationType == typeof(OutboxTransaction<TContext>))) return;
-
-        services.ConfigureDbContext<TContext>(static options => ( (IDbContextOptionsBuilderInfrastructure)options ).AddOrUpdateExtension(new EventsOptionsExtension()));
-        services.AddOptions();
-        services.AddSingleton<EventsDatabase<TContext>>();
-        services.TryAddSingleton<OutboxTables>();
-        services.AddScoped<IEventTransaction, OutboxTransaction<TContext>>();
     }
 }

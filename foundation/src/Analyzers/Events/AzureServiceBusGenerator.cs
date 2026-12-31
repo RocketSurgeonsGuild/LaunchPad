@@ -14,8 +14,8 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
 /// </summary>
 /// <remarks>
 ///     This is the only place that knows them all: Rocket.Surgery.LaunchPad.Events.AzureServiceBus sends and receives and references neither a database
-///     nor a mediator, Rocket.Surgery.LaunchPad.Events.EntityFramework keeps events for and from any broker, and
-///     Rocket.Surgery.LaunchPad.Events.Consumers sends an event of any broker through Keryx.
+///     nor a mediator, Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework keeps events for any broker,
+///     Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework records those from any, and Rocket.Surgery.LaunchPad.Events.Consumers sends an event of any broker through Keryx.
 /// </remarks>
 [Generator]
 public sealed class AzureServiceBusGenerator : IIncrementalGenerator
