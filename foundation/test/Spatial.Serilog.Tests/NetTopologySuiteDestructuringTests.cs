@@ -82,6 +82,40 @@ public class NetTopologySuiteDestructuringTests : LoggerTest<TestRecord>
         await Verify(logs.Select(z => z.RenderMessage())).UseParameters(type, threeD);
     }
 
+    [Test]
+    public async Task Should_Write_The_Bounding_Box_Of_A_Feature()
+    {
+        var feature = new Feature(new LineString([new(1, 2), new(3, 4)]), new AttributesTable()) { BoundingBox = new(1, 3, 2, 4) };
+
+        await Rendered(feature).Should().Contain("bbox: [1, 2, 3, 4]");
+        await Rendered(new FeatureCollection { feature }).Should().Contain("bbox: [1, 2, 3, 4]");
+    }
+
+    // It would say the same again.
+    [Test]
+    public async Task Should_Not_Write_The_Bounding_Box_Of_A_Point()
+    {
+        var feature = new Feature(new Point(1, 2), new AttributesTable()) { BoundingBox = new(1, 1, 2, 2) };
+
+        await Rendered(feature).Should().Contain("POINT (1 2)").And.NotContain("bbox");
+    }
+
+    [Test]
+    public async Task Should_Not_Write_A_Bounding_Box_That_Is_Not_There()
+    {
+        var line = new LineString([new(1, 2), new(3, 4)]);
+
+        await Rendered(new Feature(line, new AttributesTable())).Should().NotContain("bbox");
+        await Rendered(new Feature(line, new AttributesTable()) { BoundingBox = new() }).Should().NotContain("bbox");
+    }
+
+    private string Rendered(object value)
+    {
+        using var _ = CaptureLogs(out var logs);
+        Logger.Information("{@Data}", value);
+        return logs.Single().RenderMessage();
+    }
+
     public NetTopologySuiteDestructuringTests() : base(
         new(
             LogEventLevel.Information,
