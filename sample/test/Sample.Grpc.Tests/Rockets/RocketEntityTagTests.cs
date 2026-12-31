@@ -1,12 +1,9 @@
 using Grpc.Core;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-
 using Sample.Core.Domain;
-using Sample.Grpc.Tests.Helpers;
 using Sample.Grpc.Tests.Validation;
-
+using Sample.Testing;
 using CoreRocketType = Sample.Core.Domain.RocketType;
 using GrpcRocketType = Sample.Grpc.RocketType;
 using R = Sample.Grpc.Rockets;
@@ -17,7 +14,7 @@ namespace Sample.Grpc.Tests.Rockets;
 ///     The proto-first service carries a rocket's version as its <c>Version</c> field, sent back as <c>IfMatch</c> (a stale one is
 ///     <see cref="StatusCode.Aborted" />), and the create operation's idempotency key as <c>IdempotencyKey</c>; an empty field is none.
 /// </summary>
-public class RocketEntityTagTests : WebAppFixtureTest
+public class RocketEntityTagTests : WebAppFixtureTest<Program>
 {
     [Test]
     public async Task Should_Not_Edit_A_Rocket_With_A_Stale_Version()

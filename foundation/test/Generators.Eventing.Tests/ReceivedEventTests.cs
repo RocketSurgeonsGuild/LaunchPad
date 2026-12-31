@@ -170,7 +170,7 @@ public class ReceivedEventTests() : EventHostTest()
     }
 
     private async Task<TestProjectBuilder> ReceivingServer(string events = Events, Type[]? packages = null) =>
-        Server(Mediator.Keryx, await CompileContracts(Mediator.Keryx, events, typeof(EventHostMetadata).Assembly, typeof(IEventPublisher).Assembly, typeof(EventReceiver).Assembly), withMinimalApi: false)
+        Server(await CompileContracts(events, typeof(EventHostMetadata).Assembly, typeof(IEventPublisher).Assembly, typeof(EventReceiver).Assembly), withMinimalApi: false)
            .WithLanguageVersion(LanguageVersion.Preview)
            .WithGenerator<AzureServiceBusGenerator>()
            .WithGenerator<ServerSentEventsGenerator>()

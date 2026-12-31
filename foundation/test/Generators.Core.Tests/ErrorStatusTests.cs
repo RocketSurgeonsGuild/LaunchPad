@@ -54,8 +54,8 @@ public class ErrorStatusTests() : GeneratorTest()
 
     private async Task<string> Generate(HostCase host, string declaration)
     {
-        var contracts = await CompileContracts(Mediator.Keryx, "namespace Sample.Contracts { public sealed record Placeholder; }");
-        var server = host is HostCase.GrpcService ? GrpcServer(Mediator.Keryx, contracts) : GraphQLServer(Mediator.Keryx, contracts);
+        var contracts = await CompileContracts("namespace Sample.Contracts { public sealed record Placeholder; }");
+        var server = host is HostCase.GrpcService ? GrpcServer(contracts) : GraphQLServer(contracts);
         var result = await server
                           .AddSources(
                                $$"""

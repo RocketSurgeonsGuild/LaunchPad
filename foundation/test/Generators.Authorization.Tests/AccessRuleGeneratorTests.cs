@@ -60,7 +60,7 @@ public class AccessRuleGeneratorTests() : GeneratorTest()
     {
         // The .proto and its mappings are those of the shared contracts.
         const string request = "[ApiOperation(Summary = \"Load a rocket\")]";
-        var contracts = Contracts.For(Mediator.Keryx).Replace(request, $"[Rocket.Surgery.LaunchPad.Authorization.RequireScope(\"rockets:read\")] {request}", StringComparison.Ordinal);
+        var contracts = Contracts.Source.Replace(request, $"[Rocket.Surgery.LaunchPad.Authorization.RequireScope(\"rockets:read\")] {request}", StringComparison.Ordinal);
         var generated = await Generated("GrpcProtoService", ProtoFirst.RocketsOperations, expected: null, contracts: contracts);
 
         await generated.Should().Contain($"{AccessOf("GetRocket")}]");
@@ -134,14 +134,14 @@ public class AccessRuleGeneratorTests() : GeneratorTest()
     private async Task<GeneratorTestResults> Generate(string host, string operations, string? declaration = null, string source = Requests, bool package = true)
     {
         Assembly[] rules = [typeof(RequireScopeAttribute).Assembly];
-        var contracts = await CompileContracts(Mediator.Keryx, source, [.. rules, typeof(System.Runtime.Serialization.DataContractAttribute).Assembly]);
+        var contracts = await CompileContracts(source, [.. rules, typeof(System.Runtime.Serialization.DataContractAttribute).Assembly]);
         var builder = host switch
         {
-            "MinimalApi" => Server(Mediator.Keryx, contracts).AddReferences(OpenApi),
-            "Controller" => Controllers(Mediator.Keryx, contracts).AddReferences(OpenApi),
-            "GrpcService" => GrpcServer(Mediator.Keryx, contracts),
-            "GrpcProtoService" => ProtoGrpcServer(Mediator.Keryx, contracts).AddSources(ProtoFirst.RocketsProto, ProtoFirst.RocketsMappings),
-            _ => GraphQLServer(Mediator.Keryx, contracts),
+            "MinimalApi" => Server(contracts).AddReferences(OpenApi),
+            "Controller" => Controllers(contracts).AddReferences(OpenApi),
+            "GrpcService" => GrpcServer(contracts),
+            "GrpcProtoService" => ProtoGrpcServer(contracts).AddSources(ProtoFirst.RocketsProto, ProtoFirst.RocketsMappings),
+            _ => GraphQLServer(contracts),
         };
         return await builder.AddReferences(rules)
                             .AddReferences(package ? [typeof(RequireAccessOfAttribute<>).Assembly] : [])

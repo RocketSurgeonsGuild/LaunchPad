@@ -1,18 +1,15 @@
 using Grpc.Core;
-
 using Microsoft.Extensions.DependencyInjection;
-
 using Sample.Core;
 using Sample.Core.Domain;
-using Sample.Grpc.Tests.Helpers;
 using Sample.Grpc.Tests.Validation;
-
+using Sample.Testing;
 using R = Sample.Grpc.Rockets;
 
 namespace Sample.Grpc.Tests.Rockets;
 
 /// <summary>The rockets one page at a time, carried as a page message.</summary>
-public class ListRocketsTests : WebAppFixtureTest
+public class ListRocketsTests : WebAppFixtureTest<Program>
 {
     [Test]
     public async Task Should_List_Rockets()

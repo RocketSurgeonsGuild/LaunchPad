@@ -3,11 +3,14 @@
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
         <IsPackable>false</IsPackable>
+        <!-- The analyzer assembly's internals (InternalsVisibleTo) include Polyfill's NotNullAttribute, which the global alias would make ambiguous. -->
         <LaunchPadNotNullUsing>false</LaunchPadNotNullUsing>
+        <!-- What it writes is ambiguous here, as the analyzer assembly shows its internals to these tests. -->
+        <LaunchPadOpenApiXmlComments>false</LaunchPadOpenApiXmlComments>
     </PropertyGroup>
     <ItemGroup>
-        <Compile Include="$(SharedTests)CompilerDiagnostics.cs;$(SharedTests)GeneratorTestCompilation.cs" LinkBase="Shared" />
-        <Using Include="Rocket.Surgery.LaunchPad.TestSupport" />
+        <ProjectReference Include="../Generators.TestSupport/Generators.TestSupport.csproj" />
+        <Using Include="Generators.TestSupport" />
         <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <!-- The generator and analyzers, referenced as an assembly so the tests can run them on their own compilations. -->
         <ProjectReference Include="..\..\src\Analyzers\Rocket.Surgery.LaunchPad.Analyzers.csproj" />
@@ -19,8 +22,5 @@
         <PackageReference Include="Verify.SourceGenerators" />
         <!-- What the test compilations reference: the generator registers validators and validates options only when these resolve. -->
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
-    </ItemGroup>
-    <ItemGroup>
-        <!-- The analyzer assembly's internals (InternalsVisibleTo) include Polyfill's NotNullAttribute, which the global alias would make ambiguous. -->
     </ItemGroup>
 </Project>

@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.Xml.Linq;
-using Hosting.Tests.Scaffolding;
+using Builds.TestSupport;
 using Repository.Tests.Scaffolding;
 
 namespace Repository.Tests;
