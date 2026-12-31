@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 
 namespace Rocket.Surgery.LaunchPad.Events;
 
@@ -20,7 +21,10 @@ public static class EventPublisherServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddLogging();
+        services.AddOptions();
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<EventPushQueue>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, EventPushQueue>(provider => provider.GetRequiredService<EventPushQueue>()));
         services.TryAddScoped<IEventPublisher, EventPublisher>();
         return services;
     }
