@@ -90,6 +90,29 @@ public sealed class Fleet
     public Crew Second { get; set; } = new("Ada");
 }
 
+/// <summary>Holds simple values, objects with rules of their own, and objects whose rules are here.</summary>
+public sealed partial record Cargo(IReadOnlyList<string?> Labels, IReadOnlyList<Crew?> Crews, IReadOnlyList<Hull> Hulls)
+{
+    private static void Validate(IValidationBuilder<Cargo> v)
+    {
+        v.EnsureEach(z => z.Labels).MaxLength(3);
+        v.Ensure(z => z.Crews).ValidateNested();
+        v.EnsureEach(z => z.Hulls, h => h.Ensure(z => z.Plates).GreaterThan(0));
+    }
+}
+
+/// <summary>The form of one.</summary>
+[Mutable<Cargo>]
+public sealed partial class CargoModel;
+
+/// <summary>Holds ships, each with a crew of its own. The view model's own validator has no rule for them.</summary>
+[Validate]
+public sealed record Convoy([property: NotEmpty] string Name, [property: ValidateNested] IReadOnlyList<Vessel?> Ships, [property: ValidateNested] Vessel? Lead = null);
+
+/// <summary>The form of one.</summary>
+[Mutable<Convoy>]
+public sealed partial class ConvoyModel;
+
 /// <summary>What a form asks: whose a failure is, and what the rules of one input say.</summary>
 public class ValidatedFieldsTests
 {
@@ -152,6 +175,69 @@ public class ValidatedFieldsTests
         await Located(yard, "Docks[1].Load").Should().BeEqualTo((yard.Docks[1]!, "Load"));
         await Located(yard, "Docks[0]").Should().BeEqualTo((yard.Docks, "0"));
         await ( await Validate(yard, yard.Docks[1]!, "Load") ).Should().BeEquivalentTo(["Docks[1].Load:NotEmpty"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Should_Find_The_Simple_Values_Of_A_Collection()
+    {
+        var cargo = new Cargo(new List<string?> { "a", null, "long" }, new List<Crew?> { null, new("") }, new List<Hull> { null!, new() });
+
+        await Located(cargo, "Labels[2]").Should().BeEqualTo((cargo.Labels, "2"));
+        await Located(cargo, "Labels[1]").Should().BeEqualTo((cargo.Labels, "1"));
+        await ( await Validate(cargo, cargo.Labels, "2") ).Should().BeEquivalentTo(["Labels[2]:MaxLength"], CollectionOrdering.Matching);
+        await ( await Validate(cargo, cargo.Labels, "1") ).Should().BeEmpty();
+        await ( await Validate(cargo, cargo.Crews[1]!, "Captain") ).Should().BeEquivalentTo(["Crews[1].Captain:NotEmpty"], CollectionOrdering.Matching);
+        await Located(cargo, "Hulls[1].Plates").Should().BeEqualTo((cargo.Hulls[1], "Plates"));
+    }
+
+    [Test]
+    public async Task Should_Find_The_Simple_Values_Of_A_Collection_In_A_View_Model()
+    {
+        var cargo = new CargoModel { Labels = new List<string?> { "a", null, "long" }, Crews = new List<Crew?> { null, new("") }, Hulls = new List<Hull> { null!, new() } };
+
+        await Located(cargo, "Labels[2]").Should().BeEqualTo((cargo.Labels, "2"));
+        await Located(cargo, "Labels[1]").Should().BeEqualTo((cargo.Labels, "1"));
+        await Located(cargo, "Crews[1].Captain").Should().BeEqualTo((cargo.Crews[1]!, "Captain"));
+        await ( await Validate(cargo, cargo.Labels, "2") ).Should().BeEquivalentTo(["Labels[2]:MaxLength"], CollectionOrdering.Matching);
+        await ( await Validate(cargo, cargo.Crews[1]!, "Captain") ).Should().BeEquivalentTo(["Crews[1].Captain:NotEmpty"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Should_Find_What_Is_In_The_Objects_A_View_Model_Holds()
+    {
+        var convoy = new ConvoyModel { Ships = new List<Vessel?> { null, new() { Crew = new("") }, new() { Crew = new("") } }, Lead = new() { Crew = new("") } };
+
+        await Located(convoy, "Ships[1].Crew.Captain").Should().BeEqualTo((convoy.Ships[1]!.Crew, "Captain"));
+        await Located(convoy, "Ships[2].Crew.Captain").Should().BeEqualTo((convoy.Ships[2]!.Crew, "Captain"));
+        await Located(convoy, "Lead.Crew.Captain").Should().BeEqualTo((convoy.Lead!.Crew, "Captain"));
+        await ( await Validate(convoy, convoy.Ships[2]!.Crew, "Captain") ).Should().BeEquivalentTo(["Ships[2].Crew.Captain:NotEmpty"], CollectionOrdering.Matching);
+        await ( await Validate(convoy, convoy.Lead!.Crew, "Captain") ).Should().BeEquivalentTo(["Lead.Crew.Captain:NotEmpty"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    [Arguments("3")]
+    [Arguments("-1")]
+    [Arguments("first")]
+    public async Task Should_Not_Know_An_Item_The_Collection_Does_Not_Have(string item)
+    {
+        var cargo = new Cargo(new List<string?> { "a", "b", "c" }, [], []);
+        await using var services = Services();
+
+        await Fields(services, cargo).Find(cargo.Labels, "2").Should().NotBeNull();
+        await Fields(services, cargo).Find(cargo.Labels, item).Should().BeNull();
+    }
+
+    // The validator of the hull is written by hand and says nothing of what is in it.
+    [Test]
+    [Arguments("Hull.Frame.Width")]
+    [Arguments("Hull.Bolts[2]")]
+    [Arguments("Hull.Bolts[2].Size")]
+    [Arguments("Docks[1].Pumps[0].Valve.Size")]
+    public async Task Should_Leave_What_Is_Below_An_Object_No_Validator_Looked_Into_To_The_Whole_Value(string path)
+    {
+        var yard = new Yard { Docks = [null, new()] };
+
+        await Located(yard, path).Should().BeEqualTo((yard, path));
     }
 
     [Test]

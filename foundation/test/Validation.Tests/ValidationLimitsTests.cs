@@ -94,8 +94,11 @@ public sealed partial record Waiting(string Name)
 
 /// <summary>What validating a request may cost, and how much an answer says.</summary>
 [NotInParallel]
-public class ValidationLimitsTests
+public partial class ValidationLimitsTests
 {
+    [GeneratedRegex("^(a+)+$", RegexOptions.CultureInvariant, 50)]
+    private static partial Regex Brief();
+
     private const string TooSlow = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!";
 
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
@@ -257,6 +260,31 @@ public class ValidationLimitsTests
         }
     }
 
+    // Each of them is done long before the time is up: together they take all of it.
+    [Test]
+    public async Task Should_Count_The_Time_Of_The_Patterns_That_Are_Done_In_Time()
+    {
+        var value = new string('a', 100_000);
+        using var scope = new ValidationLimits { MaxPatternTime = TimeSpan.FromMilliseconds(200) }.Begin();
+
+        await Rule.MatchesInTime(value, Slow.Backtracks()).Should().BeTrue();
+        var started = Stopwatch.GetTimestamp();
+        var isInTime = true;
+        while (isInTime && Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(30)) isInTime = Rule.MatchesInTime(value, Slow.Backtracks());
+
+        await isInTime.Should().BeFalse();
+    }
+
+    // With the time of all it would use that up, and leave none for the other.
+    [Test]
+    public async Task Should_Leave_A_Pattern_A_Shorter_Time_Of_Its_Own()
+    {
+        using var scope = new ValidationLimits { MaxPatternTime = TimeSpan.FromSeconds(5) }.Begin();
+
+        await Rule.MatchesInTime(TooSlow, Brief()).Should().BeFalse();
+        await Rule.MatchesInTime("aaa", Slow.Backtracks()).Should().BeTrue();
+    }
+
     // Something that must not match would be let through, were the answer that it doesn't.
     [Test]
     public async Task Should_Throw_In_Code_Of_The_Application_Where_A_Pattern_Takes_Too_Long()
@@ -330,6 +358,30 @@ public class ValidationLimitsTests
         var size = ValidationJson.ToText(warnings).Length;
 
         await ValidationJson.ToText(warnings, new() { MaxNoticesSize = size }).Should().BeEqualTo(ValidationJson.ToText(warnings));
+        await ValidationJson.ToText(warnings, new() { MaxNoticesSize = size - 1 }).Should().Contain(ValidationLimits.MoreFailures);
+    }
+
+    // Each line takes 100 bytes, the one that says that there are more 44, a line end 3 and the detail 10.
+    [Test]
+    [Arguments(null, 306, 3)]
+    [Arguments(null, 305, 2)]
+    [Arguments(null, 250, 2)]
+    [Arguments(null, 249, 1)]
+    [Arguments(null, 147, 1)]
+    [Arguments(null, 146, 0)]
+    [Arguments("Not valid.", 319, 3)]
+    [Arguments("Not valid.", 318, 2)]
+    [Arguments("Not valid.", 263, 2)]
+    [Arguments("Not valid.", 262, 1)]
+    public async Task Should_Have_Each_Line_That_Fits(string? detail, int size, int lines)
+    {
+        ValidationNotices.Begin(new() { MaxDetailSize = size });
+        ValidationError[] errors = [new("A", new('a', 100)), new("B", new('b', 100)), new("C", new('c', 100))];
+
+        var expected = errors.Take(lines).Select(static z => z.Message);
+        if (detail is not null) expected = expected.Prepend(detail);
+        if (lines < errors.Length) expected = expected.Append("There are more failures than are listed here");
+        await ValidationErrors.Describe(detail, new Dictionary<string, ValidationError[]> { [""] = errors }).Should().BeEqualTo(string.Join('\n', expected));
     }
 
     [Test]
@@ -358,6 +410,32 @@ public class ValidationLimitsTests
         await detail.Should().StartWith("\u0436\u0436");
         await detail.Should().EndWith("...\nName: Name must not be empty");
         await Encoded(detail).Should().BeBetween(480, 1024);
+    }
+
+    // The detail has 300 bytes, and each of the two lines 100 and three for the end of the line before it.
+    [Test]
+    [Arguments(506, 300, "")]
+    [Arguments(505, 249, "...")]
+    public async Task Should_Shorten_A_Long_Detail_Only_Where_The_Errors_Do_Not_Fit_Beside_It(int size, int length, string end)
+    {
+        ValidationNotices.Begin(new() { MaxDetailSize = size });
+        ValidationError[] errors = [new("A", new('a', 100)), new("B", new('b', 100))];
+
+        await ValidationErrors.Describe(new('x', 300), new Dictionary<string, ValidationError[]> { [""] = errors })
+                              .Should().BeEqualTo($"{new string('x', length)}{end}\n{errors[0].Message}\n{errors[1].Message}");
+    }
+
+    // The application may have words of its own for it.
+    [Test]
+    [Arguments(60, true)]
+    [Arguments(59, false)]
+    public async Task Should_Say_That_There_Are_More_Failures_In_The_Words_Of_The_Application_Where_They_Fit(int size, bool fits)
+    {
+        ValidationNotices.Begin(new() { MaxDetailSize = size });
+        var own = new string('z', 60);
+
+        await ValidationErrors.Describe(null, new Dictionary<string, ValidationError[]> { [""] = [new(ValidationLimits.MoreFailures, own)] })
+                              .Should().BeEqualTo(fits ? own : "There are more failures than are listed here");
     }
 
     [Test]
@@ -440,6 +518,37 @@ public class ValidationLimitsTests
         await Result(30).Should().BeEqualTo(Result(30));
         await Result(30).GetHashCode().Should().BeEqualTo(Result(30).GetHashCode());
         await ( Result(30) == Result(31) ).Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Should_Tell_Failures_Apart_That_Differ_In_One_Member()
+    {
+        var failure = new ValidationFailure("Name", "MaxLength", "too long", ValidationSeverity.Error, [new("Max", 30)]);
+        ValidationFailure[] others =
+        [
+            failure with { Path = "Title" },
+            failure with { Code = "Length" },
+            failure with { Message = "too short" },
+            failure with { Severity = ValidationSeverity.Warning },
+            failure with { Arguments = [new("Min", 30)] },
+            failure with { Arguments = [new("Max", 31)] },
+            failure with { Arguments = [new("Max", null)] },
+            failure with { Arguments = [new("Max", 30), new("Name", "Name")] },
+            failure with { Arguments = [] },
+        ];
+
+        await failure.Equals(null).Should().BeFalse();
+        foreach (var other in others)
+        {
+            await failure.Equals(other).Should().BeFalse();
+            await failure.GetHashCode().Should().NotBeEqualTo(other.GetHashCode());
+            await new ValidationResult([failure]).Equals(new([other])).Should().BeFalse();
+            await new ValidationResult([failure]).GetHashCode().Should().NotBeEqualTo(new ValidationResult([other]).GetHashCode());
+        }
+
+        await ( failure with { Arguments = [] } ).Should().BeEqualTo(failure with { Arguments = default });
+        await new ValidationResult([failure]).Equals(ValidationResult.Valid).Should().BeFalse();
+        await new ValidationResult([failure]).GetHashCode().Should().NotBeEqualTo(ValidationResult.Valid.GetHashCode());
     }
 
     [Test]
