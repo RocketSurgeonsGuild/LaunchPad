@@ -13,7 +13,7 @@ One reason a request is not valid, as every transport tells its client: in the `
 ## ValidationError(string, string)
 
 - Name: `Constructor(string, string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.d981eb1c0cbf9a74142b3328ebe5ab4d3207cf14/foundation/src/Foundation/Problems.cs#L58-L64)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.195d34d994e3beef3a1e214a8d2b22e2baac1259/foundation/src/Foundation/Problems.cs#L58-L64)
 
 One reason a request is not valid, as every transport tells its client: in the `Errors` of [Invalid](/LaunchPad/api/rocket.surgery.launchpad.foundation/invalid.md) and [UnprocessableEntity](/LaunchPad/api/rocket.surgery.launchpad.foundation/unprocessableentity.md), by the path of the member it is about.
 

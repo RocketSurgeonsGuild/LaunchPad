@@ -14,7 +14,7 @@ Makes the [Reject](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/reje
 
 - Name: `Create(UnprocessableEntity)`
 - Returns: [Outcome](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/outcome.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.d981eb1c0cbf9a74142b3328ebe5ab4d3207cf14/eventing/src/Events.Consumers/ReceivedEventRejection.cs#L18-L22)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.195d34d994e3beef3a1e214a8d2b22e2baac1259/eventing/src/Events.Consumers/ReceivedEventRejection.cs#L18-L22)
 
 Makes the result that carries the validation failures.
 
