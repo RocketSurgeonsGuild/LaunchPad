@@ -107,17 +107,17 @@ public class LibraryOpenApiTests() : GeneratorTest()
         await ( await Reported(await Library(HostCase.MinimalApi)) ).Should().BeEmpty();
     }
 
-    private async Task<TestProjectBuilder> Server() => Server(Mediator.Keryx, await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx))).AddGlobalOption(Switch, "");
+    private async Task<TestProjectBuilder> Server() => Server(await CompileContracts(Contracts.Source)).AddGlobalOption(Switch, "");
 
     private async Task<TestProjectBuilder> Library(HostCase host)
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
+        var contracts = await CompileContracts(Contracts.Source);
         var (server, source) = host switch
         {
-            HostCase.MinimalApi => (Server(Mediator.Keryx, contracts), Endpoints),
-            HostCase.Controller => (Controllers(Mediator.Keryx, contracts), Controller),
-            HostCase.GrpcService => (GrpcServer(Mediator.Keryx, contracts), Service),
-            HostCase.GraphQLMutation => (GraphQLServer(Mediator.Keryx, contracts), Mutations),
+            HostCase.MinimalApi => (Server(contracts), Endpoints),
+            HostCase.Controller => (Controllers(contracts), Controller),
+            HostCase.GrpcService => (GrpcServer(contracts), Service),
+            HostCase.GraphQLMutation => (GraphQLServer(contracts), Mutations),
             _ => throw new ArgumentOutOfRangeException(nameof(host), host, null),
         };
         return server.AddSources(source).AddGlobalOption(Switch, "");

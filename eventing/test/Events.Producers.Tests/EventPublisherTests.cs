@@ -1,0 +1,391 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
+
+using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Tests;
+
+namespace Events.Producers.Tests;
+
+/// <summary>
+///     Publishing an event gives it to every event host that lists it, once, with one ID and time.
+/// </summary>
+public class EventPublisherTests
+{
+    private static readonly DateTimeOffset _now = new(2026, 7, 20, 20, 17, 40, TimeSpan.Zero);
+
+    private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
+
+    [Test]
+    public async Task Should_Give_An_Event_To_Every_Host_With_One_Id_And_Time()
+    {
+        var (first, second) = (new Pusher(), new Pusher());
+        await using var services = Services(first, second);
+
+        await Publish(services, new Launched("39A"));
+        await Publish(services, new Launched("40"));
+
+        await first.Pushed.Select(p => p.Event.Pad).Should().BeEquivalentTo(["39A", "40"], CollectionOrdering.Matching);
+        await second.Pushed.Should().BeEquivalentTo(first.Pushed, CollectionOrdering.Matching);
+        await first.Pushed.Select(p => p.Time).Distinct().Should().BeEquivalentTo([_now]);
+        await first.Pushed[0].Id.Should().NotBeEqualTo(first.Pushed[1].Id);
+        // The version and the time a version 7 UUID starts with: a receiver can sort by the ID.
+        await Guid.Parse(first.Pushed[0].Id).Version.Should().BeEqualTo(7);
+        await first.Pushed[0].Id[..13].Should().BeEqualTo(Guid.CreateVersion7(_now).ToString()[..13]);
+    }
+
+    [Test]
+    public async Task Should_Do_Nothing_With_An_Event_No_Host_Lists()
+    {
+        await using var services = Services();
+
+        await Assert.That(async () => await Publish(services, new Launched("39A"))).ThrowsNothing();
+    }
+
+    // The type argument decides, not the value's own type.
+    [Test]
+    public async Task Should_Publish_As_The_Static_Type()
+    {
+        var pusher = new Pusher();
+        await using var services = Services(pusher);
+
+        await Publish<object>(services, new Launched("39A"));
+
+        await pusher.Pushed.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Should_Give_An_Event_To_The_Other_Hosts_When_One_Fails()
+    {
+        var (failure, second) = (new InvalidOperationException("no JSON metadata"), new Pusher());
+        await using var services = Services(new Pusher(failure), second);
+
+        var thrown = await Assert.That(async () => await Publish(services, new Launched("39A"))).Throws<InvalidOperationException>();
+
+        await thrown.Should().BeSameReferenceAs(failure);
+        await second.Pushed.Count.Should().BeEqualTo(1);
+    }
+
+    [Test]
+    public async Task Should_Throw_Every_Failure_When_Several_Hosts_Fail()
+    {
+        await using var services = Services(new Pusher(new InvalidOperationException("first")), new Pusher(new InvalidOperationException("second")));
+
+        var thrown = await Assert.That(async () => await Publish(services, new Launched("39A"))).Throws<AggregateException>();
+
+        await thrown!.InnerExceptions.Select(e => e.Message).Should().BeEquivalentTo(["first", "second"]);
+    }
+
+    [Test]
+    public async Task Should_Stop_When_Cancelled()
+    {
+        using var cancelled = new CancellationTokenSource();
+        var (first, second) = (new Pusher { OnPush = cancelled.Cancel }, new Pusher());
+        await using var services = Services(first, second);
+
+        await Assert.That(async () => await Publish(services, new Launched("39A"), cancelled.Token)).Throws<OperationCanceledException>();
+        await Assert.That(async () => await Publish(services, new Launched("40"), cancelled.Token)).Throws<OperationCanceledException>();
+
+        await first.Pushed.Select(p => p.Event.Pad).Should().BeEquivalentTo(["39A"]);
+        await second.Pushed.Should().BeEmpty();
+    }
+
+    // What an outbox keeps can still be rolled back, and what a client got can't be taken back.
+    [Test]
+    public async Task Should_Push_What_An_Outbox_Keeps_Once_It_Is_Committed()
+    {
+        var (outbox, pusher) = (new Outbox(), new Pusher());
+        await using var services = Services([outbox], [pusher]);
+
+        await Publish(services, new Launched("39A"));
+        await outbox.Added.Count.Should().BeEqualTo(1);
+        await pusher.Pushed.Should().BeEmpty();
+
+        // A store that reports a commit twice pushes once.
+        await outbox.Commits.Single()!.CommittedAsync();
+        await outbox.Commits.Single()!.CommittedAsync();
+
+        await pusher.Pushed.Should().BeEquivalentTo(outbox.Added);
+        await outbox.Commits.Single()!.EventId.Should().BeEqualTo(outbox.Added.Single().Id);
+        await outbox.Commits.Single()!.EventType.Should().BeEqualTo(typeof(Launched));
+    }
+
+    [Test]
+    public async Task Should_Push_Once_Every_Outbox_Has_Committed()
+    {
+        var (first, second, pusher) = (new Outbox(), new Outbox(), new Pusher());
+        await using var services = Services([first, second], [pusher]);
+
+        await Publish(services, new Launched("39A"));
+        await first.Commits.Single()!.CommittedAsync();
+        await first.Commits.Single()!.CommittedAsync();
+        await pusher.Pushed.Should().BeEmpty();
+        await second.Commits.Single()!.CommittedAsync();
+
+        await pusher.Pushed.Count.Should().BeEqualTo(1);
+    }
+
+    // A database without transactions, where adding is saving.
+    [Test]
+    public async Task Should_Push_When_An_Outbox_Commits_At_Once()
+    {
+        var pusher = new Pusher();
+        await using var services = Services([new Outbox { CommitsAtOnce = true }], [pusher]);
+
+        await Publish(services, new Launched("39A"));
+
+        await pusher.Pushed.Count.Should().BeEqualTo(1);
+    }
+
+    [Test]
+    public async Task Should_Have_Nothing_To_Commit_When_No_Host_Pushes_An_Event()
+    {
+        var outbox = new Outbox();
+        await using var services = Services([outbox], []);
+
+        await Publish(services, new Launched("39A"));
+
+        await outbox.Commits.Should().BeEquivalentTo([(EventCommit?)null]);
+    }
+
+    // The caller has its answer by then, and the token of its request can be cancelled.
+    [Test]
+    public async Task Should_Log_A_Push_That_Fails_After_The_Commit()
+    {
+        var (logs, failure) = (new TestLogs(), new InvalidOperationException("no JSON metadata"));
+        using var request = new CancellationTokenSource();
+        var (outbox, failing, second) = (new Outbox(), new Pusher(failure), new Pusher());
+        await using var services = Services([outbox], [failing, second], collection => collection.AddLogging(logging => logging.AddProvider(logs)));
+
+        await Publish(services, new Launched("39A"), request.Token);
+        await request.CancelAsync();
+        await outbox.Commits.Single()!.CommittedAsync();
+
+        await second.Pushed.Count.Should().BeEqualTo(1);
+        await logs.Failures.Single().Should().BeSameReferenceAs(failure);
+        await logs.Of(LogLevel.Error).Single().Should().Contain($"({outbox.Added.Single().Id}) was committed");
+    }
+
+    // The commit waits for the push, and with it the request and its database connection.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Give_Up_On_A_Push_That_Takes_Too_Long_After_The_Commit(bool looksAtItsToken)
+    {
+        var (logs, time) = (new TestLogs(), new FakeTimeProvider(_now));
+        var (outbox, hanging, second) = (new Outbox(), new Pusher { Hangs = looksAtItsToken ? token => Task.Delay(Timeout.Infinite, token) : _ => new TaskCompletionSource().Task }, new Pusher());
+        await using var services = Services([outbox], [hanging, second], collection => collection.AddSingleton<TimeProvider>(time).AddLogging(logging => logging.AddProvider(logs)));
+        await Publish(services, new Launched("39A"));
+
+        var committed = outbox.Commits.Single()!.CommittedAsync().AsTask();
+        await committed.IsCompleted.Should().BeFalse();
+        time.Advance(TimeSpan.FromSeconds(10));
+        await committed.WaitAsync(TimeSpan.FromSeconds(10), Cancellation);
+
+        await second.Pushed.Count.Should().BeEqualTo(1);
+        await ( logs.Failures.Single() is TimeoutException ).Should().BeTrue();
+        await logs.Of(LogLevel.Error).Should().HaveSingleItem();
+    }
+
+    // Whoever published it waits, and is told which host it was. The other hosts have had it by then.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Give_Up_On_A_Push_That_Takes_Too_Long_Outside_A_Transaction(bool looksAtItsToken)
+    {
+        var time = new FakeTimeProvider(_now);
+        var (hanging, second) = (new Pusher { Hangs = looksAtItsToken ? token => Task.Delay(Timeout.Infinite, token) : _ => new TaskCompletionSource().Task }, new Pusher());
+        await using var services = Services([], [hanging, second], collection => collection.AddSingleton<TimeProvider>(time));
+
+        var published = Publish(services, new Launched("39A"));
+        await published.IsCompleted.Should().BeFalse();
+        time.Advance(TimeSpan.FromSeconds(10));
+
+        var thrown = await Assert.That(() => published.WaitAsync(TimeSpan.FromSeconds(10), Cancellation)).Throws<TimeoutException>();
+        await thrown!.Message.Should().Contain($"{typeof(Pusher)}").And.Contain($"{typeof(Launched)}").And.Contain("10 seconds");
+        await second.Pushed.Count.Should().BeEqualTo(1);
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Stop_Waiting_For_A_Push_When_The_Caller_Does(bool looksAtItsToken)
+    {
+        using var request = new CancellationTokenSource();
+        var hanging = new Pusher { Hangs = looksAtItsToken ? token => Task.Delay(Timeout.Infinite, token) : _ => new TaskCompletionSource().Task };
+        await using var services = Services([], [hanging]);
+
+        var published = Publish(services, new Launched("39A"), request.Token);
+        await request.CancelAsync();
+
+        await Assert.That(() => published.WaitAsync(TimeSpan.FromSeconds(10), Cancellation)).Throws<OperationCanceledException>();
+    }
+
+    // Nobody waits for it any more, but it says what went wrong. One that only ends because it was given up says nothing new.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Log_A_Push_That_Fails_After_It_Was_Given_Up(bool afterACommit)
+    {
+        var (logs, time, failure, push) = (new TestLogs(), new FakeTimeProvider(_now), new InvalidOperationException("the backplane is gone"), new TaskCompletionSource());
+        var outbox = new Outbox { CommitsAtOnce = true };
+        await using var services = Services(
+            afterACommit ? [outbox] : [],
+            [new Pusher { Hangs = _ => push.Task }, new Pusher { Hangs = token => Task.Delay(Timeout.Infinite, token) }],
+            collection => collection.AddSingleton<TimeProvider>(time).AddLogging(logging => logging.AddProvider(logs))
+        );
+        var published = Publish(services, new Launched("39A"));
+        // The second is pushed once the first was given up, and has its own ten seconds.
+        await SpinUntil(
+            () =>
+            {
+                time.Advance(TimeSpan.FromSeconds(1));
+                return published.IsCompleted;
+            }
+        );
+        var before = logs.Of(LogLevel.Error).Count();
+
+        push.SetException(failure);
+
+        await SpinUntil(() => logs.Of(LogLevel.Error).Count() > before);
+        await logs.Failures.Last().Should().BeSameReferenceAs(failure);
+        await logs.Of(LogLevel.Error).Last().Should().Contain($"{typeof(Pusher)}");
+        await logs.Of(LogLevel.Error).Count().Should().BeEqualTo(before + 1);
+    }
+
+    // Nothing will say whether what the event is about was saved.
+    [Test]
+    public async Task Should_Throw_And_Not_Push_When_An_Outbox_Can_Not_Keep_An_Event()
+    {
+        var (failure, second, pusher) = (new InvalidOperationException("no JSON metadata"), new Outbox(), new Pusher());
+        await using var services = Services([new Outbox(failure), second], [pusher]);
+
+        var thrown = await Assert.That(async () => await Publish(services, new Launched("39A"))).Throws<InvalidOperationException>();
+        await second.Commits.Single()!.CommittedAsync();
+
+        await thrown.Should().BeSameReferenceAs(failure);
+        await pusher.Pushed.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Should_Wait_For_A_Transaction_When_No_Outbox_Lists_An_Event()
+    {
+        var (open, none, pusher) = (new Transaction(true), new Transaction(false), new Pusher());
+        await using var services = Services([], [pusher], collection => collection.AddSingleton<IEventTransaction>(open).AddSingleton<IEventTransaction>(none));
+
+        await Publish(services, new Launched("39A"));
+        await pusher.Pushed.Should().BeEmpty();
+        await open.Commits.Single().CommittedAsync();
+
+        await pusher.Pushed.Count.Should().BeEqualTo(1);
+    }
+
+    // The outbox may be saved in another transaction than the one that is open, or without one.
+    [Test]
+    public async Task Should_Leave_The_Commit_To_The_Outbox_That_Keeps_An_Event()
+    {
+        var (transaction, outbox, pusher) = (new Transaction(true), new Outbox(), new Pusher());
+        await using var services = Services([outbox], [pusher], collection => collection.AddSingleton<IEventTransaction>(transaction));
+
+        await Publish(services, new Launched("39A"));
+        await outbox.Commits.Single()!.CommittedAsync();
+
+        await transaction.Commits.Should().BeEmpty();
+        await pusher.Pushed.Count.Should().BeEqualTo(1);
+    }
+
+    [Test]
+    public async Task Should_Push_At_Once_When_No_Transaction_Is_Open()
+    {
+        var pusher = new Pusher();
+        await using var services = Services([], [pusher], collection => collection.AddSingleton<IEventTransaction>(new Transaction(false)));
+
+        await Publish(services, new Launched("39A"));
+
+        await pusher.Pushed.Count.Should().BeEqualTo(1);
+    }
+
+    [Test]
+    public async Task Should_Refuse_Null()
+    {
+        await using var services = Services();
+
+        await Assert.That(async () => await Publish<Launched>(services, null!)).Throws<ArgumentNullException>();
+    }
+
+    private static async Task SpinUntil(Func<bool> condition)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
+        limit.CancelAfter(TimeSpan.FromSeconds(30));
+        while (!condition()) await Task.Delay(1, limit.Token);
+    }
+
+    private static ServiceProvider Services(params Pusher[] pushers) => Services([], pushers);
+
+    private static ServiceProvider Services(Outbox[] outboxes, Pusher[] pushers, Action<IServiceCollection>? configure = null)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<TimeProvider>(new FakeTimeProvider(_now));
+        // As each event host does: adding the publisher again changes nothing, and the application's own clock stays.
+        services.AddLaunchPadEvents().AddLaunchPadEvents();
+        foreach (var outbox in outboxes) services.AddSingleton<IEventOutbox<Launched>>(outbox);
+        foreach (var pusher in pushers) services.AddSingleton<IEventPusher<Launched>>(pusher);
+        configure?.Invoke(services);
+        return services.BuildServiceProvider(validateScopes: true);
+    }
+
+    private static async Task Publish<TEvent>(IServiceProvider services, TEvent @event, CancellationToken? cancellationToken = null)
+        where TEvent : notnull
+    {
+        await using var scope = services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(@event, cancellationToken ?? Cancellation);
+    }
+
+    private sealed record Launched(string Pad);
+
+    private sealed class Outbox(Exception? failure = null) : IEventOutbox<Launched>
+    {
+        public List<PublishedEvent<Launched>> Added { get; } = [];
+
+        public List<EventCommit?> Commits { get; } = [];
+
+        public bool CommitsAtOnce { get; init; }
+
+        public ValueTask AddAsync(PublishedEvent<Launched> published, EventCommit? commit, CancellationToken cancellationToken)
+        {
+            if (failure is { }) throw failure;
+            Added.Add(published);
+            Commits.Add(commit);
+            return CommitsAtOnce && commit is { } ? commit.CommittedAsync() : ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class Transaction(bool isOpen) : IEventTransaction
+    {
+        public List<EventCommit> Commits { get; } = [];
+
+        public bool TryJoin(EventCommit commit)
+        {
+            if (isOpen) Commits.Add(commit);
+            return isOpen;
+        }
+    }
+
+    private sealed class Pusher(Exception? failure = null) : IEventPusher<Launched>
+    {
+        public List<PublishedEvent<Launched>> Pushed { get; } = [];
+
+        public Action? OnPush { get; init; }
+
+        public Func<CancellationToken, Task>? Hangs { get; init; }
+
+        public async ValueTask PushAsync(PublishedEvent<Launched> published, CancellationToken cancellationToken)
+        {
+            OnPush?.Invoke();
+            if (Hangs is { }) await Hangs(cancellationToken);
+            if (failure is { }) throw failure;
+            Pushed.Add(published);
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+    }
+}

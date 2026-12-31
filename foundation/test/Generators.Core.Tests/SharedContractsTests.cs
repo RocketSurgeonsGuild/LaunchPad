@@ -13,7 +13,7 @@ public class SharedContractsTests() : GeneratorTest()
     [Test]
     public async Task Compiles_The_Same_Contracts_Once()
     {
-        var all = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => CompileContracts(Mediator.Keryx, Source))));
+        var all = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => CompileContracts(Source))));
 
         await all.Distinct(ReferenceEqualityComparer.Instance).Count().Should().BeEqualTo(1);
     }
@@ -21,8 +21,8 @@ public class SharedContractsTests() : GeneratorTest()
     [Test]
     public async Task Shares_Contracts_Whatever_The_Order_Of_Their_References()
     {
-        var one = await CompileContracts(Mediator.Keryx, Source, typeof(TestContext).Assembly, typeof(ProtoBuf.ProtoContractAttribute).Assembly);
-        var other = await CompileContracts(Mediator.Keryx, Source, typeof(ProtoBuf.ProtoContractAttribute).Assembly, typeof(TestContext).Assembly);
+        var one = await CompileContracts(Source, typeof(TestContext).Assembly, typeof(ProtoBuf.ProtoContractAttribute).Assembly);
+        var other = await CompileContracts(Source, typeof(ProtoBuf.ProtoContractAttribute).Assembly, typeof(TestContext).Assembly);
 
         await other.Should().BeSameReferenceAs(one);
     }
@@ -30,11 +30,11 @@ public class SharedContractsTests() : GeneratorTest()
     [Test]
     public async Task Compiles_Contracts_That_Differ_On_Their_Own()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Source);
+        var contracts = await CompileContracts(Source);
 
-        await ( await CompileContracts(Mediator.Keryx, Source + " public sealed class Launch;") ).Should().NotBeSameReferenceAs(contracts);
-        await ( await CompileContracts(Mediator.Keryx, Source, typeof(ProtoBuf.ProtoContractAttribute).Assembly) ).Should().NotBeSameReferenceAs(contracts);
-        await ( await CompileContracts(Mediator.Keryx, Source, LanguageVersion.CSharp14) ).Should().NotBeSameReferenceAs(contracts);
+        await ( await CompileContracts(Source + " public sealed class Launch;") ).Should().NotBeSameReferenceAs(contracts);
+        await ( await CompileContracts(Source, typeof(ProtoBuf.ProtoContractAttribute).Assembly) ).Should().NotBeSameReferenceAs(contracts);
+        await ( await CompileContracts(Source, LanguageVersion.CSharp14) ).Should().NotBeSameReferenceAs(contracts);
     }
 
     [Test]
@@ -42,8 +42,8 @@ public class SharedContractsTests() : GeneratorTest()
     {
         const string source = "namespace Shared.Contracts; public sealed class Broken : Missing;";
 
-        await Assert.That(() => CompileContracts(Mediator.Keryx, source)).Throws<InvalidOperationException>().WithMessageContaining("CS0246");
-        await Assert.That(() => CompileContracts(Mediator.Keryx, source)).Throws<InvalidOperationException>().WithMessageContaining("CS0246");
+        await Assert.That(() => CompileContracts(source)).Throws<InvalidOperationException>().WithMessageContaining("CS0246");
+        await Assert.That(() => CompileContracts(source)).Throws<InvalidOperationException>().WithMessageContaining("CS0246");
     }
 
     [Test]
@@ -51,7 +51,18 @@ public class SharedContractsTests() : GeneratorTest()
     {
         var path = typeof(Keryx.ISender).Assembly.Location;
 
-        await TestProjectBuilder.Reference(path).Should().BeSameReferenceAs(TestProjectBuilder.Reference(path));
+        await ReferenceAssemblies.Of(path).Should().BeSameReferenceAs(ReferenceAssemblies.Of(path));
+    }
+
+    [Test]
+    public async Task Emits_No_Assembly_For_A_Server()
+    {
+        var contracts = await CompileContracts(Contracts.Source);
+
+        var result = await Server(contracts).AddSources("public static class Application;").Build().GenerateAsync(TestContext.CancellationToken);
+
+        await result.Assembly.Should().BeNull();
+        await result.MetadataReference.Should().BeNull();
     }
 
     // They would have to be compiler options as well, and a test that turns an error off would pass without having done so.

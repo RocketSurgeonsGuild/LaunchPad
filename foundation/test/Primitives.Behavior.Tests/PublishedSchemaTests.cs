@@ -3,8 +3,6 @@ using System.Text.Json.Nodes;
 
 using Corvus.Text.Json.Validator;
 
-using Joinery.Dovetail;
-
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Json;
@@ -253,7 +251,7 @@ public class PublishedSchemaTests
         builder.WebHost.UseTestServer();
         builder.Services.AddOpenApi();
         new LaunchPadPrimitivesOpenApiJoint().Register(
-            await DovetailContext.FromAsync(DovetailContextBuilder.Create([], new Dictionary<object, object>(), [])),
+            await JointContext.Create(),
             builder.Services
         );
         var app = builder.Build();

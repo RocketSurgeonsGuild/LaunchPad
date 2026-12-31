@@ -3,13 +3,12 @@ namespace Generators.Grpc.Tests;
 public class GrpcGeneratorTests() : GeneratorTest()
 {
     [Test]
-    [Arguments(Mediator.Keryx)]
-    public async Task Should_Generate_A_Service(Mediator mediator)
+    public async Task Should_Generate_A_Service()
     {
-        var contracts = await CompileContracts(mediator, Contracts.For(mediator));
-        var result = await GrpcServer(mediator, contracts).AddSources(Contracts.GrpcServiceHost).Build().GenerateAsync(TestContext.CancellationToken);
+        var contracts = await CompileContracts(Contracts.Source);
+        var result = await GrpcServer(contracts).AddSources(Contracts.GrpcServiceHost).Build().GenerateAsync(TestContext.CancellationToken);
 
-        await Verify(result).UseParameters(mediator);
+        await Verify(result);
     }
 
 

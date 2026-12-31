@@ -1,9 +1,9 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
-using Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents;
-using Rocket.Surgery.LaunchPad.AspNetCore.SignalR;
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents;
+using Rocket.Surgery.LaunchPad.Events.Producers.SignalR;
 
 namespace Generators.Eventing.Tests;
 
@@ -250,7 +250,7 @@ public class EventHostGeneratorTests() : EventHostTest()
         var compilation = CSharpCompilation.Create(
             "Server",
             [Parse(AttributeSources), Parse(Events), Parse(Hosts), Parse(Joint)],
-            FrameworkReferences.Concat(new[] { typeof(IEventPublisher), typeof(ServerSentEventsClients), typeof(SignalREventHost) }.Select(t => TestProjectBuilder.Reference(t.Assembly.Location))),
+            ReferenceAssemblies.AspNetCore.Concat(new[] { typeof(IEventPublisher), typeof(ServerSentEventsClients), typeof(SignalREventHost) }.Select(t => ReferenceAssemblies.Of(t.Assembly.Location))),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
         );
         GeneratorDriver driver = CSharpGeneratorDriver.Create(

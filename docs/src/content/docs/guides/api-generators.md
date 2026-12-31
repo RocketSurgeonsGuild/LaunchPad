@@ -648,6 +648,11 @@ answered as the `Unauthorized` and `Forbidden` cases of a union response, so a c
 Over HTTP the exception handler answers an exception as ProblemDetails, so the application calls `UseExceptionHandler()`; over gRPC
 LaunchPad's interceptors answer it.
 
+Over gRPC the exception's message, `Title`, `Link`, `Instance` and `Properties` travel in the binary trailer `problem-details-bin`, as UTF-8 JSON:
+`{"type": ..., "title": ..., "detail": ..., "instance": ..., "properties": {...}}`, with only the members that are set. A property can have any name and
+any text. Its value is written with the metadata the HTTP JSON options have for its type, and as its `ToString()` where they have none.
+Never put a secret in one: over every transport they go to the client.
+
 A GraphQL error has the message of one of these exceptions, and of an exception of your own that implements `IProblemDetailsData`, whose code
 is `UNKNOWN`. For any other exception a field throws it says what HotChocolate says, `Unexpected Execution Error`, without a code. The
 exception's message and stack trace are in its extensions only where HotChocolate's `IncludeExceptionDetails` is on. By default that is while

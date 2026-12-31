@@ -1,4 +1,0 @@
-#nullable enable
-Rocket.Surgery.LaunchPad.AzureFunctions.Events.AssemblyInfo
-Rocket.Surgery.LaunchPad.AzureFunctions.Events.AssemblyInfo.AssemblyInfo() -> void
-Rocket.Surgery.LaunchPad.AzureFunctions.Events.AssemblyInfo.Strings

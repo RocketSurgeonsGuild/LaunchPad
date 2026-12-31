@@ -51,8 +51,8 @@ public class VersioningTests() : GeneratorTest()
     [Test]
     public async Task Should_Map_Versions_In_The_Path_On_Minimal_Api_Endpoints()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
-        var result = await Server(Mediator.Keryx, contracts).AddSources(Endpoints).Build().GenerateAsync(TestContext.CancellationToken);
+        var contracts = await CompileContracts(Contracts.Source);
+        var result = await Server(contracts).AddSources(Endpoints).Build().GenerateAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
@@ -60,8 +60,8 @@ public class VersioningTests() : GeneratorTest()
     [Test]
     public async Task Should_Map_Versions_In_The_Path_On_Controllers()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
-        var result = await Controllers(Mediator.Keryx, contracts).AddSources(Controller).Build().GenerateAsync(TestContext.CancellationToken);
+        var contracts = await CompileContracts(Contracts.Source);
+        var result = await Controllers(contracts).AddSources(Controller).Build().GenerateAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
@@ -69,8 +69,8 @@ public class VersioningTests() : GeneratorTest()
     [Test]
     public async Task Should_Leave_Path_Versioned_Controllers_To_Routing_With_Asp_Versioning_Mvc()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
-        var result = await Controllers(Mediator.Keryx, contracts).AddReferences(MvcVersioning).AddSources(Controller).Build().GenerateAsync(TestContext.CancellationToken);
+        var contracts = await CompileContracts(Contracts.Source);
+        var result = await Controllers(contracts).AddReferences(MvcVersioning).AddSources(Controller).Build().GenerateAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
@@ -80,8 +80,8 @@ public class VersioningTests() : GeneratorTest()
     [Test]
     public async Task Should_Write_Version_Headers_On_Path_Versioned_Minimal_Api_Endpoints()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
-        var result = await Server(Mediator.Keryx, contracts).AddReferences(Versioning).AddSources(Endpoints).Build().GenerateAsync(TestContext.CancellationToken);
+        var contracts = await CompileContracts(Contracts.Source);
+        var result = await Server(contracts).AddReferences(Versioning).AddSources(Endpoints).Build().GenerateAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
@@ -89,8 +89,8 @@ public class VersioningTests() : GeneratorTest()
     [Test]
     public async Task Should_Write_Version_Headers_On_Path_Versioned_Controllers()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
-        var result = await Controllers(Mediator.Keryx, contracts).AddReferences(Versioning).AddSources(Controller).Build().GenerateAsync(TestContext.CancellationToken);
+        var contracts = await CompileContracts(Contracts.Source);
+        var result = await Controllers(contracts).AddReferences(Versioning).AddSources(Controller).Build().GenerateAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
@@ -98,8 +98,8 @@ public class VersioningTests() : GeneratorTest()
     [Test]
     public async Task Should_Map_A_Minor_Version_On_An_Unversioned_Host()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
-        var result = await Server(Mediator.Keryx, contracts).AddSources(MinorVersion).Build().GenerateAsync(TestContext.CancellationToken);
+        var contracts = await CompileContracts(Contracts.Source);
+        var result = await Server(contracts).AddSources(MinorVersion).Build().GenerateAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
@@ -107,8 +107,8 @@ public class VersioningTests() : GeneratorTest()
     [Test]
     public async Task Should_Map_Versions_In_The_Query_String_On_Minimal_Api_Endpoints()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
-        var result = await Server(Mediator.Keryx, contracts).AddReferences(Versioning).AddSources(QueryEndpoints).Build().GenerateAsync(TestContext.CancellationToken);
+        var contracts = await CompileContracts(Contracts.Source);
+        var result = await Server(contracts).AddReferences(Versioning).AddSources(QueryEndpoints).Build().GenerateAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
@@ -116,8 +116,8 @@ public class VersioningTests() : GeneratorTest()
     [Test]
     public async Task Should_Map_Versions_In_The_Query_String_On_Controllers()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
-        var result = await Controllers(Mediator.Keryx, contracts).AddReferences(MvcVersioning).AddSources(QueryController).Build().GenerateAsync(TestContext.CancellationToken);
+        var contracts = await CompileContracts(Contracts.Source);
+        var result = await Controllers(contracts).AddReferences(MvcVersioning).AddSources(QueryController).Build().GenerateAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
@@ -126,8 +126,8 @@ public class VersioningTests() : GeneratorTest()
     public async Task Should_Report_Controller_Versions_Without_Asp_Versioning_Mvc()
     {
         // Asp.Versioning.Http brings in the attributes, but MVC only applies them with Asp.Versioning.Mvc.
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
-        var result = await Controllers(Mediator.Keryx, contracts).AddReferences(Versioning).AddSources(QueryController).Build().GenerateAsync(TestContext.CancellationToken);
+        var contracts = await CompileContracts(Contracts.Source);
+        var result = await Controllers(contracts).AddReferences(Versioning).AddSources(QueryController).Build().GenerateAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }

@@ -14,7 +14,6 @@ using Rocket.Surgery.LaunchPad.Analyzers.Events;
 using Rocket.Surgery.LaunchPad.Analyzers.Validation;
 using Rocket.Surgery.LaunchPad.Primitives.Analyzers;
 using Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes;
-using Rocket.Surgery.LaunchPad.TestSupport;
 
 namespace Generators.Core.Tests;
 
@@ -278,7 +277,7 @@ public class FixAllTests
                 using Microsoft.EntityFrameworkCore;
                 using Microsoft.EntityFrameworkCore.Design;
                 using Rocket.Surgery.LaunchPad.Events;
-                using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+                using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 
                 namespace Sample;
 

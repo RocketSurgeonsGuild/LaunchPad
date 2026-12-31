@@ -167,7 +167,7 @@ Code never assumes exactly one framework:
 
 - in C#, `#if NET12_0_OR_GREATER` and the like, never `#if NET11_0`;
 - in MSBuild, `$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net12.0'))`, never `'$(TargetFramework)' == 'net11.0'`;
-- in tests, read the frameworks from `Directory.Build.props` (`PinnedPackages.TargetFrameworks` in `foundation/test/Hosting.Tests/Scaffolding`)
+- in tests, read the frameworks from `Directory.Build.props` (`PinnedPackages.TargetFrameworks` in `foundation/test/Builds.TestSupport`)
   rather than listing them.
 
 ### Adding a target framework

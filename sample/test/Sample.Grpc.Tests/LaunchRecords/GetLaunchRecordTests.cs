@@ -1,21 +1,17 @@
 using Google.Protobuf.WellKnownTypes;
-
 using Microsoft.Extensions.DependencyInjection;
-
 using NodaTime;
-
 using Sample.Core.Domain;
 using Sample.Core.Models;
-using Sample.Grpc.Tests.Helpers;
 using Sample.Grpc.Tests.Validation;
-
+using Sample.Testing;
 using CoreRocketType = Sample.Core.Domain.RocketType;
 using GrpcRocketType = Sample.Grpc.RocketType;
 using LR = Sample.Grpc.LaunchRecords;
 
 namespace Sample.Grpc.Tests.LaunchRecords;
 
-public class GetLaunchRecordTests : WebAppFixtureTest
+public class GetLaunchRecordTests : WebAppFixtureTest<Program>
 {
     [Test]
     public async Task Should_Get_A_LaunchRecord()

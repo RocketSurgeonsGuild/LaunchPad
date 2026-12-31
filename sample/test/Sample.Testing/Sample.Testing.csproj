@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <!--
+            What the tests of the sample applications share: a library, not a test project. It isn't named Sample.TestSupport, as what Dovetail
+            writes into the tests names the namespace of foundation/test/TestSupport without global::, and would find this one first.
+        -->
+        <IsTestProject>false</IsTestProject>
+    </PropertyGroup>
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+        <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" />
+        <PackageReference Include="Refit.HttpClientFactory" />
+        <PackageReference Include="Refit.Reflection" />
+        <PackageReference Include="Rocket.Surgery.Extensions.Testing.TUnit" />
+        <PackageReference Include="TUnit.Assertions.Should" />
+    </ItemGroup>
+    <ItemGroup>
+        <Using Include="Rocket.Surgery.Extensions.Testing" />
+        <Using Include="TUnit.Assertions.Should" />
+        <Using Include="TUnit.Assertions.Should.Extensions" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="$(SampleSource)Sample.Core/Sample.Core.csproj" />
+        <ProjectReference Include="$(FoundationTests)TestSupport/TestSupport.csproj" />
+    </ItemGroup>
+</Project>

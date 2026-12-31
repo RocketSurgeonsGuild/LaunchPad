@@ -13,7 +13,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
 /// </summary>
 /// <remarks>
 ///     Every generic type is closed here, so nothing is found by reflection and it all works under native AOT. The runtime half is
-///     Rocket.Surgery.LaunchPad.ServerSentEvents.
+///     Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.
 /// </remarks>
 [Generator]
 public sealed class ServerSentEventsGenerator : IIncrementalGenerator
@@ -117,7 +117,7 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
     {
         var services = Id("services");
         yield return ThrowIfNull("services");
-        yield return Statement(Invoke(Member($"{Events}.EventServiceCollectionExtensions", "AddLaunchPadEvents"), services));
+        yield return Statement(Invoke(Member($"{Events}.EventPublisherServiceCollectionExtensions", "AddLaunchPadEvents"), services));
         yield return EventHostDescriptionEmit.Register(services);
         yield return Statement(Invoke(GenericMember(Name(ServiceCollectionDescriptors), "TryAddSingleton", Type(Clients)), services));
         foreach (var listing in host.Events)

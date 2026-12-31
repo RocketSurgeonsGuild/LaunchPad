@@ -9,7 +9,6 @@
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="$(SampleSource)Sample.Grpc/Sample.Grpc.csproj" />
-        <ProjectReference
-            Include="$(FoundationTests)TestSupport/TestSupport.csproj" />
+        <ProjectReference Include="../Sample.Testing/Sample.Testing.csproj" />
     </ItemGroup>
 </Project>

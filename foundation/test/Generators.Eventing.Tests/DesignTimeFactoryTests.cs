@@ -6,8 +6,11 @@ using Microsoft.EntityFrameworkCore;
 using Rocket.Surgery.Extensions.Testing.SourceGenerators;
 using Rocket.Surgery.LaunchPad.Analyzers.EntityFramework;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
-using Rocket.Surgery.LaunchPad.AzureServiceBus;
-using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+using Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
+using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+using Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
 
 namespace Generators.Eventing.Tests;
 
@@ -134,7 +137,7 @@ public class DesignTimeFactoryTests() : EventHostTest()
         #nullable enable
         using Microsoft.EntityFrameworkCore;
         using Microsoft.EntityFrameworkCore.Design;
-        using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+        using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 
         """;
 
@@ -143,26 +146,27 @@ public class DesignTimeFactoryTests() : EventHostTest()
         using Microsoft.EntityFrameworkCore;
         using Microsoft.EntityFrameworkCore.Design;
         using Rocket.Surgery.LaunchPad.EntityFramework;
-        using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+        using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 
         {{JointBuilder}}
 
         namespace Sample.Host { {{source}} }
         """;
 
-    // The shape of the template Foundation writes into an application, which AzureServiceBus.Tests and Sdk.Tests run.
+    // The shape of the template Foundation writes into an application, which Events.AzureServiceBus.Tests and Sdk.Tests run.
     private const string JointBuilder = "namespace Rocket.Surgery.LaunchPad.EntityFramework { internal sealed class JointDbContextOptionsBuilder<TContext>(string[] args) : DbContextOptionsBuilder<TContext> where TContext : DbContext { public string[] Args => args; } }";
 
     private static IEnumerable<string> Ids(GeneratorTestResults result) => result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Select(d => d.Id).Distinct();
 
     private async Task<TestProjectBuilder> Server(string events = Events) =>
-        Server(Mediator.Keryx, await CompileContracts(Mediator.Keryx, events, typeof(DbContext).Assembly, typeof(EventsModelBuilderExtensions).Assembly), withMinimalApi: false)
+        Server(await CompileContracts(events, typeof(DbContext).Assembly, typeof(EventsModelBuilderExtensions).Assembly), withMinimalApi: false)
            .WithLanguageVersion(LanguageVersion.Preview)
            .WithGenerator<AzureServiceBusGenerator>()
            .WithGenerator<ServerSentEventsGenerator>()
            .WithGenerator<EventHostsGenerator>()
            .WithAnalyzer<EventHostAnalyzer>()
            .WithAnalyzer<DesignTimeFactoryAnalyzer>()
-           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.IEventPublisher).Assembly, typeof(DbContext).Assembly)
-           .AddReferences(typeof(Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization).Assembly, typeof(AzureServiceBusOptions).Assembly, typeof(EventsModelBuilderExtensions).Assembly);
+           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.EventHostMetadata).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.IEventPublisher).Assembly, typeof(DbContext).Assembly)
+           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization).Assembly, typeof(TopicServiceCollectionExtensions).Assembly, typeof(SubscriptionServiceCollectionExtensions).Assembly, typeof(EventsModelBuilderExtensions).Assembly)
+           .AddReferences(typeof(OutboxServiceCollectionExtensions).Assembly, typeof(InboxServiceCollectionExtensions).Assembly);
 }
