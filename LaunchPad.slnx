@@ -70,6 +70,7 @@
     <Project Path="eventing/src/Events.EntityFramework/Rocket.Surgery.LaunchPad.Events.EntityFramework.csproj" />
     <Project Path="eventing/src/Events/Rocket.Surgery.LaunchPad.Events.csproj" />
     <Project Path="eventing/src/Events.Consumers/Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
+    <Project Path="eventing/src/Events.Producers/Rocket.Surgery.LaunchPad.Events.Producers.csproj" />
     <Project Path="eventing/src/Events.Producers.ServerSentEvents/Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.csproj" />
     <Project Path="eventing/src/Events.Producers.SignalR/Rocket.Surgery.LaunchPad.Events.Producers.SignalR.csproj" />
   </Folder>
@@ -85,6 +86,7 @@
     <Project Path="eventing/test/Events.EntityFramework.Tests/Events.EntityFramework.Tests.csproj" />
     <Project Path="eventing/test/Events.Consumers.Tests/Events.Consumers.Tests.csproj" />
     <Project Path="eventing/test/Events.Tests/Events.Tests.csproj" />
+    <Project Path="eventing/test/Events.Producers.Tests/Events.Producers.Tests.csproj" />
     <Project Path="eventing/test/Events.Producers.ServerSentEvents.Tests.Contracts/Events.Producers.ServerSentEvents.Tests.Contracts.csproj" />
     <Project Path="eventing/test/Events.Producers.ServerSentEvents.Tests/Events.Producers.ServerSentEvents.Tests.csproj" />
     <Project Path="eventing/test/Events.Producers.SignalR.Tests/Events.Producers.SignalR.Tests.csproj" />

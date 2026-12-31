@@ -9,7 +9,7 @@
         <PackageReference Include="Azure.Messaging.ServiceBus" />
     </ItemGroup>
     <ItemGroup>
-        <ProjectReference Include="..\Events\Rocket.Surgery.LaunchPad.Events.csproj" />
+        <ProjectReference Include="..\Events.Producers\Rocket.Surgery.LaunchPad.Events.Producers.csproj" />
     </ItemGroup>
     <ItemGroup>
         <!-- The range of a duration in the options, which every package of the events that has such an option compiles. -->

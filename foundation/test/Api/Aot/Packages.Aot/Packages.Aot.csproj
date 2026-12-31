@@ -42,6 +42,7 @@
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.StrawberryShake" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Foundation" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Events" />
+        <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Events.Producers" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Events.Consumers" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.NodaTime" />
         <TrimmerRootAssembly Include="Rocket.Surgery.LaunchPad.Spatial" />

@@ -10,6 +10,6 @@
         <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Timer" />
     </ItemGroup>
     <ItemGroup>
-        <ProjectReference Include="..\Events\Rocket.Surgery.LaunchPad.Events.csproj" />
+        <ProjectReference Include="..\Events.Producers\Rocket.Surgery.LaunchPad.Events.Producers.csproj" />
     </ItemGroup>
 </Project>

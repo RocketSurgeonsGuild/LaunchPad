@@ -171,6 +171,43 @@ public class SdkEventTests(string targetFramework)
         );
     }
 
+    // The library knows the publisher and nothing of a transport. The application has an event host over one that pushes and one over Azure
+    // Service Bus, and nothing of either knows the other.
+    [Test]
+    public async Task Should_Publish_From_A_Library_That_References_Only_The_Producers()
+    {
+        var packed = await PackedSdk.Pack();
+        using var tree = new SdkTree(packed, targetFramework);
+        const string serviceBus = "Azure.Messaging.ServiceBus";
+        const string sqlite = "Microsoft.EntityFrameworkCore.Sqlite";
+        tree.AddProject(
+            "cleaning",
+            HostModel.None,
+            HostModelShape.Project(HostModel.None, targetFramework).ItemPackageReference("Rocket.Surgery.LaunchPad.Events.Producers", packed.Version)
+        );
+        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "cleaning", "Program.cs"), Cleaning, Cancellation);
+
+        var application = HostModelShape
+                         .Project(HostModel.AspNetCore, targetFramework)
+                         .ItemProjectReference("../cleaning/cleaning.csproj")
+                         .ItemPackageReference(ServerSentEvents, packed.Version)
+                         .ItemPackageReference(serviceBus, Repository.PackageVersion(serviceBus, targetFramework))
+                         .ItemPackageReference(sqlite, Repository.PackageVersion(sqlite, targetFramework));
+        tree.AddProject("app", HostModel.AspNetCore, application);
+        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "Program.cs"), CleaningApp, Cancellation);
+
+        await tree.Build("app", Cancellation);
+        var output = await tree.Run("app", Cancellation);
+
+        await output.Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
+            """
+            waits: PadQueue PadCleaned {"pad":"39A"}
+            event: PadCleaned
+            data: {"pad":"39A"}
+            """
+        );
+    }
+
     // LPAD5001's fixes, with the tools a developer uses. A design-time factory is without the joints, dotnet format applies them, and the
     // migration is then the one dotnet ef makes of the application itself once the factory is removed: with the outbox and the columns of a
     // domain primitive. While there is a factory, the database is the factory's, not the one a joint registered.
@@ -302,6 +339,83 @@ public class SdkEventTests(string targetFramework)
             """
         );
     }
+
+    private const string Cleaning = """
+        using System.Threading.Tasks;
+        using Rocket.Surgery.LaunchPad.Events;
+
+        namespace Throwaway.Cleaning;
+
+        // Has it in the JSON context the application gets.
+        [Event]
+        public record PadCleaned(string Pad);
+
+        public sealed class Cleaner(IEventPublisher events)
+        {
+            public ValueTask Clean(string pad) => events.PublishAsync(new PadCleaned(pad));
+        }
+        """;
+
+    // The outbox is not sent, so that the event is still in it. The client gets it once the application has saved.
+    private const string CleaningApp = """
+        #nullable enable
+        using System;
+        using System.IO;
+        using System.Linq;
+        using System.Net.Http;
+        using System.Text;
+        using Microsoft.AspNetCore.Builder;
+        using Microsoft.EntityFrameworkCore;
+        using Microsoft.Extensions.DependencyInjection;
+        using Microsoft.Extensions.Logging;
+        using Rocket.Surgery.LaunchPad.Events;
+        using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
+        using Throwaway;
+        using Throwaway.Cleaning;
+
+        var builder = WebApplication.CreateBuilder(args);
+        builder.Logging.ClearProviders();
+        builder.Services.AddScoped<Cleaner>();
+        builder.Services.AddDbContext<PadContext>(options => options.UseSqlite("Data Source=pads.db"));
+        builder.Services.Configure<OutboxOptions>(options => options.SendInBackground = false);
+        builder.Services.Configure<AzureServiceBusOptions>(options => options.ConnectionString = "Endpoint=sb://nowhere.invalid;SharedAccessKeyName=none;SharedAccessKey=none");
+        await using var app = await builder.ConfigureDovetail();
+        await using (var scope = app.Services.CreateAsyncScope()) await scope.ServiceProvider.GetRequiredService<PadContext>().Database.EnsureCreatedAsync();
+        app.Urls.Add("http://127.0.0.1:0");
+        app.MapPadScreen();
+        await app.StartAsync();
+
+        using (var client = new HttpClient { BaseAddress = new Uri(app.Urls.First()), Timeout = TimeSpan.FromSeconds(30) })
+        using (var reader = new StreamReader(await client.GetStreamAsync("/events/pad-screen")))
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<Cleaner>().Clean("39A");
+            var context = scope.ServiceProvider.GetRequiredService<PadContext>();
+            await context.SaveChangesAsync();
+            foreach (var row in await context.Set<OutboxMessage>().AsNoTracking().ToListAsync())
+            {
+                Console.WriteLine($"waits: {row.EventHost} {row.EventName} {Encoding.UTF8.GetString(row.Content)}");
+            }
+
+            while (await reader.ReadLineAsync() is { } line)
+            {
+                if (line.StartsWith("event: ") || line.StartsWith("data: ")) Console.WriteLine(line);
+                if (line.StartsWith("data: ")) break;
+            }
+        }
+
+        await app.StopAsync();
+
+        public sealed class PadContext(DbContextOptions<PadContext> options) : DbContext(options);
+
+        [EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true)]
+        [Sends<PadCleaned>]
+        public static partial class PadScreen;
+
+        [EventHost(EventTransport.AzureServiceBus)]
+        [Sends<PadCleaned>]
+        public static partial class PadQueue;
+        """;
 
     private const string OutboxApp = """
         #nullable enable

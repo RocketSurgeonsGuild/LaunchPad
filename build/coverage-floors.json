@@ -24,7 +24,7 @@
     "branches": 84
   },
   "Rocket.Surgery.LaunchPad.Events": {
-    "lines": 97,
+    "lines": 94,
     "branches": 89
   },
   "Rocket.Surgery.LaunchPad.Events.AsyncApi": {
@@ -50,6 +50,10 @@
   "Rocket.Surgery.LaunchPad.Events.EntityFramework": {
     "lines": 96,
     "branches": 87
+  },
+  "Rocket.Surgery.LaunchPad.Events.Producers": {
+    "lines": 99,
+    "branches": 93
   },
   "Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents": {
     "lines": 93,

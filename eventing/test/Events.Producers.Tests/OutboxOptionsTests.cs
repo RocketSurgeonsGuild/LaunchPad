@@ -1,19 +1,17 @@
 using Rocket.Surgery.LaunchPad.Events;
 
-namespace Events.Tests;
+namespace Events.Producers.Tests;
 
-/// <summary>A duration no outbox or inbox can work with fails where it is set, and says what it may be.</summary>
-public class EventOptionsTests
+/// <summary>A duration no outbox can work with fails where it is set, and says what it may be.</summary>
+public class OutboxOptionsTests
 {
     [Test]
     public async Task Should_Take_A_Duration_In_Its_Range_Only()
     {
-        var (outbox, inbox) = (new OutboxOptions(), new InboxOptions());
+        var outbox = new OutboxOptions();
         await Range(value => outbox.LeaseDuration = value, "LeaseDuration", TimeSpan.FromSeconds(1), TimeSpan.FromHours(1));
         await Range(value => outbox.PollingInterval = value, "PollingInterval", TimeSpan.FromMilliseconds(1), TimeSpan.FromHours(1));
         await Range(value => outbox.MaxRetryDelay = value, "MaxRetryDelay", TimeSpan.FromMilliseconds(1), TimeSpan.FromHours(1));
-        await Range(value => inbox.Retention = value, "Retention", TimeSpan.FromMinutes(1), TimeSpan.FromDays(3650));
-        await Range(value => inbox.CleaningInterval = value, "CleaningInterval", TimeSpan.FromMilliseconds(1), TimeSpan.FromDays(1));
     }
 
     private static async Task Range(Action<TimeSpan> set, string name, TimeSpan minimum, TimeSpan maximum)

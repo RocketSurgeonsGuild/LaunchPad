@@ -47,7 +47,7 @@ outbox keeps the events with the application's own changes, and whose inbox has 
 application [receives events](../../concepts/events/#receiving-in-azure-functions). A worker or a
 library references `Rocket.Surgery.LaunchPad.Events.AzureServiceBus` in place of `Azure.Messaging.ServiceBus`.
 
-Each of these packages brings `Rocket.Surgery.LaunchPad.Events`, which has `IEventPublisher`. Reference that one alone in a library
+Each package that sends brings `Rocket.Surgery.LaunchPad.Events.Producers`, which has `IEventPublisher`. Reference that one alone in a library
 that publishes events and leaves it to the application how they are sent. A library that only declares events needs Foundation.
 
 A project that references a transport package also gets `Rocket.Surgery.LaunchPad.Events.AsyncApi`, which describes those events in
