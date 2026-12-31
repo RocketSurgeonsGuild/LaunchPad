@@ -23,8 +23,7 @@ internal static class GeneratorTestBuilder
 
     public static GeneratorTestContextBuilder Create(bool nodaTime = false, bool withAttributes = false, bool withRegistry = false)
     {
-        var builder = GeneratorTestContextBuilder
-                     .Create()
+        var builder = GeneratorTestCompilation.Builder
                      .WithProjectName("Application");
         builder = withRegistry ? builder.WithGenerator<PrimitiveGenerators>() : builder.WithGenerator<DomainPrimitiveGenerator>();
         builder = builder
