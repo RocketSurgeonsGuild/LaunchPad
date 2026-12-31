@@ -31,7 +31,7 @@ packages and tests of the area and every project they build on, and no other.
 | `samples.slnf`      | the samples and their tests, with every package they use                                               |
 
 `foundation.slnf` leaves out the tests in `foundation/test` that reference another area, and the applications and libraries only they use, as they
-bring in most of the solution. Among them are `Analyzers.Tests`, most of the `Generators.*.Tests`, `Api.Functional.Tests`, `Extensions.Tests` and
+bring in most of the solution. Among them are `Analyzers.Tests`, most of the `Generators.*.Tests`, `Api.Functional.Tests` and
 `Authorization.AspNetCore.Tests`, so a change to a generator or an analyzer isn't tested by the filter alone. Open `LaunchPad.slnx` for those, and run its tests before you push a change to
 `foundation`, which every area builds on. CI always builds, tests and packs the whole solution. `sample/Sample.Sdk` has a solution of its own and is in no
 filter.
@@ -45,6 +45,16 @@ mise run filters
 It asks MSBuild what each project references, since the LaunchPad SDK adds references to the samples that no project file has, and lists the projects
 it leaves out of `foundation.slnf`. `foundation/test/Repository.Tests` fails when a filter is out of date or was edited by hand. With the filters beside it,
 `dotnet format` and `dotnet sln` have to be told which solution to use: `dotnet format LaunchPad.slnx`, `dotnet sln LaunchPad.slnx add <project>`.
+
+## Naming a test project
+
+A test project is named after the package it tests: the package's ID without `Rocket.Surgery.LaunchPad.`, and `.Tests`. `Spatial.Tests` tests
+`Rocket.Surgery.LaunchPad.Spatial`, all of it, its Serilog and JSON support included. A test project that covers several packages is named after
+the feature they share: `RequestLogging.Tests` tests the request log, which is in `AspNetCore` and `AspNetCore.Mvc`. So you find a package's tests by
+its name. Three packages have theirs elsewhere: the analyzers of Primitives in `Primitives.Tests`, the MSBuild task of Foundation in `Analyzers.Tests`
+and every SDK in `Sdk.Tests`.
+
+It is in the `test` folder of the area its package is in, its folder has the same name, and so has its namespace.
 
 ## Checking a branch
 
@@ -137,6 +147,23 @@ dotnet pack LaunchPad.slnx --configuration Release --output /tmp/packages-before
 build/evaluation/list-packages.sh /tmp/packages-before /tmp/listed-before
 ```
 
+## Adding a package or a reference
+
+An application gets only what it uses, and one reference in a project file can undo that for everybody. So
+`foundation/test/Repository.Tests/Architecture/PackageRules.cs` lists every package with its area and its rules, and `PackageArchitectureTests`
+fails for a reference that breaks one, however many packages are between the two:
+
+```
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc breaks 'OpenAPI documents come with their own package only (ADR-0025)':
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc -> Rocket.Surgery.LaunchPad.AspNetCore -> Microsoft.AspNetCore.OpenApi
+```
+
+- A new package gets a line in `Packages`, with its area and what an application that references it must not get.
+- Some rules hold without a word there: a package references no other area but foundation, it brings a technology of the list `Technologies`
+  only if that is in its name, OpenAPI not at all, and ASP.NET Core only if its line says `Web`. A package of events has two more.
+- Its public types are in the namespace of its ID or below it. `NamespaceExceptions` has the few that aren't, each with its reason.
+- A rule names the decision it is from. Change the two together.
+
 ## Coverage
 
 CI measures what the tests of the `pipeline` job cover of each package and compares it with that package's floor in
@@ -163,6 +190,45 @@ lines.
 iterators, local functions and lambdas included, and nothing a generator writes. The suites that build applications of their own (`Sdk.Tests`,
 `Hosting.Tests` and `Sample.AppHost.Tests`) add nothing to it, and neither do the native AOT tests. What LaunchPad writes into a project from a
 template isn't measured either, as an application's own report leaves it out: keep logic in a package's compiled code and have the template call it.
+
+## Stress tests
+
+`GrpcModelConcurrencyTests` in `Api.Functional.Tests` starts many gRPC hosts at once, each time with a gRPC model that nothing has configured yet. Each round takes a few seconds, so a normal run does 5 of them. The
+full 50 run every night (`.github/workflows/stress.yml`) and with:
+
+```bash
+mise run test:stress
+```
+
+Run it when you change how the gRPC generator configures the model. `LAUNCHPAD_STRESS_ROUNDS` sets another number of rounds.
+
+## Mutation tests
+
+Coverage says which lines ran, not whether a test would notice a mistake in them. [Stryker.NET](https://stryker-mutator.io/docs/stryker-net/introduction/) changes the code in small ways, such as `<` to `<=`, runs the tests that cover it and
+reports each change that none of them noticed. `.github/workflows/mutation.yml` does that every night for the parts where a mistake is expensive.
+It only reports: a low score fails nothing. It does fail when no change could be tried, or the tests crash with most of them, as then the report says nothing.
+
+Each part is a job. Its summary has the score and the changes no test noticed, and its artifact Stryker's own report. Run one yourself, and only a
+file of it, with:
+
+```bash
+mise run test:mutation idempotency
+mise run test:mutation outbox --mutate "**/OutboxSender.cs"
+```
+
+The parts are `outbox`, `inbox`, `event-stores`, `authorization`, `validation` and `idempotency`. [`build/MutationTests.cs`](build/MutationTests.cs) says which files and tests belong to
+each. A change that no test noticed isn't always a gap: the text of a log message needs no test. `build/stryker-config.json` names the
+calls that Stryker leaves alone, such as `ConfigureAwait`.
+
+What it doesn't cover:
+
+- **Templates.** Stryker changes the source of a project, and a template is compiled into the application. The report of each part names its templates.
+- **What generators write**, such as the validators.
+- **PostgreSQL and SQL Server.** The tests of the outbox and the inbox run on SQLite only here, as each change would start the containers again. What
+  matters only on the other two shows up as a change that no test noticed or ran.
+- **Methods Stryker can't change.** Where the code doesn't compile with a change and Stryker can't tell which one it is, it leaves out all of the method. The report names
+  the file.
+- **Suites that build applications** (`Sdk.Tests`, `Hosting.Tests`), as a run for each change would take days.
 
 ## Target frameworks
 
