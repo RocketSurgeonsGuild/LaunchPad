@@ -14,7 +14,7 @@ The code and message of a rule, on the method that checks it. The message's plac
 - Name: `Code`
 - Modifiers: `get`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3838-merge.Sha.a2b2887b72623cf1d6a00ee8bb4802d94245bfda/foundation/src/Foundation/Validation/Rules/ValidationRuleAttribute.cs#L43)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3838-merge.Sha.f310ffcdba6310a330cd32ab064d8e711b2ecdd5/foundation/src/Foundation/Validation/Rules/ValidationRuleAttribute.cs#L43)
 
 The code of the rule's failures.
 
@@ -29,7 +29,7 @@ public string Code { get; }
 - Name: `Message`
 - Modifiers: `get`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3838-merge.Sha.a2b2887b72623cf1d6a00ee8bb4802d94245bfda/foundation/src/Foundation/Validation/Rules/ValidationRuleAttribute.cs#L48)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3838-merge.Sha.f310ffcdba6310a330cd32ab064d8e711b2ecdd5/foundation/src/Foundation/Validation/Rules/ValidationRuleAttribute.cs#L48)
 
 The message template of the rule's failures.
 

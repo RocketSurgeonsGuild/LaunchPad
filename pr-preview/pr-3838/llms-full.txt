@@ -4040,9 +4040,16 @@ LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated cl
 
 [Section titled “LPAD1065”](#lpad1065)
 
-**Error.** A serializer can set a member marked `[ApiIgnore]` or `[ApiService]`, or one that has such a member inside, through something that isn’t public: a `private set` or `internal init` beside a getter with code of its own, a constructor marked `[JsonConstructor]`, or a property or field marked `[JsonInclude]` or `[DataMember]`. The compiler doesn’t show these to other projects, so a server that is generated in one can neither fill the member nor report it. This is reported where the member is declared.
+**Error.** A serializer can set a member marked `[ApiIgnore]` or `[ApiService]`, or one of the request that has such a member inside, through something that isn’t public:
 
-**To fix it:** make the accessor, constructor or member public, or remove it. The server then fills the member, or reports what is in the way. See [members the server fills](../../guides/api-generators/#members-the-server-fills).
+* a `private set` or `internal init` beside a getter with code of its own,
+* a constructor with a parameter of the member’s name, which Hot Chocolate uses without being told to, for a member that is computed or returns a field,
+* a property or field marked `[JsonInclude]`, `[DataMember]` or `[ProtoMember]`, or named by an attribute of protobuf-net on the type,
+* any of these in a base class, whose type argument has the marked member.
+
+Other projects don’t see what isn’t public, so a server that is generated in one can neither fill the member nor report it. This is reported in the project that declares the type, whatever transport serves the request.
+
+**To fix it:** make the accessor, constructor or member public, or remove it. The server then fills the member, or reports what is in the way. A constructor that only your code uses can also give its parameter another name than the member’s. For a base class of another project, take the marked member out of its type argument. See [members the server fills](../../guides/api-generators/#members-the-server-fills).
 
 # Validation diagnostics
 
@@ -4852,6 +4859,7 @@ public sealed record Request(string Name, [property: ApiIgnore] string Source = 
 * To know a default, the server makes a second request with the caller’s other values and the application’s services, so an initializer may use a parameter of either kind. Over code-first gRPC it has to take a null for a value the message leaves out: this runs before the request is validated.
 * A `required` member has no default, unless the constructor that sets it is marked `[SetsRequiredMembers]`.
 * Only the marked members are set again. Write a member that is worked out from one as `=> Source.Length`, which reads the value it has now, and not with an initializer, which ran before.
+* A member that is computed is what its getter makes of the others: marked or not, `=> Name.Trim()` has what the caller sent as the name, and so has one that returns a field a serializer sets.
 * The default is made anew for each request where the initializer makes it (`= new()`). An object all requests share is no default for a member of a code-first gRPC message, as protobuf-net reads a message into the object that is there, and neither is one where `[JsonObjectCreationHandling]` or the JSON options say `Populate`.
 * It counts for members of a base class, and for those LaunchPad’s generators write: what `[InheritFrom]` and `[Mutable]` copy has the attribute too. A patch request that tracks the changes of a request (`IPropertyTracking<T>`) never has a change of such a member. The full request that `HandlePatch` sends has what `GetRequest` gave it.
 * The attributes count on the request’s own property, not on that of an interface it implements.
@@ -7949,7 +7957,7 @@ A member marked `[ApiIgnore]` always has its default in the handler, and one mar
 * A member with one of them is public (LPAD1063), and has a `set` accessor, or an `init` accessor on a record. It is LPAD1006 otherwise, over gRPC and GraphQL too. A member that is computed (`=> ...`) needs neither the accessor nor the attribute.
 * An `[ApiIgnore]` member isn’t `required`, unless the constructor that sets it is marked `[SetsRequiredMembers]` (LPAD1064).
 * An `[ApiIgnore]` collection with a getter only gets an accessor too (LPAD1006). `[JsonIgnore]` is enough for one that is computed.
-* A member with one of them has no accessor that isn’t public beside a getter with code of its own (LPAD1065).
+* A member with one of them that has a getter with code of its own has no accessor that isn’t public, and no constructor that isn’t public has a parameter of its name (LPAD1065).
 * A member of a type inside the request can’t have them (LPAD1062). Move it to the request.
 
 ## Types that are gone

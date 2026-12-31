@@ -14,7 +14,7 @@ The span of each delivery of an event to an application that handles it, and the
 
 - Name: `RecordDelivery(string, string, string, Outcome)`
 - Modifiers: `static`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3838-merge.Sha.a2b2887b72623cf1d6a00ee8bb4802d94245bfda/eventing/src/Events.Consumers/ReceivingInstrumentation.cs#L34-L42)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3838-merge.Sha.f310ffcdba6310a330cd32ab064d8e711b2ecdd5/eventing/src/Events.Consumers/ReceivingInstrumentation.cs#L34-L42)
 
 Counts a delivery. A transport calls it once for each, when it knows the outcome.
 
@@ -50,7 +50,7 @@ public static class ReceivingInstrumentation
 
 - Name: `SetOutcome(Activity, Outcome)`
 - Modifiers: `static`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3838-merge.Sha.a2b2887b72623cf1d6a00ee8bb4802d94245bfda/eventing/src/Events.Consumers/ReceivingInstrumentation.cs#L102-L108)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3838-merge.Sha.f310ffcdba6310a330cd32ab064d8e711b2ecdd5/eventing/src/Events.Consumers/ReceivingInstrumentation.cs#L102-L108)
 
 Records on the span of a delivery what became of the event. Anything but [Done](/LaunchPad/pr-preview/pr-3838/api/rocket.surgery.launchpad.events.consumers/done.md) marks the span as failed.
 
@@ -80,7 +80,7 @@ public static class ReceivingInstrumentation
 
 - Name: `SetRepeated(Activity?)`
 - Modifiers: `static`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3838-merge.Sha.a2b2887b72623cf1d6a00ee8bb4802d94245bfda/eventing/src/Events.Consumers/ReceivingInstrumentation.cs#L126-L132)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3838-merge.Sha.f310ffcdba6310a330cd32ab064d8e711b2ecdd5/eventing/src/Events.Consumers/ReceivingInstrumentation.cs#L126-L132)
 
 Records on the span of a delivery that the event was handled before, so an inbox skipped it ( `launchpad.event.repeated`). The answer, [Done](/LaunchPad/pr-preview/pr-3838/api/rocket.surgery.launchpad.events.consumers/done.md), doesn't tell it from an event that was handled now.
 
@@ -108,7 +108,7 @@ public static class ReceivingInstrumentation
 - Name: `StartProcess(string, string, string, string, IncomingEvent)`
 - Modifiers: `static`
 - Returns: `Activity`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3838-merge.Sha.a2b2887b72623cf1d6a00ee8bb4802d94245bfda/eventing/src/Events.Consumers/ReceivingInstrumentation.cs#L61-L92)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3838-merge.Sha.f310ffcdba6310a330cd32ab064d8e711b2ecdd5/eventing/src/Events.Consumers/ReceivingInstrumentation.cs#L61-L92)
 
 Starts the span of handling one delivery of an event, in the trace the event was published in. A transport calls it, and runs the handler while the span is current, so what the handler does is in that trace too.
 

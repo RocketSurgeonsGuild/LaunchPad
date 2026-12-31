@@ -662,6 +662,8 @@ validated.</li>
 <li>A <code dir="auto">required</code> member has no default, unless the constructor that sets it is marked <code dir="auto">[SetsRequiredMembers]</code>.</li>
 <li>Only the marked members are set again. Write a member that is worked out from one as <code dir="auto">=> Source.Length</code>, which reads the value it has now, and
 not with an initializer, which ran before.</li>
+<li>A member that is computed is what its getter makes of the others: marked or not, <code dir="auto">=> Name.Trim()</code> has what the caller sent as the name, and so
+has one that returns a field a serializer sets.</li>
 <li>The default is made anew for each request where the initializer makes it (<code dir="auto">= new()</code>). An object all requests share is no default for a member of a
 code-first gRPC message, as protobuf-net reads a message into the object that is there, and neither is one where
 <code dir="auto">[JsonObjectCreationHandling]</code> or the JSON options say <code dir="auto">Populate</code>.</li>

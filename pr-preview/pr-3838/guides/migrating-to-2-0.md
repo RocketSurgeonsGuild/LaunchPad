@@ -546,7 +546,8 @@ every transport. [Members the server fills](../api-generators/#members-the-serve
   gRPC and GraphQL too. A member that is computed (`=> ...`) needs neither the accessor nor the attribute.
 - An `[ApiIgnore]` member isn't `required`, unless the constructor that sets it is marked `[SetsRequiredMembers]` (LPAD1064).
 - An `[ApiIgnore]` collection with a getter only gets an accessor too (LPAD1006). `[JsonIgnore]` is enough for one that is computed.
-- A member with one of them has no accessor that isn't public beside a getter with code of its own (LPAD1065).
+- A member with one of them that has a getter with code of its own has no accessor that isn't public, and no constructor that isn't public has a
+  parameter of its name (LPAD1065).
 - A member of a type inside the request can't have them (LPAD1062). Move it to the request.
 
 ## Types that are gone
