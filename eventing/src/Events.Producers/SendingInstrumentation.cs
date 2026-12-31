@@ -1,16 +1,27 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 
 namespace Rocket.Surgery.LaunchPad.Events;
 
 /// <summary>
-///     The spans of publishing an event and of each event host that sends it. They belong to the activity source of
+///     The spans of publishing an event and of each event host that sends it, and the count of the events a broker refused
+///     (<c>launchpad.events.refusals</c>). They belong to the activity source and the meter of
 ///     <see cref="EventsInstrumentation" />.
 /// </summary>
 [PublicAPI]
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class SendingInstrumentation
 {
+    private static Counter<long> Refusals { get; } = EventsInstrumentation.Meter.CreateCounter<long>(
+        "launchpad.events.refusals",
+        "{event}",
+        "Events that the broker refused, which stay in the outbox and are not sent again by themselves."
+    );
+
+    internal static void RecordRefusal(OutboxRoute route) =>
+        Refusals.Add(1, new(EventsInstrumentation.EventHostTag, route.EventHost), new KeyValuePair<string, object?>(EventsInstrumentation.EventNameTag, route.EventName));
+
     /// <summary>
     ///     Starts the span of one event host sending an event. A transport calls it. The span belongs to the publish and not to what is running
     ///     now, so an event that is sent later, or from a background service, stays in the trace of its publish.

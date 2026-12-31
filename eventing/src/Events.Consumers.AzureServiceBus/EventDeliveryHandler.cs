@@ -70,6 +70,7 @@ public sealed partial class EventDeliveryHandler(IOptions<AzureServiceBusOptions
         using var span = ReceivingInstrumentation.StartProcess("servicebus", subscription.Topic, subscription.Name, subscription.Topic, incoming);
         var outcome = await ReceiveAsync(subscription, receiver, delivery, incoming, span).ConfigureAwait(false);
         ReceivingInstrumentation.SetOutcome(span, outcome);
+        ReceivingInstrumentation.RecordDelivery(subscription.EventHost, subscription.Topic, subscription.Name, outcome);
         try
         {
             // Not cancelled when the application stops: what is handled should not be delivered again.

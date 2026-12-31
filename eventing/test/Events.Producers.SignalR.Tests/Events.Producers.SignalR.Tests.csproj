@@ -19,4 +19,7 @@
         <!-- The events are the same for every transport: plain types of a contracts assembly. -->
         <ProjectReference Include="..\Events.Producers.ServerSentEvents.Tests.Contracts\Events.Producers.ServerSentEvents.Tests.Contracts.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <Compile Include="..\Shared\EventMetrics.cs" Link="Shared\EventMetrics.cs" />
+    </ItemGroup>
 </Project>

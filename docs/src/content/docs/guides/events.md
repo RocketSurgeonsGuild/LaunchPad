@@ -611,7 +611,7 @@ POST /api/launches              launch-control
 The dashboard shows the spans that send and process under names of its own: `MSG servicebus rocket.launched` for both of Service Bus, one in each service, and `MSG server_sent_events TrackingEvents` for the push. A `process` span has the outcome in
 `launchpad.event.outcome`, and `launchpad.event.repeated` where the inbox skipped a repeat. The browser's end isn't in the trace, as server-sent events have no place for
 it; the `id` of an event there is `messaging.message.id` on the spans. An application without Joints
-[adds the activity source itself](../../concepts/events/#tracing).
+[adds the activity source](../../concepts/events/#tracing) and [the meter](../../concepts/events/#metrics-and-health) itself.
 
 ## What is promised, and what isn't
 

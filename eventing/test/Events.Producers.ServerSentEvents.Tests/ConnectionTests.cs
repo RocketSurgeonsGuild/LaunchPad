@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
 using Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.Producers.ServerSentEvents.Tests;
 
@@ -135,6 +136,28 @@ public class ConnectionTests
         await third.Content.Headers.ContentType!.MediaType.Should().BeEqualTo("application/problem+json");
         first.Dispose();
         await Until(app, Crew, "ada");
+    }
+
+    [Test]
+    [NotInParallel]
+    public async Task Should_Say_How_Many_Clients_Each_Host_Has()
+    {
+        const string clients = "launchpad.events.clients";
+        using var metrics = new EventMetrics();
+        await using var app = await Start();
+        using var first = await app.Connect(Crew, "tourist", "ada");
+        using var second = await app.Connect(Crew, "tourist", "ada");
+        using var other = await app.Connect(Everyone);
+
+        // Not who they are.
+        await metrics.Now(clients).Should().BeEquivalentTo([$"{typeof(CrewEvents)} server_sent_events: 2", $"{typeof(PublicEvents)} server_sent_events: 1"]);
+
+        first.Dispose();
+        other.Dispose();
+        // The server hears of it a moment later.
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
+        limit.CancelAfter(TimeSpan.FromSeconds(30));
+        while (!metrics.Now(clients).SequenceEqual([$"{typeof(CrewEvents)} server_sent_events: 1", $"{typeof(PublicEvents)} server_sent_events: 0"])) await Task.Delay(20, limit.Token);
     }
 
     [Test]

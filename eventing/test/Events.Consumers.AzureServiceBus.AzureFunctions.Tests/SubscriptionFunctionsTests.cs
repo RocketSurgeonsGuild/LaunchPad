@@ -202,8 +202,8 @@ public class SubscriptionFunctionsTests
         var builder = Host.CreateApplicationBuilder();
         builder.Configuration.AddInMemoryCollection([new("ServiceBus:fullyQualifiedNamespace", "launch.servicebus.windows.net"), new(setting, value)]);
         if (last is { }) builder.ConfigureContainer(new DefaultServiceProviderFactory(), last);
-        builder.Services.AddAzureServiceBusSubscription("payment.settled", "billing", _ => new Receiver());
-        builder.Services.AddAzureServiceBusSubscription("payment.refused", "billing", _ => new Receiver());
+        builder.Services.AddAzureServiceBusSubscription("payment.settled", "billing", "Tests.PaymentEvents", _ => new Receiver());
+        builder.Services.AddAzureServiceBusSubscription("payment.refused", "billing", "Tests.PaymentEvents", _ => new Receiver());
         configure?.Invoke(builder.Services);
         return await builder.ConfigureDovetail(Cancellation);
     }

@@ -44,7 +44,7 @@ public class BackgroundServiceTests
                   .Where(service => service.ExecuteTask is { })
                   .Select(service => service.GetType().Name)
                   .Should()
-                  .BeEquivalentTo([.. sends ? ["OutboxBackgroundService"] : Array.Empty<string>(), .. cleans ? ["InboxBackgroundService"] : Array.Empty<string>()]);
+                  .BeEquivalentTo(["OutboxMonitor", .. sends ? ["OutboxBackgroundService"] : Array.Empty<string>(), .. cleans ? ["InboxBackgroundService"] : Array.Empty<string>()]);
         await host.StopAsync(Cancellation);
         await (outbox.Verified, inbox.Verified).Should().BeEqualTo((1, 1));
     }
@@ -99,6 +99,8 @@ public class BackgroundServiceTests
         public Task<int> ResendRefusedAsync(string? eventId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<int> DeleteRefusedAsync(TimeSpan retention, int count, CancellationToken cancellationToken) => Task.FromResult(0);
+
+        public Task<OutboxBacklog> MeasureAsync(int most, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class Inbox : IInboxStore

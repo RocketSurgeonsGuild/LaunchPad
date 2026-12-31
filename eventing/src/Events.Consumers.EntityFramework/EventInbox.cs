@@ -237,6 +237,8 @@ internal sealed class EventInbox<TContext, TRequest>(
     private static async Task<bool> TryRecordAsync(TContext context, IDbContextTransaction transaction, InboxMessage message, CancellationToken cancellationToken)
     {
         var savepoints = context.Database.AutoSavepointsEnabled;
+        // For what this method calls, and not for the handler, which runs after it.
+        RecordingLoggerFactory.Begin();
         try
         {
             // There is nothing before the row to go back to.

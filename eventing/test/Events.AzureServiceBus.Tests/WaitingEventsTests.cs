@@ -6,6 +6,7 @@ using Microsoft.Extensions.Hosting;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.AzureServiceBus.Tests;
 
@@ -69,12 +70,36 @@ public class WaitingEventsTests
         await host.StopAsync(Cancellation);
     }
 
+    // One for each delivery, and nothing of the event but what it is called.
+    [Test]
+    [NotInParallel]
+    public async Task Should_Count_Deliveries_By_What_Became_Of_Them()
+    {
+        using var broker = new FakeServiceBus();
+        using var metrics = new EventMetrics();
+        using var host = await Start(broker, new(), options => options.RetryDelay = TimeSpan.FromMilliseconds(30));
+
+        await Send(broker, "fine", "again", "bad");
+        for (var i = 0; i < 4; i++) await broker.Settlement();
+        await host.StopAsync(Cancellation);
+
+        await metrics.Counted("launchpad.events.deliveries")
+                     .Should()
+                     .BeEquivalentTo(
+                          [
+                              "Tests.LaunchEvents RocketLaunched launch-control done: 2",
+                              "Tests.LaunchEvents RocketLaunched launch-control reject: 1",
+                              "Tests.LaunchEvents RocketLaunched launch-control retry: 1",
+                          ]
+                      );
+    }
+
     private static async Task<IHost> Start(FakeServiceBus broker, Handler handler, Action<AzureServiceBusOptions> configure)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new());
         builder.Services.AddLogging();
         builder.Services.Configure<AzureServiceBusOptions>(options => (options.ConnectionString, options.AdministrationConnectionString, options.CreateTopics, options.RetryDelay) = (broker.ConnectionString, broker.AdministrationConnectionString, true, TimeSpan.FromMinutes(4))).Configure(configure);
-        builder.Services.AddAzureServiceBusSubscription("RocketLaunched", "launch-control", _ => handler);
+        builder.Services.AddAzureServiceBusSubscription("RocketLaunched", "launch-control", "Tests.LaunchEvents", _ => handler);
         var host = builder.Build();
         await host.StartAsync(Cancellation);
         return host;
@@ -105,7 +130,9 @@ public class WaitingEventsTests
             Handled.Enqueue(incoming.Id);
             await Task.Delay(Takes, cancellationToken);
             lock (_lock) _running--;
-            return incoming.Id.StartsWith("fails", StringComparison.Ordinal) || ( incoming.Id.StartsWith("again", StringComparison.Ordinal) && incoming.DeliveryCount == 1 ) ? new Retry() : new Done();
+            return  incoming.Id == "bad" 
+                ?   new Reject("bad")  
+                :   incoming.Id.StartsWith("fails", StringComparison.Ordinal) || ( incoming.Id.StartsWith("again", StringComparison.Ordinal) && incoming.DeliveryCount == 1 ) ? new Retry() : new Done();
         }
     }
 }

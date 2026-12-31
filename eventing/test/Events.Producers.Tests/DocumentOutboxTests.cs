@@ -355,6 +355,12 @@ public partial class DocumentOutboxTests
             return Task.FromResult(old.Length);
         }
 
+        public Task<OutboxBacklog> MeasureAsync(int most, CancellationToken cancellationToken)
+        {
+            OutboxMessage[] waiting = [.. Documents.Values.SelectMany(document => document.Outbox).Where(message => message.RefusedAt is null).OrderBy(message => message.Time)];
+            return Task.FromResult(new OutboxBacklog(Math.Min(waiting.Length, most), waiting.FirstOrDefault()?.Time, Math.Min(Refused.Count(), most)));
+        }
+
         private DateTime Now => Time.GetUtcNow().UtcDateTime;
 
         private IEnumerable<DocumentMessage> Refused =>

@@ -15,7 +15,7 @@ internal static class OutboxHost
     /// <summary>The events the instance knows.</summary>
     public static readonly string[] Known = ["Launched", "Held"];
 
-    public static IHost Build(MemoryOutbox outbox, IEventSender broker, MemoryLogs? logs = null, Action<OutboxOptions>? configure = null, TimeProvider? time = null)
+    public static IHost Build(MemoryOutbox outbox, IEventSender broker, MemoryLogs? logs = null, Action<OutboxOptions>? configure = null, TimeProvider? time = null, Action<IServiceCollection>? services = null)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new());
         if (time is { }) builder.Services.AddSingleton(time);
@@ -30,6 +30,7 @@ internal static class OutboxHost
         );
         builder.Services.TryAddOutbox("launches", _ => outbox);
         foreach (var name in Known) builder.Services.TryAddOutboxRoute("launches", new(EventHost, name), _ => broker);
+        services?.Invoke(builder.Services);
         return builder.Build();
     }
 

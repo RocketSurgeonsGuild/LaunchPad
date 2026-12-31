@@ -55,9 +55,9 @@ public static class LaunchPadHealthCheckResponseWriter
         context.Response.ContentType = ContentType;
         var serializerOptions = context.RequestServices?.GetService<IOptions<HttpJsonOptions>>()?.Value.SerializerOptions;
 
-        await using var writer = new Utf8JsonWriter(context.Response.Body);
-        Write(writer, report, serializerOptions);
-        await writer.FlushAsync(context.RequestAborted);
+        // Not the body's stream: System.Text.Json flushes the writer after each data value, and a stream of a response can't be written to synchronously.
+        await using (var writer = new Utf8JsonWriter(context.Response.BodyWriter)) Write(writer, report, serializerOptions);
+        await context.Response.BodyWriter.FlushAsync(context.RequestAborted);
     }
 
     /// <summary>

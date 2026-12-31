@@ -387,16 +387,18 @@ killed, another one takes over once the lease has ended.
 - **A database that answers too slowly for the lease** costs no event either, but nothing is sent while it lasts. The instance logs a warning,
   gives the lease up so that a faster one can take over, and keeps trying. Raise `LeaseDuration` when that goes on.
 
-| `OutboxOptions`    | Default    | Meaning                                                                                                                                                |
-| ------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `LeaseDuration`    | 1 minute   | How long an instance is the one that sends after it last said so. It has to be longer than one send may take, or the application stops when it starts. |
-| `PollingInterval`  | 1 second   | How often the sending instance looks for new events                                                                                                    |
-| `BatchSize`        | 100        | How many events it reads at a time                                                                                                                     |
-| `MaxRetryDelay`    | 30 seconds | The longest it waits before it tries again                                                                                                             |
-| `ReportAttempts`   | 20         | After how many failed attempts an event is logged as an error. With the other defaults that takes about eight minutes.                                 |
-| `ReportAge`        | 1 hour     | How long after its publish an event that can't be sent is logged as an error, even with fewer attempts                                                 |
-| `RefusedRetention` | 30 days    | How long a refused event is kept. Null keeps it until the application deletes it.                                                                      |
-| `SendInBackground` | on         | Whether this application's background service sends. Off, something else has to, such as [Azure Functions](#sending-from-azure-functions).             |
+| `OutboxOptions`     | Default    | Meaning                                                                                                                                                |
+| ------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `LeaseDuration`     | 1 minute   | How long an instance is the one that sends after it last said so. It has to be longer than one send may take, or the application stops when it starts. |
+| `PollingInterval`   | 1 second   | How often the sending instance looks for new events                                                                                                    |
+| `BatchSize`         | 100        | How many events it reads at a time                                                                                                                     |
+| `MaxRetryDelay`     | 30 seconds | The longest it waits before it tries again                                                                                                             |
+| `ReportAttempts`    | 20         | After how many failed attempts an event is logged as an error. With the other defaults that takes about eight minutes.                                 |
+| `ReportAge`         | 1 hour     | How long after its publish an event that can't be sent is logged as an error, even with fewer attempts                                                 |
+| `RefusedRetention`  | 30 days    | How long a refused event is kept. Null keeps it until the application deletes it.                                                                      |
+| `SendInBackground`  | on         | Whether this application's background service sends. Off, something else has to, such as [Azure Functions](#sending-from-azure-functions).             |
+| `MeasuringInterval` | 15 seconds | How often an instance counts what is in the outbox for its [metrics and health check](#metrics-and-health)                                             |
+| `MaxMeasured`       | 10,000     | How far it counts                                                                                                                                      |
 
 | `AzureServiceBusOptions`                | Default              | Meaning                                                                                                  |
 | --------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -474,7 +476,7 @@ database can have one, such as a document database whose documents hold their ow
   is given with it. Call its `Committed()` once the changes are committed, for several events in the order they were published, and never when they aren't: that is what
   [pushes the event to clients](#when-clients-get-an-event). It is null when no host does;
 - an `IEventTransaction`, registered as a scoped service, is optional. It makes an event no outbox keeps wait for a transaction that is open;
-- an `IOutboxStore` reads the committed messages, deletes the sent ones, and keeps the lease. Its messages can derive from `OutboxMessage`,
+- an `IOutboxStore` reads the committed messages, deletes the sent ones, counts them for the [metrics](#metrics-and-health), and keeps the lease. Its messages can derive from `OutboxMessage`,
   to say which document they are in;
 - `services.TryAddOutbox(...)` registers the store and `services.TryAddOutboxRoute(...)` who sends each event.
 
@@ -1248,6 +1250,65 @@ POST /launch                    the HTTP request, in its caller's trace
 
 A log message of LaunchPad that names one event has the event's ID in the property `CloudEventId`: the `id` its receivers and clients get, by which the
 logs of the applications that sent and received it can be searched. `EventId` is the ID of the log entry, as in every .NET log.
+
+## Metrics and health
+
+The same Joint gives OpenTelemetry the metrics of events, so an application that exports metrics has them without any setup. They come from
+meters with the name `EventsInstrumentation.Name`. An application without Joints calls `metrics.AddMeter(EventsInstrumentation.Name)`.
+
+| Metric                               | Unit         | Tags                                                                                                                 | What it says                                                                 |
+| ------------------------------------ | ------------ | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `launchpad.events.outbox.oldest_age` | `s`          | `launchpad.outbox`                                                                                                   | How long the event that is first in line has waited, 0 when none waits       |
+| `launchpad.events.outbox.waiting`    | `{event}`    | `launchpad.outbox`                                                                                                   | How many events wait to be sent                                              |
+| `launchpad.events.outbox.refused`    | `{event}`    | `launchpad.outbox`                                                                                                   | How many [refused events](#refused-events) the outbox keeps                  |
+| `launchpad.events.refusals`          | `{event}`    | `launchpad.event.host`, `launchpad.event.name`                                                                       | A counter of the events the broker refused                                   |
+| `launchpad.events.deliveries`        | `{delivery}` | `launchpad.event.host`, `launchpad.event.name`, `messaging.destination.subscription.name`, `launchpad.event.outcome` | A counter of the deliveries this instance handled: `done`, `retry`, `reject` |
+| `launchpad.events.clients`           | `{client}`   | `launchpad.event.host`, `messaging.system` (`server_sent_events`, `signalr`)                                         | How many clients are connected to the event host on this instance            |
+
+`launchpad.outbox` is the full name of the `DbContext`. No metric says which event or whose client it is: the traces and the log do.
+
+**Worth an alert:**
+
+- `launchpad.events.outbox.oldest_age` above what your receivers can wait. It is the one number that says that events don't get away,
+  whether the broker is down, one event blocks its topic or nothing runs that sends. The number of waiting events says less, as many can
+  wait for a second.
+- `launchpad.events.outbox.refused` above 0, and any increase of `launchpad.events.deliveries` with the outcome `reject`. Each is an event that
+  nobody handles unless somebody does something. A counter has no value before it counted something, so its first value is an increase too:
+  `increase()` in Prometheus doesn't see that one.
+- a share of `retry` among the deliveries that stays high. Azure Service Bus itself moves an event to the dead-letter queue after its last
+  delivery, without telling the application, so that delivery is counted as a `retry`. Alert on the namespace's own metric for
+  dead-lettered messages as well.
+
+**Reading them:**
+
+- **The three of the outbox are the database's**, and every instance reads the same one. Take the maximum over the instances and never the
+  sum. The others are each instance's own, so add those up.
+- **An instance reads the outbox every 15 seconds** (`OutboxOptions.MeasuringInterval`) and only while something listens to the metrics, also
+  where it [doesn't send](#sending-from-azure-functions). It counts up to 10,000 events (`MaxMeasured`), so an outbox with more says that
+  many.
+- **There is no number while the database can't be read.** The instance logs a warning once.
+- **A refused event that is [sent again](#refused-events) counts from its publish**, so `oldest_age` can be days until it is sent, and the health
+  check answers `Degraded` for as long.
+- **An event host has no `clients` before its first client connected**, and says 0 after its last one left. A client over long polling that
+  goes without a word is counted until SignalR gives it up, after 15 seconds.
+
+### The health check of an outbox
+
+Each outbox has a health check, `outbox:` and the full name of its `DbContext`, with the tags `events` and `outbox`. An application with
+[health checks](../../guides/health-checks/) has it without any setup. It reports `Degraded` when the event that is first in line has waited
+for longer than `MaxAge`, and when the database can't be read or doesn't answer within 0.8 seconds, as a probe of Kubernetes has one second by
+default. The report doesn't say why it couldn't be read, as it can be open to everybody: the log does. LaunchPad's readiness endpoint answers `Degraded` with 200, so the
+application stays in rotation: a new instance couldn't send more than this one.
+
+| `OutboxHealthOptions` | Default    | Meaning                                                                          |
+| --------------------- | ---------- | -------------------------------------------------------------------------------- |
+| `MaxAge`              | 5 minutes  | How long the event that is first in line may wait                                |
+| `MaxWaiting`          | no limit   | How many events may wait. The outbox is counted that far then                    |
+| `FailureStatus`       | `Degraded` | What it reports. `Unhealthy` makes the readiness endpoint answer 503 by default. |
+
+Where a timer sends the outbox, `MaxAge` has to be longer than the time between two runs. The check answers with what the metrics counted
+last, when that is less than `MeasuringInterval` ago, so probes don't add up to more queries. To leave the check out of an endpoint of your
+own, filter by its tags.
 
 ## Native AOT
 

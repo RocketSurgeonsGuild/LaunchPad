@@ -67,7 +67,7 @@ configuration first and from the environment after.
 declares it. They have no host gate, so a library gets them too. `LaunchPadEventHostsJoint`, for one, registers the
 [event hosts](../events/) of each project that references `Microsoft.Extensions.DependencyInjection.Abstractions`.
 
-`LaunchPadEventsInstrumentationJoint` is the exception: it adds the [traces of events](../events/#tracing) to OpenTelemetry in an application
+`LaunchPadEventsInstrumentationJoint` is the exception: it adds the [traces](../events/#tracing) and [metrics](../events/#metrics-and-health) of events to OpenTelemetry in an application
 on the generic host or ASP.NET Core that references `Joinery.Dovetail.OpenTelemetry`.
 
 `LaunchPadInboxBehavior` is not a Joint but a Keryx behavior: it has the [inbox](../events/#handled-once) handle each received event once. An application that

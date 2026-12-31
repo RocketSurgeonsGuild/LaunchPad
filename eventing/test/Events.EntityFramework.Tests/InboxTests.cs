@@ -174,6 +174,33 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
         await handled.Should().BeEqualTo(succeeds ? 0 : 1);
         await ( await Pads(first) ).Should().BeEquivalentTo([succeeds ? "first" : "second"]);
         await ( await Handled(first) ).Should().BeEqualTo(1);
+        // Nothing went wrong, so nobody should be told that something did.
+        await Logs.Of(LogLevel.Error).Should().BeEmpty();
+    }
+
+    // Only the row of the inbox is one that may be there already.
+    [Test]
+    public async Task Should_Log_That_A_Handler_Could_Not_Save()
+    {
+        using var host = Build();
+        await Receive(host, "1", Launch("39A"));
+        var taken = await host.WithContext(context => context.Launches.Select(launch => launch.Id).SingleAsync(Cancellation));
+
+        await Assert.That(
+                         () => Receive(
+                             host,
+                             "2",
+                             async (context, token) =>
+                             {
+                                 context.Launches.Add(new() { Id = taken, Pad = "40" });
+                                 await context.SaveChangesAsync(token);
+                                 return new Done();
+                             }
+                         )
+                     )
+                    .Throws<DbUpdateException>();
+
+        await Logs.Of(LogLevel.Error).Any(message => message.StartsWith("An exception occurred in the database while saving changes", StringComparison.Ordinal)).Should().BeTrue();
     }
 
     // Many copies of many events.

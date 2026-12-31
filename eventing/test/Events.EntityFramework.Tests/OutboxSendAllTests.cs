@@ -22,7 +22,7 @@ public class OutboxSendAllTests(TestDatabase database) : OutboxTest(database)
         using var host = Build(sender, NotInBackground);
         await host.StartAsync(Cancellation);
         for (var i = 0; i < 7; i++) await host.Launch($"{i}", Cancellation);
-        await host.Services.GetServices<IHostedService>().OfType<BackgroundService>().Single().ExecuteTask.Should().BeNull();
+        await host.Services.GetServices<IHostedService>().OfType<OutboxBackgroundService>().Single().ExecuteTask.Should().BeNull();
         await sender.Sent.IsEmpty.Should().BeTrue();
 
         await Outbox(host).SendAllAsync(Cancellation);

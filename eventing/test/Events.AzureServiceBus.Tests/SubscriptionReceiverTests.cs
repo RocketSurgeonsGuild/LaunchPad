@@ -174,7 +174,7 @@ public partial class SubscriptionReceiverTests
         services.AddEventHost(new("LaunchReceipts", [new() { EventType = typeof(RocketLaunched), Name = "RocketLaunched", DocumentName = "internal", Direction = EventDirection.Receive }]));
         services.AddReceivedEvent<RocketLaunched, OnRocketLaunched.Message>();
         services.AddInboxEvent<LaunchContext, OnRocketLaunched.Message>("launch-control", "RocketLaunched");
-        services.AddAzureServiceBusSubscription("RocketLaunched", "launch-control", static _ => new Handler());
+        services.AddAzureServiceBusSubscription("RocketLaunched", "launch-control", "Tests.LaunchEvents", static _ => new Handler());
 
         await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         await provider.GetServices<IHostedService>().Select(service => service.GetType().Name).Should().BeEquivalentTo(["InboxBackgroundService", "SubscriptionReceiver", "TopicCreator"]);
@@ -221,7 +221,7 @@ public partial class SubscriptionReceiverTests
         throw new TimeoutException("It never happened.");
     }
 
-    private static EventSubscription Subscription(IEventReceiver receiver) => new("RocketLaunched", "launch-control", _ => receiver);
+    private static EventSubscription Subscription(IEventReceiver receiver) => new("RocketLaunched", "launch-control", "Tests.LaunchEvents", _ => receiver);
 
     private sealed class Handler : IEventReceiver
     {

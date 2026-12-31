@@ -130,6 +130,13 @@ internal sealed class MemoryOutbox(TimeProvider? clock = null) : IOutboxStore
         return old.Length;
     }
 
+    public async Task<OutboxBacklog> MeasureAsync(int most, CancellationToken cancellationToken)
+    {
+        await Before(nameof(MeasureAsync), cancellationToken);
+        OutboxMessage[] waiting = [.. Messages.Where(message => message.RefusedAt is null)];
+        return new(Math.Min(waiting.Length, most), waiting.FirstOrDefault()?.Time, Math.Min(Refused.Count(), most));
+    }
+
     private IEnumerable<OutboxMessage> Refused => Messages.Where(message => message.RefusedAt is { }).OrderBy(message => message.RefusedAt).ThenBy(message => message.Sequence);
 
     private void Replace(OutboxMessage message, OutboxMessage by)

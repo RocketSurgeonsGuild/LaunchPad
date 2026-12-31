@@ -19,4 +19,7 @@
     </ItemGroup>
     <!-- Hands the documentation of the referenced projects to the generators, as Foundation's package does. -->
     <Import Project="$(FoundationSource)Foundation/build/Rocket.Surgery.LaunchPad.Operations.targets" />
+    <ItemGroup>
+        <Compile Include="..\Shared\EventMetrics.cs" Link="Shared\EventMetrics.cs" />
+    </ItemGroup>
 </Project>

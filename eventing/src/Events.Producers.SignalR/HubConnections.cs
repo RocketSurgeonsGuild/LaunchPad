@@ -13,20 +13,32 @@ namespace Rocket.Surgery.LaunchPad.Events.Producers.SignalR;
 ///     many, and between two of them nothing says that it is still there, so it counts until SignalR would give it up as well. With SignalR's
 ///     stateful reconnect, which an application can turn on, a client whose WebSocket was lost needs a place again when it comes back.
 /// </remarks>
-internal sealed class HubConnections(IOptions<SignalREventsOptions> options, IOptions<ConnectionOptions> connectionOptions, TimeProvider timeProvider)
+internal sealed class HubConnections : IDisposable
 {
     // What SignalR uses when the application sets nothing.
     private static readonly TimeSpan _defaultDisconnectTimeout = TimeSpan.FromSeconds(15);
 
-    private readonly ConnectionLimits _limits = new(options.Value.MaxConnectionsPerUser, options.Value.MaxConnections);
-    private readonly TimeSpan _disconnectTimeout = connectionOptions.Value.DisconnectTimeout ?? _defaultDisconnectTimeout;
+    private readonly ConnectionLimits _limits;
+    private readonly TimeSpan _disconnectTimeout;
+    private readonly TimeProvider _timeProvider;
     private readonly Lock _lock = new();
     // By the hub's options too, as another hub doesn't know the ID.
     private readonly Dictionary<(HttpConnectionDispatcherOptions Hub, string Id), Connection> _connections = [];
-    private long _lastCleaned = timeProvider.GetTimestamp();
+    private long _lastCleaned;
+
+    public HubConnections(IOptions<SignalREventsOptions> options, IOptions<ConnectionOptions> connectionOptions, TimeProvider timeProvider)
+    {
+        _timeProvider = timeProvider;
+        _lastCleaned = timeProvider.GetTimestamp();
+        _disconnectTimeout = connectionOptions.Value.DisconnectTimeout ?? _defaultDisconnectTimeout;
+        CloseOnAuthenticationExpiration = options.Value.CloseOnAuthenticationExpiration;
+        _limits = new(options.Value.MaxConnectionsPerUser, options.Value.MaxConnections, "signalr", Clean);
+    }
 
     /// <summary>Whether event hosts disconnect a client whose token expires, unless one decides for itself.</summary>
-    public bool CloseOnAuthenticationExpiration => options.Value.CloseOnAuthenticationExpiration;
+    public bool CloseOnAuthenticationExpiration { get; }
+
+    public void Dispose() => _limits.Dispose();
 
     /// <summary>A client asks how it can connect. It is told here that it can't, as its client would try one transport after the other.</summary>
     public async Task NegotiateAsync(HttpContext context, RequestDelegate next, HttpConnectionDispatcherOptions dispatcher)
@@ -48,7 +60,7 @@ internal sealed class HubConnections(IOptions<SignalREventsOptions> options, IOp
     }
 
     /// <summary>Every other request of a connection.</summary>
-    public async Task ConnectAsync(HttpContext context, RequestDelegate next, HttpConnectionDispatcherOptions dispatcher)
+    public async Task ConnectAsync(HttpContext context, RequestDelegate next, HttpConnectionDispatcherOptions dispatcher, string eventHost)
     {
         // Nobody else knows the ID of a connection. A WebSocket whose client didn't negotiate has none.
         var id = context.Request.Query["id"] is [{ Length: > 0 } token] ? token : null;
@@ -73,7 +85,7 @@ internal sealed class HubConnections(IOptions<SignalREventsOptions> options, IOp
             }
 
             Clean();
-            if (_limits.Take(context.User, out var refusal) is not { } slot)
+            if (_limits.Take(context.User, eventHost, out var refusal) is not { } slot)
             {
                 await EventConnection.RefuseAsync(context, refusal!.Value).ConfigureAwait(false);
                 return;
@@ -103,7 +115,7 @@ internal sealed class HubConnections(IOptions<SignalREventsOptions> options, IOp
         request.GetTypedHeaders().Accept is { } accept && accept.Any(static type => type.MediaType.Equals("text/event-stream", StringComparison.OrdinalIgnoreCase));
 
     private async ValueTask<bool> HasExpiredAsync(HttpContext context, HttpConnectionDispatcherOptions dispatcher) =>
-        dispatcher.CloseOnAuthenticationExpiration && await EventConnection.ExpiresAtAsync(context).ConfigureAwait(false) <= timeProvider.GetUtcNow();
+        dispatcher.CloseOnAuthenticationExpiration && await EventConnection.ExpiresAtAsync(context).ConfigureAwait(false) <= _timeProvider.GetUtcNow();
 
     // The next poll, or a client whose WebSocket was lost and that goes on with a new one.
     private bool TryBegin((HttpConnectionDispatcherOptions, string) key)
@@ -137,7 +149,7 @@ internal sealed class HubConnections(IOptions<SignalREventsOptions> options, IOp
             var hasEnded = isStream ? status is StatusCodes.Status101SwitchingProtocols or StatusCodes.Status200OK : status is StatusCodes.Status204NoContent or StatusCodes.Status404NotFound;
             connection.IsPolled |= !isStream && status == StatusCodes.Status200OK;
             connection.Requests--;
-            connection.LastSeen = timeProvider.GetTimestamp();
+            connection.LastSeen = _timeProvider.GetTimestamp();
             if (connection.Requests == 0 && ( hasEnded || !connection.IsPolled )) Remove(key);
         }
     }
@@ -155,11 +167,11 @@ internal sealed class HubConnections(IOptions<SignalREventsOptions> options, IOp
     {
         lock (_lock)
         {
-            if (timeProvider.GetElapsedTime(_lastCleaned) < TimeSpan.FromSeconds(1)) return;
-            _lastCleaned = timeProvider.GetTimestamp();
+            if (_timeProvider.GetElapsedTime(_lastCleaned) < TimeSpan.FromSeconds(1)) return;
+            _lastCleaned = _timeProvider.GetTimestamp();
             foreach (var (key, connection) in _connections)
             {
-                if (connection.Requests == 0 && timeProvider.GetElapsedTime(connection.LastSeen) >= _disconnectTimeout) Remove(key);
+                if (connection.Requests == 0 && _timeProvider.GetElapsedTime(connection.LastSeen) >= _disconnectTimeout) Remove(key);
             }
         }
     }

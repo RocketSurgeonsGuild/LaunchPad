@@ -27,6 +27,21 @@ public class HealthCheckEndpointTests
         await document.RootElement.GetProperty("entries").GetProperty("db").GetProperty("description").GetString().Should().BeEqualTo("fine");
     }
 
+    // System.Text.Json flushes the writer after each value it writes, which a response's stream refuses.
+    [Test]
+    public async Task Should_Write_What_A_Health_Check_Measured()
+    {
+        var data = new Dictionary<string, object> { ["waiting"] = 3, ["age"] = TimeSpan.FromMinutes(1) };
+        await using var host = await HealthCheckHost.StartAsync(configure: builder => builder.Services.AddHealthChecks().AddCheck("outbox", () => HealthCheckResult.Healthy(data: data)));
+
+        using var response = await host.GetAsync("/health");
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var written = document.RootElement.GetProperty("entries").GetProperty("outbox").GetProperty("data");
+        await written.GetProperty("waiting").GetInt32().Should().BeEqualTo(3);
+        await written.GetProperty("age").GetString().Should().BeEqualTo("00:01:00");
+    }
+
     // Liveness runs no health check: the application answering is all it says.
     [Test]
     public async Task Should_Answer_Live_Without_Running_The_Health_Checks()

@@ -113,6 +113,13 @@ The request that publishes an event, the event's sending and its handling are on
 - **Collecting.** The spans come from the activity source `Rocket.Surgery.LaunchPad.Events`, which a joint adds to OpenTelemetry in every application that has it. Attributes follow OpenTelemetry's messaging conventions.
 - **Tests.** One test for each transport goes from an HTTP request to the last span and checks that all of them are in one trace. For Service Bus that is on the emulator, through the outbox, with the publishing request already ended.
 
+## Metrics
+
+- **What is there already is asked for.** The backlog of an outbox and the connected clients are observable instruments, so a listener that comes late has the right number. A gauge can't wait for a database, so `OutboxMonitor` reads the outbox beforehand, every `MeasuringInterval` and only while an instrument is enabled, and the gauges answer with what it read last. The health check uses the same number.
+- **Whoever sends doesn't matter.** The monitor is a service of its own, so an application that leaves sending to a timer has the metrics too. `IOutboxStore.MeasureAsync` is asked by every instance, so it may not read the whole outbox: it counts up to `MaxMeasured`, or one more than the health check lets wait.
+- **No tag grows with use.** Tags are the outbox, the event host, the event's name, the subscription and the outcome. The event's ID and the client are in the traces and the log.
+- **An outbox behind is `Degraded` and not `Unhealthy`**, as taking an instance out of rotation sends no event. It answers within a second, as a probe that waits is as good as one that fails, and says only that the outbox can't be read: a report can be open to everybody.
+
 ## Database
 
 - Any relational database, through EF Core's own queries and transactions, and a `SELECT 1` before some commits; tested on PostgreSQL, SQL Server and SQLite. The package references no provider, and its one list of them (`TestedProviders`) is for a warning. What is left that knows a provider: a `TransactionScope` on SQL Server is asked for `@@TRANCOUNT` (below), and the message of the startup check names SQL Server's setting.
