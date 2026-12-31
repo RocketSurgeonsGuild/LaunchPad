@@ -12,7 +12,7 @@ NotAuthorizedException.
 ## NotAuthorizedException(string)
 
 - Name: `Constructor(string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/foundation/src/Foundation/NotAuthorizedException.cs#L14)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/foundation/src/Foundation/NotAuthorizedException.cs#L14)
 
 Initializes a new instance of the [NotAuthorizedException](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.foundation/notauthorizedexception.md) class.
 
@@ -37,7 +37,7 @@ public sealed class NotAuthorizedException
 ## NotAuthorizedException(string, Exception)
 
 - Name: `Constructor(string, Exception)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/foundation/src/Foundation/NotAuthorizedException.cs#L24)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/foundation/src/Foundation/NotAuthorizedException.cs#L24)
 
 Initializes a new instance of the [NotAuthorizedException](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.foundation/notauthorizedexception.md) class.
 
@@ -65,7 +65,7 @@ public sealed class NotAuthorizedException
 ## NotAuthorizedException
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/foundation/src/Foundation/NotAuthorizedException.cs#L29)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/foundation/src/Foundation/NotAuthorizedException.cs#L29)
 
 Initializes a new instance of the [NotAuthorizedException](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.foundation/notauthorizedexception.md) class.
 

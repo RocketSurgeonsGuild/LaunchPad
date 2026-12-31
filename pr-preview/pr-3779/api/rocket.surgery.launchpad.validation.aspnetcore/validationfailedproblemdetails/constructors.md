@@ -12,7 +12,7 @@ The problem details for a request LaunchPad's validators rejected: the errors gr
 ## ValidationFailedProblemDetails
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/foundation/src/Validation.AspNetCore/ValidationFailedProblemDetails.cs#L42)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/foundation/src/Validation.AspNetCore/ValidationFailedProblemDetails.cs#L42)
 
 ```csharp
 public sealed class ValidationFailedProblemDetails

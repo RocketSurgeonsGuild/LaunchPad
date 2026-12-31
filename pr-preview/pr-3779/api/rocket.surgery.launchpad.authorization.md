@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Authorization
 
 - Package: `Rocket.Surgery.LaunchPad.Authorization`
-- Version: `2.0.1-pr.1707`
+- Version: `2.0.1-pr.1823`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/foundation/src/Authorization)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/foundation/src/Authorization)
 - NuGet: [Rocket.Surgery.LaunchPad.Authorization](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Authorization)
 
 ## Namespaces
@@ -28,6 +28,7 @@
 - [RequireScopeAttribute](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.authorization/requirescopeattribute.md) -- `class` `sealed` -- Only a caller with every scope it names may send the request.
 - [RequireSignedInAttribute](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.authorization/requiresignedinattribute.md) -- `class` `sealed` -- Any caller who is signed in may send the request, a service identity too.
 - [RoleScopes](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.authorization/rolescopes.md) -- `class` `sealed` -- The scopes that roles stand for ( [AccessRuleOptions.RoleScopes](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.authorization/accessruleoptions/properties.md#rolescopes)).
+- [RunAsServiceIdentityAttribute](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.authorization/runasserviceidentityattribute.md) -- `class` `sealed` -- Names the service identity that the handler of a received event sends further requests as. Without it the handler has no caller, and whatever it sends that not everyone may send is refused.
 - [ServiceIdentity](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.authorization/serviceidentity.md) -- `class` `sealed` -- Who background work is: a name and the scopes it has. Open a service scope with one, and the requests sent in that scope are the service's.
 - [ServiceIdentityServiceScopeExtensions](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.authorization/serviceidentityservicescopeextensions.md) -- `class` `static` -- Opens a service scope for work that has no user, and says who does it.
 - [Streamed](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.authorization/streamed.md) -- `class` `static` -- A stream request.
@@ -37,3 +38,4 @@
 ### Rocket.Surgery.LaunchPad.Authorization.Joints
 
 - [AuthorizationJoint](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.authorization/authorizationjoint.md) -- `class` `sealed` -- Registers what [AuthorizationCheck](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.authorization/authorizationcheck.md) needs, ASP.NET Core's authorization services, the `Foundation.IIdempotencyScope` that keeps the stored answers of callers apart, and the self test that runs when the host starts. Without it every request fails. Implements the `Joints.IServiceJoint`
+- [CallerProviderJoint](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.authorization/callerproviderjoint.md) -- `class` `sealed` -- Registers an [ICallerProvider](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.authorization/icallerprovider.md) that knows only whom a scope was given, such as a service identity, where neither the application nor LaunchPad's package for ASP.NET Core registered one. Implements the `Joints.IServiceJoint`

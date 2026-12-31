@@ -15,7 +15,7 @@ Puts the access rules of a request on an endpoint.
 - Name: `RequireAccessOf(RouteHandlerBuilder)`
 - Modifiers: `extension`
 - Returns: `RouteHandlerBuilder`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/foundation/src/Authorization.AspNetCore/AccessEndpointConventionBuilderExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/foundation/src/Authorization.AspNetCore/AccessEndpointConventionBuilderExtensions.cs)
 
 Lets a caller use the endpoint only when they may send a request of this type, as `AspNetCore.RequireAccessOfAttribute`1` does.
 
@@ -46,7 +46,7 @@ public static class AccessEndpointConventionBuilderExtensions
 - Name: `RequireAccessOf(RouteGroupBuilder)`
 - Modifiers: `extension`
 - Returns: `RouteGroupBuilder`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/foundation/src/Authorization.AspNetCore/AccessEndpointConventionBuilderExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/foundation/src/Authorization.AspNetCore/AccessEndpointConventionBuilderExtensions.cs)
 
 Lets a caller use the endpoints of the group only when they may send a request of this type, as `AspNetCore.RequireAccessOfAttribute`1` does.
 
@@ -77,7 +77,7 @@ public static class AccessEndpointConventionBuilderExtensions
 - Name: `RequireAccessOf(IEndpointConventionBuilder)`
 - Modifiers: `extension`
 - Returns: `IEndpointConventionBuilder`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/foundation/src/Authorization.AspNetCore/AccessEndpointConventionBuilderExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/foundation/src/Authorization.AspNetCore/AccessEndpointConventionBuilderExtensions.cs)
 
 Lets a caller use what was mapped, all of a gRPC service or a SignalR hub for example, only when they may send a request of this type, as `AspNetCore.RequireAccessOfAttribute`1` does.
 

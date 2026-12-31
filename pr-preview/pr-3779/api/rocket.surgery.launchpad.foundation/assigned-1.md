@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-pr.1707`
+- Version: `2.0.1-pr.1823`
 - Namespace: `Rocket.Surgery.LaunchPad.Foundation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/foundation/src/Foundation/Assigned.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/foundation/src/Foundation/Assigned.cs)
 - Implements: `IEquatable<Assigned<T>>`
 
 The Assigned type is used to differentiate between not set and set input values.
@@ -21,6 +21,10 @@ public sealed class Assigned<T>
     // ...
 }
 ```
+
+## Remarks
+
+`null` is the same as one that has nothing assigned: they are equal, from both sides. It is not equal to one that was assigned `null`, which has a value.
 
 ## Constructors
 
@@ -39,6 +43,6 @@ public sealed class Assigned<T>
 - [GetHashCode](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.foundation/assigned-1/methods.md#gethashcode) : `int` -- Serves as a hash function for a `Foundation.Assigned`1` object.
 - [op_Equality(Assigned<T>, Assigned<T>)](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.foundation/assigned-1/methods.md#op-equality-assigned-t-assigned-t) : `bool` `static` -- Operator call through to Equals
 - [op_Implicit(T)](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.foundation/assigned-1/methods.md#op-implicit-t) : [Assigned<T>](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.foundation/assigned-1.md) `static` -- Implicitly creates a new `Foundation.Assigned`1` from the given value.
-- [op_Implicit(Assigned<T>)](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.foundation/assigned-1/methods.md#op-implicit-assigned-t) : `T?` `static` -- Implicitly gets the Assigned value.
+- [op_Implicit(Assigned<T>)](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.foundation/assigned-1/methods.md#op-implicit-assigned-t) : `T?` `static` -- Implicitly gets the Assigned value, which is the default of `T` for `null`.
 - [op_Inequality(Assigned<T>, Assigned<T>)](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.foundation/assigned-1/methods.md#op-inequality-assigned-t-assigned-t) : `bool` `static` -- Operator call through to Equals
 - [ToString](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.foundation/assigned-1/methods.md#tostring) : `string` -- Provides the name string.

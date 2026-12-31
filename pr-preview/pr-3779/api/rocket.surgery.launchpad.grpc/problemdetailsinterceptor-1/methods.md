@@ -3,85 +3,9 @@
 - Package: [Rocket.Surgery.LaunchPad.Grpc](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.grpc.md)
 - Type: [ProblemDetailsInterceptor<T>](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.grpc/problemdetailsinterceptor-1.md)
 - Kind: `Methods`
-- Members: `4`
+- Members: `2`
 
 A shared interceptor for handling problem details exceptions
-
-<a id="asyncunarycall"></a>
-<a id="asyncunarycall-trequest-clientinterceptorcontext-trequest-tresponse-asyncunarycallcontinuation-trequest-tresponse"></a>
-
-## AsyncUnaryCall(TRequest, ClientInterceptorContext<TRequest, TResponse>, AsyncUnaryCallContinuation<TRequest, TResponse>)
-
-- Name: `AsyncUnaryCall(TRequest, ClientInterceptorContext<TRequest, TResponse>, AsyncUnaryCallContinuation<TRequest, TResponse>)`
-- Modifiers: `override`
-- Returns: `AsyncUnaryCall<TResponse>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/grpc/src/Grpc/ProblemDetailsInterceptor.cs#L74-L80)
-
-Intercepts an asynchronous invocation of a simple remote call.
-
-```csharp
-public abstract class ProblemDetailsInterceptor<T>
-{
-    public override AsyncUnaryCall<TResponse> AsyncUnaryCall<TRequest, TResponse>(
-        TRequest request,
-        ClientInterceptorContext<TRequest, TResponse> context,
-        AsyncUnaryCallContinuation<TRequest, TResponse> continuation)
-    {
-        // ...
-    }
-}
-```
-
-## Parameters
-
-- `request` (`TRequest`)
-  The request message of the invocation.
-- `context` (`ClientInterceptorContext<TRequest, TResponse>`)
-  The `Interceptors.ClientInterceptorContext`2` associated with the current invocation.
-- `continuation` (`AsyncUnaryCallContinuation<TRequest, TResponse>`)
-  The callback that continues the invocation process. This can be invoked zero or more times by the interceptor. The interceptor can invoke the continuation passing the given request value and context arguments, or substitute them as it sees fit.
-
-## Returns
-
-`AsyncUnaryCall<TResponse>` -- An instance of `Core.AsyncUnaryCall`1` representing an asynchronous unary invocation. The interceptor can simply return the return value of the continuation delegate passed to it intact, or construct its own substitute as it sees fit.
-
-<a id="blockingunarycall"></a>
-<a id="blockingunarycall-trequest-clientinterceptorcontext-trequest-tresponse-blockingunarycallcontinuation-trequest-tresponse"></a>
-
-## BlockingUnaryCall(TRequest, ClientInterceptorContext<TRequest, TResponse>, BlockingUnaryCallContinuation<TRequest, TResponse>)
-
-- Name: `BlockingUnaryCall(TRequest, ClientInterceptorContext<TRequest, TResponse>, BlockingUnaryCallContinuation<TRequest, TResponse>)`
-- Modifiers: `override`
-- Returns: `TResponse`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/grpc/src/Grpc/ProblemDetailsInterceptor.cs#L91-L97)
-
-Intercepts a blocking invocation of a simple remote call.
-
-```csharp
-public abstract class ProblemDetailsInterceptor<T>
-{
-    public override TResponse BlockingUnaryCall<TRequest, TResponse>(
-        TRequest request,
-        ClientInterceptorContext<TRequest, TResponse> context,
-        BlockingUnaryCallContinuation<TRequest, TResponse> continuation)
-    {
-        // ...
-    }
-}
-```
-
-## Parameters
-
-- `request` (`TRequest`)
-  The request message of the invocation.
-- `context` (`ClientInterceptorContext<TRequest, TResponse>`)
-  The `Interceptors.ClientInterceptorContext`2` associated with the current invocation.
-- `continuation` (`BlockingUnaryCallContinuation<TRequest, TResponse>`)
-  The callback that continues the invocation process. This can be invoked zero or more times by the interceptor. The interceptor can invoke the continuation passing the given request value and context arguments, or substitute them as it sees fit.
-
-## Returns
-
-`TResponse` -- The response message of the current invocation. The interceptor can simply return the return value of the continuation delegate passed to it intact, or an arbitrary value as it sees fit.
 
 <a id="serverstreamingserverhandler"></a>
 <a id="serverstreamingserverhandler-trequest-iserverstreamwriter-tresponse-servercallcontext-serverstreamingservermethod-trequest-tresponse"></a>
@@ -91,7 +15,7 @@ public abstract class ProblemDetailsInterceptor<T>
 - Name: `ServerStreamingServerHandler(TRequest, IServerStreamWriter<TResponse>, ServerCallContext, ServerStreamingServerMethod<TRequest, TResponse>)`
 - Modifiers: `override`
 - Returns: `Task`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/grpc/src/Grpc/ProblemDetailsInterceptor.cs#L57-L63)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/grpc/src/Grpc/ProblemDetailsInterceptor.cs#L63-L69)
 
 Server-side handler for intercepting server streaming call.
 
@@ -132,7 +56,7 @@ A stream has no response to answer with, so a stream request reports a failure b
 - Name: `UnaryServerHandler(TRequest, ServerCallContext, UnaryServerMethod<TRequest, TResponse>)`
 - Modifiers: `override`
 - Returns: `Task<TResponse>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/grpc/src/Grpc/ProblemDetailsInterceptor.cs#L36-L42)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/grpc/src/Grpc/ProblemDetailsInterceptor.cs#L42-L48)
 
 Server-side handler for intercepting an incoming unary call.
 

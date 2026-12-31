@@ -14,7 +14,7 @@ Collects the failures of one validation. The generated validators and their rule
 - Name: `Count`
 - Modifiers: `get`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/foundation/src/Foundation/Validation/ValidationSink.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/foundation/src/Foundation/Validation/ValidationSink.cs)
 
 The number of failures added so far, of any severity, those included that didn't fit in the result. A chain that stops at its first failure compares it before and after a rule.
 
@@ -29,7 +29,7 @@ public readonly int Count { get; }
 - Name: `HasErrors`
 - Modifiers: `get`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/foundation/src/Foundation/Validation/ValidationSink.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/foundation/src/Foundation/Validation/ValidationSink.cs)
 
 Whether an error has been added.
 
@@ -44,7 +44,7 @@ public readonly bool HasErrors { get; }
 - Name: `IsCut`
 - Modifiers: `get`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/foundation/src/Foundation/Validation/ValidationSink.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/foundation/src/Foundation/Validation/ValidationSink.cs)
 
 Whether there were more failures than [ValidationLimits.MaxFailures](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.foundation/validationlimits/properties.md#maxfailures), so the result ends with an entry that says so.
 
@@ -59,7 +59,7 @@ public readonly bool IsCut { get; }
 - Name: `IsDone`
 - Modifiers: `get`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/foundation/src/Foundation/Validation/ValidationSink.cs#L46)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/foundation/src/Foundation/Validation/ValidationSink.cs#L46)
 
 Whether nothing that is still to be checked can change the answer: the value is rejected, and no more failures fit in the result. The generated validators ask before each member and each item of a collection.
 
@@ -74,7 +74,7 @@ public readonly bool IsDone { get; }
 - Name: `Path`
 - Modifiers: `get`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/foundation/src/Foundation/Validation/ValidationSink.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/foundation/src/Foundation/Validation/ValidationSink.cs)
 
 The path of the value being validated, which every failure's path starts with. Empty at the root.
 

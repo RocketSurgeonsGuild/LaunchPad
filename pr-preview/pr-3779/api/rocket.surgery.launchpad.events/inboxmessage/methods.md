@@ -8,14 +8,14 @@
 An event in an inbox: a subscription's delivery of it was handled. It is saved with the changes of the handler, and deleted when it is older than [InboxOptions.Retention](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.events/inboxoptions/properties.md#retention).
 
 <a id="create"></a>
-<a id="create-string-string-string-string"></a>
+<a id="create-string-string-string-string-datetimeoffset"></a>
 
-## Create(string, string, string?, string)
+## Create(string, string, string?, string, DateTimeOffset)
 
-- Name: `Create(string, string, string?, string)`
+- Name: `Create(string, string, string?, string, DateTimeOffset)`
 - Modifiers: `static`
 - Returns: [InboxMessage](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.events/inboxmessage.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/eventing/src/Events/InboxMessage.cs#L65-L77)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/eventing/src/Events/InboxMessage.cs#L66-L78)
 
 Makes the message of an event.
 
@@ -26,7 +26,8 @@ public sealed class InboxMessage
         string subscription,
         string eventName,
         string? source,
-        string eventId)
+        string eventId,
+        DateTimeOffset handledAt)
     {
         // ...
     }
@@ -43,7 +44,9 @@ public sealed class InboxMessage
   Which application published the event, or null when the message doesn't say.
 - `eventId` (`string`)
   The ID of the event's publish.
+- `handledAt` (`DateTimeOffset`)
+  When its handler begins, which is now, by the application's `TimeProvider`.
 
 ## Returns
 
-[InboxMessage](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.events/inboxmessage.md) -- The message, with the time of now.
+[InboxMessage](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.events/inboxmessage.md) -- The message.

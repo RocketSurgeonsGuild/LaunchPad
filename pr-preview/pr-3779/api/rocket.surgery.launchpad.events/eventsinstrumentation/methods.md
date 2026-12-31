@@ -3,9 +3,34 @@
 - Package: [Rocket.Surgery.LaunchPad.Events](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.events.md)
 - Type: [EventsInstrumentation](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.events/eventsinstrumentation.md)
 - Kind: `Methods`
-- Members: `1`
+- Members: `2`
 
-The traces of events. Publishing one is a span of the trace it is published in, such as an HTTP request's, each event host that sends it adds a span below that ( `SendingInstrumentation`), and so does each delivery to an application that handles it ( `ReceivingInstrumentation`). Nothing is recorded until a listener subscribes to [EventsInstrumentation.Name](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.events/eventsinstrumentation/fields.md#name), which `LaunchPadEventsInstrumentationJoint` does in an application with OpenTelemetry.
+The traces and metrics of events. Publishing one is a span of the trace it is published in, such as an HTTP request's, each event host that sends it adds a span below that ( `SendingInstrumentation`), and so does each delivery to an application that handles it ( `ReceivingInstrumentation`). Nothing is recorded or measured until a listener subscribes to [EventsInstrumentation.Name](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.events/eventsinstrumentation/fields.md#name), which `LaunchPadEventsInstrumentationJoint` does in an application with OpenTelemetry.
+
+<a id="createmeter"></a>
+
+## CreateMeter
+
+- Name: `CreateMeter`
+- Modifiers: `static`
+- Returns: `Meter`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/eventing/src/Events/EventsInstrumentation.cs#L51)
+
+Makes a meter for what is measured when somebody asks, such as the events that wait in an outbox. It belongs to one application of the process, whose services dispose it.
+
+```csharp
+public static class EventsInstrumentation
+{
+    public static Meter CreateMeter()
+    {
+        // ...
+    }
+}
+```
+
+## Returns
+
+`Meter` -- The meter.
 
 <a id="fail"></a>
 <a id="fail-activity-exception"></a>
@@ -14,7 +39,7 @@ The traces of events. Publishing one is a span of the trace it is published in, 
 
 - Name: `Fail(Activity?, Exception)`
 - Modifiers: `static`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/eventing/src/Events/EventsInstrumentation.cs#L33-L39)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/eventing/src/Events/EventsInstrumentation.cs#L61-L67)
 
 Records on a span that what it describes failed.
 

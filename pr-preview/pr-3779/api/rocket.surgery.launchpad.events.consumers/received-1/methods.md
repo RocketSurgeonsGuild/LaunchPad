@@ -5,7 +5,7 @@
 - Kind: `Methods`
 - Members: `8`
 
-The Keryx request of an event the application receives. An application derives one sealed type from it for each event its event hosts list with `[Receives<TEvent>]`, beside the event's one handler, which answers an `Events.Outcome`.
+The Keryx request of an event the application receives. An application derives one sealed type from it for each event its event hosts list with `[Receives<TEvent>]`, beside the event's one handler, which answers an [Outcome](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.events.consumers/outcome.md).
 
 <a id="clone"></a>
 

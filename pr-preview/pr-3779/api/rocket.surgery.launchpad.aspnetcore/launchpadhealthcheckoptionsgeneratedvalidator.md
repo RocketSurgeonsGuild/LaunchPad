@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.AspNetCore](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.aspnetcore.md)
-- Version: `2.0.1-pr.1707`
+- Version: `2.0.1-pr.1823`
 - Namespace: `Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/foundation/src/AspNetCore/obj/Release/net11.0/Rocket.Surgery.LaunchPad.Analyzers/Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatorGenerator/Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.Validator.5f4a97fe.g.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/foundation/src/AspNetCore/obj/Release/net11.0/Rocket.Surgery.LaunchPad.Analyzers/Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatorGenerator/Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions.Validator.5f4a97fe.g.cs)
 - Implements: `IValidateOptions<LaunchPadHealthCheckOptions>`, `IValidateMembers<LaunchPadHealthCheckOptions>`, `IValidator<LaunchPadHealthCheckOptions>`
 
 Validates a [LaunchPadHealthCheckOptions](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptions.md): every rule declared for it, by the attributes of its members and by the functions and classes that validate it, and the rules of what it derives from.
@@ -34,7 +34,10 @@ public sealed class LaunchPadHealthCheckOptionsGeneratedValidator
 
 ## Methods
 
+- [EnsureLivePath(string, ValidationSink)](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptionsgeneratedvalidator/methods.md#ensurelivepath-string-validationsink) `static` -- The rules of [LaunchPadHealthCheckOptions.LivePath](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptions/properties.md#livepath).
+- [EnsurePath(string, ValidationSink)](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptionsgeneratedvalidator/methods.md#ensurepath-string-validationsink) `static` -- The rules of [LaunchPadHealthCheckOptions.Path](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptions/properties.md#path).
 - [EnsurePort(int?, ValidationSink)](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptionsgeneratedvalidator/methods.md#ensureport-int-validationsink) `static` -- The rules of [LaunchPadHealthCheckOptions.Port](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptions/properties.md#port).
+- [EnsureReadyPath(string, ValidationSink)](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptionsgeneratedvalidator/methods.md#ensurereadypath-string-validationsink) `static` -- The rules of [LaunchPadHealthCheckOptions.ReadyPath](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptions/properties.md#readypath).
 - [TryValidateMember(LaunchPadHealthCheckOptions, string, ValidationResult)](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptionsgeneratedvalidator/methods.md#tryvalidatemember-launchpadhealthcheckoptions-string-validationresult) : `bool` -- Validates one member, if none of its rules waits.
 - [Validate(LaunchPadHealthCheckOptions)](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptionsgeneratedvalidator/methods.md#validate-launchpadhealthcheckoptions) : `ValidationResult` -- Validates a value without waiting: none of the type's rules waits.
 - [ValidateAsync(LaunchPadHealthCheckOptions, CancellationToken)](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptionsgeneratedvalidator/methods.md#validateasync-launchpadhealthcheckoptions-cancellationtoken) : `ValueTask<ValidationResult>` -- Validates a value.

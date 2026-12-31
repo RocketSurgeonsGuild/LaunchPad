@@ -305,8 +305,8 @@ it, and LPAD2025 warns that no document states it. Write it with what both have 
 documents need not say it.</p>
 <p>A <code dir="auto">[GeneratedRegex]</code> member is built by the regular expression generator as it is written, so LaunchPad can’t give it the published
 meaning. LPAD2026 warns where it and its published pattern disagree on a value, names the value if it finds one, and suggests how to write it:
-<code dir="auto">^[0-9]+\z</code> instead of <code dir="auto">^\d+$</code>. It reports nothing where the two agree on every value it tries, or only disagree on one that <code dir="auto">[Trim]</code> or
-another normalization never lets through. The fix of LPAD2023 writes the pattern that agrees.</p>
+<code dir="auto">^[0-9]+\z</code> instead of <code dir="auto">^\d+$</code>. It reports nothing where the two agree on every value it tries, only disagree on one that <code dir="auto">[Trim]</code> or
+another normalization never lets through, or where the pattern takes too long to match to tell. The fix of LPAD2023 writes the pattern that agrees.</p>
 <p>One difference is left: .NET tests a general category (<code dir="auto">\p{L}</code>, <code dir="auto">\p{Lu}</code>) one UTF-16 code unit at a time, so a letter outside the Basic
 Multilingual Plane, such as one of the Gothic script, matches in the document and not in LaunchPad.</p>
 <p>Every check but <code dir="auto">[CustomValidator&#x3C;T>]</code> has <code dir="auto">ErrorCode</code> and <code dir="auto">ErrorMessage</code> too; a custom validator returns its own <code dir="auto">PrimitiveError</code>. A

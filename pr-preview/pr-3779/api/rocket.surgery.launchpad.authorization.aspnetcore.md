@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Authorization.AspNetCore
 
 - Package: `Rocket.Surgery.LaunchPad.Authorization.AspNetCore`
-- Version: `2.0.1-pr.1707`
+- Version: `2.0.1-pr.1823`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/foundation/src/Authorization.AspNetCore)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/foundation/src/Authorization.AspNetCore)
 - NuGet: [Rocket.Surgery.LaunchPad.Authorization.AspNetCore](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Authorization.AspNetCore)
 
 ## Namespaces
@@ -11,6 +11,7 @@
 ### Rocket.Surgery.LaunchPad.Authorization.AspNetCore
 
 - [AccessEndpointConventionBuilderExtensions](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.authorization.aspnetcore/accessendpointconventionbuilderextensions.md) -- `class` `static` -- Puts the access rules of a request on an endpoint.
+- [EventHostAccess](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.authorization.aspnetcore/eventhostaccess.md) -- `class` `static` -- Guards the endpoint of an event host with the access rules on its class. The code LaunchPad's analyzer writes for the host calls it.
 - [RequireAccessOfAttribute<TRequest>](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.authorization.aspnetcore/requireaccessofattribute-1.md) -- `class` `sealed` -- Lets a caller use an endpoint only when they may send a request of this type: the access rules of the request are checked at the endpoint, before anything of the call is read. Put it on a controller's action, a method of a gRPC service or of a SignalR hub, or a Minimal API handler; [AccessEndpointConventionBuilderExtensions](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.authorization.aspnetcore/accessendpointconventionbuilderextensions.md) does the same for an endpoint that is mapped.
 
 ### Rocket.Surgery.LaunchPad.Authorization.AspNetCore.Joints

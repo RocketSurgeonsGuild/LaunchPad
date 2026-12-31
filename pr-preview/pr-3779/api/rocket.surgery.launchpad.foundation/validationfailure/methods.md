@@ -61,7 +61,7 @@ public record ValidationFailure
 
 - Name: `Equals(ValidationFailure?)`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/foundation/src/Foundation/Validation/ValidationFailure.cs#L36-L42)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/foundation/src/Foundation/Validation/ValidationFailure.cs#L36-L42)
 
 Indicates whether the current object is equal to another object of the same type.
 
@@ -92,7 +92,7 @@ public record ValidationFailure
 - Name: `Equals(object?)`
 - Modifiers: `override`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/foundation/src/Foundation/Validation/ValidationFailure.cs#L36-L42)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/foundation/src/Foundation/Validation/ValidationFailure.cs#L36-L42)
 
 Determines whether the specified object is equal to the current object.
 
@@ -123,7 +123,7 @@ public record ValidationFailure
 - Name: `GetHashCode`
 - Modifiers: `override`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/foundation/src/Foundation/Validation/ValidationFailure.cs#L47-L57)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/foundation/src/Foundation/Validation/ValidationFailure.cs#L47-L57)
 
 Serves as the default hash function.
 
@@ -223,7 +223,7 @@ public record ValidationFailure
 
 - Name: `ToValidationError`
 - Returns: [ValidationError](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.foundation/validationerror.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/foundation/src/Foundation/Validation/ValidationFailure.cs#L69-L75)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/foundation/src/Foundation/Validation/ValidationFailure.cs#L69-L75)
 
 The failure as every transport tells its client: without the value, which the client sent, may be a password, and for a rule about the whole request is everything in it.
 

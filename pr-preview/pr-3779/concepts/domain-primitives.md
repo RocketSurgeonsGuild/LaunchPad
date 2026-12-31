@@ -154,8 +154,8 @@ documents need not say it.
 
 A `[GeneratedRegex]` member is built by the regular expression generator as it is written, so LaunchPad can't give it the published
 meaning. LPAD2026 warns where it and its published pattern disagree on a value, names the value if it finds one, and suggests how to write it:
-`^[0-9]+\z` instead of `^\d+$`. It reports nothing where the two agree on every value it tries, or only disagree on one that `[Trim]` or
-another normalization never lets through. The fix of LPAD2023 writes the pattern that agrees.
+`^[0-9]+\z` instead of `^\d+$`. It reports nothing where the two agree on every value it tries, only disagree on one that `[Trim]` or
+another normalization never lets through, or where the pattern takes too long to match to tell. The fix of LPAD2023 writes the pattern that agrees.
 
 One difference is left: .NET tests a general category (`\p{L}`, `\p{Lu}`) one UTF-16 code unit at a time, so a letter outside the Basic
 Multilingual Plane, such as one of the Gothic script, matches in the document and not in LaunchPad.

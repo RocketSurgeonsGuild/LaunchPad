@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Events](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.events.md)
-- Version: `2.0.1-pr.1707`
+- Version: `2.0.1-pr.1823`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/eventing/src/Events/InboxMessage.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/eventing/src/Events/InboxMessage.cs)
 
 An event in an inbox: a subscription's delivery of it was handled. It is saved with the changes of the handler, and deleted when it is older than [InboxOptions.Retention](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.events/inboxoptions/properties.md#retention).
 
@@ -39,4 +39,4 @@ It says nothing about where it is saved, as an `OutboxMessage` doesn't.
 
 ## Methods
 
-- [Create(string, string, string?, string)](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.events/inboxmessage/methods.md#create-string-string-string-string) : [InboxMessage](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.events/inboxmessage.md) `static` -- Makes the message of an event.
+- [Create(string, string, string?, string, DateTimeOffset)](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.events/inboxmessage/methods.md#create-string-string-string-string-datetimeoffset) : [InboxMessage](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.events/inboxmessage.md) `static` -- Makes the message of an event.

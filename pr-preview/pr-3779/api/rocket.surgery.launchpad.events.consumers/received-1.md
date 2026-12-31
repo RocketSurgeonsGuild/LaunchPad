@@ -2,13 +2,13 @@
 
 - Kind: `record`
 - Package: [Rocket.Surgery.LaunchPad.Events.Consumers](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.events.consumers.md)
-- Version: `2.0.1-pr.1707`
+- Version: `2.0.1-pr.1823`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.a833fd60c517e0cf907a5d4fdc1d880df6dea90a/eventing/src/Events.Consumers/Received.cs)
-- Implements: `IRequest<Outcome>`, [IReceivedEvent](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.events.consumers/ireceivedevent.md), `IEquatable<Received<TEvent>>`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3779-merge.Sha.8931aa64c1c6ac1771ee38cae8348abc786e8ac8/eventing/src/Events.Consumers/Received.cs)
+- Implements: `IRequest<Outcome>`, [IReceivedEvent](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.events.consumers/ireceivedevent.md), `IDeliveredRequest`, `IEquatable<Received<TEvent>>`
 
-The Keryx request of an event the application receives. An application derives one sealed type from it for each event its event hosts list with `[Receives<TEvent>]`, beside the event's one handler, which answers an `Events.Outcome`.
+The Keryx request of an event the application receives. An application derives one sealed type from it for each event its event hosts list with `[Receives<TEvent>]`, beside the event's one handler, which answers an [Outcome](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.events.consumers/outcome.md).
 
 ## Definition
 
@@ -18,6 +18,7 @@ namespace Rocket.Surgery.LaunchPad.Events;
 public abstract record Received<TEvent>
     : Keryx.IRequest<Rocket.Surgery.LaunchPad.Events.Outcome>,
       Rocket.Surgery.LaunchPad.Events.IReceivedEvent,
+      Rocket.Surgery.LaunchPad.Foundation.IDeliveredRequest,
       System.IEquatable<Rocket.Surgery.LaunchPad.Events.Received<TEvent>>
     where TEvent : notnull
 {
@@ -32,6 +33,8 @@ public abstract record Received<TEvent>
 ## Remarks
 
 The derived type takes the event and nothing else. LaunchPad makes one for each delivery and sets what the message says about it.
+
+Only LaunchPad delivers one. With `Rocket.Surgery.LaunchPad.Authorization` it needs no access rule, and is refused when anything else sends it. A test hands an event to its handler with [EventReceiver.Create(IServiceProvider, string, Func<TEvent, IncomingEvent, TRequest>)](/LaunchPad/pr-preview/pr-3779/api/rocket.surgery.launchpad.events.consumers/eventreceiver/methods.md#create-iserviceprovider-string-func-tevent-incomingevent-trequest).
 
 ## Properties
 
