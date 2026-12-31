@@ -20,7 +20,7 @@ public class UnassignedIdTests() : HandleTestHostBase(LogEventLevel.Verbose)
     [MethodDataSource(nameof(UnassignedIds))]
     public async Task Should_Reject_An_Unassigned_Id(UnassignedIdCase testCase)
     {
-        await using var scope = ServiceProvider.CreateAsyncScope();
+        await using var scope = CreateCallerScope();
         var answer = await testCase.Send(scope.ServiceProvider.GetRequiredService<IMediator>(), TestContext.CancellationToken);
 
         var problem = await Assert.That(answer).IsTypeOf<UnprocessableEntity>();
@@ -33,7 +33,7 @@ public class UnassignedIdTests() : HandleTestHostBase(LogEventLevel.Verbose)
     [Arguments(true)]
     public async Task Should_Reject_A_Stream_With_An_Unassigned_Id(bool emptyGuid)
     {
-        await using var scope = ServiceProvider.CreateAsyncScope();
+        await using var scope = CreateCallerScope();
         var request = new GetRocketLaunchRecords.Request { Id = emptyGuid ? RocketId.Create(Guid.Empty) : RocketId.Empty };
         var stream = scope.ServiceProvider.GetRequiredService<IMediator>().Stream(request, TestContext.CancellationToken);
 

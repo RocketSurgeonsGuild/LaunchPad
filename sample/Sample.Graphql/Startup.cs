@@ -1,4 +1,5 @@
 using HotChocolate;
+using HotChocolate.Authorization;
 using HotChocolate.Data;
 using HotChocolate.Data.Sorting;
 
@@ -45,12 +46,20 @@ public partial class LaunchRecordMutation;
 [ExtendObjectType(OperationTypeNames.Query)]
 public class QueryType
 {
+    /// <summary>
+    ///     The policy of the fields that read the database themselves. No request is sent, so no access rule is asked. It wants both scopes, as a
+    ///     client can select and filter rockets by their launch records and the other way around.
+    /// </summary>
+    internal const string ReadsDatabase = nameof(ReadsDatabase);
+
+    [Authorize(ReadsDatabase)]
     [UsePaging]
     [UseProjection]
     [UseFiltering]
     [UseSorting(typeof(LaunchRecordSort))]
     public IQueryable<LaunchRecord> LaunchRecords([Service] RocketDbContext context) => context.LaunchRecords;
 
+    [Authorize(ReadsDatabase)]
     [UsePaging]
     [UseProjection]
     [UseFiltering]

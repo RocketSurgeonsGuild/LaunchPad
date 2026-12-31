@@ -26,6 +26,11 @@ public sealed class RecordingStore : IIdempotencyStore
     private readonly ConcurrentQueue<TimeSpan> _expirations = new();
     private readonly ConcurrentDictionary<string, DateTimeOffset> _ends = new(StringComparer.Ordinal);
 
+    /// <summary>How often it was asked for an entry.</summary>
+    public int Asked => _asked;
+
+    private int _asked;
+
     /// <summary>How long each entry was to be kept, in the order they came.</summary>
     public IReadOnlyCollection<TimeSpan> Expirations => _expirations;
 
@@ -33,6 +38,7 @@ public sealed class RecordingStore : IIdempotencyStore
 
     public ValueTask<ReadOnlyMemory<byte>?> GetAsync(string key, CancellationToken cancellationToken = default)
     {
+        Interlocked.Increment(ref _asked);
         End(key);
         var entry = _entries.TryGetValue(key, out var stored) ? stored.Entry : (ReadOnlyMemory<byte>?)null;
         AfterGet?.Invoke();

@@ -1,13 +1,21 @@
+using Microsoft.AspNetCore.Components.Authorization;
+
 using Rocket.Surgery.LaunchPad.AspNetCore;
 
 using Sample.BlazorServer;
 using Sample.BlazorServer.Data;
+using Sample.SignIn;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddRazorPages();
+// The page every component runs in. With it the whole application needs a user.
+builder.Services.AddRazorPages(static options => options.Conventions.AuthorizePage("/_Host"));
 builder.Services.AddServerSideBlazor();
 builder.Services.AddSingleton<WeatherForecastService>();
+// Whoever opens the application signs in by name. The page for it is there in Development only.
+builder.Services.AddSignIn();
+// A page that stays open keeps its user, whatever became of the cookie, until this one says that the time of the sign-in is up.
+builder.Services.AddScoped<AuthenticationStateProvider, SignInRevalidation>();
 
 var app = await builder.ConfigureDovetail();
 
@@ -29,7 +37,11 @@ app.UseLaunchPadRequestLogging();
 
 app.UseRouting();
 
-app.MapBlazorHub();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapRazorPages();
+app.MapBlazorHub().RequireAuthorization();
 app.MapFallbackToPage("/_Host");
 
 await app.RunAsync();

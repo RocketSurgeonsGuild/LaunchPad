@@ -1,5 +1,6 @@
 using Keryx;
 using Riok.Mapperly.Abstractions;
+using Rocket.Surgery.LaunchPad.Authorization;
 using Rocket.Surgery.LaunchPad.Foundation;
 using Rocket.Surgery.LaunchPad.Validation.Rules;
 using Sample.Core.Domain;
@@ -24,6 +25,7 @@ public static partial class ListRockets
     /// <param name="Page">The number of the page, from 1; the first page when it is null</param>
     /// <param name="PageSize">How many rockets a page holds, from 1 to 100; 10 when it is null</param>
     [Validate]
+    [RequireScope(Scopes.ReadRockets)]
     public sealed record Request(
         RocketType? RocketType,
         [property: InclusiveBetween(OffsetPaging.FirstPage, int.MaxValue)] int? Page = null,
@@ -31,7 +33,7 @@ public static partial class ListRockets
     ) : IRequest<Result>, IOffsetPageRequest;
 
     /// <summary>What the operation answers: the page, or the request's validation failures.</summary>
-    public readonly union Result(OffsetPage<RocketModel>, UnprocessableEntity);
+    public readonly union Result(OffsetPage<RocketModel>, UnprocessableEntity, Unauthorized, Forbidden);
 
     public sealed partial class ListRocketsHandler(RocketDbContext dbContext)
     {
