@@ -129,7 +129,7 @@ public class ReceivingTests(PostgreSql postgreSql)
         for (var i = 0; i < 2; i++) await broker.Settlement();
         var last = await broker.Settlement();
 
-        await first.Reason.Should().BeEqualTo("System.InvalidOperationException: The database is away.");
+        await first.Reason.Should().BeEqualTo("System.InvalidOperationException");
         await last.Outcome.Should().BeEqualTo("completed");
         await last.DeliveryCount.Should().BeEqualTo(4);
         // 150, 300 and 600 milliseconds.
@@ -167,9 +167,9 @@ public class ReceivingTests(PostgreSql postgreSql)
     // None of these can be handled at any later delivery, and no handler sees them.
     [Test]
     [Arguments("Invalid", "Pad: ", """{"rocketId":"00000000-0000-0000-0000-000000000000","pad":"","window":"primary"}""", "RocketLaunched")]
-    [Arguments("Unreadable", "'<' is an invalid start of a value", "<launched/>", "RocketLaunched")]
+    [Arguments("Unreadable", "JsonException", "<launched/>", "RocketLaunched")]
     [Arguments("Unreadable", "The body of the message is null.", "null", "RocketLaunched")]
-    [Arguments("Unreadable", "The input does not contain any JSON tokens", "", "RocketLaunched")]
+    [Arguments("Unreadable", "JsonException", "", "RocketLaunched")]
     [Arguments("UnknownEvent", "The message carries RocketScrubbed, and not RocketLaunched.", "{}", "RocketScrubbed")]
     [Arguments("UnknownEvent", "The message doesn't say that it carries RocketLaunched.", "{}", null)]
     public async Task Should_Reject_What_No_Handler_Could_Handle(string reason, string description, string body, string? type)

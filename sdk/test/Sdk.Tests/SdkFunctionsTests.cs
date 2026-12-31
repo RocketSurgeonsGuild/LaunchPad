@@ -60,7 +60,7 @@ public class SdkFunctionsTests(string targetFramework)
                              "payment.settled/Subscriptions/billing done 1 completed",
                              "payment.settled/Subscriptions/billing retry 1 abandoned later",
                              "payment.settled/Subscriptions/billing retry 2 completed",
-                             "payment.settled/Subscriptions/billing throw 1 abandoned System.InvalidOperationException: The database is away.",
+                             "payment.settled/Subscriptions/billing throw 1 abandoned System.InvalidOperationException",
                              "payment.settled/Subscriptions/billing throw 2 completed",
                              "payment.settled/Subscriptions/billing reject 1 dead-lettered No such payment It was never made.",
                              "payment.settled/Subscriptions/billing invalid 1 dead-lettered Invalid What",

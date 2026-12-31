@@ -101,6 +101,23 @@ public class SubscriptionFunctionsTests
         await logs.Warnings.Count(warning => warning.Contains("MaxHandlingTime is 01:00:00", StringComparison.Ordinal)).Should().BeEqualTo(1);
     }
 
+    [Test]
+    [Arguments(50, false)]
+    [Arguments(100, true)]
+    public async Task Should_Say_That_The_Places_Of_Events_That_Wait_Have_No_Effect(int maxWaitingEvents, bool countWaitingEvents)
+    {
+        var logs = new Logs();
+        using var host = await Build(
+            services => AsFunctions(services)
+                       .AddSingleton<ILoggerProvider>(logs)
+                       .Configure<AzureServiceBusOptions>(options => (options.MaxWaitingEvents, options.CountWaitingEvents) = (maxWaitingEvents, countWaitingEvents))
+        );
+
+        await host.StartAsync(Cancellation);
+
+        await logs.Warnings.Count(warning => warning.Contains("MaxWaitingEvents", StringComparison.Ordinal)).Should().BeEqualTo(1);
+    }
+
     // The host only logs an error about it, and the application's other functions run on.
     [Test]
     public async Task Should_Say_That_The_Connection_Is_Missing()
