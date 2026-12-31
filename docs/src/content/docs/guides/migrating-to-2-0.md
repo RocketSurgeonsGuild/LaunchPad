@@ -543,6 +543,20 @@ The members of an `IOptionalTracking<T>` input are nullable, so a client can sen
 `NullReferenceException` in `ApplyChanges`, or was ignored where the tracking type is a struct. It gets its default now, as a number always
 did.
 
+## The server fills `[ApiIgnore]` and `[ApiService]` members
+
+A member marked `[ApiIgnore]` always has its default in the handler, and one marked `[ApiService]` is always the application's service, on
+every transport. [Members the server fills](../api-generators/#members-the-server-fills) has the rules. What to look at in your requests:
+
+- A member that carries something from the caller, or that an input's `Create()` sets, can't have either attribute. Remove it there.
+- A member with one of them is public (LPAD1063), and has a `set` accessor, or an `init` accessor on a record. It is LPAD1006 otherwise, over
+  gRPC and GraphQL too. A member that is computed (`=> ...`) needs neither the accessor nor the attribute.
+- An `[ApiIgnore]` member isn't `required`, unless the constructor that sets it is marked `[SetsRequiredMembers]` (LPAD1064).
+- An `[ApiIgnore]` collection with a getter only gets an accessor too (LPAD1006). `[JsonIgnore]` is enough for one that is computed.
+- A member with one of them that has a getter with code of its own has no accessor that isn't public, and no constructor that isn't public has a
+  parameter of its name (LPAD1065).
+- A member of a type inside the request can't have them (LPAD1062). Move it to the request.
+
 ## Types that are gone
 
 Nothing in 2.0 uses these.

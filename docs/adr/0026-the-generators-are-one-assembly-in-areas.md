@@ -14,19 +14,19 @@ The assembly has **areas**: Core, Members, Mediator, Json, Authorization, Valida
 
 Which area may use which is a table in `GeneratorAreaTests` (`foundation/test/Repository.Tests`), where each area comes after all it uses, so no two can depend on each other:
 
-| Area          | Has                                                                            | Uses                                 |
-| ------------- | ------------------------------------------------------------------------------ | ------------------------------------ |
-| Core          | reading attributes and symbols, names, the code model of the generated servers | none                                 |
-| Members       | `[InheritFrom]`, `[Mutable]`, property tracking                                | Core                                 |
-| Mediator      | requests, responses and pages, idempotency keys, patches                       | Core                                 |
-| Json          | the JSON context manifest, enum converters, what a context has to declare      | Core, Mediator                       |
-| Authorization | access rules, refusals, what says who may call a host                          | Core, Mediator                       |
-| Validation    | validators and validation results                                              | Core, Mediator, Members              |
-| Hosts         | what operation hosts share, Minimal API, controllers                           | Core, Mediator, Json, Authorization  |
-| Grpc          | code-first and proto-first services                                            | Core, Mediator, Hosts                |
-| HotChocolate  | GraphQL mutations                                                              | Core, Mediator, Authorization, Hosts |
-| OpenApi       | the documents of an application                                                | Hosts                                |
-| Eventing      | event hosts, received events, design-time factories                            | Core, Json, Authorization            |
+| Area          | Has                                                                            | Uses                                         |
+| ------------- | ------------------------------------------------------------------------------ | -------------------------------------------- |
+| Core          | reading attributes and symbols, names, the code model of the generated servers | none                                         |
+| Members       | `[InheritFrom]`, `[Mutable]`, property tracking                                | Core                                         |
+| Mediator      | requests, responses and pages, idempotency keys, patches                       | Core                                         |
+| Json          | the JSON context manifest, enum converters, what a context has to declare      | Core, Mediator                               |
+| Authorization | access rules, refusals, what says who may call a host                          | Core, Mediator                               |
+| Validation    | validators and validation results                                              | Core, Mediator, Members                      |
+| Hosts         | what operation hosts share, Minimal API, controllers                           | Core, Members, Mediator, Json, Authorization |
+| Grpc          | code-first and proto-first services                                            | Core, Mediator, Hosts                        |
+| HotChocolate  | GraphQL mutations                                                              | Core, Mediator, Authorization, Hosts         |
+| OpenApi       | the documents of an application                                                | Hosts                                        |
+| Eventing      | event hosts, received events, design-time factories                            | Core, Json, Authorization                    |
 
 The test reads what each expression in the source stands for and answers, so a type nobody names counts as well. It also fails for a file in no area, for a namespace that isn't that of the folder, and for a line of the table nothing needs any more. The files the assembly shares with others (`foundation/src/Shared`) are in no area and use none, so every area may use them.
 

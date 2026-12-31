@@ -1,6 +1,6 @@
 ---
 title: Operations
-description: What LPAD1001 to LPAD1061 mean, which are about operation hosts, requests, responses and the JSON they are read and written as.
+description: What LPAD1001 to LPAD1065 mean, which are about operation hosts, requests, responses and the JSON they are read and written as.
 ---
 
 The [API generators](../../guides/api-generators/) and their analyzers report these about operation hosts, the requests they list and what those answer. Turning an
@@ -42,9 +42,9 @@ other mediators. Their IDs aren't used again.
 
 ## LPAD1006
 
-**Error.** The server can't build the request: a member is neither a parameter of its constructor nor settable.
+**Error.** The server can't build the request, because it can't set one of its members. A member that comes from the route or a header is set after the body was read, and one marked `[ApiIgnore]` or `[ApiService]` after the request was, on every transport. The message says what is in the way of a marked member: it has no public getter or setter, another member of the same name hides it, it is `[Obsolete]` as an error, or it only returns an object that a serializer can add to.
 
-**To fix it:** add a `set` accessor or make the type a record. Where the request has no body, an `init` accessor or a constructor parameter is enough.
+**To fix it:** give the member a public `set` accessor, or make the type a record and give it an `init` accessor. Where the request has no body, an `init` accessor or a constructor parameter is enough for a member that comes from the call. A collection that is computed, or returns a field (`=> _names`), can also be marked `[JsonIgnore]`, which keeps System.Text.Json from adding to it. An `[ApiIgnore]` member that nothing can set doesn't need the attribute where the request has a body, nor over gRPC and GraphQL.
 
 ## LPAD1007
 
@@ -294,3 +294,38 @@ A `Verb` counts on a GraphQL host too, where it says whether the operation is a 
 **Warning.** A library has a Minimal API or controller host and doesn't reference OpenAPI, so no document describes the operations of that host. LaunchPad writes the descriptions into the project of the host. A test project is not reported.
 
 **To fix it:** reference `Rocket.Surgery.LaunchPad.OpenApi` in the library. If no document should have them, set `LaunchPadEnableOpenApi` to `false` there. See [OpenAPI documents](../../guides/api-generators/#openapi-documents).
+
+## LPAD1062
+
+**Error.** A member of a type inside the request is marked `[ApiIgnore]` or `[ApiService]`. The server fills the members of the request itself (and of its `Input`), and none further inside.
+
+**To fix it:** move the member to the request, or use a type without it there. If the type is also a request of its own, declare another one for the members both have. See [members the server fills](../../guides/api-generators/#members-the-server-fills).
+
+## LPAD1063
+
+**Error.** A property marked `[ApiIgnore]` or `[ApiService]` isn't public, or has no public getter. A server is generated in another project as often as not, so it can only fill a member everybody can use.
+
+**To fix it:** make the property public, with a public getter, or remove the attribute.
+
+## LPAD1064
+
+**Error.** The server can't tell what the default of a member marked `[ApiIgnore]` is. The message says why:
+
+- The member is `required`, so whoever makes the request has to say what it is, whether it has an initializer or not.
+- The request has derived types that a caller can send in its place (`[JsonDerivedType]`), each of which may give the member another default.
+- The server can't make a request of its own to ask for the default: the type is abstract, or none of its public constructors has parameters that are all members with a public getter.
+
+**To fix it:** take `required` away, or mark the constructor that sets the member `[SetsRequiredMembers]`. List an operation for each of the derived types, or give the type such a constructor. See [members the server fills](../../guides/api-generators/#members-the-server-fills).
+
+## LPAD1065
+
+**Error.** A serializer can set a member marked `[ApiIgnore]` or `[ApiService]`, or one of the request that has such a member inside, through something that isn't public:
+
+- a `private set` or `internal init` beside a getter with code of its own,
+- a constructor with a parameter of the member's name, which Hot Chocolate uses without being told to, for a member that is computed or returns a field,
+- a property or field marked `[JsonInclude]`, `[DataMember]` or `[ProtoMember]`, or named by an attribute of protobuf-net on the type,
+- any of these in a base class, whose type argument has the marked member.
+
+Other projects don't see what isn't public, so a server that is generated in one can neither fill the member nor report it. This is reported in the project that declares the type, whatever transport serves the request.
+
+**To fix it:** make the accessor, constructor or member public, or remove it. The server then fills the member, or reports what is in the way. A constructor that only your code uses can also give its parameter another name than the member's. For a base class of another project, take the marked member out of its type argument. See [members the server fills](../../guides/api-generators/#members-the-server-fills).

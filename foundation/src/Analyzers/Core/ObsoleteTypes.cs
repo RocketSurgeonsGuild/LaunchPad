@@ -25,7 +25,7 @@ internal static class ObsoleteTypes
     /// </summary>
     public static bool Names(ITypeSymbol type) =>
         MentionsObsolete(type)
-     || SelfAndBases(type).SelectMany(t => t.GetMembers()).Any(member => IsObsolete(member) || member is IPropertySymbol property && MentionsObsolete(property.Type))
+     || SelfAndBases(type).SelectMany(t => t.GetMembers()).Any(member => IsObsolete(member) || member is IPropertySymbol property && MentionsObsolete(property.Type) || member is IMethodSymbol { MethodKind: MethodKind.Constructor } constructor && constructor.Parameters.Any(static p => MentionsObsolete(p.Type)))
      || type is INamedTypeSymbol named && named.TypeArguments.Any(Names);
 
     private static bool MentionsObsolete(ITypeSymbol type) =>

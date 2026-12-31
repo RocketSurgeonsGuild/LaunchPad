@@ -12,6 +12,8 @@
         <PackageReference Include="Asp.Versioning.Mvc" />
         <!-- The OpenAPI transformers are emitted when the server references Microsoft.AspNetCore.OpenApi -->
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+        <!-- IOptionalTracking<T>, whose members a generator writes. -->
+        <ProjectReference Include="$(HotChocolateSource)HotChocolate/Rocket.Surgery.LaunchPad.HotChocolate.csproj" />
         <ProjectReference Include="../Generators.TestSupport/Generators.TestSupport.csproj" />
         <Using Include="Generators.TestSupport" />
     </ItemGroup>

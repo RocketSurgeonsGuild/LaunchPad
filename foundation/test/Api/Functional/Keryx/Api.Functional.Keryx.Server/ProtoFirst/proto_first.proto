@@ -23,6 +23,13 @@ service Launches {
   rpc ListLaunches (ListLaunchesRequest) returns (stream RocketReply);
 }
 
+// Each answers with the members its handler has.
+service Seats {
+  rpc BookSeat (BookSeatRequest) returns (SeatReply);
+  rpc ChangeSeat (ChangeSeatRequest) returns (SeatReply);
+  rpc FindSeat (FindSeatRequest) returns (SeatReply);
+}
+
 message GetRocketRequest { string id = 1; }
 message ListRocketsRequest { string name = 1; }
 message CreateRocketRequest { string name = 1; }
@@ -33,3 +40,8 @@ message RocketReply { string id = 1; string name = 2; }
 message LaunchRocketRequest { string id = 1; }
 message ListLaunchesRequest { string name = 1; }
 message NotReadyError { string reason = 1; }
+message LaunchSiteMessage { string name = 1; }
+message BookSeatRequest { string name = 1; string cabin = 2; int32 bags = 3; bool is_crew = 4; LaunchSiteMessage site = 5; }
+message ChangeSeatRequest { string name = 1; string cabin = 2; int32 bags = 3; bool is_crew = 4; LaunchSiteMessage site = 5; }
+message FindSeatRequest { string name = 1; string cabin = 2; int32 bags = 3; bool is_crew = 4; LaunchSiteMessage site = 5; }
+message SeatReply { string values = 1; }

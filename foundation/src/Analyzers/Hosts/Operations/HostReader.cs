@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Rocket.Surgery.LaunchPad.Analyzers.Core;
 using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
+using Rocket.Surgery.LaunchPad.Analyzers.Members;
 using Rocket.Surgery.LaunchPad.Mediators;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations;
@@ -71,17 +72,19 @@ internal static class HostReader
         var wireType = input ?? request;
         var members = TypeMember.Of(wireType);
         var address = transport.Address(operation, members);
-        if (BindingReader.Read(operation, wireType, members, address) is not { } binding || ResponseReader.Target(operation, response) is not { } target) return null;
+        var binding = BindingReader.Read(operation, wireType, members, address);
+        if (!TryReadFilling(operation, input, address?.HasBody ?? true, out var inputFilling, out var filling) || binding is null || ResponseReader.Target(operation, response) is not { } target) return null;
         transport.CheckTypes(operation, wireType, response);
         return ResponseReader.Headers(operation, response) is not { } headers
             ? null
-            : new(operation, Shared(operation, authorization, input, response, target), wireType, authorization, address, binding, response, target, headers);
+            : new(operation, Shared(operation, authorization, input, response, target, inputFilling, filling), wireType, authorization, address, binding, response, target, headers);
     }
 
-    private static OperationModel Shared(OperationContext operation, OperationAuthorization authorization, INamedTypeSymbol? input, ResponseTypes response, ResponseTarget target)
+    private static OperationModel Shared(OperationContext operation, OperationAuthorization authorization, INamedTypeSymbol? input, ResponseTypes response, ResponseTarget target, RequestFilling? inputFilling, RequestFilling? filling)
     {
         var (request, args, onRequest, documentation) = (operation.Request, operation.Settings, operation.OnRequest, operation.Host.Documentation);
         var obsolete = ObsoleteTypes.Find(request);
+        ITypeSymbol[] named = [.. new[] { request, input, response.Value, response.Returned, target.Request }.Concat(response.ErrorCases).OfType<ITypeSymbol>()];
         return new(
             operation.Name,
             request.FullyQualified(),
@@ -101,8 +104,24 @@ internal static class HostReader
             args.Text("Description") ?? onRequest.Text("Description") ?? Documentation.Read(request, "remarks", documentation),
             obsolete is { },
             obsolete?.ConstructorArguments.FirstOrDefault().Value as string,
-            new[] { request, input, response.Value, response.Returned, target.Request }.Concat(response.ErrorCases).Any(type => type is { } && ObsoleteTypes.Names(type))
+            inputFilling,
+            filling,
+            named.Any(ObsoleteTypes.Names),
+            named.SelectMany(ExperimentalTypes.Of).Distinct().ToEquatableArray()
         );
+    }
+
+    // What a call carries as one value is filled after it was read. Without a body the server makes the value itself, of nothing the caller sent for
+    // these members. What an input makes is the request however it was read; only the input's own types are the caller's to fill.
+    private static bool TryReadFilling(OperationContext operation, INamedTypeSymbol? input, bool isRead, out RequestFilling? inputFilling, out RequestFilling? filling)
+    {
+        inputFilling = null;
+        var succeeded = FillingReader.TryRead(operation, operation.Request, isRead || input is { }, out filling);
+        if (input is { }) succeeded &= FillingReader.TryRead(operation, input, isRead, out inputFilling);
+        if (isRead) succeeded &= FillingReader.HasOnlyOwnMembers(operation, input ?? operation.Request);
+        // An input that is generated has a value for each member of its request.
+        if (isRead && succeeded && input is { } && TrackingInterfaces.OptionalTrackingTarget(input) is { }) succeeded = FillingReader.HasOnlyOwnMembers(operation, operation.Request);
+        return succeeded;
     }
 
     // An input type that the transport carries instead of the request, converted with Create(), which it declares itself or has generated for it:

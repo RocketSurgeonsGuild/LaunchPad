@@ -89,7 +89,7 @@ public sealed class MutableGenerator : IIncrementalGenerator
             // One type can have both attributes, or one on each of two parts. That doesn't compile, and the compiler says so only if each of them
             // gets its file.
             HintNames.Of(viewModel, declaration, attribute.AttributeClass is { IsGenericType: true } ? "GenericMutable" : "Mutable"),
-            target.Properties.Select(z => new MutableProperty(z.Property.Identifier(), z.Property.Type.FullyQualifiedNullable(), z.InConstructor, viewModel.GetMembers(z.Property.Name).Length > 0)).ToEquatableArray(),
+            target.Properties.Select(z => new MutableProperty(z.Property.Identifier(), z.Property.Type.FullyQualifiedNullable(), z.InConstructor, viewModel.GetMembers(z.Property.Name).Length > 0, ServerFilled.Attribute(z.Property) is { } mark && compilation.Assembly.GetTypeByMetadataName(mark) is { } ? mark : null)).ToEquatableArray(),
             target.ConstructorArguments.Select(static z => z.Identifier()).ToEquatableArray()
         );
         return new(model, EquatableArray<DiagnosticInfo>.Empty);
@@ -130,6 +130,7 @@ public sealed class MutableGenerator : IIncrementalGenerator
         {
             if (property.Declared) continue;
             writer.Line($"/// <inheritdoc cref=\"{cref}.{property.Name}\" />");
+            if (property.Mark is { } mark) writer.Line($"[global::{mark}]");
             writer.Line($"public {property.Type} {property.Name} {{ get; set; }}");
             writer.Line();
         }
@@ -172,7 +173,13 @@ public sealed class MutableGenerator : IIncrementalGenerator
     }
 }
 
-internal sealed record MutableProperty(string Name, string Type, bool InConstructor, bool Declared);
+/// <summary>A property of a view model.</summary>
+/// <param name="Name">The name of the property.</param>
+/// <param name="Type">Its type.</param>
+/// <param name="InConstructor">Whether a constructor of the target sets it.</param>
+/// <param name="Declared">Whether the class declares it itself.</param>
+/// <param name="Mark">The attribute that says that a server fills the target's property, which goes for that of the view model too.</param>
+internal sealed record MutableProperty(string Name, string Type, bool InConstructor, bool Declared, string? Mark);
 
 internal sealed record MutableModel(
     string? Namespace,

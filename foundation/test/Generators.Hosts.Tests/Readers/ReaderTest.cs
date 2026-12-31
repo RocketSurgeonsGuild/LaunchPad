@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Rocket.Surgery.LaunchPad.Analyzers.Core;
 using Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations;
+using Rocket.Surgery.LaunchPad.Analyzers.Members;
 using Rocket.Surgery.LaunchPad.Generation;
 
 namespace Generators.Hosts.Tests.Readers;
@@ -24,23 +25,39 @@ public abstract class ReaderTest() : GeneratorTest()
 
     private static SyntaxTree Parse(string source) => CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Preview, preprocessorSymbols: ["NET7_0_OR_GREATER"]));
 
-    /// <summary>The host of a source, as the reader of a transport gets it.</summary>
-    internal static HostContext Host(HostKind kind, string source, params string[] expectedErrors)
+    /// <summary>A library the project of a host references, as the compiler reads it from its assembly.</summary>
+    internal static MetadataReference Library(string name, string source, params MetadataReference[] references)
     {
-        var compilation = Empty.Value.AddSyntaxTrees(
-            Parse(
-                $"""
-                using Keryx;
-                using Rocket.Surgery.LaunchPad.Api;
-                using Rocket.Surgery.LaunchPad.Foundation;
+        using var assembly = new MemoryStream();
+        var result = Empty.Value.WithAssemblyName(name).AddReferences(references).AddSyntaxTrees(Parse("using Keryx;\nusing Rocket.Surgery.LaunchPad.Api;\nusing Rocket.Surgery.LaunchPad.Foundation;\n" + source)).Emit(assembly);
+        return result.Success
+            ? MetadataReference.CreateFromImage(assembly.ToArray())
+            : throw new InvalidOperationException(string.Join('\n', result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)));
+    }
 
-                namespace Server;
+    /// <summary>The host of a source, as the reader of a transport gets it.</summary>
+    internal static HostContext Host(HostKind kind, string source, params string[] expectedErrors) => Host(kind, source, [], expectedErrors);
 
-                public sealed record RocketModel(System.Guid Id, string Name);
+    internal static HostContext Host(HostKind kind, string source, MetadataReference[] references, params string[] expectedErrors)
+    {
+        // With what LaunchPad's other generators write, as the pipeline of a host reads it.
+        var compilation = GeneratedParts.Complete(
+            Empty.Value.AddReferences(references).AddSyntaxTrees(
+                Parse(
+                    $"""
+                    using Keryx;
+                    using Rocket.Surgery.LaunchPad.Api;
+                    using Rocket.Surgery.LaunchPad.Foundation;
 
-                {source}
-                """
-            )
+                    namespace Server;
+
+                    public sealed record RocketModel(System.Guid Id, string Name);
+
+                    {source}
+                    """
+                )
+            ),
+            CancellationToken.None
         );
         string[] errors = [.. compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.ToString()).Where(d => !expectedErrors.Any(d.Contains))];
         return errors.Length > 0

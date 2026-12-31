@@ -61,7 +61,6 @@ public sealed class PropertyTrackingGenerator : IIncrementalGenerator
         // resetting the changes makes a copy instead of changing it.
         var isStruct = declaration is RecordDeclarationSyntax record && record.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword);
         var isReadOnly = isStruct && symbol.IsReadOnly;
-        var targetMembers = targetSymbol.SettableProperties().ToImmutableArray();
         var excludedProperties = InheritFromMembers.Excluded(targetSymbol).ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
         var inheritedMembers = InheritFromMembers.SettableProperties(compilation, targetSymbol);
         var ownInheritedMembers = InheritFromMembers.SettableProperties(compilation, symbol);
@@ -74,15 +73,7 @@ public sealed class PropertyTrackingGenerator : IIncrementalGenerator
                .Except(excludedProperties)
                .ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
 
-        targetMembers = targetMembers.AddRange(inheritedMembers);
-
-        var writeableProperties = targetMembers
-                                 // only works for `set`able properties not init only
-                                 .Where(z => !symbolMemberNames.Contains(z.Name))
-                                 .Where(z => targetSymbol.IsRecord || z is { SetMethod.IsInitOnly: false, GetMethod.IsReadOnly: false, })
-                                 // nor for one the type can't read or set
-                                 .Where(z => CanCall(z.GetMethod) && CanCall(z.SetMethod))
-                                 .ToArray();
+        var writeableProperties = TrackedMembers.Of(compilation, symbol, targetSymbol);
 
         var constructor = symbol
                          .Constructors
@@ -153,8 +144,6 @@ public sealed class PropertyTrackingGenerator : IIncrementalGenerator
             tracked.ToEquatableArray()
         );
         return new(model, diagnostics.ToEquatableArray());
-
-        bool CanCall(IMethodSymbol? accessor) => accessor is null || compilation.IsSymbolAccessibleWithin(accessor, symbol);
     }
 
     private static string Parameter(string name) => Identifiers.Escape(Helpers.Camelize(name));
@@ -271,8 +260,8 @@ public sealed class PropertyTrackingGenerator : IIncrementalGenerator
                       .SyntaxProvider
                       .CreateSyntaxProvider(
                            // Any base list: the interface can be written with its namespace, or be behind an alias of any name, in another file too.
-                           static (node, _) => node is ClassDeclarationSyntax { BaseList: { } } or RecordDeclarationSyntax { BaseList: { } },
-                           static (syntaxContext, cancellationToken) => Read(syntaxContext, cancellationToken)
+                           static (node, _) => IsCandidate(node),
+                           static (syntaxContext, cancellationToken) => Read((TypeDeclarationSyntax)syntaxContext.Node, syntaxContext.SemanticModel, cancellationToken)
                        )
                       .WithTrackingName("PropertyTracking");
 
@@ -284,16 +273,30 @@ public sealed class PropertyTrackingGenerator : IIncrementalGenerator
         );
     }
 
-    // The transform reads the symbols into a model; the pipeline carries only that model and the diagnostics.
-    private static Reading<TrackingModel>? Read(GeneratorSyntaxContext syntaxContext, CancellationToken cancellationToken)
+    /// <summary>
+    ///     The text of the parts this generator writes for a type of the compilation, for a generator that has to read what they declare: one
+    ///     generator can't see what another writes.
+    /// </summary>
+    internal static IEnumerable<string> PartsOf(INamedTypeSymbol type, Compilation compilation, CancellationToken cancellationToken)
     {
-        var syntax = (TypeDeclarationSyntax)syntaxContext.Node;
-        if (syntaxContext.SemanticModel.GetDeclaredSymbol(syntax, cancellationToken) is not { } symbol) return null;
+        foreach (var reference in type.DeclaringSyntaxReferences)
+        {
+            if (reference.GetSyntax(cancellationToken) is not TypeDeclarationSyntax { } declaration || !IsCandidate(declaration)) continue;
+            if (Read(declaration, compilation.GetSemanticModel(declaration.SyntaxTree), cancellationToken) is { Model: { } model }) yield return Render(model);
+        }
+    }
+
+    private static bool IsCandidate(SyntaxNode node) => node is ClassDeclarationSyntax { BaseList: { } } or RecordDeclarationSyntax { BaseList: { } };
+
+    // The transform reads the symbols into a model; the pipeline carries only that model and the diagnostics.
+    private static Reading<TrackingModel>? Read(TypeDeclarationSyntax syntax, SemanticModel semanticModel, CancellationToken cancellationToken)
+    {
+        if (semanticModel.GetDeclaredSymbol(syntax, cancellationToken) is not { } symbol) return null;
 
         // Another part of the type with a base list of its own doesn't get the members a second time.
         return TrackingInterfaces.PropertyTrackingTarget(symbol) is not { } targetSymbol
-            || !TrackingInterfaces.IsDeclaredOn(syntax, syntaxContext.SemanticModel, TrackingInterfaces.IsPropertyTracking, cancellationToken)
+            || !TrackingInterfaces.IsDeclaredOn(syntax, semanticModel, TrackingInterfaces.IsPropertyTracking, cancellationToken)
             ? null
-            : Read(syntax, symbol, targetSymbol, syntaxContext.SemanticModel.Compilation);
+            : Read(syntax, symbol, targetSymbol, semanticModel.Compilation);
     }
 }

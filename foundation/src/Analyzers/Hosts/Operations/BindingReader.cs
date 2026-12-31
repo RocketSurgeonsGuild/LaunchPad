@@ -28,6 +28,7 @@ internal static class BindingReader
         var hasBody = address?.HasBody ?? true;
         var supportsWith = wireType.IsRecord || wireType.IsValueType;
         var succeeded = HasMemberForEachToken(operation, wireType, members, address);
+        var setsRequired = FillingReader.SetsRequiredMembers(TypeMember.ConstructorOf(wireType, [.. members.Select(static m => m.Symbol)]));
         var bound = new List<MemberModel>();
         foreach (var member in members)
         {
@@ -44,7 +45,7 @@ internal static class BindingReader
             var name = WireName.Of(member, origin);
             var (isReadable, isCollection) = origin.IsEntityTag ? (true, false) : TextValues.Read(member.Type, origin.Source == BindingSource.Query);
             if (!CanBind(operation, wireType, member, address, origin, name, isReadable)) succeeded = false;
-            var model = Model(operation, member, origin, name.Name, isCollection);
+            var model = Model(operation, member, origin, name.Name, isCollection) with { IsRequired = member.Symbol.IsRequired && !setsRequired };
             bound.Add(origin.IsEntityTag ? AsEntityTag(model, member, entityTag, entityTagType, entityTagCount) : model);
         }
 
@@ -106,7 +107,7 @@ internal static class BindingReader
             member.Name,
             name,
             member.Type.FullyQualifiedNullable(),
-            NotNull(member.Type),
+            member.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualifiedNullable(),
             origin.Source,
             isNullable,
             isCollection,
@@ -118,7 +119,8 @@ internal static class BindingReader
             origin.IsSent ? SchemaRules.Read(member.Attributes) : EquatableArray<SchemaRuleModel>.Empty,
             origin.IsSent ? Documentation.Summary(member.Symbol, operation.Host.Documentation) : null,
             HasNullableItems: isCollection && TextValues.HasNullableItems(member.Type),
-            DefaultIsNull: member.Type.IsReferenceType && !isNullable
+            DefaultIsNull: member.Type.IsReferenceType && !isNullable,
+            ParameterDefault: member.Parameter is { } parameter ? ParameterDefault.Of(parameter) : null
         );
     }
 
@@ -145,12 +147,12 @@ internal static class BindingReader
     private static string NotNull(ITypeSymbol type) => type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified();
 
     // Without a body the request is made by the server, so every member that is bound has to be one that can be set. With one it is changed
-    // after it was read, by an assignment or a `with` expression.
+    // after it was read, by an assignment or a `with` expression. What the server fills then is the FillingReader's.
     private static bool CanMake(OperationContext operation, INamedTypeSymbol wireType, List<MemberModel> bound, bool hasBody, bool supportsWith)
     {
         MemberModel[] blockers = [
             .. hasBody
-                ? bound.Where(m => !supportsWith && m.Source is BindingSource.Route or BindingSource.Header or BindingSource.Service && !m.CanAssign)
+                ? bound.Where(m => !supportsWith && m.Source is BindingSource.Route or BindingSource.Header && !m.CanAssign)
                 : bound.Where(static m => m is { ConstructorIndex: < 0, CanAssign: false, CanInit: false } && m.Source != BindingSource.Ignored).Take(1),
         ];
         foreach (var blocker in blockers)

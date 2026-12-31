@@ -228,6 +228,29 @@ public class FunctionDeliveryTests
         await _logs.Of(level).Single().Should().StartWith(expected);
     }
 
+    [Test]
+    public async Task Should_Log_What_A_Handler_Failed_With_While_The_Host_Stops()
+    {
+        using var stopping = new CancellationTokenSource();
+        await using var delivery = Delivery(TimeSpan.FromMinutes(5), stopping: stopping.Token);
+        var handler = new EventDeliveryHandler(Options.Create(new AzureServiceBusOptions()), _time, _logs.For<EventDeliveryHandler>());
+        var error = new InvalidOperationException("It doesn't work.");
+        var receiver = new Receiver(
+            () =>
+            {
+                stopping.Cancel();
+                throw error;
+            }
+        );
+
+        await handler.HandleAsync(new("payment.settled", "billing", "Tests.PaymentEvents", _ => receiver), receiver, delivery);
+
+        var entry = _logs.Entries.Single();
+        await entry.Message.Should().StartWith("payment.settled (one) could not be handled");
+        await ReferenceEquals(entry.Exception, error).Should().BeTrue();
+        await _actions.Settled.Should().BeEquivalentTo(["abandoned"]);
+    }
+
     private FunctionDelivery Delivery(TimeSpan duration, TimeSpan? maxDuration = null, TimeSpan? maxRenewal = null, CancellationToken stopping = default) =>
         new(
             // The ID of an event is the one CloudEvents gives it, whatever the message has.

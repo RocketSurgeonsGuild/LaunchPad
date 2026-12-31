@@ -220,6 +220,10 @@ internal static class ApiSyntax
     public static CodeExpression GetRequiredService(CodeType service, CodeExpression provider) =>
         Invoke(GenericMember(Name(ServiceProviderExtensions), "GetRequiredService", service), provider);
 
+    /// <summary><c>ServiceProviderServiceExtensions.GetService&lt;T&gt;(provider)</c>, null for a service there is none of.</summary>
+    public static CodeExpression GetService(CodeType service, CodeExpression provider) =>
+        Invoke(GenericMember(Name(ServiceProviderExtensions), "GetService", service), provider);
+
     public static CodeAttribute Attribute(string name, params CodeAttributeArgument[] arguments) => new(Name(name), arguments);
 
     public static CodeAttributeArgument Arg(CodeExpression value) => new(null, value);
@@ -311,10 +315,15 @@ internal static class ApiSyntax
         CodePrinter.Render(@namespace, [.. members], usings, [.. assemblyAttributes.Select(a => a.WithTarget("assembly"))]);
 
     /// <summary>A generated file with the obsolete warnings turned off when it names an <c>[Obsolete]</c> type the application lists.</summary>
-    public static string AllowObsolete(this string text, bool obsolete)
+    public static string AllowObsolete(this string text, bool obsolete) => obsolete ? text.Allow(["CS0612", "CS0618"]) : text;
+
+    /// <summary>A generated file with diagnostics turned off for what it names on purpose.</summary>
+    public static string Allow(this string text, IEnumerable<string> diagnostics)
     {
         const string Disabled = "#pragma warning disable CS1591\n";
-        var at = obsolete ? text.IndexOf(Disabled, StringComparison.Ordinal) : -1;
-        return at < 0 ? text : text.Insert(at + Disabled.Length - 1, ", CS0612, CS0618");
+        var at = text.IndexOf(Disabled, StringComparison.Ordinal);
+        // The first of several calls leaves the line longer.
+        if (at < 0) at = text.IndexOf(Disabled.TrimEnd('\n') + ",", StringComparison.Ordinal);
+        return at < 0 ? text : text.Insert(at + Disabled.Length - 1, string.Concat(diagnostics.Select(static id => ", " + id)));
     }
 }

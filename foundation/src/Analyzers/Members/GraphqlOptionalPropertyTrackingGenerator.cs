@@ -251,8 +251,8 @@ public sealed class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGener
                       .SyntaxProvider
                       .CreateSyntaxProvider(
                            // Any base list: the interface can be written with its namespace, or be behind an alias of any name, in another file too.
-                           static (node, _) => node is ClassDeclarationSyntax { BaseList: { } } or RecordDeclarationSyntax { BaseList: { } },
-                           static (syntaxContext, cancellationToken) => Read(syntaxContext, cancellationToken)
+                           static (node, _) => IsCandidate(node),
+                           static (syntaxContext, cancellationToken) => Read((TypeDeclarationSyntax)syntaxContext.Node, syntaxContext.SemanticModel, cancellationToken)
                        )
                       .WithTrackingName("OptionalTracking");
 
@@ -264,16 +264,30 @@ public sealed class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGener
         );
     }
 
-    // The transform reads the symbols into a model; the pipeline carries only that model and the diagnostics.
-    private static Reading<OptionalsModel>? Read(GeneratorSyntaxContext syntaxContext, CancellationToken cancellationToken)
+    /// <summary>
+    ///     The text of the parts this generator writes for a type of the compilation, for a generator that has to read what they declare: one
+    ///     generator can't see what another writes.
+    /// </summary>
+    internal static IEnumerable<string> PartsOf(INamedTypeSymbol type, Compilation compilation, CancellationToken cancellationToken)
     {
-        var syntax = (TypeDeclarationSyntax)syntaxContext.Node;
-        if (syntaxContext.SemanticModel.GetDeclaredSymbol(syntax, cancellationToken) is not { } symbol) return null;
+        foreach (var reference in type.DeclaringSyntaxReferences)
+        {
+            if (reference.GetSyntax(cancellationToken) is not TypeDeclarationSyntax { } declaration || !IsCandidate(declaration)) continue;
+            if (Read(declaration, compilation.GetSemanticModel(declaration.SyntaxTree), cancellationToken) is { Model: { } model }) yield return Render(model);
+        }
+    }
+
+    private static bool IsCandidate(SyntaxNode node) => node is ClassDeclarationSyntax { BaseList: { } } or RecordDeclarationSyntax { BaseList: { } };
+
+    // The transform reads the symbols into a model; the pipeline carries only that model and the diagnostics.
+    private static Reading<OptionalsModel>? Read(TypeDeclarationSyntax syntax, SemanticModel semanticModel, CancellationToken cancellationToken)
+    {
+        if (semanticModel.GetDeclaredSymbol(syntax, cancellationToken) is not { } symbol) return null;
 
         // Another part of the type with a base list of its own doesn't get the members a second time.
         return TrackingInterfaces.OptionalTrackingTarget(symbol) is not { } targetSymbol
-            || !TrackingInterfaces.IsDeclaredOn(syntax, syntaxContext.SemanticModel, TrackingInterfaces.IsOptionalTracking, cancellationToken)
+            || !TrackingInterfaces.IsDeclaredOn(syntax, semanticModel, TrackingInterfaces.IsOptionalTracking, cancellationToken)
             ? null
-            : Read(syntax, symbol, targetSymbol, syntaxContext.SemanticModel.Compilation);
+            : Read(syntax, symbol, targetSymbol, semanticModel.Compilation);
     }
 }

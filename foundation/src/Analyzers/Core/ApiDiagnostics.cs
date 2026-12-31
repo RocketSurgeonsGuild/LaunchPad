@@ -62,7 +62,7 @@ internal static class ApiDiagnostics
     public static readonly DiagnosticDescriptor RequestNotConstructible = new(
         "LPAD1006",
         "Request cannot be constructed",
-        "{0} cannot be built for {1}: member {2} is neither a constructor parameter nor settable",
+        "{0} cannot be built for {1}: the server can't set its member {2}",
         Category,
         DiagnosticSeverity.Error,
         true,
@@ -506,5 +506,45 @@ internal static class ApiDiagnostics
         DiagnosticSeverity.Warning,
         true,
         helpLinkUri: HelpLinks.Of("LPAD1061")
+    );
+
+    public static readonly DiagnosticDescriptor FilledMemberInsideRequest = new(
+        "LPAD1062",
+        "Member the server fills is not one of the request's own",
+        "{1}.{2} is marked [{3}] but {0} gets {1} inside its request, where the server fills nothing; mark a member of the request itself, or give {0} a type without {2}",
+        Category,
+        DiagnosticSeverity.Error,
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD1062")
+    );
+
+    public static readonly DiagnosticDescriptor FilledMemberNotPublic = new(
+        "LPAD1063",
+        "Member the server fills is not public",
+        "{0}.{1} is marked [{2}] and the server can only fill a public property with a getter; make it one, or remove the attribute",
+        Category,
+        DiagnosticSeverity.Error,
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD1063")
+    );
+
+    public static readonly DiagnosticDescriptor FilledMemberWithoutDefault = new(
+        "LPAD1064",
+        "Default of a member the server fills is not known",
+        "{0}.{1} is marked [ApiIgnore], but the server can't tell what its default is for {2}: {3}",
+        Category,
+        DiagnosticSeverity.Error,
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD1064")
+    );
+
+    public static readonly DiagnosticDescriptor FilledMemberSetUnseen = new(
+        "LPAD1065",
+        "Member the server fills can be set in a way no server sees",
+        "The server fills {0}.{1}, but {2} can be set by a serializer through something that isn't public, which a server in another project can't see; make that public, give a constructor's parameter another name, or remove what isn't public",
+        Category,
+        DiagnosticSeverity.Error,
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD1065")
     );
 }
