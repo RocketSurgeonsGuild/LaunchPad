@@ -547,8 +547,10 @@ builder.Services.AddGraphQLServer().AddQueryType().AddMutationType().AddRocketMu
   `[ApiOperation(GraphQLOperation = GraphQLOperation.Mutation)]` to keep it.
 - `Input` types work as on HTTP. An input implementing LaunchPad's `IOptionalTracking<TRequest>` gets its `Create()` from another generator,
   which counts.
-- The summary (or XML documentation) is the field's description; `Policy`, `Roles` and `AllowAnonymous` become HotChocolate authorization,
-  and `AuthenticationSchemes` is LPAD1056 (see [authorization](#authorization)).
+- The field's description is the summary and the description of the operation (or the `<summary>` and `<remarks>` of the XML documentation), or
+  the one of them there is.
+- `Policy`, `Roles` and `AllowAnonymous` become HotChocolate authorization, and `AuthenticationSchemes` is LPAD1056 (see
+  [authorization](#authorization)).
 - A request with [access rules](../../concepts/authorization/#graphql) puts HotChocolate's `@requiresScopes` or `@authenticated` on its field.
 
 **Queries aren't generated.** They usually return `IQueryable` with paging, filtering and projections, which a mediator response can't; a

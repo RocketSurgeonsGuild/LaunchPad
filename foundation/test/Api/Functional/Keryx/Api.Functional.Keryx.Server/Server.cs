@@ -246,7 +246,7 @@ public partial class LaunchesController;
 public partial class LaunchesService;
 
 [Operation<LaunchRocket.Request>]
-[Operation<RecoverRocket.Request>]
+[Operation<RecoverRocket.Request>(Description = "Takes a landed rocket back into service.")]
 [Operation<PageRockets.Request>]
 [Operation<PatchRocketName.Request>(Input = typeof(PatchRocketNameInput))]
 [Operation<PatchRocketStage.Request>(Input = typeof(PatchRocketStageInput))]
