@@ -14,7 +14,7 @@ Sends one event of an event host to its topic. The code LaunchPad's analyzer wri
 - Name: `MaxSendDuration`
 - Modifiers: `get`
 - Returns: `TimeSpan`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3733-merge.Sha.f43dd654e4f8cb3da710f5ba1a03c1cb6fb046f8/eventing/src/Events.Producers.AzureServiceBus/AzureServiceBusEventSender.cs#L36)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3733-merge.Sha.4f0eaa66c62caec7c5274d4e94aa0d04483eabd3/eventing/src/Events.Producers.AzureServiceBus/AzureServiceBusEventSender.cs#L36)
 
 The longest one call of `IEventSender.SendAsync` can take, whatever the broker does. An outbox only sends while it is sure to be the one that sends for at least this long.
 

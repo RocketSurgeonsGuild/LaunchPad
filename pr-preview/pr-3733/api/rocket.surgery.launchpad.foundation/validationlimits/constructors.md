@@ -12,7 +12,7 @@ How much validating one request may cost, and how much an answer says of what is
 ## ValidationLimits
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3733-merge.Sha.f43dd654e4f8cb3da710f5ba1a03c1cb6fb046f8/foundation/src/Foundation/Validation/ValidationLimits.cs#L39-L58)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3733-merge.Sha.4f0eaa66c62caec7c5274d4e94aa0d04483eabd3/foundation/src/Foundation/Validation/ValidationLimits.cs#L39-L58)
 
 ```csharp
 public sealed class ValidationLimits
