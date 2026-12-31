@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Rocket.Surgery.LaunchPad.Analyzers.Core;
 using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
+using Rocket.Surgery.LaunchPad.Analyzers.Members;
 using Rocket.Surgery.LaunchPad.Mediators;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations;
@@ -116,6 +117,8 @@ internal static class HostReader
         var succeeded = FillingReader.TryRead(operation, operation.Request, isRead || input is { }, out filling);
         if (input is { }) succeeded &= FillingReader.TryRead(operation, input, isRead, out inputFilling);
         if (isRead) succeeded &= FillingReader.HasOnlyOwnMembers(operation, input ?? operation.Request);
+        // An input that is generated has a value for each member of its request.
+        if (isRead && succeeded && input is { } && TrackingInterfaces.OptionalTrackingTarget(input) is { }) succeeded = FillingReader.HasOnlyOwnMembers(operation, operation.Request);
         return succeeded;
     }
 

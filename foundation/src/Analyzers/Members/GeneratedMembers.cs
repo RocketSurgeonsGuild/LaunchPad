@@ -388,8 +388,9 @@ internal static class InheritFromMembers
         return null;
     }
 
-    // The compiler has an error that can't be turned off for whoever uses the member.
-    private static bool IsForNobody(ISymbol member) => member.GetAttributes().Any(
+    /// <summary>Whether the compiler has an error that can't be turned off for whoever uses a member.</summary>
+    /// <param name="member">The member.</param>
+    public static bool IsForNobody(ISymbol member) => member.GetAttributes().Any(
         static attribute => attribute is { AttributeClass: { Name: "ObsoleteAttribute", ContainingNamespace.Name: "System" }, ConstructorArguments: [_, { Value: true }] }
     );
 

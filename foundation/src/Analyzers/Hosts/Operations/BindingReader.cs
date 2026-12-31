@@ -28,6 +28,7 @@ internal static class BindingReader
         var hasBody = address?.HasBody ?? true;
         var supportsWith = wireType.IsRecord || wireType.IsValueType;
         var succeeded = HasMemberForEachToken(operation, wireType, members, address);
+        var setsRequired = FillingReader.SetsRequiredMembers(TypeMember.ConstructorOf(wireType, [.. members.Select(static m => m.Symbol)]));
         var bound = new List<MemberModel>();
         foreach (var member in members)
         {
@@ -44,7 +45,7 @@ internal static class BindingReader
             var name = WireName.Of(member, origin);
             var (isReadable, isCollection) = origin.IsEntityTag ? (true, false) : TextValues.Read(member.Type, origin.Source == BindingSource.Query);
             if (!CanBind(operation, wireType, member, address, origin, name, isReadable)) succeeded = false;
-            var model = Model(operation, member, origin, name.Name, isCollection);
+            var model = Model(operation, member, origin, name.Name, isCollection) with { IsRequired = member.Symbol.IsRequired && !setsRequired };
             bound.Add(origin.IsEntityTag ? AsEntityTag(model, member, entityTag, entityTagType, entityTagCount) : model);
         }
 
@@ -106,7 +107,7 @@ internal static class BindingReader
             member.Name,
             name,
             member.Type.FullyQualifiedNullable(),
-            NotNull(member.Type),
+            member.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualifiedNullable(),
             origin.Source,
             isNullable,
             isCollection,
@@ -119,8 +120,7 @@ internal static class BindingReader
             origin.IsSent ? Documentation.Summary(member.Symbol, operation.Host.Documentation) : null,
             HasNullableItems: isCollection && TextValues.HasNullableItems(member.Type),
             DefaultIsNull: member.Type.IsReferenceType && !isNullable,
-            ParameterDefault: member.Parameter is { } parameter ? ParameterDefault.Of(parameter) : null,
-            IsRequired: member.Symbol.IsRequired
+            ParameterDefault: member.Parameter is { } parameter ? ParameterDefault.Of(parameter) : null
         );
     }
 

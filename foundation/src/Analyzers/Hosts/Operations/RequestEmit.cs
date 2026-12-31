@@ -49,21 +49,36 @@ internal static class RequestEmit
     private static IEnumerable<CodeStatement> Fill(RequestFilling filling, string variable, Func<FilledMember, CodeExpression> service)
     {
         var without = variable + "Defaults";
-        if (filling.Members.Any(static m => m.Service is null))
+        var hasDefaults = filling.Members.Any(static m => m.Service is null);
+        var services = new Dictionary<string, CodeExpression>(StringComparer.Ordinal);
+        foreach (var member in filling.Members.Where(static m => m.Service is { }))
+        {
+            var value = service(member);
+            // An initializer can use the service of a parameter, so the second request is made with it too: it is asked for once.
+            if (hasDefaults && value is not CodeName && ( filling.Arguments.Any(a => a.IsService && a.Member == member.Name) || filling.Required.Any(m => m.IsService && m.Name == member.Name) ))
+            {
+                yield return Var(variable + "Service" + member.Name, value);
+                value = Id(variable + "Service" + member.Name);
+            }
+
+            services.Add(member.Name, value);
+        }
+
+        if (hasDefaults)
         {
             // What the compiler thinks of a value's nullability is about the type, and it is the type's own value.
-            CodeExpression Sent(string member) => NullForgiving(Member(Id(variable), member));
+            CodeExpression Known(string member, bool isService) => NullForgiving(isService ? services[member] : Member(Id(variable), member));
             yield return Var(
                 without,
                 New(
                     Type(filling.Type),
-                    filling.Arguments.Select(a => a.Member is { } member ? Sent(member) : new CodeLiteral(a.Default)),
-                    filling.Required.Select(m => (m.Name, m.IsRead ? Sent(m.Name) : NullForgiving(Default)))
+                    filling.Arguments.Select(a => a.Member is { } member ? Known(member, a.IsService) : new CodeLiteral(a.Default)),
+                    filling.Required.Select(m => (m.Name, m.IsRead || m.IsService ? Known(m.Name, m.IsService) : NullForgiving(Default)))
                 )
             );
         }
 
-        var values = filling.Members.Select(m => (m.Name, Value: m.Service is null ? NullForgiving(Member(Id(without), m.Name)) : service(m))).ToArray();
+        var values = filling.Members.Select(m => (m.Name, Value: m.Service is null ? NullForgiving(Member(Id(without), m.Name)) : services[m.Name])).ToArray();
         if (filling.SupportsWith)
         {
             yield return Statement(Assign(Id(variable), With(Id(variable), values)));

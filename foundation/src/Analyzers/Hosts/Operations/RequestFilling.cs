@@ -9,12 +9,14 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations;
 /// <param name="Members">The members the server fills.</param>
 /// <param name="Arguments">The arguments that make the type.</param>
 /// <param name="Required">The <c>required</c> members of the type.</param>
+/// <param name="Experimental">The IDs of the diagnostics the compiler has for its experimental members, which the server names on purpose.</param>
 internal sealed record RequestFilling(
     string Type,
     bool SupportsWith,
     EquatableArray<FilledMember> Members,
     EquatableArray<RequestArgument> Arguments,
-    EquatableArray<RequiredMember> Required
+    EquatableArray<RequiredMember> Required,
+    EquatableArray<string> Experimental
 );
 
 /// <summary>A member the server fills.</summary>
@@ -24,11 +26,13 @@ internal sealed record RequestFilling(
 internal sealed record FilledMember(string Name, string? Service, bool IsNullable);
 
 /// <summary>An argument of the constructor that makes a request.</summary>
-/// <param name="Member">The caller's member whose value it is, or null for one that is the parameter's default.</param>
+/// <param name="Member">The member whose value it is, or null for one that is the parameter's default.</param>
 /// <param name="Default">The default of the parameter (<see cref="ParameterDefault" />).</param>
-internal sealed record RequestArgument(string? Member, string Default);
+/// <param name="IsService">Whether the value is the service the server fills the member with, and not the caller's.</param>
+internal sealed record RequestArgument(string? Member, string Default, bool IsService);
 
 /// <summary>A <c>required</c> member of a request.</summary>
 /// <param name="Name">Its name.</param>
-/// <param name="IsRead">Whether its value is the caller's.</param>
-internal sealed record RequiredMember(string Name, bool IsRead);
+/// <param name="IsRead">Whether its value can be read.</param>
+/// <param name="IsService">Whether it is the service the server fills the member with, and not the caller's.</param>
+internal sealed record RequiredMember(string Name, bool IsRead, bool IsService);

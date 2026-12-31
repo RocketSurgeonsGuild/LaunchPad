@@ -32,7 +32,7 @@ internal sealed class FunctionReader
         if (syntax.Body is null && syntax.ExpressionBody is null) return null;
         if (TargetType(model.GetDeclaredSymbol(syntax, cancellationToken)) is null) return null;
 
-        var completed = GeneratedParts.Complete(syntax, model, cancellationToken);
+        var completed = FunctionParts.Complete(syntax, model, cancellationToken);
         if (completed.GetDeclaredSymbol(syntax, cancellationToken) is not { } method || TargetType(method) is not { } targetType) return null;
 
         var (target, problem) = FunctionTarget.Read(method, targetType, syntax.Identifier.GetLocation(), completed.Compilation);

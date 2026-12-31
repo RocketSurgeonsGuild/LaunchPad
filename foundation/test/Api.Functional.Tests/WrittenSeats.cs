@@ -12,7 +12,7 @@ using Rocket.Surgery.LaunchPad.Api;
 using Rocket.Surgery.LaunchPad.Foundation;
 namespace Api.Functional.Tests;
 
-// Requests in the project of their hosts whose members a generator writes. The generator of the hosts can't see these members, and fills them as any other.
+// Requests in the project of their hosts whose members a generator writes. The generator of the hosts fills them as any other.
 
 /// <summary>A server of the requests below.</summary>
 public static class WrittenSeatsApp
@@ -84,10 +84,18 @@ public class SeatOrder
     [DataMember(Order = 5), ApiService] public LaunchSite Site { get; set; } = null!;
 }
 
+/// <summary>A base class with a member the copies of <see cref="SeatOrder" /> hide.</summary>
+[DataContract]
+public abstract class SeatCabin
+{
+    /// <summary>The cabin, which a caller may say here.</summary>
+    public string? Cabin { get; set; }
+}
+
 public static partial class CopySeat
 {
     [DataContract, InheritFrom(typeof(SeatOrder))]
-    public sealed partial class Request : IRequest<SeatRead>;
+    public sealed partial class Request : SeatCabin, IRequest<SeatRead>;
 
     public sealed partial class Handler
     {

@@ -527,4 +527,14 @@ internal static class ApiDiagnostics
         true,
         helpLinkUri: HelpLinks.Of("LPAD1063")
     );
+
+    public static readonly DiagnosticDescriptor FilledMemberWithoutDefault = new(
+        "LPAD1064",
+        "Default of a member the server fills is not known",
+        "{0}.{1} is marked [ApiIgnore], but the server can't tell what its default is for {2}: {3}",
+        Category,
+        DiagnosticSeverity.Error,
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD1064")
+    );
 }

@@ -23,7 +23,13 @@ public class ServerFillingTests() : GeneratorTest()
         ("optional parameters", "public sealed record Send([property: DataMember(Order = 1), ApiIgnore] int Bags = 1, [property: DataMember(Order = 2)] string Name = \"\") : IRequest<Model>;", "", ""),
         ("service", "public sealed record Send([property: DataMember(Order = 1)] string Name, [property: ApiService] TimeProvider Clock) : IRequest<Model>;", "", ""),
         ("optional service", "public sealed class Send : IRequest<Model> { [DataMember(Order = 1)] public string Name { get; set; } = \"\"; [ApiService] public TimeProvider? Clock { get; set; } }", "", ""),
-        ("required members", "public sealed record Send : IRequest<Model> { [DataMember(Order = 1)] public required string Name { get; init; } [DataMember(Order = 2), ApiIgnore] public required string Role { get; init; } }", "", ""),
+        ("required members", "public sealed record Send : IRequest<Model> { [DataMember(Order = 1)] public required string Name { get; init; } [DataMember(Order = 2), ApiIgnore] public string Role { get; init; } = \"crew\"; [ApiService] public required TimeProvider Clock { get; init; } }", "", ""),
+        ("constructor of required members", "[method: System.Diagnostics.CodeAnalysis.SetsRequiredMembers] public sealed record Send([property: DataMember(Order = 1)] string Name) : IRequest<Model> { [DataMember(Order = 2), ApiIgnore] public required string Role { get; init; } = \"crew\"; }", "", ""),
+        ("service of an initializer", "public sealed record Send([property: DataMember(Order = 1)] string Name, [property: ApiService] TimeProvider Clock) : IRequest<Model> { [DataMember(Order = 2), ApiIgnore] public DateTimeOffset Role { get; init; } = Clock.GetUtcNow(); }", "", ""),
+        ("nullable service of a parameter", "public sealed class Send(string name, TimeProvider clock) : IRequest<Model> { [DataMember(Order = 1)] public string Name { get; set; } = name; [ApiService] public TimeProvider? Clock { get; set; } = clock; [DataMember(Order = 2), ApiIgnore] public string? Role { get; set; } }", "", ""),
+        ("service with nullable arguments", "public sealed record Send([property: DataMember(Order = 1)] string Name) : IRequest<Model> { [ApiService] public System.Collections.Generic.IReadOnlyDictionary<string, object?> Clock { get; init; } = null!; }", "", ""),
+        ("experimental member", "public sealed record Send([property: DataMember(Order = 1)] string Name) : IRequest<Model> { [DataMember(Order = 2), ApiIgnore, System.Diagnostics.CodeAnalysis.Experimental(\"ACME1\")] public string? Role { get; init; } }", "", ""),
+        ("override without a setter", "public sealed class Send : Base, IRequest<Model> { [DataMember(Order = 1)] public string Name { get; set; } = \"\"; public override string? Role { get => base.Role; } }", "public abstract class Base { [ApiIgnore] public virtual string? Role { get; set; } }", ""),
         ("obsolete member", "public sealed record Send([property: DataMember(Order = 1)] string Name, [property: DataMember(Order = 2), ApiIgnore, Obsolete] string? Role) : IRequest<Model>;", "", ""),
         ("struct", "public record struct Send([property: DataMember(Order = 1)] string Name, [property: DataMember(Order = 2), ApiIgnore] string? Role) : IRequest<Model>;", "", ""),
         ("keyword", "public sealed record Send([property: DataMember(Order = 1)] string @class, [property: DataMember(Order = 2), ApiIgnore] int @event = 1, [property: DataMember(Order = 3)] int @int = 2) : IRequest<Model>;", "", ""),
@@ -76,10 +82,44 @@ public class ServerFillingTests() : GeneratorTest()
             ("public sealed record Send : IRequest<Model> { private string? _role; [DataMember(Order = 1)] public string Name { get; init; } = \"\"; [DataMember(Order = 2), ApiIgnore] public string? Role { get => _role; private set => _role = value; } }", "LPAD1006"),
             ("public sealed record Send : IRequest<Model> { [DataMember(Order = 1)] public string Name { get; init; } = \"\"; [ApiIgnore] public string Upper => Name.ToUpperInvariant(); }", ""),
             ("public sealed record Send([property: DataMember(Order = 1)] Seat Seat) : IRequest<Model>;", "LPAD1062"),
+            // Nobody can use it, so the server can't either.
+            ("public sealed record Send([property: DataMember(Order = 1)] string Name) : IRequest<Model> { [DataMember(Order = 2), ApiIgnore, Obsolete(\"No longer read.\", true)] public string? Role { get; init; } }", "LPAD1006"),
+            // Whoever makes the request has to say what it is.
+            ("public sealed record Send([property: DataMember(Order = 1)] string Name) : IRequest<Model> { [DataMember(Order = 2), ApiIgnore] public required string Role { get; init; } = \"crew\"; }", "LPAD1064"),
         ]
         select (host, report.Item1, report.Item2);
 
-    // The request is in the project of its server, where the server's generator doesn't see the members another one writes.
+    // The header is not read for a member that isn't the caller's, and it says nothing about the operation.
+    [Test]
+    [Arguments(HostCase.MinimalApi)]
+    [Arguments(HostCase.Controller)]
+    public async Task Should_Read_No_Entity_Tag_For_A_Member_Of_The_Server(HostCase host)
+    {
+        var result = await Generate(host, "public sealed record Send(string Name) : IRequest<Model> { [IfMatch, ApiIgnore] public string ETag { get; init; } = \"none\"; }", "", "");
+
+        await result.Results.Values.SelectMany(r => r.Diagnostics).Select(d => d.ToString()).Should().BeEmpty();
+        var server = string.Join('\n', result.Results.Values.SelectMany(r => r.SyntaxTrees).Select(tree => tree.ToString()));
+        await server.Should().NotContain("428");
+        await server.Should().NotContain("If-Match\"");
+    }
+
+    // Without a body the server makes the request, and leaves a default to the constructor that sets it.
+    [Test]
+    [Arguments(HostCase.MinimalApi)]
+    [Arguments(HostCase.Controller)]
+    public async Task Should_Leave_A_Required_Member_To_A_Constructor_That_Sets_It(HostCase host)
+    {
+        var (builder, declaration) = Host(host, await CompileContracts(Contracts("", "[method: System.Diagnostics.CodeAnalysis.SetsRequiredMembers] public sealed record Send(string Name) : IRequest<Model> { [ApiIgnore] public required string Role { get; init; } = \"crew\"; }"), typeof(DataContractAttribute).Assembly));
+        var result = await builder
+                          .AddSources($"using Rocket.Surgery.LaunchPad.Api;\nusing Sample.Contracts;\n[Operation<Send>(Route = \"\", Verb = \"GET\")]\n{declaration}")
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await result.Results.Values.SelectMany(r => r.Diagnostics).Select(d => d.ToString()).Should().BeEmpty();
+        await string.Join('\n', result.Results.Values.SelectMany(r => r.SyntaxTrees).Select(tree => tree.ToString())).Should().NotContain("Role = ");
+    }
+
+    // The request is in the project of its server, whose generator reads the members another one writes as well.
     [Test]
     [Arguments(HostCase.MinimalApi, "POST")]
     [Arguments(HostCase.MinimalApi, "GET")]
@@ -112,8 +152,8 @@ public class ServerFillingTests() : GeneratorTest()
 
         await result.Results.Values.SelectMany(r => r.Diagnostics).Select(d => d.ToString()).Should().BeEmpty();
         var server = string.Join('\n', result.Results.Values.SelectMany(r => r.SyntaxTrees).Select(tree => tree.ToString()));
-        await server.Should().Contain("__request.Clock = ");
-        // Over GET nothing of the caller's gets into the member: the server makes the request without it.
+        // Over GET the server makes the request, without anything of the caller's for the member.
+        await server.Should().Contain(verb == "GET" ? "Clock = @clock" : "__request.Clock = ");
         if (verb == "POST") await server.Should().Contain("__request.Role = __requestDefaults.Role");
     }
 

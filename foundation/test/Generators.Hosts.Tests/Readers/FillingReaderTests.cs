@@ -13,8 +13,8 @@ public class FillingReaderTests : ReaderTest
     private static string Describe(RequestFilling? filling) => filling is null
         ? "nothing"
         : $"{string.Join(' ', filling.Members.Select(m => $"{m.Name}{( m.Service is { } service ? $"={service}{( m.IsNullable ? "?" : "" )}" : "" )}"))}"
-        + $" ({string.Join(", ", filling.Arguments.Select(a => a.Member ?? a.Default))})"
-        + $" {{{string.Join(", ", filling.Required.Select(m => m.IsRead ? m.Name : m.Name + ": default"))}}}"
+        + $" ({string.Join(", ", filling.Arguments.Select(a => a.IsService ? a.Member + ": service" : a.Member ?? a.Default))})"
+        + $" {{{string.Join(", ", filling.Required.Select(m => m.Name + ( m.IsService ? ": service" : m.IsRead ? "" : ": default" )))}}}"
         + ( filling.SupportsWith ? " with" : "" );
 
     [Test]
@@ -25,14 +25,29 @@ public class FillingReaderTests : ReaderTest
     [Arguments("public sealed record Send(string Name) : IRequest<RocketModel> { [ApiIgnore] public int Bags { get; init; } = 1; }", "Bags (Name) {} with")]
     [Arguments("public sealed class Send : IRequest<RocketModel> { public string? Name { get; set; } [ApiIgnore] public int Bags { get; set; } = 1; }", "Bags () {}")]
     [Arguments("public record struct Send(string Name) : IRequest<RocketModel> { [ApiIgnore] public int Bags { get; init; } }", "Bags (Name) {} with")]
-    [Arguments("public sealed record Send : IRequest<RocketModel> { public required string Name { get; init; } [ApiIgnore] public required int Bags { get; init; } }", "Bags () {Name, Bags: default} with")]
+    [Arguments("public sealed record Send : IRequest<RocketModel> { public required string Name { get; init; } [ApiIgnore] public int Bags { get; init; } }", "Bags () {Name} with")]
+    [Arguments("[method: System.Diagnostics.CodeAnalysis.SetsRequiredMembers] public sealed record Send(string Site) : IRequest<RocketModel> { [ApiIgnore] public required int Bags { get; init; } = 1; }", "Bags (Site) {} with")]
     [Arguments("public sealed class Send : IRequest<RocketModel> { public required string Name; [ApiIgnore] public int Bags { get; set; } }", "Bags () {Name}")]
     [Arguments("[method: System.Diagnostics.CodeAnalysis.SetsRequiredMembers] public sealed record Send(string Site) : IRequest<RocketModel> { public required string Name { get; init; } = \"\"; [ApiIgnore] public int Bags { get; init; } }", "Bags (Site) {} with")]
     // A nullable member of a parameter that isn't.
     [Arguments("public sealed class Send(string name) : IRequest<RocketModel> { public string? Name { get; } = name; [ApiIgnore] public int Bags { get; set; } }", "Bags (Name) {}")]
     [Arguments("public sealed record Send(string Name) : IRequest<RocketModel> { [ApiService] public System.TimeProvider Clock { get; init; } = null!; }", "Clock=global::System.TimeProvider (Name) {} with")]
     [Arguments("public sealed record Send(string Name) : IRequest<RocketModel> { [ApiService] public System.TimeProvider? Clock { get; init; } }", "Clock=global::System.TimeProvider? (Name) {} with")]
+    [Arguments("public sealed record Send(string Name) : IRequest<RocketModel> { [ApiService] public System.Collections.Generic.IReadOnlyDictionary<string, object?>? Values { get; init; } }", "Values=global::System.Collections.Generic.IReadOnlyDictionary<string, object?>? (Name) {} with")]
+    // What reads a service of a parameter gets the service.
+    [Arguments("public sealed record Send(string Name, [property: ApiService] System.TimeProvider Clock) : IRequest<RocketModel> { [ApiIgnore] public System.DateTimeOffset At { get; init; } = Clock.GetUtcNow(); }", "Clock=global::System.TimeProvider At (Name, Clock: service) {} with")]
+    [Arguments("public sealed record Send : IRequest<RocketModel> { [ApiService] public required System.TimeProvider Clock { get; init; } [ApiIgnore] public int Bags { get; init; } }", "Clock=global::System.TimeProvider Bags () {Clock: service} with")]
+    // Without an accessor of its own an override has the one it overrides.
+    [Arguments("public abstract class Base { [ApiIgnore] public virtual int Bags { get; set; } } public sealed class Send : Base, IRequest<RocketModel> { public override int Bags { get => base.Bags; } }", "Bags () {}")]
+    // Of the constructors that can be called.
+    [Arguments("public sealed class Send : IRequest<RocketModel> { public Send() { } [System.Obsolete(\"\", true)] public Send(string name) => Name = name; public string Name { get; set; } = \"\"; [ApiIgnore] public int Bags { get; set; } }", "Bags () {}")]
+    [Arguments("public sealed class Send : IRequest<RocketModel> { public Send() { } public Send(string name) => Name = name; public string Name { private get; set; } = \"\"; public override string ToString() => Name; [ApiIgnore] public int Bags { get; set; } }", "Bags () {}")]
+    // A name the server can't see hides nothing from it.
+    [Arguments("public class Base { [ApiIgnore] public int Bags { get; set; } } public sealed class Send : Base, IRequest<RocketModel> { private new int Bags; public override string ToString() => Bags.ToString(); }", "Bags () {}")]
     // Nobody can set these, so they are what the type makes them.
+    [Arguments("public sealed record Send(string Name) : IRequest<RocketModel> { [ApiIgnore, System.Text.Json.Serialization.JsonIgnore] public System.Collections.Generic.List<string> Names => [Name]; }", "nothing")]
+    [Arguments("public sealed record Send(string Name) : IRequest<RocketModel> { [ApiIgnore] public System.Collections.Generic.IReadOnlyList<string> Names => [Name]; }", "nothing")]
+    [Arguments("[System.Text.Json.Serialization.JsonObjectCreationHandling(System.Text.Json.Serialization.JsonObjectCreationHandling.Populate)] public sealed record Send(string Name) : IRequest<RocketModel> { [ApiIgnore] public string Text => Name; }", "nothing")]
     [Arguments("public sealed record Send(string Name) : IRequest<RocketModel> { [ApiIgnore] public string Text => Name; }", "nothing")]
     [Arguments("public sealed record Send(string Name) : IRequest<RocketModel> { [ApiIgnore] public System.Uri Place => new(Name); }", "nothing")]
     [Arguments("public sealed record Send(string Name) : IRequest<RocketModel> { [ApiIgnore] internal string? Role { get; set; } }", "nothing")]
@@ -41,10 +56,10 @@ public class FillingReaderTests : ReaderTest
     // The longest constructor that takes what the members hold.
     [Arguments("public sealed class Send : IRequest<RocketModel> { public Send() { } public Send(System.Collections.Generic.List<string> tags) => Tags = tags; public System.Collections.Generic.IReadOnlyList<string> Tags { get; set; } = []; [ApiIgnore] public int Bags { get; set; } }", "Bags () {}")]
     // A change that is tracked by a member of the type's own.
-    [Arguments("public class Source { [ApiIgnore] public int Bags { get; set; } } public sealed record Send : IRequest<RocketModel>, IPropertyTracking<Source> { [ApiIgnore] public Assigned<int> Bags { get; set; } = null!; }", "Bags () {} with")]
+    [Arguments("public class Source { [ApiIgnore] public int Bags { get; set; } public string? Name { get; set; } } public sealed partial class Send : IRequest<RocketModel>, IPropertyTracking<Source> { [ApiIgnore] public Assigned<int> Bags { get; set; } = null!; }", "Bags () {}")]
     public async Task Should_Say_What_The_Server_Fills(string request, string expected)
     {
-        var operation = Operation(HostKind.GrpcService, $"{request} [Operation<Send>] public partial class SendGrpcService;", "CS0535");
+        var operation = Operation(HostKind.GrpcService, $"{request} [Operation<Send>] public partial class SendGrpcService;");
 
         await FillingReader.TryRead(operation, operation.Request, true, out var filling).Should().BeTrue();
         await Describe(filling).Should().BeEqualTo(expected);
@@ -62,7 +77,7 @@ public class FillingReaderTests : ReaderTest
     [Arguments("public class Source { [ApiIgnore] public int Bags { get; set; } } public partial class Base : IPropertyTracking<Source>;", "public sealed class Send : Base, IRequest<RocketModel>;")]
     public async Task Should_Find_A_Member_Of_Another_Type(string types, string request)
     {
-        var operation = Operation(HostKind.GrpcService, $"{types} {request} [Operation<Send>] public partial class SendGrpcService;", "CS0535");
+        var operation = Operation(HostKind.GrpcService, $"{types} {request} [Operation<Send>] public partial class SendGrpcService;");
 
         await FillingReader.TryRead(operation, operation.Request, true, out var filling).Should().BeTrue();
         await Describe(filling).Should().BeEqualTo("Bags () {}");
@@ -73,17 +88,17 @@ public class FillingReaderTests : ReaderTest
     public async Task Should_Leave_A_Member_The_Request_Declares_Itself()
     {
         var source = Library("Source", "public class Source { [ApiIgnore] public int Bags { get; set; } }");
-        var operation = Operation(Host(HostKind.GrpcService, "[InheritFrom(typeof(Source))] public partial class Send : IRequest<string> { public int Bags { get; set; } } [Operation<Send>] public partial class SendGrpcService;", [source]));
+        var operation = Operation(Host(HostKind.GrpcService, "[InheritFrom(typeof(Source), Exclude = [\"Bags\"])] public partial class Send : IRequest<string> { public int Bags { get; set; } } [Operation<Send>] public partial class SendGrpcService;", [source]));
 
         await FillingReader.TryRead(operation, operation.Request, true, out var filling).Should().BeTrue();
         await filling.Should().BeNull();
     }
 
-    // Without a body the server makes the request, and lacks only the services of members it doesn't see.
+    // Without a body the server makes the request, with the services it binds.
     [Test]
     [Arguments("public sealed partial class Send : IRequest<RocketModel> { [ApiService] public System.TimeProvider Clock { get; init; } = null!; [ApiIgnore] public int Bags { get; init; } }", "nothing")]
-    [Arguments("public class Source { [ApiService] public System.TimeProvider Clock { get; set; } = null!; [ApiIgnore] public int Bags { get; set; } } [InheritFrom(typeof(Source))] public sealed partial class Send : IRequest<RocketModel>;", "Clock=global::System.TimeProvider () {}")]
-    public async Task Should_Fill_The_Services_Of_A_Request_The_Server_Makes(string request, string expected)
+    [Arguments("public class Source { [ApiService] public System.TimeProvider Clock { get; set; } = null!; [ApiIgnore] public int Bags { get; set; } } [InheritFrom(typeof(Source))] public sealed partial class Send : IRequest<RocketModel>;", "nothing")]
+    public async Task Should_Fill_Nothing_In_A_Request_The_Server_Makes(string request, string expected)
     {
         var operation = Request(request);
 
@@ -123,11 +138,15 @@ public class FillingReaderTests : ReaderTest
     [Arguments("public sealed record Send : IRequest<RocketModel> { private string? _role; [ApiIgnore] public string? Role { set => _role = value; } public override string ToString() => _role ?? \"\"; }")]
     [Arguments("public sealed record Send : IRequest<RocketModel> { [ApiIgnore] public string? Role { private get; set; } }")]
     [Arguments("public class Base { [ApiIgnore] public string? Role { get; set; } } public sealed class Send : Base, IRequest<RocketModel> { public new string? Role { get; set; } }")]
-    // The type can't be made, so nothing says what the member is without the caller.
-    [Arguments("public abstract record Send : IRequest<RocketModel> { [ApiIgnore] public int Bags { get; init; } }")]
-    [Arguments("public sealed record Send : IRequest<RocketModel> { private Send() { } [ApiIgnore] public int Bags { get; init; } }")]
-    [Arguments("public sealed class Send(ref int count) : IRequest<RocketModel> { public int Count { get; } = count; [ApiIgnore] public int Bags { get; set; } }")]
-    [Arguments("public sealed class Send(string name) : IRequest<RocketModel> { public int Name { get; } = name.Length; [ApiIgnore] public int Bags { get; set; } }")]
+    [Arguments("public class Base { [ApiIgnore] public string? Role { get; set; } } public sealed class Send : Base, IRequest<RocketModel> { public new string? Role; }")]
+    [Arguments("public class Base { [ApiIgnore] public string? Role { get; set; } } public sealed class Send : Base, IRequest<RocketModel> { internal new string? Role { get; set; } }")]
+    [Arguments("public class Base { [ApiIgnore] public string? Role { get; set; } } public sealed class Send : Base, IRequest<RocketModel> { public new string Role() => \"\"; }")]
+    // A serializer may add to what a getter returns, which the type, the member or the application's options say.
+    [Arguments("[System.Text.Json.Serialization.JsonObjectCreationHandling(System.Text.Json.Serialization.JsonObjectCreationHandling.Populate)] public sealed class Send : IRequest<RocketModel> { private readonly System.Collections.Generic.List<string> _roles = []; [ApiIgnore] public System.Collections.Generic.List<string> Roles => _roles; }")]
+    [Arguments("public sealed class Send : IRequest<RocketModel> { private readonly System.Collections.Generic.List<string> _roles = []; [ApiIgnore] public System.Collections.Generic.List<string> Roles => _roles; }")]
+    [Arguments("public sealed class Send : IRequest<RocketModel> { private readonly Row _row = new(); [ApiIgnore] public Row Row => _row; } public sealed class Row { public string? Name { get; set; } }")]
+    // Nobody can use it.
+    [Arguments("public sealed record Send : IRequest<RocketModel> { [ApiIgnore, System.Obsolete(\"\", true)] public string? Role { get; init; } }")]
     public async Task Should_Report_A_Member_The_Server_Can_Not_Set(string request)
     {
         var operation = Request(request);
@@ -135,6 +154,28 @@ public class FillingReaderTests : ReaderTest
         await FillingReader.TryRead(operation, operation.Request, true, out var filling).Should().BeFalse();
         await filling.Should().BeNull();
         await Reported(operation).Should().BeEqualTo("LPAD1006");
+    }
+
+    [Test]
+    // Whoever makes the request says what it is.
+    [Arguments("public sealed record Send : IRequest<RocketModel> { [ApiIgnore] public required int Bags { get; init; } }")]
+    [Arguments("public sealed record Send : IRequest<RocketModel> { [ApiIgnore] public required int Bags { get; init; } = 1; }")]
+    // Each type that can be sent has a default of its own.
+    [Arguments("[System.Text.Json.Serialization.JsonDerivedType(typeof(Special))] public record Send : IRequest<RocketModel> { [ApiIgnore] public int Bags { get; init; } } public sealed record Special : Send { public Special() => Bags = 2; }")]
+    // The type can't be made, so nothing says what the member is without the caller.
+    [Arguments("public sealed class Send : IRequest<RocketModel> { [System.Obsolete(\"\", true)] public required string Name { get; set; } [ApiIgnore] public int Bags { get; set; } }")]
+    [Arguments("public sealed class Send(string name) : IRequest<RocketModel> { public string Name { private get; set; } = name; public override string ToString() => Name; [ApiIgnore] public int Bags { get; set; } }")]
+    [Arguments("public abstract record Send : IRequest<RocketModel> { [ApiIgnore] public int Bags { get; init; } }")]
+    [Arguments("public sealed record Send : IRequest<RocketModel> { private Send() { } [ApiIgnore] public int Bags { get; init; } }")]
+    [Arguments("public sealed class Send(ref int count) : IRequest<RocketModel> { public int Count { get; } = count; [ApiIgnore] public int Bags { get; set; } }")]
+    [Arguments("public sealed class Send(string name) : IRequest<RocketModel> { public int Name { get; } = name.Length; [ApiIgnore] public int Bags { get; set; } }")]
+    public async Task Should_Report_A_Member_Whose_Default_Nobody_Knows(string request)
+    {
+        var operation = Request(request);
+
+        await FillingReader.TryRead(operation, operation.Request, true, out var filling).Should().BeFalse();
+        await filling.Should().BeNull();
+        await Reported(operation).Should().BeEqualTo("LPAD1064");
     }
 
     [Test]
@@ -175,6 +216,31 @@ public class FillingReaderTests : ReaderTest
 
         await FillingReader.HasOnlyOwnMembers(operation, operation.Request).Should().BeEqualTo(expected.Length == 0);
         await Reported(operation).Should().BeEqualTo(expected);
+    }
+
+    // A type that says a getter's object is filled in place, and one the application's options may say it of.
+    [Test]
+    [Arguments("[System.Text.Json.Serialization.JsonObjectCreationHandling(System.Text.Json.Serialization.JsonObjectCreationHandling.Populate)]", "", "LPAD1062")]
+    [Arguments("", "", "LPAD1062")]
+    [Arguments("", "[System.Text.Json.Serialization.JsonIgnore]", "")]
+    public async Task Should_Look_At_What_A_Getter_Returns(string onType, string onMember, string expected)
+    {
+        var operation = Request($"{onType} public sealed class Send : IRequest<RocketModel> {{ private readonly Seat _seat = new(); {onMember} public Seat Seat => _seat; }}", "public sealed class Seat { [ApiIgnore] public int Bags { get; set; } }");
+
+        await FillingReader.HasOnlyOwnMembers(operation, operation.Request).Should().BeEqualTo(expected.Length == 0);
+        await Reported(operation).Should().BeEqualTo(expected);
+    }
+
+    [Test]
+    public async Task Should_Report_A_Member_Once()
+    {
+        var operation = Request(
+            "public sealed record Send(Seat Seat) : IRequest<RocketModel>;",
+            "[System.Text.Json.Serialization.JsonDerivedType(typeof(Window)), System.Text.Json.Serialization.JsonDerivedType(typeof(Aisle))] public record Seat { [ApiIgnore] public int Bags { get; init; } } public sealed record Window : Seat; public sealed record Aisle : Seat;"
+        );
+
+        await FillingReader.HasOnlyOwnMembers(operation, operation.Request).Should().BeFalse();
+        await Reported(operation).Should().BeEqualTo("LPAD1062");
     }
 
     // What is sent in the place of the request has the members that are filled, and may add some that aren't.

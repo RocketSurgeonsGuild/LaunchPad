@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Rocket.Surgery.LaunchPad.Analyzers.Core;
 using Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations;
+using Rocket.Surgery.LaunchPad.Analyzers.Members;
 using Rocket.Surgery.LaunchPad.Generation;
 
 namespace Generators.Hosts.Tests.Readers;
@@ -39,20 +40,24 @@ public abstract class ReaderTest() : GeneratorTest()
 
     internal static HostContext Host(HostKind kind, string source, MetadataReference[] references, params string[] expectedErrors)
     {
-        var compilation = Empty.Value.AddReferences(references).AddSyntaxTrees(
-            Parse(
-                $"""
-                using Keryx;
-                using Rocket.Surgery.LaunchPad.Api;
-                using Rocket.Surgery.LaunchPad.Foundation;
+        // With what LaunchPad's other generators write, as the pipeline of a host reads it.
+        var compilation = GeneratedParts.Complete(
+            Empty.Value.AddReferences(references).AddSyntaxTrees(
+                Parse(
+                    $"""
+                    using Keryx;
+                    using Rocket.Surgery.LaunchPad.Api;
+                    using Rocket.Surgery.LaunchPad.Foundation;
 
-                namespace Server;
+                    namespace Server;
 
-                public sealed record RocketModel(System.Guid Id, string Name);
+                    public sealed record RocketModel(System.Guid Id, string Name);
 
-                {source}
-                """
-            )
+                    {source}
+                    """
+                )
+            ),
+            CancellationToken.None
         );
         string[] errors = [.. compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.ToString()).Where(d => !expectedErrors.Any(d.Contains))];
         return errors.Length > 0

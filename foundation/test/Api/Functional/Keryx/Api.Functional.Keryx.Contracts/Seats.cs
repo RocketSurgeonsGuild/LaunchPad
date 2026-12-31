@@ -22,18 +22,19 @@ public sealed record SeatRead([property: DataMember(Order = 1)] string Values)
     public static SeatRead Of(string name, string? cabin, int bags, bool isCrew, LaunchSite? site) => new($"{name} {cabin ?? "none"} {bags} {isCrew} {site?.Name ?? "none"}");
 }
 
-// A record class: a parameter with a default, one without, an initializer, and a service.
+// A record class: a parameter with a default, one without, a service, and an initializer that uses it.
 public static partial class BookSeat
 {
     [DataContract]
     public sealed record Request(
         [property: DataMember(Order = 1)] string Name,
         [property: DataMember(Order = 4), ApiIgnore] bool IsCrew,
+        [property: DataMember(Order = 5), ApiService] LaunchSite Site,
         [property: DataMember(Order = 2), ApiIgnore] string Cabin = "economy"
     ) : IRequest<SeatRead>
     {
-        [DataMember(Order = 3), ApiIgnore] public int Bags { get; init; } = 1;
-        [DataMember(Order = 5), ApiService] public LaunchSite Site { get; init; } = null!;
+        // The site is null while the body of a call is read.
+        [DataMember(Order = 3), ApiIgnore] public int Bags { get; init; } = Site?.Name is "Florida" ? 1 : 0;
     }
 
     public sealed partial class Handler
@@ -83,12 +84,15 @@ public static partial class FindSeat
     }
 }
 
-// Members that are required, of the caller and of the server.
+// Members that are required, of the caller and of the server, whose default a constructor sets.
 public static partial class CancelSeat
 {
     [DataContract]
     public sealed record Request : IRequest<SeatRead>
     {
+        [SetsRequiredMembers]
+        public Request() => (Name, IsCrew) = ("", false);
+
         [DataMember(Order = 1)] public required string Name { get; init; }
         [DataMember(Order = 2), ApiIgnore] public string Cabin { get; init; } = "economy";
         [DataMember(Order = 3), ApiIgnore] public int Bags { get; init; } = 1;
@@ -113,6 +117,6 @@ public static partial class PatchSeat
         private ValueTask<SeatRead> Handle(Request request, CancellationToken cancellationToken) => HandlePatch(request, cancellationToken);
 
         private partial ValueTask<BookSeat.Request> GetRequest(Request request, CancellationToken cancellationToken) =>
-            new(new BookSeat.Request(request.Name, false, "first") { Bags = 2, Site = new("stored") });
+            new(new BookSeat.Request(request.Name, false, new("stored"), "first") { Bags = 2 });
     }
 }

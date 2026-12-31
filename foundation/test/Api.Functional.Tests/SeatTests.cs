@@ -41,7 +41,7 @@ public class SeatTests
         await ( await Send(server, transport, operation, cancellationToken) ).Should().BeEqualTo(Filled);
     }
 
-    // The generator of a host doesn't see the members another generator writes in the same project.
+    // The requests are in the project of their hosts, and one of the members hides that of a base class.
     [Test]
     [Arguments(GuardedTransport.Controller)]
     [Arguments(GuardedTransport.Grpc)]

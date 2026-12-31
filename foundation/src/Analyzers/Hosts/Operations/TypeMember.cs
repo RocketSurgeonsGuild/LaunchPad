@@ -18,9 +18,14 @@ internal sealed record TypeMember(string Name, ITypeSymbol Type, bool CanAssign,
     public static List<TypeMember> Of(INamedTypeSymbol type)
     {
         var properties = new List<IPropertySymbol>();
+        // A name means what the most derived type that has it says, a field, a method or a property that isn't public as well.
+        var names = new HashSet<string>(StringComparer.Ordinal);
         for (var current = type; current is { SpecialType: not SpecialType.System_Object }; current = current.BaseType)
         {
-            properties.AddRange(NewProperties(current, properties));
+            var isKnown = names.ToImmutableHashSet(StringComparer.Ordinal);
+            properties.AddRange(Properties(current).Where(p => !isKnown.Contains(p.Name)));
+            names.UnionWith(properties.Select(static p => p.Name));
+            names.UnionWith(current.GetMembers().Where(static m => Hides(m)).Select(static m => m.Name));
         }
 
         var constructor = ConstructorOf(type, properties);
@@ -34,8 +39,8 @@ internal sealed record TypeMember(string Name, ITypeSymbol Type, bool CanAssign,
         return new(
             property.Name,
             property.Type,
-            property.SetMethod is { IsInitOnly: false, DeclaredAccessibility: Accessibility.Public },
-            property.SetMethod is { IsInitOnly: true, DeclaredAccessibility: Accessibility.Public },
+            SetMethod(property) is { IsInitOnly: false, DeclaredAccessibility: Accessibility.Public },
+            SetMethod(property) is { IsInitOnly: true, DeclaredAccessibility: Accessibility.Public },
             parameter?.Ordinal ?? -1,
             property.GetAttributes(),
             property,
@@ -51,9 +56,23 @@ internal sealed record TypeMember(string Name, ITypeSymbol Type, bool CanAssign,
             .OrderByDescending(c => c.Parameters.Length)
             .FirstOrDefault();
 
-    private static IEnumerable<IPropertySymbol> NewProperties(INamedTypeSymbol type, List<IPropertySymbol> properties) =>
+    private static IEnumerable<IPropertySymbol> Properties(INamedTypeSymbol type) =>
         type.GetMembers()
             .OfType<IPropertySymbol>()
-            .Where(p => p is { IsStatic: false, IsIndexer: false, DeclaredAccessibility: Accessibility.Public, GetMethod: { } } && p.Name != "EqualityContract")
-            .Where(p => properties.All(existing => existing.Name != p.Name));
+            .Where(static p => p is { IsStatic: false, IsIndexer: false, DeclaredAccessibility: Accessibility.Public, GetMethod: { } } && p.Name != "EqualityContract");
+
+    // Whether code outside of the type that names a member gets this one and not that of a base type. An override is that of the base type.
+    private static bool Hides(ISymbol member) =>
+        member is { IsImplicitlyDeclared: false, IsOverride: false, DeclaredAccessibility: Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal };
+
+    // An override that doesn't write the accessor has that of the property it overrides.
+    private static IMethodSymbol? SetMethod(IPropertySymbol property)
+    {
+        for (var current = property; current is { }; current = current.OverriddenProperty)
+        {
+            if (current.SetMethod is { } method) return method;
+        }
+
+        return null;
+    }
 }
