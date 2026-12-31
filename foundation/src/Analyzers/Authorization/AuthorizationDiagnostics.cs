@@ -49,12 +49,12 @@ internal static class AuthorizationDiagnostics
 
     public static readonly DiagnosticDescriptor NameNotValid = new(
         "LPAD6003",
-        "Name of a scope or policy can't exist",
+        "Name of a scope, policy or service can't exist",
         "[{0}] on {1} {2}",
         Category,
         DiagnosticSeverity.Error,
         true,
-        "A rule names at least one scope, none of which is blank or has white space in it, or a policy whose name isn't blank. White space separates the scopes of a token, and ASP.NET Core reads a blank policy name as its default policy."
+        "A rule names at least one scope, none of which is blank or has white space in it, or a policy whose name isn't blank, and a service identity has a name. White space separates the scopes of a token, and ASP.NET Core reads a blank policy name as its default policy."
     );
 
     public static readonly DiagnosticDescriptor RuleNotAsked = new(
@@ -140,6 +140,26 @@ internal static class AuthorizationDiagnostics
         "Someone who reads [AllowAnonymousRequest] would think that anyone may send the request. Beside an access rule, on the request or on a base class, it does nothing."
     );
 
+    public static readonly DiagnosticDescriptor EventHostNotGuarded = new(
+        "LPAD6010",
+        "Nothing asks the access rules of an event host",
+        "{0} has the access rule [{1}], but its project doesn't reference Rocket.Surgery.LaunchPad.Authorization.AspNetCore, so nothing would ask it and there is no Map{0}(); add a PackageReference to it",
+        Category,
+        DiagnosticSeverity.Error,
+        true,
+        "The endpoint is all that guards an event host over server-sent events or SignalR, and that package has its endpoint ask the rules when a client connects. The code that maps the endpoint is written where the host is, so a library needs the package itself."
+    );
+
+    public static readonly DiagnosticDescriptor EventHostRuleMissing = new(
+        "LPAD6012",
+        "Event host says nothing about who may connect",
+        "{0} doesn't say who may connect to it, so every signed-in client that the default policy lets in may; add an access rule such as [RequireScope], or set Policy, Roles, AuthenticationSchemes or AllowAnonymous = true in its [EventHost]",
+        Category,
+        DiagnosticSeverity.Error,
+        true,
+        "In a project with Rocket.Surgery.LaunchPad.Authorization every request states who may send it, and an event host over server-sent events or SignalR states who may connect. [RequireSignedIn] says that a sign-in is enough."
+    );
+
     public static readonly DiagnosticDescriptor TooManyAlternatives = new(
         "LPAD6013",
         "Access rules make too many sets of scopes",
@@ -147,7 +167,7 @@ internal static class AuthorizationDiagnostics
         Category,
         DiagnosticSeverity.Warning,
         true,
-        "Each [RequireAnyScope] multiplies the sets the OpenAPI document and the GraphQL schema list. Each set they have is enough, but a client that has only one they leave out doesn't learn that it may call. The mediator checks all of the rules."
+        "Each [RequireAnyScope] multiplies the sets the OpenAPI and AsyncAPI documents and the GraphQL schema list. Each set they have is enough, but a client that has only one they leave out doesn't learn that it may call. All of the rules are checked."
     );
 
     public static readonly DiagnosticDescriptor ForeignAttribute = new(

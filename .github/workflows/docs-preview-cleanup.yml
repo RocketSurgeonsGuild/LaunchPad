@@ -30,3 +30,14 @@ jobs:
               uses: rossjrw/pr-preview-action@v1
               with:
                   action: remove
+                  comment: false
+            # Its links lead nowhere now. A pull request whose docs never deployed has none (404).
+            - name: 🧹 Remove the Docs Preview artifact
+              run: |
+                  if ! result="$(gh api --method DELETE "repos/$GITHUB_REPOSITORY/pulls/$PULL_REQUEST/artifacts/Docs%20Preview" --header 'X-GitHub-Api-Version: 2026-03-10' 2>&1)"; then
+                      echo "$result"
+                      [[ "$result" == *"HTTP 404"* ]]
+                  fi
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  PULL_REQUEST: ${{ github.event.pull_request.number }}

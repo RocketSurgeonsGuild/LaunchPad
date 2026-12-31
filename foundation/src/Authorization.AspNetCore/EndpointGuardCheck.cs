@@ -29,22 +29,23 @@ internal sealed class EndpointGuardCheck : IStartupFilter
 
     public static void Throw(IReadOnlyCollection<string> problems)
     {
-        if (problems.Count > 0) throw new InvalidOperationException($"The access rules of a request are on an endpoint where nothing would ask them. {string.Join(" ", problems)}");
+        if (problems.Count > 0) throw new InvalidOperationException($"The access rules of a request or an event host are on an endpoint where nothing would ask them. {string.Join(" ", problems)}");
     }
 
     /// <summary>Why ASP.NET Core wouldn't ask the rules of an endpoint, or null.</summary>
-    public static string? Problem(Endpoint endpoint)
+    public static string? Problem(Endpoint endpoint) => IsGuarded(endpoint.Metadata) ? Problem(endpoint.DisplayName ?? endpoint.ToString(), endpoint.Metadata) : null;
+
+    /// <summary>Why ASP.NET Core wouldn't ask the rules of an endpoint that has some, or null.</summary>
+    public static string? Problem(string? name, IEnumerable<object> metadata)
     {
-        var name = endpoint.DisplayName ?? endpoint.ToString();
-        if (!IsGuarded(endpoint.Metadata)) return null;
         // One of them, on the endpoint, its method, its controller or a group around it, turns everything else off.
-        if (endpoint.Metadata.GetMetadata<IAllowAnonymous>() is { })
+        if (metadata.OfType<IAllowAnonymous>().Any())
         {
             return $"{name} allows anonymous callers as well: take AllowAnonymous() or [AllowAnonymous] off the endpoint, its method, its controller and the groups around it, or the rules off the endpoint.";
         }
 
         // Routing puts the page or the action in its place, with the metadata of that one alone.
-        return endpoint.Metadata.OfType<IDynamicEndpointMetadata>().Any(it => it.IsDynamic)
+        return metadata.OfType<IDynamicEndpointMetadata>().Any(it => it.IsDynamic)
             ? $"{name} is replaced with the page or the action it leads to: put the rules on that one."
             : null;
     }
