@@ -198,10 +198,23 @@ iterators, local functions and lambdas included, and nothing a generator writes.
 
 What LaunchPad writes into an application from a template is left out of the application's own report, so keep logic in a package's compiled code and
 have the template call it. A template that needs a library its package doesn't reference can't always do that. One that decides something is listed
-in [`eng/MeasuredTemplates.targets`](eng/MeasuredTemplates.targets), which has it measured in the tests and samples it is written into, and has a floor by its own name, such as
+in [`eng/MeasuredTemplates.targets`](eng/MeasuredTemplates.targets), which lets it be measured in what it is written into, and has a floor by its own name, such as
 `LaunchPadPrimitivesOpenApiJoint`. `MeasuredTemplateTests` in `foundation/test/Repository.Tests` fails for one that isn't listed. What different projects
 cover of a line of a template counts together, but the outcomes of a branch don't: the project that covers most of them counts. The published report has
 the packages only (`.netconfig`). For the templates, the summary of the run lists the lines and branches that no test reaches.
+
+Test assemblies are not measured, but for six that run templates which no sample or test application runs as much of. The coverage tool writes the
+instrumented assembly over the one a test process was started from. On Linux that crashes the process, so these projects set
+`LaunchPadCoverTestAssembly`, with which the process first puts a copy of its assembly in its place
+([`CoveredTestAssembly.cs`](foundation/test/Shared/CoveredTestAssembly.cs)). To measure another one, add it to the module paths of
+`coverage.runsettings` and set the property; `CoveredTestAssemblyTests` compares the two.
+
+This relies on how the coverage tool and Microsoft.Testing.Platform start a run today. If an update changes that, a suite whose tests have all passed
+ends with exit code 134 or 139, often with a `BadImageFormatException`. The way out is to take the six test assemblies out of the module paths,
+remove the property, and remove or lower the floors of the nine templates they are there for: `LaunchPadInboxBehavior`,
+`LaunchPadJointDbContextOptionsBuilder`, `LaunchPadNotificationValidatorBehavior`, `LaunchPadOtlpExporterJoint` and
+`LaunchPadSerilogOpenTelemetryJoint`, which nothing else runs, and `LaunchPadPrimitivesEntityFrameworkJoint`, `LaunchPadPrimitivesOpenApiJoint`,
+`LaunchPadSerilogSystemTextJsonJoint` and `LaunchPadValidatorBehavior`, which something else runs in part.
 
 ## Stress tests
 

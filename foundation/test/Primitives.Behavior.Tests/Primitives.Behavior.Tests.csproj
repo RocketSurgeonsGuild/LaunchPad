@@ -5,6 +5,8 @@
     -->
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <!-- For the templates in it (eng/Test.targets). -->
+        <LaunchPadCoverTestAssembly>true</LaunchPadCoverTestAssembly>
         <IsPackable>false</IsPackable>
         <!-- On purpose, to prove how they behave: the tests create default instances (LPAD2007) and declare domain primitives without rules (LPAD2009). -->
         <NoWarn>$(NoWarn);LPAD2007;LPAD2009</NoWarn>

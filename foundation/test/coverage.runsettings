@@ -5,7 +5,7 @@
       <DataCollector friendlyName="Code Coverage">
         <Configuration>
           <Format>Cobertura</Format>
-          <!-- For the templates written into it. Nothing else of a test assembly has a floor or is in the published report (.netconfig). -->
+          <!-- For the test assemblies in the module paths below. Nothing of them but the templates has a floor or is in the published report (.netconfig). -->
           <IncludeTestAssembly>True</IncludeTestAssembly>
           <CodeCoverage>
             <!--
@@ -40,9 +40,18 @@
               <Include>
                 <!-- Every LaunchPad package, by the name of its assembly: a new one is covered without being listed. -->
                 <ModulePath>.*[\\/]Rocket\.Surgery\.LaunchPad\.[^\\/]*\.dll$</ModulePath>
-                <!-- The tests, the applications they run and the samples, for the templates in them. -->
-                <ModulePath>.*[\\/][^\\/]*\.Tests\.dll$</ModulePath>
-                <ModulePath>.*[\\/](Api\.Functional|Sample)\.[^\\/]*\.dll$</ModulePath>
+                <!-- The applications the tests run and the samples, for the templates in them, and not their test assemblies. -->
+                <ModulePath>.*[\\/](Api\.Functional|Sample)\.(?![^\\/]*Tests\.dll$)[^\\/]*\.dll$</ModulePath>
+                <!--
+                    The test assemblies with a template that nothing above runs as much of. Each sets LaunchPadCoverTestAssembly, or it crashes on
+                    Linux (foundation/test/Shared/CoveredTestAssembly.cs).
+                -->
+                <ModulePath>.*[\\/]Events\.AzureServiceBus\.Tests\.dll$</ModulePath>
+                <ModulePath>.*[\\/]Hosting\.Joints\.Tests\.dll$</ModulePath>
+                <ModulePath>.*[\\/]OpenApi\.Tests\.dll$</ModulePath>
+                <ModulePath>.*[\\/]Primitives\.Behavior\.Tests\.dll$</ModulePath>
+                <ModulePath>.*[\\/]Validation\.Tests\.dll$</ModulePath>
+                <ModulePath>.*[\\/]Validation\.Transports\.Tests\.dll$</ModulePath>
               </Include>
             </ModulePaths>
           </CodeCoverage>

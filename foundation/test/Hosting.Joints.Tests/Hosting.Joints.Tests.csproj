@@ -5,6 +5,8 @@
     -->
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <!-- For the templates in it (eng/Test.targets). -->
+        <LaunchPadCoverTestAssembly>true</LaunchPadCoverTestAssembly>
         <UseDovetail>true</UseDovetail>
         <LaunchPadDovetailHosts>HostApplication</LaunchPadDovetailHosts>
     </PropertyGroup>

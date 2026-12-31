@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <!-- For the templates in it (eng/Test.targets). -->
+        <LaunchPadCoverTestAssembly>true</LaunchPadCoverTestAssembly>
         <!-- On purpose, to prove that a document leaves out a pattern it can't state. The generator reports it, so a #pragma doesn't turn it off. -->
         <NoWarn>$(NoWarn);LPAD3113</NoWarn>
         <LaunchPadDovetailHosts>WebApplication</LaunchPadDovetailHosts>
