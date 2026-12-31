@@ -265,7 +265,7 @@ public class RequestWithResponseBehaviorTests
 
 public sealed record BookedPad(string Serial);
 
-public union BookPadResult(BookedPad, UnprocessableEntity);
+public readonly union BookPadResult(BookedPad, UnprocessableEntity);
 
 /// <summary>A request with a response whose validator waits, and takes a service.</summary>
 public static partial class BookPad
