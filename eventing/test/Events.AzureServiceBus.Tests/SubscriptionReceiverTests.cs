@@ -168,6 +168,68 @@ public partial class SubscriptionReceiverTests
         await delivery.Settled.Should().BeEqualTo("abandoned");
     }
 
+    // That the application stops is no reason to leave out what really went wrong.
+    [Test]
+    [Arguments("error")]
+    [Arguments("timeout")]
+    [Arguments("time")]
+    [Arguments("lock")]
+    public async Task Should_Say_What_A_Handler_Failed_With_While_The_Application_Stops(string reason)
+    {
+        var (time, log) = (new FakeTimeProvider(DateTimeOffset.UtcNow), new TestLogs());
+        await using var receiver = Receiver(time, options => options.MaxHandlingTime = TimeSpan.FromMinutes(2), log.For<EventDeliveryHandler>());
+        var (delivery, handler) = (new Delivery(time.GetUtcNow().AddHours(1)), new Handler { IgnoresItsToken = true });
+        var handled = receiver.HandleAsync(Subscription(handler), handler, delivery);
+
+        // Two of them cancel the handler before the application stops, which it notices after that.
+        if (reason is "time") time.Advance(TimeSpan.FromMinutes(2));
+        if (reason is "lock") await delivery.LoseLock(new ServiceBusException("Gone.", ServiceBusFailureReason.MessageLockLost));
+        await handler.Token.IsCancellationRequested.Should().BeEqualTo(reason is "time" or "lock");
+        await receiver.DisposeAsync();
+        await handler.Token.IsCancellationRequested.Should().BeTrue();
+        Exception error = reason switch
+        {
+            "error" => new InvalidOperationException("The pad is gone."),
+            // As HttpClient says it.
+            "timeout" => new TaskCanceledException("The request was canceled.", new TimeoutException()),
+            _ => new OperationCanceledException(handler.Token),
+        };
+        handler.Finish.SetException(error);
+        await handled.WaitAsync(Wait.Limit);
+
+        var entry = log.Entries.Single();
+        await entry.Message.Should().BeEqualTo("RocketLaunched (1) could not be handled at delivery 1, while the application stops; the event is delivered again");
+        await entry.Level.Should().BeEqualTo(LogLevel.Warning);
+        await ReferenceEquals(entry.Exception, error).Should().BeTrue();
+        // The broker has it already when the lock is lost.
+        await delivery.Settled.Should().BeEqualTo(reason is "lock" ? null : "abandoned");
+    }
+
+    // A handler may take a while to end, in which its time or its lock ends too.
+    [Test]
+    [Arguments("")]
+    [Arguments("time")]
+    [Arguments("lock")]
+    public async Task Should_Say_That_A_Handler_Was_Cancelled_As_The_Application_Stops(string endsLater)
+    {
+        var (time, log) = (new FakeTimeProvider(DateTimeOffset.UtcNow), new TestLogs());
+        await using var receiver = Receiver(time, options => options.MaxHandlingTime = TimeSpan.FromMinutes(2), log.For<EventDeliveryHandler>());
+        var (delivery, handler) = (new Delivery(time.GetUtcNow().AddHours(1)), new Handler { IgnoresItsToken = true });
+        var handled = receiver.HandleAsync(Subscription(handler), handler, delivery);
+
+        await receiver.DisposeAsync();
+        await handler.Token.IsCancellationRequested.Should().BeTrue();
+        if (endsLater is "time") time.Advance(TimeSpan.FromMinutes(2));
+        if (endsLater is "lock") await delivery.LoseLock(new ServiceBusException("Gone.", ServiceBusFailureReason.MessageLockLost));
+        handler.Finish.SetException(new OperationCanceledException(handler.Token));
+        await handled.WaitAsync(Wait.Limit);
+
+        var entry = log.Entries.Single();
+        await entry.Message.Should().BeEqualTo("The handler of RocketLaunched (1) was cancelled, as the application stops; the event is delivered again");
+        await entry.Level.Should().BeEqualTo(LogLevel.Warning);
+        await entry.Exception.Should().BeNull();
+    }
+
     // All that receiving needs. The code of an event host adds the publisher too, and so does EventsJoint, but nothing here asks for it.
     [Test]
     public async Task Should_Be_Registered_Without_The_Publisher()
