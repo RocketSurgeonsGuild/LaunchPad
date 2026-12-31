@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.StrawberryShake](/LaunchPad/pr-preview/pr-3785/api/rocket.surgery.launchpad.strawberryshake.md)
-- Version: `2.0.1-pr.1685`
+- Version: `2.0.1-pr.1686`
 - Namespace: `Rocket.Surgery.LaunchPad.StrawberryShake`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3785-merge.Sha.6f88f27053b5eeecc9a22550b4cdf95d4cdc06f5/hotchocolate/src/StrawberryShake/JsonElementScalarSerializer.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3785-merge.Sha.423f6782f86523a0243f0f4410881d937240d9e9/hotchocolate/src/StrawberryShake/JsonElementScalarSerializer.cs)
 - Inherits: `ScalarSerializer<JsonElement, TRuntime>`
 
 Base class for JsonElement Scalar Serializers

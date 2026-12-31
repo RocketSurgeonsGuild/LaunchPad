@@ -12,7 +12,7 @@ How the event hosts over server-sent events treat the clients connected to them.
 ## ServerSentEventsOptions
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3785-merge.Sha.6f88f27053b5eeecc9a22550b4cdf95d4cdc06f5/eventing/src/ServerSentEvents/ServerSentEventsOptions.cs#L21-L39)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3785-merge.Sha.423f6782f86523a0243f0f4410881d937240d9e9/eventing/src/ServerSentEvents/ServerSentEventsOptions.cs#L21-L39)
 
 ```csharp
 public sealed class ServerSentEventsOptions

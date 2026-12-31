@@ -14,7 +14,7 @@ The event could not be handled now, and is delivered again later. The broker cou
 - Name: `Delay`
 - Modifiers: `nullable` `get; init`
 - Returns: `TimeSpan?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3785-merge.Sha.6f88f27053b5eeecc9a22550b4cdf95d4cdc06f5/eventing/src/Foundation.Events/Outcome.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3785-merge.Sha.423f6782f86523a0243f0f4410881d937240d9e9/eventing/src/Foundation.Events/Outcome.cs)
 
 How long to wait before that. Without one the wait grows with each delivery. A transport has a longest delay, and waits no longer than that.
 
@@ -29,7 +29,7 @@ public TimeSpan? Delay { get; init; }
 - Name: `Reason`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3785-merge.Sha.6f88f27053b5eeecc9a22550b4cdf95d4cdc06f5/eventing/src/Foundation.Events/Outcome.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3785-merge.Sha.423f6782f86523a0243f0f4410881d937240d9e9/eventing/src/Foundation.Events/Outcome.cs)
 
 Why the event could not be handled, which is logged and kept with the message.
 

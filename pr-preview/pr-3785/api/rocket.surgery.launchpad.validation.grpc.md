@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Validation.Grpc
 
 - Package: `Rocket.Surgery.LaunchPad.Validation.Grpc`
-- Version: `2.0.1-pr.1685`
+- Version: `2.0.1-pr.1686`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3785-merge.Sha.6f88f27053b5eeecc9a22550b4cdf95d4cdc06f5/grpc/src/Validation.Grpc/Joints)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3785-merge.Sha.423f6782f86523a0243f0f4410881d937240d9e9/grpc/src/Validation.Grpc/Joints)
 - NuGet: [Rocket.Surgery.LaunchPad.Validation.Grpc](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Validation.Grpc)
 
 ## Namespaces
