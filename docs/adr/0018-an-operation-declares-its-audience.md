@@ -2,7 +2,7 @@
 
 Each operation on an HTTP operation host says who it is for: `Private` (the application's own front end, which changes with it), `Internal` (other teams of the same organization) or `Public` (partners and customers). `Internal` is the default. The audience decides which OpenAPI document describes the operation. There is one document for each audience and version that has operations, named like `public-v2`, and unversioned operations are in the audience's plain document (`internal`).
 
-The audience is set on the operation, on `[Operation<T>]`, so one host can hold a public read and an internal write of the same resource. LaunchPad checks nothing about it. A public operation without a version builds without a warning, and so does an audience set on a gRPC or GraphQL host, where it does nothing.
+The audience is set on the operation, on `[Operation<T>]`, so one host can hold a public read and an internal write of the same resource. LaunchPad checks nothing about it. A public operation without a version builds without a warning. An audience set on a gRPC or GraphQL host does nothing, and LPAD1021 says so, as of every setting a transport has no place for.
 
 An event declares its audience the same way, on the event host that lists it, with the same three audiences and the same default, and its AsyncAPI document is named the same way ([ADR-0019](0019-events-are-declared-on-event-hosts.md)). An event for partners is as hard to change as an operation for partners.
 

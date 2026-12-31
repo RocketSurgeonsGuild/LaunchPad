@@ -297,6 +297,10 @@ The same host shape serves Minimal APIs, MVC controllers, gRPC services and Grap
 operations over gRPC or GraphQL by hand can let the generator write those too. See [API generators](../api-generators/) and
 [Operations and operation hosts](../../concepts/operations/).
 
+A setting of `[Operation<T>]` or `[OperationHost]` that the transport of the host has no place for is
+[LPAD1021](../../diagnostics/operations/#lpad1021), a warning, such as `Route` on a gRPC or GraphQL host. `Name` on a code-first gRPC host is
+one of them, as its methods are named after the requests. Remove the setting.
+
 On ASP.NET Core:
 
 - LaunchPad no longer configures Swashbuckle. The OpenAPI documents come from Microsoft.AspNetCore.OpenApi (`AddOpenApi()` and

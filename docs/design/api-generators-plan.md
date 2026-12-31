@@ -227,7 +227,7 @@ sealed class OperationHostAttribute : Attribute                     // optional,
 
 Removed with the client generators (2026-11-08): `OperationHost.ClientName`, `OperationHost.Handlers`, `OperationHost.JsonOptions`, `Operation<T>.Handlers`, `MediatorProfile.HandlerLifetime`, and the `HandlerLifetime` and `JsonOptionsPreset` enums.
 
-A setting on `[OperationHost]` that doesn't apply to the inferred transport (e.g. `Version` on a gRPC host) is warning LPAD1021.
+A setting on `[OperationHost]` or `[Operation<T>]` that has no effect on the inferred transport (e.g. `Version` on a gRPC host) is warning LPAD1021. One on the request's `[ApiOperation]` is not: another host may use it.
 
 **Created responses.** `[Creates(typeof(GetRocket.Request))]` (or `[Creates<GetRocket.Request>]` on .NET 7+) on a response type: every operation that returns it answers `201 Created`, with a `Location` for the target request's GET operation on the same host, or else on any other host of the same transport. The route values come from the response members whose names match the target's route tokens (`CreateRocket.Response.Id` → `{id}`). Without a reachable target, or with a token no member matches, it answers 201 without a `Location` and warns (LPAD1023). Replaced `[CreateOperation<TRequest, TLocationRequest>]` on 2026-11-08, so that anything with a location can be generated from the contracts alone.
 
@@ -378,7 +378,7 @@ The generated `RocketsClient` (HTTP client host, its mediator handlers and `AddR
 | LPAD1017 | Error    | Host transport can't be inferred, is ambiguous, or its library/generator package isn't referenced.                                                      |
 | LPAD1019 | Error    | Operation's GraphQL kind doesn't match the query/mutation host.                                                                                         |
 | LPAD1020 | Error    | `Input` type has no parameterless `Create()` returning the request.                                                                                     |
-| LPAD1021 | Warning  | `[OperationHost]` setting doesn't apply to the inferred transport.                                                                                      |
+| LPAD1021 | Warning  | `[OperationHost]` or `[Operation<T>]` setting has no effect on the inferred transport.                                                                  |
 | LPAD1023 | Warning  | A `[Creates]` response has no location target on this transport, or a route token has no matching response member; it answers 201 without a Location.   |
 | LPAD1024 | Warning  | An operation has an API version, but the server project doesn't reference Asp.Versioning, so it isn't mapped.                                           |
 | LPAD1028 | Error    | A union response has a case besides its value case that matches no case name and has no `[ApiError]`.                                                   |

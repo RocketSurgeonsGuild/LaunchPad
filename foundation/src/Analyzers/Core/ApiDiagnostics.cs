@@ -161,8 +161,8 @@ internal static class ApiDiagnostics
 
     public static readonly DiagnosticDescriptor HostSettingNotApplicable = new(
         "LPAD1021",
-        "Operation host setting does not apply",
-        "[OperationHost({0})] has no effect on {1}, which is a {2} host",
+        "Setting has no effect on the transport of its host",
+        "{0} of [{1}] has no effect on {2}, which is a {3} host: {4}",
         Category,
         DiagnosticSeverity.Warning,
         true,

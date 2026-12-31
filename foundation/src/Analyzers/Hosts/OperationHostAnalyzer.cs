@@ -94,24 +94,29 @@ public sealed class OperationHostAnalyzer : DiagnosticAnalyzer
             context.ReportDiagnostic(Diagnostic.Create(ApiDiagnostics.HostAuthorizationIgnored, at, arguments));
         }
 
-        var settings = host.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(KnownNames.OperationHostAttribute));
-        if (settings is null) return;
-        foreach (var setting in AttributeSettings.Of(settings).Keys)
+        foreach (var attribute in host.GetAttributes().Where(a => a.AttributeClass.Is(KnownNames.OperationHostAttribute)).Concat(entries))
         {
-            var applies = setting switch
+            foreach (var setting in AttributeSettings.Of(attribute).Keys)
             {
-                "RoutePrefix" or "Version" or "VersionInQueryString" => kind is HostKind.MinimalApi or HostKind.Controller,
-                // A proto-first service is named by its .proto.
-                "Group" => kind != HostKind.GrpcProtoService,
-                _ => true,
-            };
-            if (!applies)
-            {
-                context.ReportDiagnostic(
-                    Diagnostic.Create(ApiDiagnostics.HostSettingNotApplicable, settings.ApplicationSyntaxReference?.GetSyntax().GetLocation() ?? location, setting, host.Name, kind.Describe())
-                );
+                if (SettingEffects.WhyNone(kind, setting) is not { } reason) continue;
+                var at = SettingLocation(attribute, setting, context.CancellationToken) ?? location;
+                context.ReportDiagnostic(Diagnostic.Create(ApiDiagnostics.HostSettingNotApplicable, at, setting, Written(attribute), host.Name, kind.Describe(), reason));
             }
         }
+    }
+
+    // The attribute as it is written: [OperationHost], or [Operation<EditRocket.Request>].
+    private static string Written(AttributeData attribute) =>
+        AttributeSettings.NameOf(attribute.AttributeClass!)
+      + ( attribute.AttributeClass!.TypeArguments is [var request] ? $"<{request.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat)}>" : "" );
+
+    // Null in generated code, where an analyzer can't report. The attribute of a type in source has syntax, and a setting that was read a name in it.
+    private static Location? SettingLocation(AttributeData attribute, string setting, CancellationToken cancellationToken)
+    {
+        var syntax = attribute.ApplicationSyntaxReference!.GetSyntax(cancellationToken);
+        return syntax.SyntaxTree.IsGenerated(cancellationToken)
+            ? null
+            : syntax.DescendantNodes().OfType<NameEqualsSyntax>().Where(name => name.Name.Identifier.ValueText == setting).Select(static name => name.Parent!.GetLocation()).FirstOrDefault();
     }
 
     // The descriptions of a host's operations and the registration of their documents are written into the project that declares it, and only
