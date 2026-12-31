@@ -14,7 +14,7 @@ The member, a decimal, must fit a precision and a scale.
 - Name: `Precision`
 - Modifiers: `get`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cb15cc389be1b7cd43978a9e171744795ee126fe/foundation/src/Foundation/Validation/Rules/RuleAttributes.cs#L332)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b4e4a20ca9a0be03694e039be1f4adc79db64726/foundation/src/Foundation/Validation/Rules/RuleAttributes.cs#L332)
 
 The most digits it may have.
 
@@ -29,7 +29,7 @@ public int Precision { get; }
 - Name: `Scale`
 - Modifiers: `get`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cb15cc389be1b7cd43978a9e171744795ee126fe/foundation/src/Foundation/Validation/Rules/RuleAttributes.cs#L337)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b4e4a20ca9a0be03694e039be1f4adc79db64726/foundation/src/Foundation/Validation/Rules/RuleAttributes.cs#L337)
 
 The most of them that may follow the decimal point.
 

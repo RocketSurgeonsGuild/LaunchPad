@@ -14,7 +14,7 @@ What the handler of a received event answers, which says what becomes of the mes
 - Name: `Value`
 - Modifiers: `nullable` `get`
 - Returns: `object?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cb15cc389be1b7cd43978a9e171744795ee126fe/eventing/src/Events.Consumers/Outcome.cs#L8-L9)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b4e4a20ca9a0be03694e039be1f4adc79db64726/eventing/src/Events.Consumers/Outcome.cs#L8-L9)
 
 ```csharp
 public object? Value { get; }

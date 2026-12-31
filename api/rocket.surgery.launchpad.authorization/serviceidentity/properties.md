@@ -14,7 +14,7 @@ Who background work is: a name and the scopes it has. Open a service scope with 
 - Name: `Claims`
 - Modifiers: `get; init`
 - Returns: `IReadOnlyList<Claim>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cb15cc389be1b7cd43978a9e171744795ee126fe/foundation/src/Authorization/ServiceIdentity.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b4e4a20ca9a0be03694e039be1f4adc79db64726/foundation/src/Authorization/ServiceIdentity.cs)
 
 What else a policy can ask it for. There is nothing by default.
 
@@ -33,7 +33,7 @@ public IReadOnlyList<Claim> Claims { get; init; }
 - Name: `Name`
 - Modifiers: `get`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cb15cc389be1b7cd43978a9e171744795ee126fe/foundation/src/Authorization/ServiceIdentity.cs#L45)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b4e4a20ca9a0be03694e039be1f4adc79db64726/foundation/src/Authorization/ServiceIdentity.cs#L45)
 
 The name of the service.
 
@@ -48,7 +48,7 @@ public string Name { get; }
 - Name: `Scopes`
 - Modifiers: `get`
 - Returns: `IReadOnlyList<string>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cb15cc389be1b7cd43978a9e171744795ee126fe/foundation/src/Authorization/ServiceIdentity.cs#L50)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b4e4a20ca9a0be03694e039be1f4adc79db64726/foundation/src/Authorization/ServiceIdentity.cs#L50)
 
 The scopes it has. A role among its [ServiceIdentity.Claims](/LaunchPad/api/rocket.surgery.launchpad.authorization/serviceidentity/properties.md#claims) adds none.
 

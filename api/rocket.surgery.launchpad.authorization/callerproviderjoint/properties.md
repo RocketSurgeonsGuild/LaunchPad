@@ -14,7 +14,7 @@ Registers an [ICallerProvider](/LaunchPad/api/rocket.surgery.launchpad.authoriza
 - Name: `Priority`
 - Modifiers: `get`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cb15cc389be1b7cd43978a9e171744795ee126fe/foundation/src/Authorization/Joints/CallerProviderJoint.cs#L23)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b4e4a20ca9a0be03694e039be1f4adc79db64726/foundation/src/Authorization/Joints/CallerProviderJoint.cs#L23)
 
 Runs after every joint that doesn't say when it runs.
 
