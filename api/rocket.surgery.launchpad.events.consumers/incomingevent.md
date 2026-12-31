@@ -1,0 +1,48 @@
+# IncomingEvent
+
+- Kind: `record`
+- Package: [Rocket.Surgery.LaunchPad.Events.Consumers](/LaunchPad/api/rocket.surgery.launchpad.events.consumers.md)
+- Version: `2.0.1-beta.694`
+- Namespace: `Rocket.Surgery.LaunchPad.Events`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/eventing/src/Events.Consumers/IncomingEvent.cs)
+- Implements: `IEquatable<IncomingEvent>`
+
+One delivery of an event by a broker: its JSON, and what the message says about its publish.
+
+## Definition
+
+```csharp
+namespace Rocket.Surgery.LaunchPad.Events;
+
+public sealed record IncomingEvent
+    : System.IEquatable<Rocket.Surgery.LaunchPad.Events.IncomingEvent>
+{
+    // ...
+}
+```
+
+## Constructors
+
+- [IncomingEvent](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/incomingevent/constructors.md#constructor)
+
+## Properties
+
+- [Content](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/incomingevent/properties.md#content) : `ReadOnlyMemory<byte>` `get; init` -- The event as JSON, in UTF-8.
+- [DeliveryCount](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/incomingevent/properties.md#deliverycount) : `int` `get; init` -- How often the event was delivered to this subscription, this delivery included: 1 for the first.
+- [Id](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/incomingevent/properties.md#id) : `string` `get; init` -- The ID of the publish, the same for every delivery of the event.
+- [Name](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/incomingevent/properties.md#name) : `string?` `get; init` -- The event's name on the wire, or null when the message doesn't say it.
+- [Source](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/incomingevent/properties.md#source) : `string?` `get; init` -- Which application published the event, as a CloudEvents `source`, or null when the message doesn't say it.
+- [Time](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/incomingevent/properties.md#time) : `DateTimeOffset?` `get; init` -- When the event was published, or null when the message doesn't say it.
+- [TraceParent](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/incomingevent/properties.md#traceparent) : `string?` `get; init` -- The W3C `traceparent` the message carries, or null.
+- [TraceState](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/incomingevent/properties.md#tracestate) : `string?` `get; init` -- The W3C `tracestate` that goes with [IncomingEvent.TraceParent](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/incomingevent/properties.md#traceparent), or null.
+
+## Methods
+
+- [<Clone>$](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/incomingevent/methods.md#clone) : [IncomingEvent](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/incomingevent.md)
+- [Equals(object?)](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/incomingevent/methods.md#equals-object) : `bool` -- Determines whether the specified object is equal to the current object.
+- [Equals(IncomingEvent?)](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/incomingevent/methods.md#equals-incomingevent) : `bool` -- Indicates whether the current object is equal to another object of the same type.
+- [GetHashCode](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/incomingevent/methods.md#gethashcode) : `int` -- Serves as the default hash function.
+- [op_Equality(IncomingEvent?, IncomingEvent?)](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/incomingevent/methods.md#op-equality-incomingevent-incomingevent) : `bool` `static`
+- [op_Inequality(IncomingEvent?, IncomingEvent?)](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/incomingevent/methods.md#op-inequality-incomingevent-incomingevent) : `bool` `static`
+- [ToString](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/incomingevent/methods.md#tostring) : `string` -- Returns a string that represents the current object.

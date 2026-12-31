@@ -14,7 +14,7 @@ The scopes that roles stand for ( [AccessRuleOptions.RoleScopes](/LaunchPad/api/
 
 - Name: `Add(string, string[])`
 - Returns: [RoleScopes](/LaunchPad/api/rocket.surgery.launchpad.authorization/rolescopes.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Authorization/RoleScopes.cs#L24-L31)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/foundation/src/Authorization/RoleScopes.cs#L24-L31)
 
 Lets a role stand for scopes, beside the ones it stands for already.
 

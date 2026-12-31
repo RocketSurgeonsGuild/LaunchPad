@@ -111,7 +111,7 @@ way: `true` adds MVC to a native AOT project, `false` leaves it out of any other
 ```
 
 The packages that follow from a library the project references, such as `Rocket.Surgery.LaunchPad.HotChocolate` for Hot Chocolate,
-are added either way: the project chose that library. `Rocket.Surgery.LaunchPad.AsyncApi` is added for an
+are added either way: the project chose that library. `Rocket.Surgery.LaunchPad.Events.AsyncApi` is added for an
 [event transport](../integration-packages/#events) the project chose, and publishing with it prints warnings of the libraries it is built
 on. [JSON and native AOT](../../guides/json-and-native-aot/#package-compatibility) lists which packages are compatible.
 

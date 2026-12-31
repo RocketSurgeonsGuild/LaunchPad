@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Validation.Blazor](/LaunchPad/api/rocket.surgery.launchpad.validation.blazor.md)
-- Version: `2.0.1-beta.685`
+- Version: `2.0.1-beta.694`
 - Namespace: `Rocket.Surgery.LaunchPad.Validation.Blazor`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.62fdc872addd93b9ee2094853a8e4fbef2bb8956/foundation/src/Validation.Blazor/ValidationNotice.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/foundation/src/Validation.Blazor/ValidationNotice.cs)
 - Inherits: [ValidationNoticesBase](/LaunchPad/api/rocket.surgery.launchpad.validation.blazor/validationnoticesbase.md)
 
 Shows the warnings and information of one field of the surrounding `Forms.EditForm`, as `Forms.ValidationMessage`1` shows its errors: a `div` for each, of the class `validation-warning` or `validation-info`.

@@ -1,0 +1,17 @@
+# Rocket.Surgery.LaunchPad.Events.AzureFunctions
+
+- Package: `Rocket.Surgery.LaunchPad.Events.AzureFunctions`
+- Version: `2.0.1-beta.694`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/eventing/src/Events.AzureFunctions)
+- NuGet: [Rocket.Surgery.LaunchPad.Events.AzureFunctions](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Events.AzureFunctions)
+
+## Namespaces
+
+### Rocket.Surgery.LaunchPad.Events.AzureFunctions
+
+- [OutboxTimer](/LaunchPad/api/rocket.surgery.launchpad.events.azurefunctions/outboxtimer.md) -- `class` `sealed` -- The function that sends the committed events of every outbox of the application, and deletes old events from its inboxes. Azure Functions finds it in this package, so the application declares nothing; its schedule is the application setting [OutboxTimer.ScheduleSetting](/LaunchPad/api/rocket.surgery.launchpad.events.azurefunctions/outboxtimer/fields.md#schedulesetting), which has to be set.
+
+### Rocket.Surgery.LaunchPad.Events.AzureFunctions.Joints
+
+- [OutboxTimerJoint](/LaunchPad/api/rocket.surgery.launchpad.events.azurefunctions/outboxtimerjoint.md) -- `class` `sealed` -- Leaves sending the outbox and cleaning the inbox to the [OutboxTimer](/LaunchPad/api/rocket.surgery.launchpad.events.azurefunctions/outboxtimer.md): Azure Functions may stop an application while no function runs, so its background services can't be relied on. Implements the `Joints.IServiceJoint`
