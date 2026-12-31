@@ -186,7 +186,7 @@ public static partial class FleetEndpoints
 | On `[Operation<T>]`                                          | Effect                                                                                      |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
 | `Route`, `Verb`, `Name`                                      | Override the path, verb and endpoint name.                                                  |
-| `Summary`, `Description`, `Tags`                             | OpenAPI metadata.                                                                           |
+| `Summary`, `Description`, `Tags`                             | OpenAPI metadata. The summary and description also describe a GraphQL field.                |
 | `Policy`, `Roles`, `AuthenticationSchemes`, `AllowAnonymous` | Who may call the operation, on every transport (see [authorization](#authorization)).       |
 | `Input`                                                      | Bind a transport-specific input type and convert it with its `Create()` (LPAD1020).         |
 | `Version`                                                    | The API version of the operation, overriding the host's (see below).                        |
@@ -547,8 +547,10 @@ builder.Services.AddGraphQLServer().AddQueryType().AddMutationType().AddRocketMu
   `[ApiOperation(GraphQLOperation = GraphQLOperation.Mutation)]` to keep it.
 - `Input` types work as on HTTP. An input implementing LaunchPad's `IOptionalTracking<TRequest>` gets its `Create()` from another generator,
   which counts.
-- The summary (or XML documentation) is the field's description; `Policy`, `Roles` and `AllowAnonymous` become HotChocolate authorization,
-  and `AuthenticationSchemes` is LPAD1056 (see [authorization](#authorization)).
+- The field's description is the operation's summary followed by its description, or whichever of the two there is. They come from the same
+  places as those of an OpenAPI operation.
+- `Policy`, `Roles` and `AllowAnonymous` become HotChocolate authorization, and `AuthenticationSchemes` is LPAD1056 (see
+  [authorization](#authorization)).
 - A request with [access rules](../../concepts/authorization/#graphql) puts HotChocolate's `@requiresScopes` or `@authenticated` on its field.
 
 **Queries aren't generated.** They usually return `IQueryable` with paging, filtering and projections, which a mediator response can't; a

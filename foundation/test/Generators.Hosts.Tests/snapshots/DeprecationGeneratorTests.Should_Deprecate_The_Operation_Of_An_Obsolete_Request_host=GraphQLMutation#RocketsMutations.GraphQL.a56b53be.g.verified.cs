@@ -10,6 +10,7 @@ using CancellationToken = global::System.Threading.CancellationToken;
 using ExtendObjectTypeAttribute = global::HotChocolate.Types.ExtendObjectTypeAttribute;
 using GeneratedCodeAttribute = global::System.CodeDom.Compiler.GeneratedCodeAttribute;
 using GraphQLDeprecatedAttribute = global::HotChocolate.GraphQLDeprecatedAttribute;
+using GraphQLDescriptionAttribute = global::HotChocolate.GraphQLDescriptionAttribute;
 using GraphQLNameAttribute = global::HotChocolate.GraphQLNameAttribute;
 using IRequestExecutorBuilder = global::HotChocolate.Execution.Configuration.IRequestExecutorBuilder;
 using IResolverContext = global::HotChocolate.Resolvers.IResolverContext;
@@ -19,6 +20,7 @@ using IResolverContext = global::HotChocolate.Resolvers.IResolverContext;
 public partial class RocketsMutations
 {
     [GraphQLName("renameRocket")]
+    [GraphQLDescription("The new name must be unique.")]
     [GraphQLDeprecated("Use EditRocket instead.")]
     public async Task<global::Sample.Contracts.RocketModel> RenameRocket(global::Sample.Contracts.RenameRocket.Request request, IResolverContext context, CancellationToken cancellationToken)
     {

@@ -210,7 +210,9 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
         }
 
         var attributes = new List<CodeAttribute> { Attribute("global::HotChocolate.GraphQLName", Arg(Literal(operation.Field))) };
-        if (operation.Summary is { } summary) attributes.Add(Attribute("global::HotChocolate.GraphQLDescription", Arg(Literal(operation.Description is { } d ? summary + "\n\n" + d : summary))));
+        // GraphQL has one description for a field: the summary and then the description, or whichever there is.
+        var description = string.Join("\n\n", new[] { operation.Summary, operation.Description }.Where(static text => text is { Length: > 0 }));
+        if (description.Length > 0) attributes.Add(Attribute("global::HotChocolate.GraphQLDescription", Arg(Literal(description))));
         if (operation.IsDeprecated) attributes.Add(Attribute("global::HotChocolate.GraphQLDeprecated", Arg(Literal(operation.DeprecationReason))));
         foreach (var policy in operation.Policies) attributes.Add(Attribute("global::HotChocolate.Authorization.Authorize", Arg("Policy", Literal(policy))));
         if (!operation.Roles.IsEmpty) attributes.Add(Attribute("global::HotChocolate.Authorization.Authorize", Arg("Roles", NewArray(Type("string"), operation.Roles.Select(r => (CodeExpression)Literal(r))))));
@@ -229,7 +231,7 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
                             body
                         )
                        .WithAttributeLists(attributes);
-        // No doc comment: HotChocolate would describe the field with it when the operation has no summary of its own.
+        // No doc comment: HotChocolate would describe the field with it when the operation has no summary or description of its own.
     }
 
     // What the request's access rules ask, for the clients and gateways that read the schema: @requiresScopes with a list for each set of scopes
