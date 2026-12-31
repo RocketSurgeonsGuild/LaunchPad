@@ -8,13 +8,13 @@
 Writes a `HealthChecks.HealthReport` as JSON in the shape the HealthChecks.UI dashboard reads ( `UIResponseWriter`).
 
 <a id="write"></a>
-<a id="write-utf8jsonwriter-healthreport-jsonserializeroptions"></a>
+<a id="write-utf8jsonwriter-healthreport-jsonserializeroptions-bool"></a>
 
-## Write(Utf8JsonWriter, HealthReport, JsonSerializerOptions?)
+## Write(Utf8JsonWriter, HealthReport, JsonSerializerOptions?, bool)
 
-- Name: `Write(Utf8JsonWriter, HealthReport, JsonSerializerOptions?)`
+- Name: `Write(Utf8JsonWriter, HealthReport, JsonSerializerOptions?, bool)`
 - Modifiers: `static`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3756-merge.Sha.64b670a876bf3f9324aeb5b0ae80c9534bccc3fd/foundation/src/AspNetCore/HealthChecks/LaunchPadHealthCheckResponseWriter.cs#L71-L110)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3756-merge.Sha.325e27f9f669c94988a8755b4d0522b8c9a7c592/foundation/src/AspNetCore/HealthChecks/LaunchPadHealthCheckResponseWriter.cs#L81-L120)
 
 Writes the report as a JSON object.
 
@@ -24,7 +24,8 @@ public static class LaunchPadHealthCheckResponseWriter
     public static void Write(
         Utf8JsonWriter writer,
         HealthReport report,
-        JsonSerializerOptions? serializerOptions = null)
+        JsonSerializerOptions? serializerOptions = null,
+        bool includeExceptions = false)
     {
         // ...
     }
@@ -39,6 +40,8 @@ public static class LaunchPadHealthCheckResponseWriter
   The report to write.
 - `serializerOptions` (`JsonSerializerOptions?`) `optional`
   The options whose resolvers write the health check data values, if any.
+- `includeExceptions` (`bool`) `optional`
+  Whether the report has the exceptions of the failed checks.
 
 <a id="writeasync"></a>
 <a id="writeasync-httpcontext-healthreport"></a>
@@ -48,7 +51,7 @@ public static class LaunchPadHealthCheckResponseWriter
 - Name: `WriteAsync(HttpContext, HealthReport)`
 - Modifiers: `static`
 - Returns: `Task`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3756-merge.Sha.64b670a876bf3f9324aeb5b0ae80c9534bccc3fd/foundation/src/AspNetCore/HealthChecks/LaunchPadHealthCheckResponseWriter.cs#L52-L61)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3756-merge.Sha.325e27f9f669c94988a8755b4d0522b8c9a7c592/foundation/src/AspNetCore/HealthChecks/LaunchPadHealthCheckResponseWriter.cs#L56-L70)
 
 Writes the report to the response. Use it as a `HealthCheckOptions.ResponseWriter`.
 

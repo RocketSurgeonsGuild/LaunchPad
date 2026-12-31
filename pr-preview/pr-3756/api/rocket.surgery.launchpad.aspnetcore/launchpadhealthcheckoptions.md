@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.AspNetCore](/LaunchPad/pr-preview/pr-3756/api/rocket.surgery.launchpad.aspnetcore.md)
-- Version: `2.0.1-pr.1715`
+- Version: `2.0.1-pr.1882`
 - Namespace: `Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3756-merge.Sha.64b670a876bf3f9324aeb5b0ae80c9534bccc3fd/foundation/src/AspNetCore/HealthChecks/LaunchPadHealthCheckOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3756-merge.Sha.325e27f9f669c94988a8755b4d0522b8c9a7c592/foundation/src/AspNetCore/HealthChecks/LaunchPadHealthCheckOptions.cs)
 
 Where LaunchPad maps the health check endpoints ( `MapLaunchPadHealthChecks`), and on which port.
 
@@ -30,6 +30,7 @@ Optionary binds these options from the [LaunchPadHealthCheckOptions.SectionName]
 
 ## Properties
 
+- [IncludeExceptions](/LaunchPad/pr-preview/pr-3756/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptions/properties.md#includeexceptions) : `bool?` `get; set` -- Whether the health report has the exception of each failed check: its type, message, stack trace and inner exceptions. When it is `null` (the default) it has them in Development, and where the request came in on [LaunchPadHealthCheckOptions.Port](/LaunchPad/pr-preview/pr-3756/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptions/properties.md#port).
 - [LivePath](/LaunchPad/pr-preview/pr-3756/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptions/properties.md#livepath) : `string` `get; set` -- The liveness path, under [LaunchPadHealthCheckOptions.Path](/LaunchPad/pr-preview/pr-3756/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptions/properties.md#path). The default is `live`.
 - [Path](/LaunchPad/pr-preview/pr-3756/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptions/properties.md#path) : `string` `get; set` -- The path of the health report, which the liveness and readiness paths sit under. The default is `/health`.
 - [Port](/LaunchPad/pr-preview/pr-3756/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptions/properties.md#port) : `int?` `get; set` -- The port the health check endpoints are served on, alone. When it is `null` (the default) they are served on the application's own addresses.

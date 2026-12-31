@@ -33,6 +33,9 @@ builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 Readiness runs every registered check, so a check needs no tag to keep a pod out of rotation while a dependency is down. Liveness runs
 none, so a failing dependency never gets a pod restarted.
 
+An application that sends events through an outbox has [a check of it](../../concepts/events/#the-health-check-of-an-outbox) already, which
+reports `Degraded` when events don't get away.
+
 ### The health report
 
 `/health` is written by `LaunchPadHealthCheckResponseWriter`, which writes the report with a `Utf8JsonWriter`, never through reflection
@@ -47,7 +50,6 @@ none, so a failing dependency never gets a pod restarted.
             "data": {},
             "description": "The database did not answer.",
             "duration": "00:00:00.0100000",
-            "exception": "System.TimeoutException: The operation has timed out.\n   at ...",
             "status": "Unhealthy",
             "tags": []
         }
@@ -56,8 +58,25 @@ none, so a failing dependency never gets a pod restarted.
 ```
 
 A check's `data` values are written with the metadata the HTTP JSON options resolve for them; a value no JSON context knows is written
-as its `ToString()`. An entry's `exception` is the whole exception, its stack trace included, so serve the report on a port of its own
-when it must not be public.
+as its `ToString()`.
+
+An exception can name servers, users and queries, so the report has nothing of one unless its reader may see it: not the exception, no
+description or text in `data` that quotes its message or that of an exception inside it, and no value of `data` that is an exception. Anything
+else a check says of itself is there, so don't put a secret in a description or a value. In Development, and for a request that comes in on
+[the health port](#a-port-of-their-own), each entry of a check that failed with an exception also has the whole of it, its stack trace
+included, as `exception`. `IncludeExceptions` decides it for every environment and port:
+
+```json
+{
+    "LaunchPad": {
+        "HealthChecks": {
+            "IncludeExceptions": true
+        }
+    }
+}
+```
+
+Whatever the report says, the exceptions are in the log: ASP.NET Core writes an event for each unhealthy check.
 
 `LaunchPadHealthCheckResponseWriter.WriteAsync` is a `ResponseWriter` for a `MapHealthChecks` of your own too.
 
@@ -88,7 +107,7 @@ The health port is plain HTTP.
 
 The endpoints are kept apart only when the server really listens on the health port, which LaunchPad reads from the server's bound
 addresses once it has started. When it doesn't, the health check endpoints answer on the application's own addresses, as they do with no
-port. That happens when a `Listen` in code (`ConfigureKestrel`) overrides `urls`, under IIS or HTTP.sys, and on the in-memory test server,
+port, and the report has no exceptions outside Development. That happens when a `Listen` in code (`ConfigureKestrel`) overrides `urls`, under IIS or HTTP.sys, and on the in-memory test server,
 so `WebApplicationFactory` tests of an application with a health port keep working.
 
 ## The options
@@ -96,16 +115,17 @@ so `WebApplicationFactory` tests of an application with a health port keep worki
 `LaunchPadHealthCheckOptions` is bound from the `LaunchPad:HealthChecks` section by [Optionary](https://rocketsurgeonsguild.github.io/Optionary/),
 without reflection. An application that references Optionary gets the section in its `appsettings.schema.json`, for completion and
 validation in the editor. The options are validated with [LaunchPad's validation](../../concepts/validation/) when the host starts, so a port that is not a
-port number stops the application. Code
+port number, or a path that isn't one, stops the application with a message that names the setting. Code
 can change them with `services.Configure<LaunchPadHealthCheckOptions>(...)`.
 
-| Option              | Default                                        | Meaning                                                                |
-| ------------------- | ---------------------------------------------- | ---------------------------------------------------------------------- |
-| `Port`              | none                                           | The port the endpoints are served on, alone.                           |
-| `Path`              | `/health`                                      | The path of the health report.                                         |
-| `LivePath`          | `live`                                         | The liveness path, under `Path`.                                       |
-| `ReadyPath`         | `ready`                                        | The readiness path, under `Path`.                                      |
-| `ResultStatusCodes` | `Healthy` 200, `Degraded` 200, `Unhealthy` 503 | The status code for each status, as `ResultStatusCodes:Degraded: 503`. |
+| Option              | Default                                        | Meaning                                                                                                      |
+| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `Port`              | none                                           | The port the endpoints are served on, alone.                                                                 |
+| `Path`              | `/health`                                      | The path of the health report. It starts with a slash and doesn't end with one.                              |
+| `LivePath`          | `live`                                         | The liveness path, under `Path`.                                                                             |
+| `ReadyPath`         | `ready`                                        | The readiness path, under `Path`.                                                                            |
+| `IncludeExceptions` | none                                           | Whether the report has the exceptions of failed checks; when not set, in Development and on the health port. |
+| `ResultStatusCodes` | `Healthy` 200, `Degraded` 200, `Unhealthy` 503 | The status code for each status, as `ResultStatusCodes:Degraded: 503`.                                       |
 
 ## Kubernetes probes
 

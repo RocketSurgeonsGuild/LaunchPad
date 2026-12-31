@@ -5,7 +5,7 @@
 - Kind: `Properties`
 - Members: `1`
 
-Allows you copy the properties of the another class or interface, and include a helper method to copy content to the given record.
+Copies the members of another class, record, struct or interface onto this partial class or record, and writes a `With` method that takes their values from one.
 
 <a id="exclude"></a>
 
@@ -14,9 +14,9 @@ Allows you copy the properties of the another class or interface, and include a 
 - Name: `Exclude`
 - Modifiers: `get; init`
 - Returns: `string[]`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3756-merge.Sha.64b670a876bf3f9324aeb5b0ae80c9534bccc3fd/foundation/src/Foundation/InheritFromAttribute.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3756-merge.Sha.325e27f9f669c94988a8755b4d0522b8c9a7c592/foundation/src/Foundation/InheritFromAttribute.cs)
 
-Exclude the given properties from the copy
+The names of the members to leave out, of the copy and of `With`.
 
 ```csharp
 public string[] Exclude { get; init; }

@@ -5,7 +5,7 @@
 - Kind: `Constructors`
 - Members: `1`
 
-A joint that adds the standard resilience handler to every `Http.HttpClient` the application creates.
+A joint that adds the standard resilience handler to every `Http.HttpClient` the application creates. It retries only requests whose method is safe to send twice, unless [LaunchPadHttpClientOptions](/LaunchPad/pr-preview/pr-3756/api/rocket.surgery.launchpad.foundation/launchpadhttpclientoptions.md) says otherwise.
 
 <a id="constructor"></a>
 

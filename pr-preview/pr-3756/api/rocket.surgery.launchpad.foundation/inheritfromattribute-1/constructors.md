@@ -5,16 +5,16 @@
 - Kind: `Constructors`
 - Members: `1`
 
-Allows you copy the properties of the another class or interface, and include a helper method to copy content to the given record.
+Copies the members of another class, record, struct or interface onto this partial class or record, and writes a `With` method that takes their values from one.
 
 <a id="constructor"></a>
 
 ## InheritFromAttribute
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3756-merge.Sha.64b670a876bf3f9324aeb5b0ae80c9534bccc3fd/foundation/src/Foundation/InheritFromAttribute.cs#L18-L24)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3756-merge.Sha.325e27f9f669c94988a8755b4d0522b8c9a7c592/foundation/src/Foundation/InheritFromAttribute.cs#L29-L33)
 
-Create the inherit from attribute
+Copies the members of `T`.
 
 ```csharp
 public sealed class InheritFromAttribute<T>

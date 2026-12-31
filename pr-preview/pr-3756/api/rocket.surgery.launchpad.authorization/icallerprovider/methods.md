@@ -36,4 +36,4 @@ public interface ICallerProvider
 
 ## Returns
 
-`ValueTask<ClaimsPrincipal?>` -- The caller, or null when there is none. One without an authenticated identity counts as none.
+`ValueTask<ClaimsPrincipal?>` -- The caller. For somebody who isn't signed in answer a principal without an authenticated identity, and null where you can't tell who it is. Both are refused by every access rule. A request that anyone may send runs, but not with an idempotency key where you can't tell: the key could be another caller's.

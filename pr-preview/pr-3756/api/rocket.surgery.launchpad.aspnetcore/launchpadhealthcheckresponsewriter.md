@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.AspNetCore](/LaunchPad/pr-preview/pr-3756/api/rocket.surgery.launchpad.aspnetcore.md)
-- Version: `2.0.1-pr.1715`
+- Version: `2.0.1-pr.1882`
 - Namespace: `Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3756-merge.Sha.64b670a876bf3f9324aeb5b0ae80c9534bccc3fd/foundation/src/AspNetCore/HealthChecks/LaunchPadHealthCheckResponseWriter.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3756-merge.Sha.325e27f9f669c94988a8755b4d0522b8c9a7c592/foundation/src/AspNetCore/HealthChecks/LaunchPadHealthCheckResponseWriter.cs)
 
 Writes a `HealthChecks.HealthReport` as JSON in the shape the HealthChecks.UI dashboard reads ( `UIResponseWriter`).
 
@@ -24,11 +24,11 @@ public static class LaunchPadHealthCheckResponseWriter
 
 The report is written with a `Json.Utf8JsonWriter`, never through reflection, so the writer is trim and native AOT safe (ADR 0007). Each health check data value is written with the metadata the application's HTTP JSON options resolve for it ( `ConfigureHttpJsonOptions`, or a resolver added with `AddJsonTypeInfoResolver`); a value no resolver knows is written as its `Object.ToString`.
 
-The `exception` of an entry is the whole `Exception.ToString`: its type, message, stack trace and inner exceptions. Serve the report on a port of its own ( [LaunchPadHealthCheckOptions.Port](/LaunchPad/pr-preview/pr-3756/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptions/properties.md#port)) when it must not be public.
+The `exception` of an entry is the whole `Exception.ToString`: its type, message, stack trace and inner exceptions. The report has it only in Development, on the health port ( [LaunchPadHealthCheckOptions.Port](/LaunchPad/pr-preview/pr-3756/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptions/properties.md#port)), or where [LaunchPadHealthCheckOptions.IncludeExceptions](/LaunchPad/pr-preview/pr-3756/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckoptions/properties.md#includeexceptions) says so. Elsewhere it has nothing taken from an exception.
 
 ## Methods
 
-- [Write(Utf8JsonWriter, HealthReport, JsonSerializerOptions?)](/LaunchPad/pr-preview/pr-3756/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckresponsewriter/methods.md#write-utf8jsonwriter-healthreport-jsonserializeroptions) `static` -- Writes the report as a JSON object.
+- [Write(Utf8JsonWriter, HealthReport, JsonSerializerOptions?, bool)](/LaunchPad/pr-preview/pr-3756/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckresponsewriter/methods.md#write-utf8jsonwriter-healthreport-jsonserializeroptions-bool) `static` -- Writes the report as a JSON object.
 - [WriteAsync(HttpContext, HealthReport)](/LaunchPad/pr-preview/pr-3756/api/rocket.surgery.launchpad.aspnetcore/launchpadhealthcheckresponsewriter/methods.md#writeasync-httpcontext-healthreport) : `Task` `static` -- Writes the report to the response. Use it as a `HealthCheckOptions.ResponseWriter`.
 
 ## Fields

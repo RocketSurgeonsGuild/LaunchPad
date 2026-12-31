@@ -64,6 +64,27 @@ await app.RunAsync();
 ASP.NET Core has the health checks in its shared framework, so they need no other reference. `MapLaunchPadHealthChecks()` maps
 `/health`, `/health/live` and `/health/ready`, which can move to a port of their own: [Health checks](./health-checks/).
 
+### HTTP clients
+
+LaunchPad adds the [standard resilience handler](https://learn.microsoft.com/dotnet/core/resilience/http-resilience) of
+`Microsoft.Extensions.Http.Resilience` to every client `IHttpClientFactory` makes, with its timeouts, rate limiter and circuit breaker. It
+sends a request again only when its method is safe to send twice: GET, HEAD, OPTIONS, TRACE or QUERY. A POST, PUT, PATCH or DELETE is sent
+once, since one that timed out may have been handled. So is a gRPC call, which is a POST: set a
+[retry policy](https://learn.microsoft.com/aspnet/core/grpc/retries) on the gRPC client for the methods that can be repeated.
+
+Where the server handles a repeated request once, for example by an
+[idempotency key](./api-generators/#idempotency), let the client that calls it retry every method:
+
+```csharp
+using Rocket.Surgery.LaunchPad.Foundation;
+
+builder.Services.AddHttpClient("payments").RetryUnsafeMethods();
+```
+
+`services.Configure<LaunchPadHttpClientOptions>(options => options.RetryUnsafeMethods = true)` does it for every client, and
+`RetryUnsafeMethods(false)` leaves one out. A client that needs a handler of its own takes LaunchPad's off first, or it has both:
+`RemoveAllResilienceHandlers().AddStandardResilienceHandler(...)`.
+
 ### Request logging
 
 `app.UseLaunchPadRequestLogging()` writes one Serilog event for each request, with its method, path, status and duration, the host, protocol

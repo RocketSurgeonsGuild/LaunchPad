@@ -141,6 +141,7 @@ second column.
 | `AspNetCore.FluentValidation.OpenApi`     | `OpenApi`, which writes the rules into the OpenAPI schemas                                                                                                              |
 | `AspNetCore.Spatial`                      | `Spatial`                                                                                                                                                               |
 | `Spatial.NewtonsoftJson`                  | `Spatial`, with System.Text.Json                                                                                                                                        |
+| `StrawberryShake.Spatial`                 | `Spatial.StrawberryShake`, with the namespace of that name and `SpatialStrawberryShakeJoint` as its joint                                                               |
 | `Foundation.NewtonsoftJson`               | None: [System.Text.Json only](#json-without-reflection)                                                                                                                 |
 | `AspNetCore.NewtonsoftJson`               | None                                                                                                                                                                    |
 | `Mapping`                                 | None: [AutoMapper is no longer supported](#automapper-and-azure-functions-are-gone)                                                                                     |
@@ -151,8 +152,8 @@ second column.
 | `Testing`                                 | None: [see testing](#testing)                                                                                                                                           |
 | `AspNetCore.Testing`                      | None: [see testing](#testing)                                                                                                                                           |
 
-These keep their ID: `Foundation`, `Hosting`, `AspNetCore`, `Grpc`, `HotChocolate`, `StrawberryShake`,
-`StrawberryShake.Spatial`, `Spatial` and `Analyzers`. Each changed with the rest of 2.0, and `Spatial` is not deprecated.
+These keep their ID: `Foundation`, `Hosting`, `AspNetCore`, `Grpc`, `HotChocolate`, `StrawberryShake`, `Spatial`
+and `Analyzers`. Each changed with the rest of 2.0, and `Spatial` is not deprecated.
 
 `Primitives` also keeps its ID, but it is a different package. The `2.0.1-beta` builds of it held core types (the problem details
 exceptions, NodaTime JSON support, options helpers); those are now in `Foundation` and `NodaTime`. The 2.0 `Primitives` is the
@@ -258,6 +259,11 @@ Refusals change in two ways:
 Both now also name the case a union response has for them, `Unauthorized` or `Forbidden`, as `case` in the problem details, the gRPC
 trailers and the GraphQL extensions.
 
+The gRPC trailers of these exceptions change too. Their details were one text trailer for each of `title`, `link`, `instance`, `message` and the
+exception's properties. Now they are one binary trailer, `problem-details-bin`, with all of them as JSON, where `link` is `type` and `message` is
+`detail`. A client that reads the old trailers has to read that one. LaunchPad's gRPC interceptors now work on the server only, so a client that
+calls another service gets that service's `RpcException` as it is.
+
 A **GraphQL error** has a message and a code from LaunchPad only for LaunchPad's own exceptions and those that implement
 `IProblemDetailsData`, which have the code `UNKNOWN`. Any other exception a field throws is HotChocolate's to describe: the error says
 `Unexpected Execution Error` and has no code, and `IncludeExceptionDetails` adds the exception's message and stack trace. To tell a client more, answer an error case or throw one of
@@ -355,14 +361,16 @@ tells a gRPC caller to retry from a fresh read, which is what a stale entity tag
 - To keep the old status for a case, give it one: `[ApiError(412, GrpcStatus = 9)]`, 9 being `FailedPrecondition`.
 
 Entity tags themselves are explicit: a response's `[ETag]` member is sent as the `ETag` header, a request's `[IfMatch]` member is read
-from `If-Match`, and the handler answers `PreconditionFailed` for a stale one. See
+from `If-Match`, and the handler answers `PreconditionFailed` for a stale one. A caller may list several entity tags in `If-Match`: declare the member as a
+list to accept them, as a single value answers 400 for a list. See
 [Optimistic concurrency](../api-generators/#optimistic-concurrency).
 
 ## List operations answer pages
 
 A list operation can answer one page at a time: its response is Foundation's `CursorPage<T>` or `OffsetPage<T>`, and its request
 implements `ICursorPageRequest` (`After`, `Limit`) or `IOffsetPageRequest` (`Page`, `PageSize`). The HTTP servers send an RFC 8288 `Link`
-header for the other pages, and gRPC and GraphQL carry the page as it is. See [Paged responses](../api-generators/#paged-responses).
+header for the other pages, and gRPC and GraphQL carry the page as it is. `request.Within(defaultPageSize, maxPageSize)` gives the handler
+the page to read within your limits. See [Paged responses](../api-generators/#paged-responses).
 
 The samples' `ListRockets` and `ListLaunchRecords` answered a stream in 1.x and answer a page in 2.0. An application whose list operations
 are streams can keep them, since a stream still suits a caller that reads every item, but a caller that shows a few items at a time is
@@ -441,6 +449,18 @@ OpenTelemetry instrumentation or exporter, and the Joint that turns it on is wri
 - An `ISerilogConvention` becomes an `ISerilogJoint` (`Joinery.Dovetail.Serilog`).
 - Request logging is `app.UseLaunchPadRequestLogging()`. Its events have no `QueryString` property unless
   `LaunchPad:RequestLogging:IncludeQueryString` is `true`: see [Request logging](../#request-logging).
+- `Serilog.Enrichers.Span` adds the baggage of the activity only where `LaunchPadLoggingOptions.IncludeActivityBaggage` is `true`: see
+  [the Hosting templates](../../concepts/templates/#the-hosting-templates).
+
+## Health checks and HTTP clients have safer defaults
+
+- The health report has the exceptions of failed checks only in Development and on the health port. Set
+  `LaunchPad:HealthChecks:IncludeExceptions` to `true` to have them everywhere. See
+  [The health report](../health-checks/#the-health-report).
+- A health check path that isn't one stops the application when it starts: an empty one, `/`, or one without a slash in front or with one at the end.
+- An `HttpClient` sends a POST, PUT, PATCH or DELETE once, and so a gRPC call. Call `RetryUnsafeMethods()` on a client whose server handles a
+  repeated request once. See [HTTP clients](../#http-clients).
+- `null` equals an `Assigned<T>` with nothing assigned, from both sides. Comparing one to `null` with `==` threw before.
 
 ## Console applications use the console SDK
 
@@ -493,6 +513,28 @@ validation, parsing, JSON, OpenAPI, GraphQL and EF Core support. It depends on n
 
 The package of the same ID published as `2.0.1-beta` held something else; see the [package map](#package-map). See
 [Domain primitives](../../concepts/domain-primitives/).
+
+## InheritFrom copies what `With` can set
+
+`[InheritFrom]` still copies the members of one type onto another and writes a `With` method. Some things differ:
+
+- `With` sets only what the other type has and yours can set. Computed, static and constant members are left out, and a class keeps
+  all of its own members, those of its base classes included. An abstract class, or one without a constructor that can be called
+  without arguments, has no `With`.
+- `With` also sets a member your type declares itself, where the other type has one with the same name and a type that fits. One that can't be
+  null doesn't get a value that can.
+- A copied property has `new` where it hides one of your base class, and in a sealed type what is `protected` becomes `private`.
+- Nested enums and delegates are not copied, like the other nested types. The copied members name the enum of the type they come from. Only
+  one that your type can't name, such as a private enum, is still copied.
+- `Exclude` and `[ExcludeFromGeneration]` leave out methods, fields and events too, where both types are in one project. They left out
+  properties only.
+- A type that has nothing to copy, such as an enum or `typeof(Page<>)`, is an error (LPAD0009).
+
+## A GraphQL input gives a value that is sent as null its default
+
+The members of an `IOptionalTracking<T>` input are nullable, so a client can send null for one that can't be null. An enum then ended in a
+`NullReferenceException` in `ApplyChanges`, or was ignored where the tracking type is a struct. It gets its default now, as a number always
+did.
 
 ## Types that are gone
 

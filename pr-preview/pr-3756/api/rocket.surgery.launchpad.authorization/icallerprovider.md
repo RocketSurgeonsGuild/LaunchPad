@@ -2,10 +2,10 @@
 
 - Kind: `interface`
 - Package: [Rocket.Surgery.LaunchPad.Authorization](/LaunchPad/pr-preview/pr-3756/api/rocket.surgery.launchpad.authorization.md)
-- Version: `2.0.1-pr.1715`
+- Version: `2.0.1-pr.1882`
 - Namespace: `Rocket.Surgery.LaunchPad.Authorization`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3756-merge.Sha.64b670a876bf3f9324aeb5b0ae80c9534bccc3fd/foundation/src/Authorization/ICallerProvider.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3756-merge.Sha.325e27f9f669c94988a8755b4d0522b8c9a7c592/foundation/src/Authorization/ICallerProvider.cs)
 
 Says who the caller of its service scope is. LaunchPad asks it for every request that is sent in the scope, open ones too, and remembers nothing, so a caller that changes within the scope is seen.
 
@@ -26,7 +26,9 @@ Register it as a scoped service. It answers for its own scope only and never fro
 
 A caller ends with its scope, so a provider answers nobody once its scope is disposed. The mediator doesn't ask after that either, but other code that holds the provider could.
 
-An application on a host LaunchPad doesn't know registers its own. Without one there is no caller, and every request with an access rule is refused.
+An application on a host LaunchPad doesn't know registers its own. Without one the only callers are those a scope was given, such as a [ServiceIdentity](/LaunchPad/pr-preview/pr-3756/api/rocket.surgery.launchpad.authorization/serviceidentity.md), and any other request with an access rule is refused.
+
+The mediator asks a scope that was given a caller for that one first. A provider of the application's own isn't told, so a service that asks the provider doesn't see a service identity.
 
 ## Methods
 

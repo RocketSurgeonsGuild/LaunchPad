@@ -155,7 +155,7 @@ public static partial class CreateLaunch
         var launch = new Launch { Id = Guid.CreateVersion7(), Rocket = request.Rocket, Pad = request.Pad, LaunchedAt = time.GetUtcNow() };
         context.Launches.Add(launch);
         // Published before the save: the event is a row of the outbox, and is committed with the launch or not at all.
-        await events.PublishAsync(new RocketLaunched(launch.Id, launch.Rocket, launch.Pad, launch.LaunchedAt), cancellationToken);
+        await events.PublishAsync(new RocketLaunched(launch.Id, launch.Rocket, launch.Pad, launch.LaunchedAt), cancellationToken: cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         return new Response(launch.Id);
     }
@@ -187,12 +187,10 @@ internal sealed partial class LaunchControlJsonContext : JsonSerializerContext;
 
 ```csharp title="Program.cs"
 using Microsoft.EntityFrameworkCore;
-
 using Rocket.Surgery.LaunchPad.AspNetCore;
-using Rocket.Surgery.LaunchPad.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Foundation;
-
 using Sample.LaunchControl;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -233,7 +231,7 @@ Tracking is an ASP.NET Core application too. The SDK can't tell that an applicat
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" PrivateAssets="all" />
     <PackageReference Include="Keryx" Version="0.2.2" />
-    <PackageReference Include="Rocket.Surgery.LaunchPad.ServerSentEvents" Version="1.0.0" />
+    <PackageReference Include="Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents" Version="1.0.0" />
     <ProjectReference Include="..\Sample.Events\Sample.Events.csproj" />
   </ItemGroup>
 </Project>
@@ -332,7 +330,7 @@ public static partial class OnRocketLaunched
 
         context.Tracks.Add(new() { Id = Guid.CreateVersion7(), LaunchId = launch.LaunchId, Rocket = launch.Rocket, Station = station.Name, TrackedAt = now });
         // Browsers get it once the inbox has committed.
-        await events.PublishAsync(new RocketTracked(launch.LaunchId, launch.Rocket, station.Name, now), cancellationToken);
+        await events.PublishAsync(new RocketTracked(launch.LaunchId, launch.Rocket, station.Name, now), cancellationToken: cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         return new Done();
     }
@@ -344,7 +342,7 @@ public static partial class OnRocketLaunched
 | `Done`                | The inbox records it with the handler's changes, and it leaves the subscription.                                                 |
 | `Retry`               | Everything the handler saved is rolled back, and it is delivered again after the delay, or after a growing one if you name none. |
 | `Reject`              | Everything is rolled back, and it goes to the subscription's dead-letter queue with the reason.                                  |
-| nothing, as it throws | The same as `Retry`, and the exception is logged.                                                                                |
+| nothing, as it throws | The same as `Retry`, and the exception is logged. One that says a caller was refused is the same as `Reject`.                    |
 
 A subscription allows ten deliveries by default. After the last one Service Bus moves the event to the dead-letter queue itself, so an event is never
 dropped without a trace. [Retries](../../concepts/events/#retries) has the delays and what waiting costs.
@@ -406,12 +404,10 @@ internal sealed partial class TrackingJsonContext : JsonSerializerContext;
 
 ```csharp title="Program.cs"
 using Microsoft.EntityFrameworkCore;
-
 using Rocket.Surgery.LaunchPad.AspNetCore;
-using Rocket.Surgery.LaunchPad.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Foundation;
-
 using Sample.Tracking;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -612,7 +608,33 @@ POST /api/launches              launch-control
 The dashboard shows the spans that send and process under names of its own: `MSG servicebus rocket.launched` for both of Service Bus, one in each service, and `MSG server_sent_events TrackingEvents` for the push. A `process` span has the outcome in
 `launchpad.event.outcome`, and `launchpad.event.repeated` where the inbox skipped a repeat. The browser's end isn't in the trace, as server-sent events have no place for
 it; the `id` of an event there is `messaging.message.id` on the spans. An application without Joints
-[adds the activity source itself](../../concepts/events/#tracing).
+[adds the activity source](../../concepts/events/#tracing) and [the meter](../../concepts/events/#metrics-and-health) itself.
+
+## Test a handler
+
+A test needs no broker. `EventReceiver` hands an event to its handler as a delivery does: it reads the JSON, opens a service scope, and the validation, the
+inbox and the handler run:
+
+```csharp
+var receiver = EventReceiver.Create<RocketLaunched, OnRocketLaunched.Message>(
+    app.Services,
+    "rocket.launched",
+    (launched, incoming) => new(launched) { Id = incoming.Id, Subscription = "tracking" }
+);
+
+var outcome = await receiver.ReceiveAsync(
+    new() { Id = "1", Name = "rocket.launched", Content = JsonSerializer.SerializeToUtf8Bytes(launched, TrackingJsonContext.Default.RocketLaunched) },
+    cancellationToken
+);
+```
+
+- **The outcome is what the broker would be told**: `Done`, `Retry` or `Reject` with its reason. An exception of the handler is thrown, and a broker would
+  deliver the event again. One that says a caller was refused is a `Reject`.
+- **The same `Id` twice is a repeat**, so the inbox lets the handler run once. Give each event of a test its own.
+- **Give it events of your own only.** The handler runs as the [service its request names](../../concepts/events/#who-a-handler-is), so never call it with what a
+  user sent.
+- **Don't send the request yourself.** It would skip reading the event and the scope of its own, and an application with
+  [access rules](../../concepts/authorization/) refuses a received event that wasn't delivered.
 
 ## What is promised, and what isn't
 
@@ -620,7 +642,7 @@ it; the `id` of an event there is `messaging.message.id` on the spans. An applic
 
 - It is sent **at least once**. A process that dies between sending an event and deleting its row leaves it to be sent again, with the same ID.
 - **The order isn't promised**, not even for the events of one topic.
-- An event Service Bus **refuses**, such as one too large for its topic, stays in the table with the reason, and the others go on. Look for `RefusedAt`.
+- An event Service Bus **refuses**, such as one too large for its topic, stays in the table with the reason for 30 days, and the others go on. [Send it again](../../concepts/events/#refused-events) once it can be taken.
 - It ends at Service Bus. A topic without a subscription drops what it gets.
 
 **The inbox** promises that the changes a handler saves in its `DbContext` are committed once for each event, however often and however many at a time it is delivered.
@@ -654,12 +676,12 @@ The services are deployed one at a time, and events wait in outboxes, subscripti
 - **Databases.** The outbox and the inbox work on any relational database of Entity Framework Core, and are tested on PostgreSQL, SQL Server and SQLite. For one of these, change the
   provider's package and `UseNpgsql`, and make the migrations with it. [SQL Server](../../concepts/events/#sql-server) needs read committed snapshot isolation, and
   [SQLite](../../concepts/events/#sqlite) has one writer at a time, so every other write waits while a handler runs. For another database, also reference
-  `Rocket.Surgery.LaunchPad.EntityFramework.Events` yourself, and try it out first: the [check at startup](../../concepts/events/#the-database) finds only part of what can go wrong.
-- **Azure Functions.** An application there receives through Service Bus triggers with `Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions`, and the event hosts and handlers
-  stay as they are here. `Rocket.Surgery.LaunchPad.AzureFunctions.Events` sends an outbox on a timer. Read
+  `Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework` to send and `Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework` to receive, and try it out first: the [check at startup](../../concepts/events/#the-database) finds only part of what can go wrong.
+- **Azure Functions.** An application there receives through Service Bus triggers with `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions`, and the event hosts and handlers
+  stay as they are here. `Rocket.Surgery.LaunchPad.Events.AzureFunctions` sends an outbox on a timer. Read
   [Receiving in Azure Functions](../../concepts/events/#receiving-in-azure-functions) first: one setting there keeps events out of the dead-letter queue.
 - **Native AOT.** Event hosts over server-sent events and SignalR, and the AsyncAPI documents, work. The outbox and the inbox don't, as Entity Framework Core doesn't, so neither do the two
   services of this guide. A service that only receives does with `Inbox = false` on its event host; its handlers then have to be safe to run twice.
-- **Authorization.** Who may connect to an event host is said with its own [settings](../../concepts/events/#who-receives-an-event). The package
-  [`Rocket.Surgery.LaunchPad.Authorization`](../../concepts/authorization/) doesn't cover received events yet: an application that references it refuses all of them
-  ([#3583](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3583)).
+- **Authorization.** Who may connect to an event host is said with its own [settings](../../concepts/events/#who-receives-an-event), or with the access rules of
+  [`Rocket.Surgery.LaunchPad.Authorization`](../../concepts/authorization/#event-hosts). With that package the handler of a received event
+  [names the service it works as](../../concepts/events/#who-a-handler-is).

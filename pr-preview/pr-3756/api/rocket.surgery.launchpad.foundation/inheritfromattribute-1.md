@@ -2,13 +2,13 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3756/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-pr.1715`
+- Version: `2.0.1-pr.1882`
 - Namespace: `Rocket.Surgery.LaunchPad.Foundation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3756-merge.Sha.64b670a876bf3f9324aeb5b0ae80c9534bccc3fd/foundation/src/Foundation/InheritFromAttribute.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3756-merge.Sha.325e27f9f669c94988a8755b4d0522b8c9a7c592/foundation/src/Foundation/InheritFromAttribute.cs)
 - Inherits: `Attribute`
 
-Allows you copy the properties of the another class or interface, and include a helper method to copy content to the given record.
+Copies the members of another class, record, struct or interface onto this partial class or record, and writes a `With` method that takes their values from one.
 
 ## Definition
 
@@ -23,10 +23,20 @@ public sealed class InheritFromAttribute<T>
 }
 ```
 
+## Type Parameters
+
+- `T` -- The type to copy from.
+
+## Remarks
+
+A type of the same project is copied as it is written: properties, fields, events and methods, with their comments and initial values. Constructors, operators and nested types are not copied, nor are the properties a positional record declares by its parameters. Of a type from another assembly the public properties and fields that can be set are copied; LPAD0002 names the public members that are not.
+
+`With` sets what the other type has, its base classes included, and this type can set. A record changes a copy of itself. A class makes a new one and keeps its own values, so an abstract class, or one without a constructor that can be called without arguments, has no `With`.
+
 ## Constructors
 
-- [InheritFromAttribute](/LaunchPad/pr-preview/pr-3756/api/rocket.surgery.launchpad.foundation/inheritfromattribute-1/constructors.md#constructor) -- Create the inherit from attribute
+- [InheritFromAttribute](/LaunchPad/pr-preview/pr-3756/api/rocket.surgery.launchpad.foundation/inheritfromattribute-1/constructors.md#constructor) -- Copies the members of `T`.
 
 ## Properties
 
-- [Exclude](/LaunchPad/pr-preview/pr-3756/api/rocket.surgery.launchpad.foundation/inheritfromattribute-1/properties.md#exclude) : `string[]` `get; init` -- Exclude the given properties from the copy
+- [Exclude](/LaunchPad/pr-preview/pr-3756/api/rocket.surgery.launchpad.foundation/inheritfromattribute-1/properties.md#exclude) : `string[]` `get; init` -- The names of the members to leave out, of the copy and of `With`.

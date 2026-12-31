@@ -45,6 +45,17 @@ The Serilog Joints need `Joinery.Dovetail.Serilog` and the OpenTelemetry Joints 
 Dovetail's SDK adds when the project references Serilog or OpenTelemetry. So choosing a sink or an instrumentation is a matter of
 referencing its package: the Joint that turns it on comes with it.
 
+`LaunchPadSerilogSpanJoint` adds the current activity to each log event: its `TraceId`, `SpanId` and `ParentId`, its
+operation name, its trace flags and its tags, each tag as a property of its own. It leaves the activity's **baggage** out. Baggage comes with a request from whoever sent it and travels on with every
+call the application makes, so it can hold what doesn't belong in a log. To log it too, turn it on where the application is built, or in a
+joint that runs before the logger is made:
+
+```csharp
+await WebApplication
+     .CreateBuilder(args)
+     .ConfigureDovetail(context => context.Set(new LaunchPadLoggingOptions { IncludeActivityBaggage = true }));
+```
+
 `LaunchPadSerilogOpenTelemetryJoint` (logs) and `LaunchPadOtlpExporterJoint` (traces and metrics) export only when
 `OTEL_EXPORTER_OTLP_ENDPOINT` is set, as Aspire sets it for the applications it runs, so an application started on its own doesn't send
 to an endpoint nothing listens on. The LaunchPad SDK adds the exporter, and the instrumentation of each host model, to every
@@ -64,11 +75,11 @@ configuration first and from the environment after.
 declares it. They have no host gate, so a library gets them too. `LaunchPadEventHostsJoint`, for one, registers the
 [event hosts](../events/) of each project that references `Microsoft.Extensions.DependencyInjection.Abstractions`.
 
-`LaunchPadEventsInstrumentationJoint` is the exception: it adds the [traces of events](../events/#tracing) to OpenTelemetry in an application
+`LaunchPadEventsInstrumentationJoint` is the exception: it adds the [traces](../events/#tracing) and [metrics](../events/#metrics-and-health) of events to OpenTelemetry in an application
 on the generic host or ASP.NET Core that references `Joinery.Dovetail.OpenTelemetry`.
 
 `LaunchPadInboxBehavior` is not a Joint but a Keryx behavior: it has the [inbox](../events/#handled-once) handle each received event once. An application that
-uses Keryx and references `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving` gets it.
+uses Keryx and references `Rocket.Surgery.LaunchPad.Events.Consumers` gets it.
 
 `LaunchPadJointDbContextOptionsBuilder` is not a Joint but a class, `JointDbContextOptionsBuilder<TContext>`, with which a
 [design-time factory](../events/#a-design-time-factory) applies the application's Joints. An application on the generic host or ASP.NET Core
