@@ -1,10 +1,13 @@
+using System.Net.WebSockets;
 using System.Security.Claims;
+using System.Text;
 using Joinery.Dovetail;
 using Joinery.Dovetail.Attributes;
 using Joinery.Dovetail.Joints;
 using Keryx;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rocket.Surgery.LaunchPad.Authorization;
@@ -145,6 +148,51 @@ public class HttpCallerTests
 
         await ( await ended.GetCallerAsync(Application.Cancellation) ).Should().BeNull();
         await ( await other.ServiceProvider.GetRequiredService<ICallerProvider>().GetCallerAsync(Application.Cancellation) ).Should().BeNull();
+    }
+
+    // What runs on the connection may sign its user in itself. So a request that nobody signed in for doesn't say there that nobody is.
+    [Test]
+    [Arguments(Application.Alice, "alice", "alice")]
+    [Arguments(null, "nobody", "unknown")]
+    public async Task Should_Know_On_A_WebSocket_Only_A_User_Who_Is_Signed_In(string? user, string request, string connection)
+    {
+        await using var app = await Application.Start(
+            app => app.Map(
+                "/caller",
+                async (HttpContext http, ICallerProvider provider) =>
+                {
+                    var caller = await provider.GetCallerAsync(http.RequestAborted) is { } known ? known.Identity?.Name ?? "nobody" : "unknown";
+                    if (!http.WebSockets.IsWebSocketRequest)
+                    {
+                        await http.Response.WriteAsync(caller, http.RequestAborted);
+                        return;
+                    }
+
+                    using var socket = await http.WebSockets.AcceptWebSocketAsync();
+                    await socket.SendAsync(Encoding.UTF8.GetBytes(caller), WebSocketMessageType.Text, true, http.RequestAborted);
+                }
+            )
+        );
+        var server = app.GetTestServer();
+        var sockets = server.CreateWebSocketClient();
+        if (user is { }) sockets.ConfigureRequest = opening => opening.Headers["X-User"] = user;
+        using var client = await sockets.ConnectAsync(new Uri(server.BaseAddress, "/caller"), Application.Cancellation);
+        var buffer = new byte[64];
+        var message = await client.ReceiveAsync(buffer, Application.Cancellation);
+
+        await Encoding.UTF8.GetString(buffer, 0, message.Count).Should().BeEqualTo(connection);
+        await ( await app.Client(user).GetStringAsync("/caller", Application.Cancellation) ).Should().BeEqualTo(request);
+    }
+
+    // As code that makes one by hand to call something that asks for it.
+    [Test]
+    public async Task Should_Not_Take_The_User_Of_A_Request_Without_Services()
+    {
+        await using var app = await Application.Start(_ => { });
+        await using var scope = app.Services.CreateAsyncScope();
+        app.Services.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext { User = new(new ClaimsIdentity([new(ClaimTypes.Name, "alice")], "Test")) };
+
+        await ( await scope.ServiceProvider.GetRequiredService<ICallerProvider>().GetCallerAsync(Application.Cancellation) ).Should().BeNull();
     }
 
     [Test]

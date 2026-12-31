@@ -33,6 +33,7 @@ public partial class EndpointRefusalTests
                 app.MapPost("guarded/launch", () => "launched").RequireAccessOf<LaunchRocket.Request>();
                 app.MapPost("guarded/abort", () => "aborted").RequireAccessOf<AbortLaunch.Request>();
                 app.MapPost("guarded/log", () => "read").RequireAccessOf<ReadLog.Request>();
+                app.MapPost("guarded/quoted", () => "launched").RequireAccessOf<LaunchEverything.Request>();
                 app.MapPost("guarded/ping", () => "pong").RequireAccessOf<Ping.Request>();
                 app.MapPost("guarded/nothing", () => "nothing").RequireAccessOf<SaysNothing.Request>();
                 app.MapPost("guarded/handler", [RequireAccessOf<LaunchRocket.Request>] () => "launched");
@@ -196,6 +197,20 @@ public partial class EndpointRefusalTests
     {
         await using var app = await Start(options => options.Challenge = challenge);
         await ( await Post(app, "guarded/launch", null) ).Challenge.Should().BeEqualTo(expected);
+    }
+
+    // Quoted text in the header can't hold every character as it is, and part of the scopes would send the client for too few.
+    [Test]
+    public async Task Should_Name_No_Scopes_In_The_Challenge_Where_One_Does_Not_Fit_In_It()
+    {
+        await using var app = await Start();
+        var nobody = await Post(app, "guarded/quoted", null);
+        await nobody.Status.Should().BeEqualTo(HttpStatusCode.Unauthorized);
+        await nobody.Challenge.Should().BeEqualTo("Bearer");
+        var bob = await Post(app, "guarded/quoted", Application.Bob);
+        await bob.Status.Should().BeEqualTo(HttpStatusCode.Forbidden);
+        await bob.Challenge.Should().BeEqualTo("Bearer error=\"insufficient_scope\"");
+        await ( await Post(app, "guarded/quoted", "erin;scope=rockets:write rockets:\"all\"") ).Status.Should().BeEqualTo(HttpStatusCode.OK);
     }
 
     [Test]
