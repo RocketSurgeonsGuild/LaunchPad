@@ -16,7 +16,8 @@ namespace Sdk.Tests;
 [TargetFrameworks]
 public class SdkDocumentBuildTests(string targetFramework)
 {
-    private const string AzureServiceBus = "Rocket.Surgery.LaunchPad.AzureServiceBus";
+    private const string Topics = "Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus";
+    private const string Subscriptions = "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus";
     private const string DocumentsAtBuild = "Microsoft.Extensions.ApiDescription.Server";
     private const string OpenApi = "Microsoft.AspNetCore.OpenApi";
     private const string Npgsql = "Npgsql.EntityFrameworkCore.PostgreSQL";
@@ -174,7 +175,8 @@ public class SdkDocumentBuildTests(string targetFramework)
                          .Project(host, targetFramework)
                          .Property("ImplicitUsings", "enable")
                          .Property("OpenApiDocumentsDirectory", "documents")
-                         .ItemPackageReference(AzureServiceBus, packed.Version)
+                         .ItemPackageReference(Topics, packed.Version)
+                         .ItemPackageReference(Subscriptions, packed.Version)
                          .ItemPackageReference(Npgsql, Repository.PackageVersion(Npgsql, targetFramework))
                          .ItemPackageReference(Keryx, Repository.PackageVersion(Keryx, targetFramework))
                          .ItemPackageReference(DocumentsAtBuild, Repository.PackageVersion(DocumentsAtBuild, targetFramework));
@@ -246,7 +248,7 @@ public class SdkDocumentBuildTests(string targetFramework)
         using Keryx;
         using Microsoft.Extensions.DependencyInjection;
         using Microsoft.Extensions.Hosting;
-        using Rocket.Surgery.LaunchPad.AspNetCore.AsyncApi;
+        using Rocket.Surgery.LaunchPad.Events.AsyncApi;
         using Throwaway;
 
         using var connections = new Connections();
@@ -266,7 +268,7 @@ public class SdkDocumentBuildTests(string targetFramework)
         using Microsoft.Extensions.Configuration;
         using Microsoft.Extensions.DependencyInjection;
         using Microsoft.Extensions.Hosting;
-        using Rocket.Surgery.LaunchPad.AzureServiceBus;
+        using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
         using Rocket.Surgery.LaunchPad.Events;
         using Rocket.Surgery.LaunchPad.Foundation;
 

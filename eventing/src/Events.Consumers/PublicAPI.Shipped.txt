@@ -1,15 +1,69 @@
 #nullable enable
 abstract Rocket.Surgery.LaunchPad.Events.Received<TEvent>.<Clone>$() -> Rocket.Surgery.LaunchPad.Events.Received<TEvent>!
+const Rocket.Surgery.LaunchPad.Events.RejectReasons.Invalid = "Invalid" -> string!
+const Rocket.Surgery.LaunchPad.Events.RejectReasons.UnknownEvent = "UnknownEvent" -> string!
+const Rocket.Surgery.LaunchPad.Events.RejectReasons.Unreadable = "Unreadable" -> string!
+override Rocket.Surgery.LaunchPad.Events.Done.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Events.Done.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Events.Done.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Events.IncomingEvent.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Events.IncomingEvent.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Events.IncomingEvent.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Events.Received<TEvent>.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Events.Received<TEvent>.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Events.Received<TEvent>.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Events.Reject.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Events.Reject.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Events.Reject.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Events.Retry.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Events.Retry.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Events.Retry.ToString() -> string!
+Rocket.Surgery.LaunchPad.Events.Done
+Rocket.Surgery.LaunchPad.Events.Done.<Clone>$() -> Rocket.Surgery.LaunchPad.Events.Done!
+Rocket.Surgery.LaunchPad.Events.Done.Done() -> void
+Rocket.Surgery.LaunchPad.Events.Done.Equals(Rocket.Surgery.LaunchPad.Events.Done? other) -> bool
 Rocket.Surgery.LaunchPad.Events.EventReceiver
+Rocket.Surgery.LaunchPad.Events.IEventInbox<TRequest, TResponse>
+Rocket.Surgery.LaunchPad.Events.IEventInbox<TRequest, TResponse>.HandleAsync(string! eventId, string? source, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TResponse>>! handler, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+Rocket.Surgery.LaunchPad.Events.IEventInbox<TRequest, TResponse>.Subscription.get -> string!
+Rocket.Surgery.LaunchPad.Events.IEventReceiver
+Rocket.Surgery.LaunchPad.Events.IEventReceiver.ReceiveAsync(Rocket.Surgery.LaunchPad.Events.IncomingEvent! incoming, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Events.Outcome>
+Rocket.Surgery.LaunchPad.Events.IInboxStore
+Rocket.Surgery.LaunchPad.Events.IInboxStore.DeleteAsync(System.TimeSpan retention, int count, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+Rocket.Surgery.LaunchPad.Events.IInboxStore.VerifyAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.InboxRegistrationExtensions
+Rocket.Surgery.LaunchPad.Events.IncomingEvent
+Rocket.Surgery.LaunchPad.Events.IncomingEvent.<Clone>$() -> Rocket.Surgery.LaunchPad.Events.IncomingEvent!
+Rocket.Surgery.LaunchPad.Events.IncomingEvent.Content.get -> System.ReadOnlyMemory<byte>
+Rocket.Surgery.LaunchPad.Events.IncomingEvent.Content.init -> void
+Rocket.Surgery.LaunchPad.Events.IncomingEvent.DeliveryCount.get -> int
+Rocket.Surgery.LaunchPad.Events.IncomingEvent.DeliveryCount.init -> void
+Rocket.Surgery.LaunchPad.Events.IncomingEvent.Equals(Rocket.Surgery.LaunchPad.Events.IncomingEvent? other) -> bool
+Rocket.Surgery.LaunchPad.Events.IncomingEvent.Id.get -> string!
+Rocket.Surgery.LaunchPad.Events.IncomingEvent.Id.init -> void
+Rocket.Surgery.LaunchPad.Events.IncomingEvent.IncomingEvent() -> void
+Rocket.Surgery.LaunchPad.Events.IncomingEvent.Name.get -> string?
+Rocket.Surgery.LaunchPad.Events.IncomingEvent.Name.init -> void
+Rocket.Surgery.LaunchPad.Events.IncomingEvent.Source.get -> string?
+Rocket.Surgery.LaunchPad.Events.IncomingEvent.Source.init -> void
+Rocket.Surgery.LaunchPad.Events.IncomingEvent.Time.get -> System.DateTimeOffset?
+Rocket.Surgery.LaunchPad.Events.IncomingEvent.Time.init -> void
+Rocket.Surgery.LaunchPad.Events.IncomingEvent.TraceParent.get -> string?
+Rocket.Surgery.LaunchPad.Events.IncomingEvent.TraceParent.init -> void
+Rocket.Surgery.LaunchPad.Events.IncomingEvent.TraceState.get -> string?
+Rocket.Surgery.LaunchPad.Events.IncomingEvent.TraceState.init -> void
 Rocket.Surgery.LaunchPad.Events.IReceivedEvent
 Rocket.Surgery.LaunchPad.Events.IReceivedEvent.DeliveryCount.get -> int
 Rocket.Surgery.LaunchPad.Events.IReceivedEvent.Id.get -> string!
 Rocket.Surgery.LaunchPad.Events.IReceivedEvent.Source.get -> string?
 Rocket.Surgery.LaunchPad.Events.IReceivedEvent.Subscription.get -> string?
 Rocket.Surgery.LaunchPad.Events.IReceivedEvent.Time.get -> System.DateTimeOffset?
+Rocket.Surgery.LaunchPad.Events.Outcome
+Rocket.Surgery.LaunchPad.Events.Outcome.Outcome() -> void
+Rocket.Surgery.LaunchPad.Events.Outcome.Outcome(Rocket.Surgery.LaunchPad.Events.Done! value) -> void
+Rocket.Surgery.LaunchPad.Events.Outcome.Outcome(Rocket.Surgery.LaunchPad.Events.Reject! value) -> void
+Rocket.Surgery.LaunchPad.Events.Outcome.Outcome(Rocket.Surgery.LaunchPad.Events.Retry! value) -> void
+Rocket.Surgery.LaunchPad.Events.Outcome.Value.get -> object?
 Rocket.Surgery.LaunchPad.Events.Received<TEvent>
 Rocket.Surgery.LaunchPad.Events.Received<TEvent>.Deconstruct(out TEvent Event) -> void
 Rocket.Surgery.LaunchPad.Events.Received<TEvent>.DeliveryCount.get -> int
@@ -26,11 +80,46 @@ Rocket.Surgery.LaunchPad.Events.Received<TEvent>.Subscription.get -> string?
 Rocket.Surgery.LaunchPad.Events.Received<TEvent>.Subscription.init -> void
 Rocket.Surgery.LaunchPad.Events.Received<TEvent>.Time.get -> System.DateTimeOffset?
 Rocket.Surgery.LaunchPad.Events.Received<TEvent>.Time.init -> void
+Rocket.Surgery.LaunchPad.Events.ReceivedEventRejection
+Rocket.Surgery.LaunchPad.Events.ReceivedEventRejection.Create(Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity! problem) -> Rocket.Surgery.LaunchPad.Events.Outcome
+Rocket.Surgery.LaunchPad.Events.ReceivedEventRejection.ReceivedEventRejection() -> void
 Rocket.Surgery.LaunchPad.Events.ReceivedEventServiceCollectionExtensions
+Rocket.Surgery.LaunchPad.Events.ReceivingInstrumentation
+Rocket.Surgery.LaunchPad.Events.Reject
+Rocket.Surgery.LaunchPad.Events.Reject.<Clone>$() -> Rocket.Surgery.LaunchPad.Events.Reject!
+Rocket.Surgery.LaunchPad.Events.Reject.Deconstruct(out string! Reason) -> void
+Rocket.Surgery.LaunchPad.Events.Reject.Description.get -> string?
+Rocket.Surgery.LaunchPad.Events.Reject.Description.init -> void
+Rocket.Surgery.LaunchPad.Events.Reject.Equals(Rocket.Surgery.LaunchPad.Events.Reject? other) -> bool
+Rocket.Surgery.LaunchPad.Events.Reject.Reason.get -> string!
+Rocket.Surgery.LaunchPad.Events.Reject.Reason.init -> void
+Rocket.Surgery.LaunchPad.Events.Reject.Reject(string! Reason) -> void
+Rocket.Surgery.LaunchPad.Events.RejectReasons
+Rocket.Surgery.LaunchPad.Events.Retry
+Rocket.Surgery.LaunchPad.Events.Retry.<Clone>$() -> Rocket.Surgery.LaunchPad.Events.Retry!
+Rocket.Surgery.LaunchPad.Events.Retry.Deconstruct(out System.TimeSpan? Delay) -> void
+Rocket.Surgery.LaunchPad.Events.Retry.Delay.get -> System.TimeSpan?
+Rocket.Surgery.LaunchPad.Events.Retry.Delay.init -> void
+Rocket.Surgery.LaunchPad.Events.Retry.Equals(Rocket.Surgery.LaunchPad.Events.Retry? other) -> bool
+Rocket.Surgery.LaunchPad.Events.Retry.Reason.get -> string?
+Rocket.Surgery.LaunchPad.Events.Retry.Reason.init -> void
+Rocket.Surgery.LaunchPad.Events.Retry.Retry(System.TimeSpan? Delay = null) -> void
+static Rocket.Surgery.LaunchPad.Events.Done.operator !=(Rocket.Surgery.LaunchPad.Events.Done? left, Rocket.Surgery.LaunchPad.Events.Done? right) -> bool
+static Rocket.Surgery.LaunchPad.Events.Done.operator ==(Rocket.Surgery.LaunchPad.Events.Done? left, Rocket.Surgery.LaunchPad.Events.Done? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.EventReceiver.Create<TEvent, TRequest>(System.IServiceProvider! services, string! eventName, System.Func<TEvent, Rocket.Surgery.LaunchPad.Events.IncomingEvent!, TRequest!>! request) -> Rocket.Surgery.LaunchPad.Events.IEventReceiver!
+static Rocket.Surgery.LaunchPad.Events.InboxRegistrationExtensions.TryAddInbox(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! inbox, System.Func<System.IServiceProvider!, Rocket.Surgery.LaunchPad.Events.IInboxStore!>! store) -> bool
+static Rocket.Surgery.LaunchPad.Events.IncomingEvent.operator !=(Rocket.Surgery.LaunchPad.Events.IncomingEvent? left, Rocket.Surgery.LaunchPad.Events.IncomingEvent? right) -> bool
+static Rocket.Surgery.LaunchPad.Events.IncomingEvent.operator ==(Rocket.Surgery.LaunchPad.Events.IncomingEvent? left, Rocket.Surgery.LaunchPad.Events.IncomingEvent? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.Received<TEvent>.operator !=(Rocket.Surgery.LaunchPad.Events.Received<TEvent>? left, Rocket.Surgery.LaunchPad.Events.Received<TEvent>? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.Received<TEvent>.operator ==(Rocket.Surgery.LaunchPad.Events.Received<TEvent>? left, Rocket.Surgery.LaunchPad.Events.Received<TEvent>? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.ReceivedEventServiceCollectionExtensions.AddReceivedEvent<TEvent, TRequest>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rocket.Surgery.LaunchPad.Events.ReceivingInstrumentation.SetOutcome(System.Diagnostics.Activity! activity, Rocket.Surgery.LaunchPad.Events.Outcome outcome) -> void
+static Rocket.Surgery.LaunchPad.Events.ReceivingInstrumentation.SetRepeated(System.Diagnostics.Activity? activity) -> void
+static Rocket.Surgery.LaunchPad.Events.ReceivingInstrumentation.StartProcess(string! system, string! destination, string! subscription, string! eventName, Rocket.Surgery.LaunchPad.Events.IncomingEvent! incoming) -> System.Diagnostics.Activity!
+static Rocket.Surgery.LaunchPad.Events.Reject.operator !=(Rocket.Surgery.LaunchPad.Events.Reject? left, Rocket.Surgery.LaunchPad.Events.Reject? right) -> bool
+static Rocket.Surgery.LaunchPad.Events.Reject.operator ==(Rocket.Surgery.LaunchPad.Events.Reject? left, Rocket.Surgery.LaunchPad.Events.Reject? right) -> bool
+static Rocket.Surgery.LaunchPad.Events.Retry.operator !=(Rocket.Surgery.LaunchPad.Events.Retry? left, Rocket.Surgery.LaunchPad.Events.Retry? right) -> bool
+static Rocket.Surgery.LaunchPad.Events.Retry.operator ==(Rocket.Surgery.LaunchPad.Events.Retry? left, Rocket.Surgery.LaunchPad.Events.Retry? right) -> bool
 virtual Rocket.Surgery.LaunchPad.Events.Received<TEvent>.EqualityContract.get -> System.Type!
 virtual Rocket.Surgery.LaunchPad.Events.Received<TEvent>.Equals(Rocket.Surgery.LaunchPad.Events.Received<TEvent>? other) -> bool
 virtual Rocket.Surgery.LaunchPad.Events.Received<TEvent>.PrintMembers(System.Text.StringBuilder! builder) -> bool

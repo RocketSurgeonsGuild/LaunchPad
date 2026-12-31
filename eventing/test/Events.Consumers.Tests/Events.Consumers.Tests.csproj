@@ -6,6 +6,7 @@
     <ItemGroup>
         <!-- Makes this test project a Keryx host: it gets the mediator, LaunchPad's validation behavior and the behavior of the inbox. -->
         <PackageReference Include="Keryx" />
+        <PackageReference Include="Microsoft.Extensions.Hosting" />
         <ProjectReference Include="..\..\src\Events.Consumers\Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
     </ItemGroup>
 </Project>

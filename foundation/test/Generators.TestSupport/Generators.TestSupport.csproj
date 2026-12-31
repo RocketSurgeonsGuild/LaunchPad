@@ -32,8 +32,8 @@
         <!-- The rule attributes, which the transformers state in the schemas. -->
         <ProjectReference Include="$(FoundationSource)Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <!-- What the generated event hosts derive from and register. -->
-        <ProjectReference Include="$(EventingSource)ServerSentEvents/Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
-        <ProjectReference Include="$(EventingSource)SignalR/Rocket.Surgery.LaunchPad.SignalR.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.Producers.ServerSentEvents/Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.Producers.SignalR/Rocket.Surgery.LaunchPad.Events.Producers.SignalR.csproj" />
         <ProjectReference Include="$(FoundationSource)Analyzers/Rocket.Surgery.LaunchPad.Analyzers.csproj" />
     </ItemGroup>
 </Project>

@@ -1,74 +1,53 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Repository.Tests.Architecture;
 using Repository.Tests.Scaffolding;
 
 namespace Repository.Tests;
 
 /// <summary>
-///     Every area builds on foundation, so what foundation ships builds on no other area (ADR-0023). Its tests may reference any of them.
+///     Every area builds on foundation, so foundation compiles no file of another area and imports none (ADR-0023). What its packages reference
+///     is in <see cref="PackageRules" />, which can't see this.
 /// </summary>
 public partial class AreaTests
 {
     [Test]
-    public async Task Should_Build_Foundation_On_No_Other_Area()
+    public async Task Should_Use_No_File_Of_Another_Area_In_Foundation()
     {
         string[] files = [.. RepositoryFiles.Tracked.Where(z => z.StartsWith("foundation/src/", StringComparison.Ordinal) && ProjectFile().IsMatch(z))];
         await files.Should().NotBeEmpty();
         await files.SelectMany(z => Problems(z, RepositoryFiles.Read(z))).Should().BeEmpty();
+    }
 
-        // What the shared files add to every project, or to every package, is added to foundation's too. What they import is no reference.
-        string[] shared = ["Directory.Build.props", "Directory.Build.targets", "eng/Source.props", "eng/Source.targets"];
-        await shared.Where(RepositoryFiles.Tracked.Contains).SelectMany(z => Problems(z, RepositoryFiles.Read(z))).Where(z => z.Contains(" references ", StringComparison.Ordinal)).Should().BeEmpty();
+    // A reference that every package keeps for itself isn't in what NuGet writes for the rules of the packages.
+    [Test]
+    public async Task Should_Add_No_Project_Of_Another_Area_To_Every_Package()
+    {
+        string[] shared = [.. RepositoryFiles.Tracked.Where(static z => z is "Directory.Build.props" or "Directory.Build.targets" or "eng/Source.props" or "eng/Source.targets")];
+        await shared.Should().NotBeEmpty();
+        await shared.SelectMany(static z => XDocument.Parse(RepositoryFiles.Read(z)).Descendants("ProjectReference").Attributes("Include").Select(static z => z.Value)).Where(static z => OtherArea().IsMatch(z)).Should().BeEmpty();
     }
 
     [Test]
-    [Arguments("""<ProjectReference Include="../Hosting/Rocket.Surgery.LaunchPad.Hosting.csproj" />""", null)]
     [Arguments("""<Compile Include="../Shared/KeryxMediator.cs" />""", null)]
-    [Arguments(
-        """<ProjectReference Include="$(EventingSource)SignalR/Rocket.Surgery.LaunchPad.SignalR.csproj" />""",
-        "Rocket.Surgery.LaunchPad.Foundation references Rocket.Surgery.LaunchPad.SignalR, which is in eventing"
-    )]
-    [Arguments(
-        """<ProjectReference Include="..\Hosting\Rocket.Surgery.LaunchPad.Hosting.csproj;..\..\..\grpc\src\Grpc\Rocket.Surgery.LaunchPad.Grpc.csproj" />""",
-        "Rocket.Surgery.LaunchPad.Foundation references Rocket.Surgery.LaunchPad.Grpc, which is in grpc"
-    )]
-    [Arguments(
-        """<PackageReference Include="Rocket.Surgery.LaunchPad.Scalar" />""",
-        "Rocket.Surgery.LaunchPad.Foundation references Rocket.Surgery.LaunchPad.Scalar, which is in openapi"
-    )]
-    [Arguments("""<Compile Include="$(EventingSource)SignalR/A.cs" />""", "Rocket.Surgery.LaunchPad.Foundation uses $(EventingSource)SignalR/A.cs")]
-    public async Task Should_Name_The_Project_And_What_It_References(string item, string? message)
+    [Arguments("""<Compile Include="$(FoundationSource)Shared/KeryxMediator.cs" />""", null)]
+    [Arguments("""<Compile Include="$(EventingSource)Events/A.cs" />""", "$(EventingSource)Events/A.cs")]
+    [Arguments("""<Compile Include="A.cs;$(EventingSource)Events/A.cs" />""", "$(EventingSource)Events/A.cs")]
+    [Arguments("""<Import Project="$(GrpcTests)Shared.props" />""", "$(GrpcTests)Shared.props")]
+    public async Task Should_Name_The_Project_And_The_File(string item, string? path)
     {
-        string[] expected = message is null ? [] : [message];
-        await Problems("foundation/src/Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj", $"<Project><ItemGroup>{item}</ItemGroup></Project>").Should().BeEquivalentTo(expected);
+        string[] expected = path is null ? [] : [$"Rocket.Surgery.LaunchPad.Foundation uses {path}"];
+        await Problems("foundation/src/Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj", $"<Project>{item}</Project>").Should().BeEquivalentTo(expected);
     }
 
-    private static IEnumerable<string> Problems(string file, string text)
-    {
-        var name = Path.GetFileNameWithoutExtension(file);
-        foreach (var attribute in XDocument.Parse(text).Descendants().Attributes().Where(z => z.Name.LocalName is "Include" or "Project"))
-        {
-            foreach (var path in attribute.Value.Replace('\\', '/').Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
-            {
-                // A package has the name of its project.
-                var project = attribute.Parent!.Name.LocalName switch
-                {
-                    "ProjectReference" => Path.GetFileName(path),
-                    "PackageReference" => $"{path}.csproj",
-                    _ => null,
-                };
-                var target = project is null ? null : RepositoryFiles.SolutionProjects.FirstOrDefault(z => Path.GetFileName(z) == project);
-                if (target is not null)
-                {
-                    if (!target.StartsWith("foundation/", StringComparison.Ordinal)) yield return $"{name} references {Path.GetFileNameWithoutExtension(target)}, which is in {target.Split('/')[0]}";
-                }
-                else if (OtherArea().IsMatch(path))
-                {
-                    yield return $"{name} uses {path}";
-                }
-            }
-        }
-    }
+    private static IEnumerable<string> Problems(string file, string text) =>
+        XDocument.Parse(text)
+                 .Descendants()
+                 .Attributes()
+                 .Where(static z => z.Name.LocalName is "Include" or "Project")
+                 .SelectMany(static z => z.Value.Replace('\\', '/').Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                 .Where(static z => OtherArea().IsMatch(z))
+                 .Select(z => $"{Path.GetFileNameWithoutExtension(file)} uses {z}");
 
     [GeneratedRegex(@"\.(csproj|props|targets)$")]
     private static partial Regex ProjectFile();

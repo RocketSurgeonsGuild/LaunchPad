@@ -20,7 +20,7 @@ internal static class DesignTimeFactoryReader
     public const string JointBuilderNamespace = "Rocket.Surgery.LaunchPad.EntityFramework";
     public const string DbContext = "Microsoft.EntityFrameworkCore.DbContext";
     private const string FactoryInterface = "Microsoft.EntityFrameworkCore.Design.IDesignTimeDbContextFactory`1";
-    private const string OutboxExtensions = EventNames.OutboxNamespace + ".EventsModelBuilderExtensions";
+    private const string TablesExtensions = EventNames.TablesNamespace + ".EventsModelBuilderExtensions";
 
     // The template with which Primitives configures every DbContext of an application, and the method a DbContext can call itself.
     private const string PrimitivesExtensions = "Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesEntityFramework";
@@ -78,11 +78,11 @@ internal static class DesignTimeFactoryReader
 
     /// <summary>Whether <paramref name="context" /> doesn't add the outbox and the inbox to its model. What can't be seen in a referenced assembly counts as adding it.</summary>
     public static bool LeavesOutTheEvents(INamedTypeSymbol context, Compilation compilation, CancellationToken cancellationToken) =>
-        Overrides(context, "OnModelCreating", IsAddLaunchPadEvents, EventNames.OutboxAssembly, compilation, cancellationToken) is not true;
+        Overrides(context, "OnModelCreating", IsAddLaunchPadEvents, EventNames.TablesAssembly, compilation, cancellationToken) is not true;
 
     private static IEnumerable<INamedTypeSymbol> ReferencedHosts(Compilation compilation, CancellationToken cancellationToken) =>
         compilation.SourceModule.ReferencedAssemblySymbols
-                   .Where(a => a.Modules.Any(m => m.ReferencedAssemblies.Any(r => r.Name == EventNames.OutboxAssembly)))
+                   .Where(a => a.Modules.Any(m => m.ReferencedAssemblies.Any(r => EventNames.StoreAssemblies.Contains(r.Name))))
                    .SelectMany(a => EventHostReader.Types(a.GlobalNamespace, cancellationToken));
 
     // Whether the override a DbContext has of a method reaches a call, or null when it has none.
@@ -141,7 +141,7 @@ internal static class DesignTimeFactoryReader
     private static bool IsJointBuilder(IMethodSymbol method) =>
         method is { MethodKind: MethodKind.Constructor, ContainingType: { Name: JointBuilder } type } && type.ContainingNamespace.ToDisplayString() == JointBuilderNamespace;
 
-    private static bool IsAddLaunchPadEvents(IMethodSymbol method) => method.Name == AddLaunchPadEvents && method.ContainingType?.ToDisplayString() == OutboxExtensions;
+    private static bool IsAddLaunchPadEvents(IMethodSymbol method) => method.Name == AddLaunchPadEvents && method.ContainingType?.ToDisplayString() == TablesExtensions;
 
     private static bool IsConfigureDomainPrimitives(IMethodSymbol method) => method.Name == ConfigureDomainPrimitives && method.ContainingType?.ToDisplayString() == PrimitivesExtensions;
 

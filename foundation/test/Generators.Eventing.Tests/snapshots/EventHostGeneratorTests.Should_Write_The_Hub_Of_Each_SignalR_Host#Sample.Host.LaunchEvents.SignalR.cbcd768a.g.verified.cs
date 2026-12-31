@@ -27,12 +27,12 @@ namespace Sample.Host
             ArgumentNullException.ThrowIfNull(services);
             global::Rocket.Surgery.LaunchPad.Events.EventPublisherServiceCollectionExtensions.AddLaunchPadEvents(services);
             global::Rocket.Surgery.LaunchPad.Events.EventHostServiceCollectionExtensions.AddEventHost(services, __Metadata);
-            global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalREventHost.AddHub<__Hub>(services);
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.RocketLaunched>, global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.RocketLaunched>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.RocketLaunched>(provider, "RocketLaunched")));
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.Rockets.Retired>, global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.Rockets.Retired>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.Rockets.Retired>(provider, "RocketsRetired")));
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.CountdownHeld>, global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.CountdownHeld>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.CountdownHeld>(provider, "countdown.held")));
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.Outcome>, global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.Outcome>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.Outcome>(provider, "Outcome")));
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.Changed<global::Sample.Contracts.RocketLaunched>>, global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.Changed<global::Sample.Contracts.RocketLaunched>>>(static provider => new global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.Changed<global::Sample.Contracts.RocketLaunched>>(provider, "ChangedOfRocketLaunched")));
+            global::Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalREventHost.AddHub<__Hub>(services);
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.RocketLaunched>, global::Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.RocketLaunched>>(static provider => new global::Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.RocketLaunched>(provider, "RocketLaunched")));
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.Rockets.Retired>, global::Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.Rockets.Retired>>(static provider => new global::Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.Rockets.Retired>(provider, "RocketsRetired")));
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.CountdownHeld>, global::Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.CountdownHeld>>(static provider => new global::Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.CountdownHeld>(provider, "countdown.held")));
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.Outcome>, global::Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.Outcome>>(static provider => new global::Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.Outcome>(provider, "Outcome")));
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.Changed<global::Sample.Contracts.RocketLaunched>>, global::Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.Changed<global::Sample.Contracts.RocketLaunched>>>(static provider => new global::Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalRPusher<__Hub, global::Sample.Contracts.Changed<global::Sample.Contracts.RocketLaunched>>(provider, "ChangedOfRocketLaunched")));
             return services;
         }
 
@@ -43,7 +43,7 @@ namespace Sample.Host
         public static IEndpointConventionBuilder MapLaunchEvents(this IEndpointRouteBuilder endpoints)
         {
             ArgumentNullException.ThrowIfNull(endpoints);
-            var endpoint = global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalREventHost.MapHub<__Hub>(endpoints, "/events/launch", __Metadata, static options => ConfigureConnections(options));
+            var endpoint = global::Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalREventHost.MapHub<__Hub>(endpoints, "/events/launch", __Metadata, static options => ConfigureConnections(options));
             endpoint.RequireAuthorization("launch-control");
             endpoint.RequireAuthorization("badge");
             ConfigureEndpoint(endpoint);
@@ -60,7 +60,7 @@ namespace Sample.Host
         {
             Protocol = "wss",
             Route = "/events/launch",
-            AddressBindingsFactory = global::Rocket.Surgery.LaunchPad.AspNetCore.SignalR.SignalREventHost.AddressBindings
+            AddressBindingsFactory = global::Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalREventHost.AddressBindings
         };
         /// <summary>Customises the hub's endpoints, for example with CORS or a rate limit. Implement it in your part of <see cref="LaunchEvents" />.</summary>
         static partial void ConfigureEndpoint(IEndpointConventionBuilder endpoint);
