@@ -370,7 +370,8 @@ from `If-Match`, and the handler answers `PreconditionFailed` for a stale one. S
 
 A list operation can answer one page at a time: its response is Foundation's `CursorPage<T>` or `OffsetPage<T>`, and its request
 implements `ICursorPageRequest` (`After`, `Limit`) or `IOffsetPageRequest` (`Page`, `PageSize`). The HTTP servers send an RFC 8288 `Link`
-header for the other pages, and gRPC and GraphQL carry the page as it is. See [Paged responses](../api-generators/#paged-responses).
+header for the other pages, and gRPC and GraphQL carry the page as it is. `request.Within(defaultPageSize, maxPageSize)` gives the handler
+the page to read within your limits. See [Paged responses](../api-generators/#paged-responses).
 
 The samples' `ListRockets` and `ListLaunchRecords` answered a stream in 1.x and answer a page in 2.0. An application whose list operations
 are streams can keep them, since a stream still suits a caller that reads every item, but a caller that shows a few items at a time is

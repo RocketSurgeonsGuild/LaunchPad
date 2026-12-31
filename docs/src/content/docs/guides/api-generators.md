@@ -965,15 +965,22 @@ public static partial class ListRockets
     {
         private async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
         {
-            var (page, size) = (request.Page ?? 1, request.PageSize ?? 10);
+            var page = request.Within(defaultPageSize: 10, maxPageSize: 100);
             var query = dbContext.Rockets.Where(r => request.RocketType == null || r.Type == request.RocketType);
             var total = await query.LongCountAsync(cancellationToken);
-            var items = await query.OrderBy(r => r.SerialNumber).Skip((page - 1) * size).Take(size).Select(r => r.ToModel()).ToListAsync(cancellationToken);
-            return new OffsetPage<RocketModel>(items, page, size, total);
+            var items = await query.OrderBy(r => r.SerialNumber).Skip(page.Skip).Take(page.PageSize).Select(r => r.ToModel()).ToListAsync(cancellationToken);
+            return new OffsetPage<RocketModel>(items, page.Page, page.PageSize, total);
         }
     }
 }
 ```
+
+`Within` turns what the request asks for into a page to read, within limits your application chooses: the first page and your default size
+where the request doesn't say, never a page before the first, and a size from 1 to your maximum (a caller that asks for 0 gets 1). `Skip`
+is the number of items before the page. It stops at `int.MaxValue`, where `(page - 1) * size` would overflow and start over. A default
+or maximum below 1, or a default above the maximum, throws when a request is handled. A request for a cursor page has
+`request.LimitWithin(defaultLimit, maxLimit)`, which gives the number of items to read. Neither refuses a value. The validation rules above
+do that before the handler runs, so a caller that asks for 500 items gets a validation failure; without them it would get 100.
 
 The Minimal API and controller servers send an [RFC 8288](https://www.rfc-editor.org/rfc/rfc8288) `Link` header with each page. For
 `GET /v1/rockets?page=2&pageSize=3` of 7 rockets:
