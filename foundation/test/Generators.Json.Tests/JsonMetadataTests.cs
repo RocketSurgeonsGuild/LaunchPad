@@ -1,5 +1,5 @@
 using Microsoft.CodeAnalysis;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.CodeFixes;
+using Rocket.Surgery.LaunchPad.Analyzers.Json;
 
 namespace Generators.Json.Tests;
 

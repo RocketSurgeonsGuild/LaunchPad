@@ -5,7 +5,7 @@
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
         <!-- The files the generators write into a server, as an application compiles them. -->
-        <Compile Include="$(FoundationSource)Analyzers/Api/Sources/*.cs" LinkBase="Sources" />
+        <Compile Include="$(FoundationSource)Analyzers/Hosts/Sources/*.cs" LinkBase="Sources" />
         <!-- The pages the links are of. -->
         <ProjectReference Include="$(FoundationSource)Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <Using Include="Rocket.Surgery.LaunchPad.Api.Generated" />

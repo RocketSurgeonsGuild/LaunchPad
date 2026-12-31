@@ -5,8 +5,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
-using Rocket.Surgery.LaunchPad.Analyzers.Events;
+using Rocket.Surgery.LaunchPad.Analyzers.Core;
 using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Authorization;
@@ -258,7 +257,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
                 if (NotAsked(type, isRequest, isRule, attribute) is not { } reason) continue;
                 var nested = type.GetTypeMembers().Where(requests.Contains).Where(request => !request.IsAbstract).ToArray();
                 // The rule stays on an event host, whose endpoint asks it.
-                var properties = !EventHostReader.HasEndpoint(EventHostReader.TransportOf(type)) && nested is [{ } only] && !AccessStatements.IsDelivered(only) ? ImmutableDictionary<string, string?>.Empty.Add(RequestProperty, only.Name) : [];
+                var properties = !EventNames.HasEndpoint(EventNames.TransportOf(type)) && nested is [{ } only] && !AccessStatements.IsDelivered(only) ? ImmutableDictionary<string, string?>.Empty.Add(RequestProperty, only.Name) : [];
                 report(Diagnostic.Create(AuthorizationDiagnostics.RuleNotAsked, At(attribute, type, cancellationToken), properties, name, Name(type), reason));
             }
         }
@@ -266,7 +265,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
         // Who may connect to a host with an endpoint. A library's own is left alone, as an application can't change it.
         private void ReadEventHost(INamedTypeSymbol type, Action<Diagnostic> report, CancellationToken cancellationToken)
         {
-            if (!EventHostReader.HasEndpoint(EventHostReader.TransportOf(type)) || EventNames.EventHost(type) is not { } host) return;
+            if (!EventNames.HasEndpoint(EventNames.TransportOf(type)) || EventNames.EventHost(type) is not { } host) return;
             var rules = AccessStatements.Rules(type);
             if (rules is [{ Attribute: { } rule }, ..])
             {
@@ -281,7 +280,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
 
             // An attribute that nothing reads is reported itself (LPAD4011).
             var isStated = host.NamedArguments.Any(setting => setting is { Key: "Policy" or "Roles" or "AuthenticationSchemes" } or { Key: "AllowAnonymous", Value.Value: not false });
-            if (!isStated && !EventHostReader.IgnoredAttributes(type).Any()) report(Diagnostic.Create(AuthorizationDiagnostics.EventHostRuleMissing, At(type), type.Name));
+            if (!isStated && !EventHostAuthorization.IgnoredAttributes(type).Any()) report(Diagnostic.Create(AuthorizationDiagnostics.EventHostRuleMissing, At(type), type.Name));
         }
 
         private static void ReadAlternatives(INamedTypeSymbol type, ImmutableArray<Stated> rules, Action<Diagnostic> report)
@@ -297,7 +296,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
             if (IsReportedOnHost(type, attribute)) return null;
             if (requests.Within(type) is { } inside)
             {
-                if (isRule && EventHostReader.HasEndpoint(EventHostReader.TransportOf(type)))
+                if (isRule && EventNames.HasEndpoint(EventNames.TransportOf(type)))
                 {
                     return $"{Name(inside)} is inside the event host, and a request with a rule around it is refused; move the request out of the host";
                 }
@@ -307,7 +306,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
             }
 
             // Its endpoint asks it.
-            if (isRule && EventHostReader.HasEndpoint(EventHostReader.TransportOf(type))) return null;
+            if (isRule && EventNames.HasEndpoint(EventNames.TransportOf(type))) return null;
             if (isRequest)
             {
                 return AccessStatements.IsDelivered(type) ? "only LaunchPad delivers it, and a delivery has no caller to ask about"
@@ -507,9 +506,9 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
 
         private IEnumerable<AttributeData> IgnoredByHost(INamedTypeSymbol host)
         {
-            if (EventNames.EventHost(host) is { }) return EventHostReader.IgnoredAttributes(host);
+            if (EventNames.EventHost(host) is { }) return EventHostAuthorization.IgnoredAttributes(host);
             var operations = host.GetAttributes().Where(a => a.AttributeClass.Is(KnownNames.OperationAttribute)).ToArray();
-            return operations is [] ? [] : AuthorizationReader.IgnoredAttributes(host, HostInference.Infer(host, compilation).Kind, operations).Select(ignored => ignored.Attribute);
+            return operations is [] ? [] : HostAuthorization.IgnoredAttributes(host, HostInference.Infer(host, compilation).Kind, operations).Select(ignored => ignored.Attribute);
         }
 
         // With the classes around it: most requests are called Request.

@@ -30,8 +30,8 @@ public class NameTests
     [Test]
     [Arguments(NameUse.Assembly, "Rocket.Surgery.LaunchPad.Scalar", "JsonOptionsUsage.cs")]
     [Arguments(NameUse.Type, "Rocket.Surgery.LaunchPad.Events.IReceivedEvent", "JsonContextManifestGenerator.cs")]
-    [Arguments(NameUse.Namespace, "Rocket.Surgery.LaunchPad.Events", "FunctionReader.cs")]
-    [Arguments(NameUse.Package, "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus", "EventModels.cs")]
+    [Arguments(NameUse.Namespace, "Rocket.Surgery.LaunchPad.Events", "FunctionTarget.cs")]
+    [Arguments(NameUse.Package, "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus", "EventNames.cs")]
     [Arguments(NameUse.Assembly, "Rocket.Surgery.LaunchPad.Events.Consumers", "Rocket.Surgery.LaunchPad.Foundation.Templates.targets")]
     [Arguments(NameUse.Package, "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus", "Rocket.Surgery.LaunchPad.Detection.Events.targets")]
     [Arguments(NameUse.Assembly, "Rocket.Surgery.LaunchPad.Foundation", "JsonContextManifest.cs")]
@@ -71,15 +71,16 @@ public class NameTests
     )]
     // a generator: an assembly, a type, a type of another package than the one its message names, and a namespace beside a type's name
     [Arguments("JsonOptionsUsage.cs", "\"Rocket.Surgery.LaunchPad.Scalar\"", "\"Rocket.Surgery.LaunchPad.Scalars\"", "looks up the assembly Rocket.Surgery.LaunchPad.Scalars: no project")]
-    [Arguments("EventModels.cs", "Namespace + \".Outcome\"", "Namespace + \".Outcomes\"", "looks up Rocket.Surgery.LaunchPad.Events.Outcomes: no project of the solution has a package, an assembly, a namespace or a type with that name")]
+    [Arguments("EventNames.cs", "Namespace + \".Outcome\"", "Namespace + \".Outcomes\"", "looks up Rocket.Surgery.LaunchPad.Events.Outcomes: no project of the solution has a package, an assembly, a namespace or a type with that name")]
     [Arguments(
-        "EventModels.cs",
+        "EventNames.cs",
         "SubscriptionPackage = \"Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus\"",
         "SubscriptionPackage = \"Rocket.Surgery.LaunchPad.Events.AzureServiceBus\"",
-        "looks up the type Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.SubscriptionServiceCollectionExtensions: it is in Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus, not in Rocket.Surgery.LaunchPad.Events.AzureServiceBus"
+        "looks up the type Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.SubscriptionServiceCollectionExtensions: it is in Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus, not in Rocket.Surgery.LaunchPad.Events.AzureServiceBus",
+        "EventModels.cs"
     )]
     [Arguments(
-        "FunctionReader.cs",
+        "FunctionTarget.cs",
         "== \"Rocket.Surgery.LaunchPad.Events\"",
         "== \"Rocket.Surgery.LaunchPad.Validation\"",
         "looks up the type IReceivedEvent: no project of the solution has that type in the namespace Rocket.Surgery.LaunchPad.Validation"
@@ -99,14 +100,15 @@ public class NameTests
         "PrimitivesAssembly = \"Rocket.Surgery.LaunchPad.Foundation\"",
         "it is in Rocket.Surgery.LaunchPad.Primitives, not in Rocket.Surgery.LaunchPad.Foundation"
     )]
-    public async Task Should_Say_Where_A_Wrong_Name_Is_Used(string file, string right, string wrong, string message)
+    public async Task Should_Say_Where_A_Wrong_Name_Is_Used(string file, string right, string wrong, string message, string? usedIn = null)
     {
         var path = Files.Value.All.Keys.Single(z => z.EndsWith($"/{file}", StringComparison.Ordinal));
         await Files.Value.All[path].Should().Contain(right);
 
-        var found = Wrong(Collect(Files.Value.With(path, text => text.Replace(right, wrong, StringComparison.Ordinal)), path));
+        var user = usedIn is null ? path : Files.Value.All.Keys.Single(z => z.EndsWith($"/{usedIn}", StringComparison.Ordinal));
+        var found = Wrong(Collect(Files.Value.With(path, text => text.Replace(right, wrong, StringComparison.Ordinal)), user));
 
-        await found.Should().Contain(z => z.StartsWith($"{path}:", StringComparison.Ordinal) && z.Contains(message, StringComparison.Ordinal));
+        await found.Should().Contain(z => z.StartsWith($"{user}:", StringComparison.Ordinal) && z.Contains(message, StringComparison.Ordinal));
     }
 
     private static IEnumerable<NameLookup> Collect(SourceFiles files, string? only = null) =>

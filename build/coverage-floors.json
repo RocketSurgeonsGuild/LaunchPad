@@ -1,7 +1,7 @@
 {
   "Rocket.Surgery.LaunchPad.Analyzers": {
-    "lines": 94,
-    "branches": 87
+    "lines": 95,
+    "branches": 88
   },
   "Rocket.Surgery.LaunchPad.AspNetCore": {
     "lines": 96,
@@ -121,7 +121,7 @@
   },
   "Rocket.Surgery.LaunchPad.Primitives.Analyzers": {
     "lines": 95,
-    "branches": 81
+    "branches": 83
   },
   "Rocket.Surgery.LaunchPad.Scalar": {
     "lines": 93,

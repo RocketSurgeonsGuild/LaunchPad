@@ -6,8 +6,7 @@ using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
-
-using Rocket.Surgery.LaunchPad.Analyzers.EntityFramework;
+using Rocket.Surgery.LaunchPad.Analyzers.Eventing.EntityFramework;
 
 namespace Generators.Eventing.Tests;
 

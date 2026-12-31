@@ -1,8 +1,8 @@
 ﻿{
   FinalDiagnostics: [],
   GeneratorDiagnostics: {
-    Rocket.Surgery.LaunchPad.Analyzers.GraphqlOptionalPropertyTrackingGenerator: [],
-    Rocket.Surgery.LaunchPad.Analyzers.InheritFromGenerator: []
+    Rocket.Surgery.LaunchPad.Analyzers.Members.GraphqlOptionalPropertyTrackingGenerator: [],
+    Rocket.Surgery.LaunchPad.Analyzers.Members.InheritFromGenerator: []
   },
   References: [
     HotChocolate.Abstractions.dll,

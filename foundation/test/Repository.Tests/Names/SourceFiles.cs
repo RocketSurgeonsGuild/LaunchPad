@@ -59,6 +59,14 @@ internal sealed class SourceFiles
         new(new Dictionary<string, string>(All, StringComparer.Ordinal) { [path] = change(All[path]) }, Projects);
 
     /// <summary>
+    ///     The files and one more.
+    /// </summary>
+    /// <param name="path">The path of the new file.</param>
+    /// <param name="text">Its text.</param>
+    /// <returns>The files.</returns>
+    public SourceFiles Add(string path, string text) => new(new Dictionary<string, string>(All, StringComparer.Ordinal) { { path, text } }, Projects);
+
+    /// <summary>
     ///     The project a file belongs to: the one whose folder it is in.
     /// </summary>
     /// <param name="path">The file.</param>

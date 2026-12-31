@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using Rocket.Surgery.LaunchPad.Analyzers.Api;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi;
+using Rocket.Surgery.LaunchPad.Analyzers.Hosts;
+using Rocket.Surgery.LaunchPad.Analyzers.Hosts.MinimalApi;
 
 namespace Generators.Core.Tests;
 

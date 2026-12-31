@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Rocket.Surgery.Extensions.Testing.SourceGenerators;
-using Rocket.Surgery.LaunchPad.Analyzers;
+using Rocket.Surgery.LaunchPad.Analyzers.Members;
 using Rocket.Surgery.LaunchPad.Foundation;
 
 namespace Analyzers.Tests;
@@ -332,7 +332,7 @@ public class InheritFromCompileTests() : GeneratorTest()
         public void Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) =>
             context.RegisterSourceOutput(
                 context.CompilationProvider,
-                static (output, _) => output.AddSource("Late.g.cs", "#pragma warning disable CS1591\nnamespace Sample.Late { public class LateType; public class LateMarkAttribute : System.Attribute; } namespace Sample.Contracts { public class LateOfContracts; }")
+                static (output, _) => output.AddSource("Late.g.cs", "#pragma warning disable CS1591\nnamespace Sample.Late { public class LateType; public enum LateKind { First, Second } public class LateMarkAttribute : System.Attribute; public class LateInBoth; } namespace Sample.Contracts { public class LateOfContracts; public class LateInBoth; }")
             );
     }
 

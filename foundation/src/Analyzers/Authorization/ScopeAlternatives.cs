@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Authorization;
 

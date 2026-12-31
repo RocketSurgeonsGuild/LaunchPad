@@ -3,17 +3,17 @@ using System.Reflection;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
-using Rocket.Surgery.LaunchPad.Analyzers;
-using Rocket.Surgery.LaunchPad.Analyzers.Api;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.GraphQL;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Grpc;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Patch;
 using Rocket.Surgery.LaunchPad.Analyzers.Authorization;
-using Rocket.Surgery.LaunchPad.Analyzers.Events;
-using Rocket.Surgery.LaunchPad.Analyzers.Idempotency;
+using Rocket.Surgery.LaunchPad.Analyzers.Eventing;
+using Rocket.Surgery.LaunchPad.Analyzers.Grpc;
+using Rocket.Surgery.LaunchPad.Analyzers.Hosts;
+using Rocket.Surgery.LaunchPad.Analyzers.Hosts.Controllers;
+using Rocket.Surgery.LaunchPad.Analyzers.Hosts.MinimalApi;
+using Rocket.Surgery.LaunchPad.Analyzers.HotChocolate;
 using Rocket.Surgery.LaunchPad.Analyzers.Json;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
+using Rocket.Surgery.LaunchPad.Analyzers.Members;
+using Rocket.Surgery.LaunchPad.Analyzers.OpenApi;
 using Rocket.Surgery.LaunchPad.Analyzers.Validation;
 using Rocket.Surgery.LaunchPad.Primitives.Analyzers;
 using Rocket.Surgery.LaunchPad.Primitives.Analyzers.Registry;
@@ -568,8 +568,7 @@ public class GeneratorCachingTests
         }
     }
 
-    // Below the using directives: the tracking generators copy those with the comments above them, so a line there is a real change to them.
-    private static string LineAbove(string source) => source.Insert(source.IndexOf("namespace", StringComparison.Ordinal), "// A line above.\n");
+    private static string LineAbove(string source) => "// A line above.\n" + source;
 
     private static GeneratorRunResult Result(GeneratorDriver driver, Case test) => Result(driver, test.Generator);
 

@@ -28,7 +28,7 @@
     }
   ],
   GeneratorDiagnostics: {
-    Rocket.Surgery.LaunchPad.Analyzers.InheritFromGenerator: [
+    Rocket.Surgery.LaunchPad.Analyzers.Members.InheritFromGenerator: [
       {
         Id: LPAD0001,
         Title: Type must be made partial,

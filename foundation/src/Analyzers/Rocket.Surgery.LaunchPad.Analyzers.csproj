@@ -1,8 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <!--
         Every LaunchPad source generator, analyzer and code fix in one analyzer assembly, packed into Rocket.Surgery.LaunchPad.Foundation
-        (docs/adr/0004-one-generator-assembly.md): property tracking, InheritFrom and Mutable, under Api/ the operation host generators,
-        their analyzer and code fix, and under Validation/ the validator generator with its analyzers and code fixes. They share one description of Keryx (../Shared/KeryxMediator.cs).
+        (docs/adr/0026-the-generators-are-one-assembly-in-areas.md). Each folder is an area; GeneratorAreaTests says which may use which.
     -->
     <PropertyGroup>
         <TargetFramework>netstandard2.0</TargetFramework>
@@ -28,19 +27,19 @@
     </ItemGroup>
     <ItemGroup>
         <!-- Keryx by name: the one description of its requests and sender. -->
-        <Compile Include="../Shared/KeryxMediator.cs" Link="Api/Core/KeryxMediator.cs" />
+        <Compile Include="../Shared/KeryxMediator.cs" Link="Mediator/KeryxMediator.cs" />
         <!-- What a regular expression says in a schema, shared with Rocket.Surgery.LaunchPad.Primitives.Analyzers. -->
         <Compile Include="../Shared/Patterns/*.cs" LinkBase="Patterns" />
         <!-- The basics of all generators: values that compare, diagnostics, names, containing types, the types of an assembly and the text writer. -->
         <Compile Include="../Shared/Generation/*.cs" LinkBase="Generation" />
         <Using Include="Rocket.Surgery.LaunchPad.Generation" />
         <!-- The TypeInfoPropertyName the LPAD1030 code fix writes, shared with the JSON context Rocket.Surgery.LaunchPad.Foundation.Tasks writes. -->
-        <Compile Include="../Shared/JsonTypeInfoPropertyName.cs" Link="Api/CodeFixes/JsonTypeInfoPropertyName.cs" />
+        <Compile Include="../Shared/JsonTypeInfoPropertyName.cs" Link="Json/JsonTypeInfoPropertyName.cs" />
     </ItemGroup>
     <ItemGroup>
-        <!-- Helpers the generators write into a server (Api/Core/HelperSources.cs): embedded, not compiled here. Generators.Helpers.Tests compiles them. -->
-        <Compile Remove="Api/Sources/**/*.cs" />
-        <EmbeddedResource Include="Api/Sources/**/*.cs" LogicalName="Api.Sources.%(Filename)%(Extension)" />
+        <!-- Helpers the generators write into a server (Hosts/Operations/HelperSources.cs): embedded, not compiled here. Generators.Helpers.Tests compiles them. -->
+        <Compile Remove="Hosts/Sources/**/*.cs" />
+        <EmbeddedResource Include="Hosts/Sources/**/*.cs" LogicalName="Hosts.Sources.%(Filename)%(Extension)" />
     </ItemGroup>
     <!-- The generator is packed from wherever the build wrote it: an artifacts path (pack's artifacts-path option) moves it out of bin. -->
     <Target Name="_LaunchPadPackAnalyzer" BeforeTargets="_GetPackageFiles">

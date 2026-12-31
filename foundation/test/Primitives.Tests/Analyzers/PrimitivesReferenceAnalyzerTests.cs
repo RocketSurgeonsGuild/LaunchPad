@@ -1,5 +1,5 @@
 using Rocket.Surgery.Extensions.Testing.SourceGenerators;
-using Rocket.Surgery.LaunchPad.Analyzers.Primitives;
+using Rocket.Surgery.LaunchPad.Analyzers.Json;
 
 using static Primitives.Tests.Analyzers.AnalyzerTestSources;
 

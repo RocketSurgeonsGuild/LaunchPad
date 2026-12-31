@@ -54,7 +54,7 @@
     }
   ],
   GeneratorDiagnostics: {
-    Rocket.Surgery.LaunchPad.Analyzers.GraphqlOptionalPropertyTrackingGenerator: [
+    Rocket.Surgery.LaunchPad.Analyzers.Members.GraphqlOptionalPropertyTrackingGenerator: [
       {
         Id: LPAD0005,
         Title: The given declaration must match,
@@ -66,7 +66,7 @@
         Category: LaunchPad
       }
     ],
-    Rocket.Surgery.LaunchPad.Analyzers.PropertyTrackingGenerator: [
+    Rocket.Surgery.LaunchPad.Analyzers.Members.PropertyTrackingGenerator: [
       {
         Id: LPAD0005,
         Title: The given declaration must match,
