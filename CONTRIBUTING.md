@@ -204,7 +204,7 @@ cover of a line of a template counts together, but the outcomes of a branch don'
 the packages only (`.netconfig`). For the templates, the summary of the run lists the lines and branches that no test reaches.
 
 Test assemblies are not measured, but for six that run templates which no sample or test application runs as much of. The coverage tool writes the
-instrumented assembly over the one a test process was started from. On Linux that crashes the process, so these projects set
+instrumented assembly over the one a test process was started from. On Linux and macOS that crashes the process, so these projects set
 `LaunchPadCoverTestAssembly`, with which the process first puts a copy of its assembly in its place
 ([`CoveredTestAssembly.cs`](foundation/test/Shared/CoveredTestAssembly.cs)). To measure another one, add it to the module paths of
 `coverage.runsettings` and set the property; `CoveredTestAssemblyTests` compares the two.

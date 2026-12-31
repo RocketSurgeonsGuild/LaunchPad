@@ -2,6 +2,8 @@ using Keryx;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using Rocket.Surgery.LaunchPad.Foundation;
+using Rocket.Surgery.LaunchPad.Foundation.Generated;
 using Rocket.Surgery.LaunchPad.Validation;
 using Rocket.Surgery.LaunchPad.Validation.Rules;
 
@@ -200,6 +202,20 @@ public class RequestWithoutResponseBehaviorTests
     }
 
     [Test]
+    public async Task Should_Send_A_Valid_Request_Whose_Rule_Waits()
+    {
+        var catalog = new WaitingCatalog();
+        await using var services = Services(catalog);
+        await using var scope = services.CreateAsyncScope();
+
+        var sent = scope.ServiceProvider.GetRequiredService<ISender>().Send(new ReleasePad.Request("FREE")).AsTask();
+        await catalog.AnswerOnceAwaitedBy(sent);
+        await sent;
+
+        await services.GetRequiredService<Deliveries>().Count.Should().BeEqualTo(1);
+    }
+
+    [Test]
     public async Task Should_Throw_For_A_Request_Whose_Waiting_Rule_Fails()
     {
         var catalog = new WaitingCatalog();
@@ -212,6 +228,57 @@ public class RequestWithoutResponseBehaviorTests
 
         await exception!.Result.Failures.Select(z => z.Code).Should().BeEquivalentTo(["Taken",], CollectionOrdering.Matching);
         await services.GetRequiredService<Deliveries>().Count.Should().BeEqualTo(0);
+    }
+}
+
+/// <summary>
+///     Requests with a response in the mediator: Foundation's <c>LaunchPadValidatorBehavior</c> template answers one with errors with the
+///     <c>UnprocessableEntity</c> case. Validation.Transports.Tests has what a client gets of it.
+/// </summary>
+public class RequestWithResponseBehaviorTests
+{
+    [Test]
+    [Arguments("FREE", null)]
+    [Arguments("TAKEN", "Taken")]
+    public async Task Should_Answer_A_Request_Whose_Rule_Waits(string serial, string? code)
+    {
+        var catalog = new WaitingCatalog();
+        await using var services = new ServiceCollection()
+                                  .AddSingleton<ICatalog>(catalog)
+                                  .AddSingleton<IPostCodes, PostCodes>()
+                                  .AddSingleton(TimeProvider.System)
+                                  .AddSingleton<Deliveries>()
+                                  .AddValidationTestsValidators()
+                                  .AddLaunchPadValidationResults()
+                                  .AddKeryx()
+                                  .BuildServiceProvider(true);
+        await using var scope = services.CreateAsyncScope();
+
+        var sent = scope.ServiceProvider.GetRequiredService<ISender>().Send(new BookPad.Request(serial)).AsTask();
+        await catalog.AnswerOnceAwaitedBy(sent);
+        var result = await sent;
+
+        await ( result is UnprocessableEntity { Errors: { } errors } ? errors[nameof(BookPad.Request.Serial)].Single().Code : null ).Should().BeEqualTo(code);
+        await services.GetRequiredService<Deliveries>().Count.Should().BeEqualTo(code is null ? 1 : 0);
+    }
+}
+
+public sealed record BookedPad(string Serial);
+
+public readonly union BookPadResult(BookedPad, UnprocessableEntity);
+
+/// <summary>A request with a response whose validator waits, and takes a service.</summary>
+public static partial class BookPad
+{
+    public sealed record Request(string Serial) : IRequest<BookPadResult>;
+
+    private static void Validate(IValidationBuilder<Request> v, ICatalog catalog) =>
+        v.Ensure(x => x.Serial).MustAsync(catalog.IsFree).WithCode("Taken");
+
+    private static BookPadResult Handle(Request request, Deliveries deliveries)
+    {
+        deliveries.Add();
+        return new BookedPad(request.Serial);
     }
 }
 

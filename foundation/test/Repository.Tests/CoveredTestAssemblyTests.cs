@@ -6,7 +6,7 @@ namespace Repository.Tests;
 
 /// <summary>
 ///     Coverage is measured of a few test assemblies, for the templates nothing else runs. Each has <c>CoveredTestAssembly.cs</c>, without which its
-///     process crashes on Linux once its tests are done.
+///     process crashes on Linux and macOS once its tests are done.
 /// </summary>
 public class CoveredTestAssemblyTests
 {

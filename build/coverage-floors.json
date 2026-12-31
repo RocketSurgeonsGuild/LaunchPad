@@ -80,8 +80,8 @@
     "branches": 25
   },
   "LaunchPadValidatorBehavior": {
-    "lines": 87,
-    "branches": 73
+    "lines": 93,
+    "branches": 76
   },
   "Rocket.Surgery.LaunchPad.Analyzers": {
     "lines": 95,
@@ -165,7 +165,7 @@
   },
   "Rocket.Surgery.LaunchPad.Foundation": {
     "lines": 92,
-    "branches": 92
+    "branches": 94
   },
   "Rocket.Surgery.LaunchPad.Foundation.Tasks": {
     "lines": 86,
