@@ -13,7 +13,7 @@ Takes OpenAPI out of an application without routing, such as a worker service th
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3796-merge.Sha.f00a50cf820ceb5e7d1d3c77b38f2323a7174728/foundation/src/AspNetCore/Joints/OpenApiWithoutEndpointsJoint.cs#L28-L43)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3796-merge.Sha.c93340c028779895f3b240b344fb945e8d5d86c5/foundation/src/AspNetCore/Joints/OpenApiWithoutEndpointsJoint.cs#L28-L43)
 
 Register the Service part.
 

@@ -14,7 +14,7 @@ Only a caller who passes the ASP.NET Core policy of this name may send the reque
 - Name: `ToString`
 - Modifiers: `override`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3796-merge.Sha.f00a50cf820ceb5e7d1d3c77b38f2323a7174728/foundation/src/Authorization/RequirePolicyAttribute.cs#L38)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3796-merge.Sha.c93340c028779895f3b240b344fb945e8d5d86c5/foundation/src/Authorization/RequirePolicyAttribute.cs#L38)
 
 The rule as it is written on the request, which the log and the metrics of a refusal name.
 

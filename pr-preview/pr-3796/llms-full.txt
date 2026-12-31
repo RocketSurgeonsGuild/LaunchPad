@@ -1182,7 +1182,7 @@ An application may declare as many event hosts as it has groups of clients.
 
 [Section titled “Publishing”](#publishing)
 
-Inject `IEventPublisher`, which the package of any transport brings. A library that publishes and has no event host references `Rocket.Surgery.LaunchPad.Foundation.Events` itself:
+Inject `IEventPublisher`, which the package of any transport brings. A library that publishes and has no event host references `Rocket.Surgery.LaunchPad.Events.Producers` itself:
 
 ```csharp
 public static partial class LaunchRocket
@@ -1252,7 +1252,7 @@ In an ASP.NET Core application, reference Azure’s client library and the provi
 <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
 ```
 
-For these the [LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.AzureServiceBus` and `Rocket.Surgery.LaunchPad.EntityFramework.Events`. A worker, or a library that has the event host, references `Rocket.Surgery.LaunchPad.AzureServiceBus` in place of Azure’s library, and the SDK adds the outbox. Without the SDK, reference both packages yourself.
+For these the [LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus`, which sends, and `Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework`, which has the outbox. A worker, or a library that has the event host, references `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus` in place of Azure’s library, and the SDK adds the outbox. Without the SDK, reference both packages yourself.
 
 Declare the event host, and say which namespace it sends to:
 
@@ -1344,7 +1344,7 @@ public sealed class LaunchContextFactory : IDesignTimeDbContextFactory<LaunchCon
 
 [Section titled “The database”](#the-database)
 
-The outbox and the inbox use Entity Framework Core alone, so they need a relational database and no particular one. They are tested on **PostgreSQL**, **[SQL Server](#sql-server)** and **[SQLite](#sqlite)**. The SDK adds the package beside the providers of these three; beside another one, reference `Rocket.Surgery.LaunchPad.EntityFramework.Events` yourself.
+The outbox and the inbox use Entity Framework Core alone, so they need a relational database and no particular one. They are tested on **PostgreSQL**, **[SQL Server](#sql-server)** and **[SQLite](#sqlite)**. The SDK adds the packages beside the providers of these three; beside another one, reference `Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework` yourself to send, and `Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework` to receive.
 
 When the application starts, it checks what they count on: a query must neither see what another transaction has not committed yet, nor wait for it. It writes a row in a transaction, looks for it from a second connection, and rolls the transaction back. When the database fails this, the application stops with a message that says what is wrong. When the database can’t be reached at that moment, the application starts, and nothing is sent or received until the check has passed.
 
@@ -1358,7 +1358,7 @@ appsettings.json
 {
     "Logging": {
         "LogLevel": {
-            "Rocket.Surgery.LaunchPad.EntityFramework.Events.EventsDatabase": "None"
+            "Rocket.Surgery.LaunchPad.Events.EntityFramework.EventsDatabase": "None"
         }
     }
 }
@@ -1436,7 +1436,7 @@ Every instance of the application has a background service for the outbox. One o
 
 [Section titled “Sending from Azure Functions”](#sending-from-azure-functions)
 
-An Azure Functions application can send the outbox on a timer, and delete old events from the [inbox](#handled-once): beside the background service of another application, or in its place where no application is always running. Reference `Rocket.Surgery.LaunchPad.AzureFunctions.Events` in it, along with the packages and the event hosts of the application that publishes. The package has the function, `LaunchPadOutbox`; the application only sets its schedule, in the application setting `LaunchPadOutboxSchedule`:
+An Azure Functions application can send the outbox on a timer, and delete old events from the [inbox](#handled-once): beside the background services of another application, or in their place where no application is always running. Reference `Rocket.Surgery.LaunchPad.Events.AzureFunctions` in it, along with the packages and the event hosts of the application that publishes. The package has the function, `LaunchPadOutbox`; the application only sets its schedule, in the application setting `LaunchPadOutboxSchedule`:
 
 ```json
 {
@@ -1448,7 +1448,7 @@ An Azure Functions application can send the outbox on a timer, and delete old ev
 
 * **The setting is required.** Without it, Azure Functions logs an error and disables the function, and the application runs on without sending. It is an [NCRONTAB expression](https://learn.microsoft.com/azure/azure-functions/functions-bindings-timer#ncrontab-expressions), here every minute.
 * **A run sends everything that waits**, then gives the lease up. While another application holds the lease the run does nothing, so an application whose background service sends all the time leaves the function nothing to do. To leave sending to the function alone, set `SendInBackground` to `false` in the other applications.
-* **The background service is off in the application that has the function**, since Azure Functions may stop it while no function runs. Set `OutboxOptions.SendInBackground` and `InboxOptions.CleanInBackground` to `true` to have both, on a plan that is always on.
+* **The background services are off in the application that has the function**, since Azure Functions may stop it while no function runs. Set `OutboxOptions.SendInBackground` and `InboxOptions.CleanInBackground` to `true` to have both, on a plan that is always on.
 * **An event waits for the next run** when it can’t be sent. A run fails only when the database can’t be reached or used.
 * **A run that Azure Functions ends**, because it takes longer than the application’s `functionTimeout`, loses no event. The lease ends by itself, and a later run goes on.
 
@@ -1458,7 +1458,7 @@ Any other timer can do the same: inject `IEnumerable<IOutboxSender>` and call `S
 
 [Section titled “An outbox of your own”](#an-outbox-of-your-own)
 
-The outbox on Entity Framework Core is one implementation of what `Rocket.Surgery.LaunchPad.Foundation.Events` describes. Another database can have one, such as a document database whose documents hold their own events:
+The outbox on Entity Framework Core is one implementation of what `Rocket.Surgery.LaunchPad.Events.Producers` describes. Another database can have one, such as a document database whose documents hold their own events:
 
 * an `IEventOutbox<TEvent>` adds the event, made with `OutboxMessage.Create`, to what the application saves, and keeps the `EventCommit` it is given with it. Call its `CommittedAsync()`, or `EventCommit.AllCommittedAsync()` for several, once the changes are committed, and never when they aren’t: that is what [pushes the event to clients](#when-clients-get-an-event). It is null when no host does;
 * an `IEventTransaction`, registered as a scoped service, is optional. It makes an event no outbox keeps wait for a transaction that is open;
@@ -1509,7 +1509,7 @@ An application receives events over Azure Service Bus. It lists them on an event
 public static partial class PaymentEvents;
 ```
 
-Reference [Keryx](https://github.com/RocketSurgeonsGuild/Keryx) beside [the package that sends](#azure-service-bus), and the [LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving`. Without the SDK, reference both packages of LaunchPad and Keryx yourself. The `DbContext` is the one the handlers save their changes with, whose [inbox](#handled-once) has each event handled once. It can be left out when the application has only one. The identity needs the role **Azure Service Bus Data Receiver**.
+In an ASP.NET Core application, reference [Keryx](https://github.com/RocketSurgeonsGuild/Keryx) beside [Azure’s library](#azure-service-bus), and the [LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus`, which receives. It brings `Rocket.Surgery.LaunchPad.Events.Consumers`, for the handlers. Beside a database provider the SDK adds the inbox too, `Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework`. A worker, or a library that has the event host, references the first of them in place of Azure’s library, beside Keryx. Without the SDK, reference the first, the inbox and Keryx yourself. The `DbContext` is the one the handlers save their changes with, whose [inbox](#handled-once) has each event handled once. It can be left out when the application has only one. The identity needs the role **Azure Service Bus Data Receiver**.
 
 Each event has **one handler**. Declare a request derived from `Received<TEvent>`, with the handler beside it:
 
@@ -1661,7 +1661,7 @@ An application doesn’t receive while its [documents are written](#files-writte
 An Azure Functions application (isolated worker) receives with Service Bus triggers, so that Azure can stop it while there is nothing to handle, and starts it for an event. Reference one package more, and the event hosts and handlers stay as they are above:
 
 ```xml
-<PackageReference Include="Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions" />
+<PackageReference Include="Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions" />
 ```
 
 ```csharp
@@ -1671,6 +1671,8 @@ await host.RunAsync();
 ```
 
 LaunchPad adds the functions when the application starts, one for each event its hosts receive. You write none, and functions of your own work beside them. An application whose event hosts and handlers are all in a library needs no function of its own either.
+
+The package only receives. An application whose handlers publish events over Azure Service Bus references `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus` too.
 
 Two application settings are needed. The first says where to receive from; its name is `ServiceBus`, unless `ServiceBusTriggerOptions.Connection` says another. The second makes Azure Functions stop receiving before it stops the application:
 
@@ -1715,7 +1717,7 @@ A handler that goes on after its cancellation token is canceled can reach `funct
 
 [Section titled “Server-sent events”](#server-sent-events)
 
-Reference `Rocket.Surgery.LaunchPad.ServerSentEvents` in the application. The LaunchPad SDK can’t add it, since every ASP.NET Core application has server-sent events without a reference. Then map each event host:
+Reference `Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents` in the application. The LaunchPad SDK can’t add it, since every ASP.NET Core application has server-sent events without a reference. Then map each event host:
 
 ```csharp
 var app = await builder.ConfigureDovetail();
@@ -1816,7 +1818,7 @@ public static partial class LaunchEvents
 
 [Section titled “SignalR”](#signalr)
 
-Reference `Rocket.Surgery.LaunchPad.SignalR` in the application, declare a host over SignalR and map it. As with server-sent events, the SDK can’t add the package, and a Joint registers what the host needs:
+Reference `Rocket.Surgery.LaunchPad.Events.Producers.SignalR` in the application, declare a host over SignalR and map it. As with server-sent events, the SDK can’t add the package, and a Joint registers what the host needs:
 
 ```csharp
 [EventHost(EventTransport.SignalR, Policy = ["launch-control"])]
@@ -1940,7 +1942,7 @@ public sealed class CountdownHeldMessage
 
 [Section titled “AsyncAPI documents”](#asyncapi-documents)
 
-[AsyncAPI](https://www.asyncapi.com/) describes events the way OpenAPI describes requests. The LaunchPad SDK adds `Rocket.Surgery.LaunchPad.AsyncApi` to a project, application or library, that references the package of a transport; `LaunchPadEnableAsyncApi=false` [leaves it out](../integration-packages/#events). Without the SDK, reference it yourself. A Joint does the rest:
+[AsyncAPI](https://www.asyncapi.com/) describes events the way OpenAPI describes requests. The LaunchPad SDK adds `Rocket.Surgery.LaunchPad.Events.AsyncApi` to a project, application or library, that references the package of a transport; `LaunchPadEnableEventsAsyncApi=false` [leaves it out](../integration-packages/#events). Without the SDK, reference it yourself. A Joint does the rest:
 
 * The application serves an AsyncAPI 3.1 document for each audience and version its event hosts list events for, at `/asyncapi/{documentName}.json`: `/asyncapi/internal.json`, `/asyncapi/public-v2.json`. They have the names of the [OpenAPI documents](../../guides/api-generators/#audiences), and like those they are served in every environment and to anyone.
 * The Scalar viewer lists them after the OpenAPI documents, as `internal events` and `public-v2 events`.
@@ -2014,7 +2016,7 @@ An application that writes its OpenAPI documents at build time writes the AsyncA
 An AsyncAPI document is written as `{project}_{documentName}.json`, or `{project}_asyncapi-{documentName}.json` where an OpenAPI document has that name. The build doesn’t know where the application will run, so its files have the server `{host}`.
 
 * `--openapi-version` in `OpenApiGenerateDocumentsOptions` has no effect in an application with this package. Set the version in the application: `services.ConfigureAll<OpenApiOptions>(options => options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0)`.
-* An application with this package that applies no Joints calls `services.AddLaunchPadAsyncApi()` even without an event host, or this build step fails (“Unable to find service type”). `LaunchPadEnableAsyncApi=false` leaves the package out instead.
+* An application with this package that applies no Joints calls `services.AddLaunchPadAsyncApi()` even without an event host, or this build step fails (“Unable to find service type”). `LaunchPadEnableEventsAsyncApi=false` leaves the package out instead.
 * A project with `<TargetFrameworks>` that is built or published with `-f` gets no files of either kind. Build it without `-f`.
 * A build that changed nothing doesn’t write the files again.
 
@@ -2081,7 +2083,7 @@ A log message of LaunchPad that names one event has the event’s ID in the prop
 
 [Section titled “Native AOT”](#native-aot)
 
-Event hosts over server-sent events and SignalR, and the AsyncAPI documents, work under native AOT and use no reflection for JSON. **The outbox and the inbox don’t**, because [Entity Framework Core](../../guides/json-and-native-aot/#what-isnt-supported-under-native-aot) doesn’t, so neither does an event host that sends over Azure Service Bus. One that only receives does with its inbox turned off (`Inbox = false`). `Rocket.Surgery.LaunchPad.AzureServiceBus` itself does too, which is the part that sends a message. Publishing an application with the documents prints [warnings of the library that writes them](../../guides/json-and-native-aot/#what-isnt-supported-under-native-aot).
+Event hosts over server-sent events and SignalR, and the AsyncAPI documents, work under native AOT and use no reflection for JSON. **The outbox and the inbox don’t**, because [Entity Framework Core](../../guides/json-and-native-aot/#what-isnt-supported-under-native-aot) doesn’t, so neither does an event host that sends over Azure Service Bus. One that only receives does with its inbox turned off (`Inbox = false`). `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus` itself, the part that sends a message, does too. Publishing an application with the documents prints [warnings of the library that writes them](../../guides/json-and-native-aot/#what-isnt-supported-under-native-aot).
 
 LPAD1030 reports an event that no JSON context declares, and publishing one throws. The JSON context LaunchPad writes covers the events of referenced libraries: those marked `[Event]`, and those listed by an event host in a library, sent or received. For an event declared in the application’s own project, or one of a library that marks nothing, declare a [context of your own](../../guides/json-and-native-aot/#chaining-a-context-of-your-own). A library with an event host is told LPAD1030 all the same, since it can’t see the context of the application that will use it; `LaunchPadApiRequireJsonContext=false` in the library turns that off.
 
@@ -2154,29 +2156,27 @@ Each package exports the [Joints](../joints/) for its pair of technologies and d
 
 The types of a package are in the namespace of its ID, or one below it, its joints included. The `LaunchPadValidator` component of `Rocket.Surgery.LaunchPad.Validation.Blazor` is in the namespace `Rocket.Surgery.LaunchPad.Validation.Blazor`, so a `using` says which package a type comes from. There are two exceptions:
 
-* `Rocket.Surgery.LaunchPad.Foundation.Events` and `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving` share the namespace `Rocket.Surgery.LaunchPad.Events`, as an application uses their types together.
+* `Rocket.Surgery.LaunchPad.Events`, `Rocket.Surgery.LaunchPad.Events.Producers` and `Rocket.Surgery.LaunchPad.Events.Consumers` share the namespace `Rocket.Surgery.LaunchPad.Events`, as an application uses their types together.
 * `Rocket.Surgery.LaunchPad.Foundation` holds what several packages build on in the namespace of its feature: `Rocket.Surgery.LaunchPad.Validation` for validation, and `Rocket.Surgery.LaunchPad.EntityFramework` for the options of a `DbContext` in its migrations.
-
-The packages of events don’t follow the rule yet: `ServerSentEvents`, `SignalR` and `AsyncApi` have their types below `Rocket.Surgery.LaunchPad.AspNetCore`, `AzureFunctions.Events` below `Rocket.Surgery.LaunchPad.AzureFunctions`, and the joints of `AzureServiceBus.AzureFunctions` are below `Rocket.Surgery.LaunchPad.AzureServiceBus`.
 
 ## The packages the SDK chooses
 
 [Section titled “The packages the SDK chooses”](#the-packages-the-sdk-chooses)
 
-| The project references                                     | The SDK adds                                                                                                                   |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| a [host model](../host-models/)                            | `Rocket.Surgery.LaunchPad.Hosting`                                                                                             |
-| the `WebApplication` host model                            | `Rocket.Surgery.LaunchPad.AspNetCore`, `.OpenApi`, `.Scalar`, and `.AspNetCore.Mvc` unless `PublishAot` or `IsAotCompatible`   |
-| `.AspNetCore` or `.AspNetCore.Mvc` of LaunchPad, elsewhere | `.OpenApi`, so that the operations of its hosts are in the [OpenAPI documents](../../guides/api-generators/#openapi-documents) |
-| `NodaTime`                                                 | `.NodaTime`, and `.NodaTime.HotChocolate` / `.NodaTime.StrawberryShake` with those libraries                                   |
-| `NetTopologySuite`                                         | `.Spatial`, and `.StrawberryShake.Spatial` with StrawberryShake                                                                |
-| LaunchPad’s validation (always)                            | the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                                                 |
-| `HotChocolate`                                             | `.HotChocolate`                                                                                                                |
-| `StrawberryShake`                                          | `.StrawberryShake`                                                                                                             |
-| `Grpc.AspNetCore`                                          | `.Grpc`                                                                                                                        |
-| `Azure.Messaging.ServiceBus`                               | `.AzureServiceBus`, its outbox, inbox and what receives, in an ASP.NET Core application (see [Events](#events))                |
-| an event transport of LaunchPad                            | `.AsyncApi` (see [Events](#events))                                                                                            |
-| `.Authorization` of LaunchPad                              | `.Authorization.AspNetCore`, in an ASP.NET Core application ([access rules](../authorization/#aspnet-core))                    |
+| The project references                                     | The SDK adds                                                                                                                                               |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a [host model](../host-models/)                            | `Rocket.Surgery.LaunchPad.Hosting`                                                                                                                         |
+| the `WebApplication` host model                            | `Rocket.Surgery.LaunchPad.AspNetCore`, `.OpenApi`, `.Scalar`, and `.AspNetCore.Mvc` unless `PublishAot` or `IsAotCompatible`                               |
+| `.AspNetCore` or `.AspNetCore.Mvc` of LaunchPad, elsewhere | `.OpenApi`, so that the operations of its hosts are in the [OpenAPI documents](../../guides/api-generators/#openapi-documents)                             |
+| `NodaTime`                                                 | `.NodaTime`, and `.NodaTime.HotChocolate` / `.NodaTime.StrawberryShake` with those libraries                                                               |
+| `NetTopologySuite`                                         | `.Spatial`, and `.StrawberryShake.Spatial` with StrawberryShake                                                                                            |
+| LaunchPad’s validation (always)                            | the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                                                                             |
+| `HotChocolate`                                             | `.HotChocolate`                                                                                                                                            |
+| `StrawberryShake`                                          | `.StrawberryShake`                                                                                                                                         |
+| `Grpc.AspNetCore`                                          | `.Grpc`                                                                                                                                                    |
+| `Azure.Messaging.ServiceBus`                               | `.Events.Producers.AzureServiceBus` and its outbox, and beside `Keryx` what receives and its inbox, in an ASP.NET Core application (see [Events](#events)) |
+| an event transport of LaunchPad                            | `.Events.AsyncApi` (see [Events](#events))                                                                                                                 |
+| `.Authorization` of LaunchPad                              | `.Authorization.AspNetCore`, in an ASP.NET Core application ([access rules](../authorization/#aspnet-core))                                                |
 
 LaunchPad has [validation of its own](../validation/), in `Rocket.Surgery.LaunchPad.Foundation`, and a validation failure is an error case of the response. Foundation writes a validation behavior into each application that uses Keryx, LaunchPad’s mediator. The behavior checks each request that has rules before the handler runs and answers one that fails with the `UnprocessableEntity` case of its response (see [validation](../../guides/api-generators/#validation)). Each transport answers that case in its own error shape, as it does any error case, so no transport needs a package to report those failures. For a response without that case, which LPAD1045 reports, the behavior throws `ValidationFailedException`. The Validation packages do the rest: `Rocket.Surgery.LaunchPad.Validation.Blazor` validates forms, and each of the four answers a `ValidationFailedException`, that of the behavior or one of your own (`ThrowIfInvalid()`), in its transport’s error shape. The SDK adds the Blazor package to a Blazor WebAssembly application and to a project that references `Microsoft.AspNetCore.Components.Web`. A Blazor Server application references it itself: it gets Blazor from the shared framework, which is no package reference for the SDK to detect.
 
@@ -2186,22 +2186,23 @@ LaunchPad has [validation of its own](../validation/), in `Rocket.Surgery.Launch
 
 These packages carry the [events](../events/) of an application’s event hosts, and describe them. None sends, stores or serves anything until the project, or a library it uses, declares an event host.
 
-| The project has                                                                                                                                                                                   | The SDK adds                                           | Left out by                                                                |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------- |
-| `Azure.Messaging.ServiceBus`, in an ASP.NET Core application                                                                                                                                      | `Rocket.Surgery.LaunchPad.AzureServiceBus`             | `LaunchPadEnableAzureServiceBus`                                           |
-| `Rocket.Surgery.LaunchPad.AzureServiceBus`, added or referenced, and `Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.SqlServer` or `Microsoft.EntityFrameworkCore.Sqlite` | `Rocket.Surgery.LaunchPad.EntityFramework.Events`      | `LaunchPadEnableEntityFrameworkEvents` or `LaunchPadEnableAzureServiceBus` |
-| `Rocket.Surgery.LaunchPad.AzureServiceBus`, added or referenced, and `Keryx`                                                                                                                      | `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving` | `LaunchPadEnableEventsReceiving` or `LaunchPadEnableAzureServiceBus`       |
-| a reference to `Rocket.Surgery.LaunchPad.ServerSentEvents`, `.SignalR` or `.AzureServiceBus`, in any kind of project                                                                              | `Rocket.Surgery.LaunchPad.AsyncApi`                    | `LaunchPadEnableAsyncApi`                                                  |
-| `Rocket.Surgery.LaunchPad.AzureServiceBus` added by the first rule, unless `PublishAot` or `IsAotCompatible`                                                                                      | `Rocket.Surgery.LaunchPad.AsyncApi`                    | `LaunchPadEnableAsyncApi` or `LaunchPadEnableAzureServiceBus`              |
+| The project has                                                                                                                                                                                                                                                                      | The SDK adds                                                | Left out by                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `Azure.Messaging.ServiceBus`, in an ASP.NET Core application                                                                                                                                                                                                                         | `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus` | `LaunchPadEnableEventsAzureServiceBus`                                                                             |
+| the same, and `Keryx` or `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions`                                                                                                                                                                                  | `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus` | `LaunchPadEnableEventsConsumers` or `LaunchPadEnableEventsAzureServiceBus`                                         |
+| `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus`, added or referenced, and `Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.SqlServer` or `Microsoft.EntityFrameworkCore.Sqlite`                                                                   | `Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework` | `LaunchPadEnableEventsEntityFramework` or `LaunchPadEnableEventsAzureServiceBus`                                   |
+| `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus`, added or referenced, or `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions`, and one of the same three                                                                                           | `Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework` | `LaunchPadEnableEventsEntityFramework`, `LaunchPadEnableEventsConsumers` or `LaunchPadEnableEventsAzureServiceBus` |
+| a reference to `Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents`, `Rocket.Surgery.LaunchPad.Events.Producers.SignalR`, `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus` or `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus`, in any kind of project | `Rocket.Surgery.LaunchPad.Events.AsyncApi`                  | `LaunchPadEnableEventsAsyncApi`, or `LaunchPadEnableEventsAzureServiceBus` for the last two                        |
+| `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus` added by the first rule, unless `PublishAot` or `IsAotCompatible`                                                                                                                                                        | `Rocket.Surgery.LaunchPad.Events.AsyncApi`                  | `LaunchPadEnableEventsAsyncApi` or `LaunchPadEnableEventsAzureServiceBus`                                          |
 
-* **Reference `Rocket.Surgery.LaunchPad.ServerSentEvents` and `Rocket.Surgery.LaunchPad.SignalR` yourself.** Every ASP.NET Core application has server-sent events and SignalR from the shared framework, so no reference tells an application with event hosts from any other. LPAD4002 says which package is missing.
-* **Reference `Rocket.Surgery.LaunchPad.AzureFunctions.Events` yourself too.** It adds a function to the application and turns the background service of the outbox and the inbox off there, so the SDK never adds it.
-* **Reference `Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions` yourself too**, in an Azure Functions application that [receives events](../events/#receiving-in-azure-functions). It adds a function for each of them. With `Keryx` beside it the SDK adds `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving`, and with the provider of Entity Framework Core for PostgreSQL, SQL Server or SQLite the inbox, `Rocket.Surgery.LaunchPad.EntityFramework.Events`.
+* **Reference `Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents` and `Rocket.Surgery.LaunchPad.Events.Producers.SignalR` yourself.** Every ASP.NET Core application has server-sent events and SignalR from the shared framework, so no reference tells an application with event hosts from any other. LPAD4002 says which package is missing.
+* **Reference `Rocket.Surgery.LaunchPad.Events.AzureFunctions` yourself too.** It adds a function to the application and turns the background service of the outbox and the inbox off there, so the SDK never adds it.
+* **Reference `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions` yourself too**, in an Azure Functions application that [receives events](../events/#receiving-in-azure-functions). It adds a function for each of them. With the provider of Entity Framework Core for PostgreSQL, SQL Server or SQLite beside it the SDK adds the inbox, `Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework`. An application that also sends references `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus`, and gets the outbox for that.
 * **An application that only receives, without a database,** sets `Inbox = false` on its event hosts, as the [inbox](../events/#handled-once) needs a `DbContext`. LPAD4040 and LPAD4041 say so.
-* **A library that has only handlers of received events** references `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving` itself, as it has no transport.
-* **`Rocket.Surgery.LaunchPad.AsyncApi` needs the ASP.NET Core shared framework**, also in a worker or a library, and in whatever uses that library. A worker that references `Rocket.Surgery.LaunchPad.AzureServiceBus` therefore needs the ASP.NET Core runtime where it runs, such as the `aspnet` container image instead of `runtime`. `LaunchPadEnableAsyncApi=false` avoids that.
-* **A worker or a library references `Rocket.Surgery.LaunchPad.AzureServiceBus` itself.** `Azure.Messaging.ServiceBus` doesn’t say that there is an event host, and outside ASP.NET Core the package would change an application that has none: it brings `Rocket.Surgery.LaunchPad.Foundation`, whose Joints give every `HttpClient` retries and service discovery. `Rocket.Surgery.LaunchPad.AspNetCore` has brought that to an ASP.NET Core application already.
-* **`Rocket.Surgery.LaunchPad.AsyncApi` changes one thing without an event host**: an application that writes its OpenAPI documents at build time [sets their version in code](../events/#files-written-by-the-build), as `--openapi-version` has no effect with the package.
+* **A library that has only handlers of received events** references `Rocket.Surgery.LaunchPad.Events.Consumers` itself, as it has no transport.
+* **`Rocket.Surgery.LaunchPad.Events.AsyncApi` needs the ASP.NET Core shared framework**, also in a worker or a library, and in whatever uses that library. A worker that references `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus` or `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus` therefore needs the ASP.NET Core runtime where it runs, such as the `aspnet` container image instead of `runtime`. `LaunchPadEnableEventsAsyncApi=false` avoids that.
+* **A worker or a library references `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus` to send and `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus` to receive itself.** `Azure.Messaging.ServiceBus` doesn’t say that there is an event host, and outside ASP.NET Core the packages would change an application that has none: they bring `Rocket.Surgery.LaunchPad.Foundation`, whose Joints give every `HttpClient` retries and service discovery. `Rocket.Surgery.LaunchPad.AspNetCore` has brought that to an ASP.NET Core application already.
+* **`Rocket.Surgery.LaunchPad.Events.AsyncApi` changes one thing without an event host**: an application that writes its OpenAPI documents at build time [sets their version in code](../events/#files-written-by-the-build), as `--openapi-version` has no effect with the package.
 * **A switch is for one project.** A package that a library references reaches the applications that use the library, so set the switch in the library, or in a `Directory.Build.props` for both.
 * A Blazor WebAssembly application never gets the documents, as the browser has no ASP.NET Core shared framework.
 
@@ -2424,7 +2425,7 @@ Every package the SDKs add is native AOT compatible, except the ones LaunchPad s
 </Project>
 ```
 
-The packages that follow from a library the project references, such as `Rocket.Surgery.LaunchPad.HotChocolate` for Hot Chocolate, are added either way: the project chose that library. `Rocket.Surgery.LaunchPad.AsyncApi` is added for an [event transport](../integration-packages/#events) the project chose, and publishing with it prints warnings of the libraries it is built on. [JSON and native AOT](../../guides/json-and-native-aot/#package-compatibility) lists which packages are compatible.
+The packages that follow from a library the project references, such as `Rocket.Surgery.LaunchPad.HotChocolate` for Hot Chocolate, are added either way: the project chose that library. `Rocket.Surgery.LaunchPad.Events.AsyncApi` is added for an [event transport](../integration-packages/#events) the project chose, and publishing with it prints warnings of the libraries it is built on. [JSON and native AOT](../../guides/json-and-native-aot/#package-compatibility) lists which packages are compatible.
 
 ## Opting in
 
@@ -2614,7 +2615,7 @@ Blazor WebAssembly has an exporter of its own, `LaunchPadWebAssemblyOtlpExporter
 
 `LaunchPadEventsInstrumentationJoint` is the exception: it adds the [traces of events](../events/#tracing) to OpenTelemetry in an application on the generic host or ASP.NET Core that references `Joinery.Dovetail.OpenTelemetry`.
 
-`LaunchPadInboxBehavior` is not a Joint but a Keryx behavior: it has the [inbox](../events/#handled-once) handle each received event once. An application that uses Keryx and references `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving` gets it.
+`LaunchPadInboxBehavior` is not a Joint but a Keryx behavior: it has the [inbox](../events/#handled-once) handle each received event once. An application that uses Keryx and references `Rocket.Surgery.LaunchPad.Events.Consumers` gets it.
 
 `LaunchPadJointDbContextOptionsBuilder` is not a Joint but a class, `JointDbContextOptionsBuilder<TContext>`, with which a [design-time factory](../events/#a-design-time-factory) applies the application’s Joints. An application on the generic host or ASP.NET Core that references `Microsoft.EntityFrameworkCore` gets it.
 
@@ -4432,8 +4433,8 @@ Only [direct references](../../concepts/integration-packages/#direct-references)
 Server-sent events and SignalR are part of ASP.NET Core, so there is no library to reference for them. An application that declares an [event host](../../concepts/events/) over one of them references LaunchPad’s package for it itself:
 
 ```xml
-<PackageReference Include="Rocket.Surgery.LaunchPad.ServerSentEvents" Version="1.0.0" />
-<PackageReference Include="Rocket.Surgery.LaunchPad.SignalR" Version="1.0.0" />
+<PackageReference Include="Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents" Version="1.0.0" />
+<PackageReference Include="Rocket.Surgery.LaunchPad.Events.Producers.SignalR" Version="1.0.0" />
 ```
 
 In an ASP.NET Core application, an event host over [Azure Service Bus](../../concepts/events/#azure-service-bus) follows the libraries it uses:
@@ -4443,11 +4444,11 @@ In an ASP.NET Core application, an event host over [Azure Service Bus](../../con
 <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
 ```
 
-The first adds `Rocket.Surgery.LaunchPad.AzureServiceBus`, which sends, and both together `Rocket.Surgery.LaunchPad.EntityFramework.Events`, whose outbox keeps the events with the application’s own changes, and whose inbox has each received event handled once. With `Keryx` beside the first, it gets `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving`, to [receive events](../../concepts/events/#receiving-events). `Rocket.Surgery.LaunchPad.AzureFunctions.Events`, which sends that outbox and cleans the inbox [from an Azure Functions application](../../concepts/events/#sending-from-azure-functions), is never added: reference it yourself. The same goes for `Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions`, with which such an application [receives events](../../concepts/events/#receiving-in-azure-functions). A worker or a library references `Rocket.Surgery.LaunchPad.AzureServiceBus` in place of `Azure.Messaging.ServiceBus`.
+The first adds `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus`, which sends, and both together `Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework`, whose outbox keeps the events with the application’s own changes. With `Keryx` beside the first, it gets `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus`, to [receive events](../../concepts/events/#receiving-events), and beside both `Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework`, whose inbox has each received event handled once. `Rocket.Surgery.LaunchPad.Events.AzureFunctions`, which sends that outbox and cleans the inbox [from an Azure Functions application](../../concepts/events/#sending-from-azure-functions), is never added: reference it yourself. The same goes for `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions`, with which such an application [receives events](../../concepts/events/#receiving-in-azure-functions). A worker or a library references `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus` to send and `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus` to receive, in place of `Azure.Messaging.ServiceBus`.
 
-Each of these packages brings `Rocket.Surgery.LaunchPad.Foundation.Events`, which has `IEventPublisher`. Reference that one alone in a library that publishes events and leaves it to the application how they are sent. A library that only declares events needs Foundation.
+Each package that sends brings `Rocket.Surgery.LaunchPad.Events.Producers`, which has `IEventPublisher`. Reference that one alone in a library that publishes events and leaves it to the application how they are sent. A library that only declares events needs Foundation.
 
-A project that references a transport package also gets `Rocket.Surgery.LaunchPad.AsyncApi`, which describes those events in [AsyncAPI documents](../../concepts/events/#asyncapi-documents). [Integration packages](../../concepts/integration-packages/#events) has the exact rules, and what they mean for a worker or a library.
+A project that references a transport package also gets `Rocket.Surgery.LaunchPad.Events.AsyncApi`, which describes those events in [AsyncAPI documents](../../concepts/events/#asyncapi-documents). [Integration packages](../../concepts/integration-packages/#events) has the exact rules, and what they mean for a worker or a library.
 
 [Access rules](../../concepts/authorization/) on requests are opt-in, and no library stands for them. A project that declares requests references the package itself:
 
@@ -4476,7 +4477,7 @@ Set the technology’s `LaunchPadEnable<Technology>` property to `false`. That r
 </PropertyGroup>
 ```
 
-`LaunchPadEnableHosting`, `LaunchPadEnableAspNetCore` and `LaunchPadEnableOpenTelemetry` turn off the packages that come with the host model; `LaunchPadEnableOtlpExporter` turns off the OTLP exporter alone. `LaunchPadEnableAsyncApi` turns off the AsyncAPI documents of events, `LaunchPadEnableAzureServiceBus` what Azure Service Bus adds, and `LaunchPadEnableEntityFrameworkEvents` its outbox and inbox alone. Dovetail’s own packages have properties of their own, such as `DovetailEnableSerilog` and `DovetailEnableOpenTelemetry`.
+`LaunchPadEnableHosting`, `LaunchPadEnableAspNetCore` and `LaunchPadEnableOpenTelemetry` turn off the packages that come with the host model; `LaunchPadEnableOtlpExporter` turns off the OTLP exporter alone. `LaunchPadEnableEventsAsyncApi` turns off the AsyncAPI documents of events, `LaunchPadEnableEventsAzureServiceBus` what Azure Service Bus adds, `LaunchPadEnableEventsConsumers` what receives, and `LaunchPadEnableEventsEntityFramework` its outbox and inbox alone. Dovetail’s own packages have properties of their own, such as `DovetailEnableSerilog` and `DovetailEnableOpenTelemetry`.
 
 ## Logging and telemetry sinks
 
@@ -4848,14 +4849,10 @@ Program.cs
 
 ```csharp
 using Microsoft.EntityFrameworkCore;
-
-
 using Rocket.Surgery.LaunchPad.AspNetCore;
-using Rocket.Surgery.LaunchPad.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Foundation;
-
-
 using Sample.LaunchControl;
 
 
@@ -4904,7 +4901,7 @@ Sample.Tracking.csproj
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" PrivateAssets="all" />
     <PackageReference Include="Keryx" Version="0.2.2" />
-    <PackageReference Include="Rocket.Surgery.LaunchPad.ServerSentEvents" Version="1.0.0" />
+    <PackageReference Include="Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents" Version="1.0.0" />
     <ProjectReference Include="..\Sample.Events\Sample.Events.csproj" />
   </ItemGroup>
 </Project>
@@ -5122,14 +5119,10 @@ Program.cs
 
 ```csharp
 using Microsoft.EntityFrameworkCore;
-
-
 using Rocket.Surgery.LaunchPad.AspNetCore;
-using Rocket.Surgery.LaunchPad.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Foundation;
-
-
 using Sample.Tracking;
 
 
@@ -5392,8 +5385,8 @@ The services are deployed one at a time, and events wait in outboxes, subscripti
 
 [Section titled “Where it runs”](#where-it-runs)
 
-* **Databases.** The outbox and the inbox work on any relational database of Entity Framework Core, and are tested on PostgreSQL, SQL Server and SQLite. For one of these, change the provider’s package and `UseNpgsql`, and make the migrations with it. [SQL Server](../../concepts/events/#sql-server) needs read committed snapshot isolation, and [SQLite](../../concepts/events/#sqlite) has one writer at a time, so every other write waits while a handler runs. For another database, also reference `Rocket.Surgery.LaunchPad.EntityFramework.Events` yourself, and try it out first: the [check at startup](../../concepts/events/#the-database) finds only part of what can go wrong.
-* **Azure Functions.** An application there receives through Service Bus triggers with `Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions`, and the event hosts and handlers stay as they are here. `Rocket.Surgery.LaunchPad.AzureFunctions.Events` sends an outbox on a timer. Read [Receiving in Azure Functions](../../concepts/events/#receiving-in-azure-functions) first: one setting there keeps events out of the dead-letter queue.
+* **Databases.** The outbox and the inbox work on any relational database of Entity Framework Core, and are tested on PostgreSQL, SQL Server and SQLite. For one of these, change the provider’s package and `UseNpgsql`, and make the migrations with it. [SQL Server](../../concepts/events/#sql-server) needs read committed snapshot isolation, and [SQLite](../../concepts/events/#sqlite) has one writer at a time, so every other write waits while a handler runs. For another database, also reference `Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework` to send and `Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework` to receive, and try it out first: the [check at startup](../../concepts/events/#the-database) finds only part of what can go wrong.
+* **Azure Functions.** An application there receives through Service Bus triggers with `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions`, and the event hosts and handlers stay as they are here. `Rocket.Surgery.LaunchPad.Events.AzureFunctions` sends an outbox on a timer. Read [Receiving in Azure Functions](../../concepts/events/#receiving-in-azure-functions) first: one setting there keeps events out of the dead-letter queue.
 * **Native AOT.** Event hosts over server-sent events and SignalR, and the AsyncAPI documents, work. The outbox and the inbox don’t, as Entity Framework Core doesn’t, so neither do the two services of this guide. A service that only receives does with `Inbox = false` on its event host; its handlers then have to be safe to run twice.
 * **Authorization.** Who may connect to an event host is said with its own [settings](../../concepts/events/#who-receives-an-event). The package [`Rocket.Surgery.LaunchPad.Authorization`](../../concepts/authorization/) doesn’t cover received events yet: an application that references it refuses all of them ([#3583](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3583)).
 
@@ -5737,30 +5730,35 @@ The metadata is for the documents only. ASP.NET Core writes what a Minimal API h
 
 What works under native AOT lives in its own packages. A package that sets `IsAotCompatible` has no trimming or native AOT warning in its own code; where a dependency can’t be AOT compatible, the part that needs it is in a separate package named for what it is, which references the AOT compatible one. A package whose dependencies aren’t usable under native AOT doesn’t claim it.
 
-| Package                                                   | Native AOT | Notes                                                                                                                                                                                        |
-| --------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Rocket.Surgery.LaunchPad.Foundation`                     | yes        |                                                                                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.Primitives`                     | yes        |                                                                                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.AspNetCore`                     | yes        | Minimal APIs, problem details, the HTTP JSON options and Serilog request logging.                                                                                                            |
-| `Rocket.Surgery.LaunchPad.OpenApi`                        | yes        | The OpenAPI documents.                                                                                                                                                                       |
-| `Rocket.Surgery.LaunchPad.AspNetCore.Mvc`                 | **no**     | MVC Core with application parts, the MVC API explorer, MVC’s JSON options and client error mapping, Serilog filters for actions and pages. ASP.NET Core doesn’t support MVC with native AOT. |
-| `Rocket.Surgery.LaunchPad.Grpc`                           | yes        | ASP.NET Core gRPC supports native AOT. gRPC services generated code first from operation hosts use protobuf-net’s runtime model, which doesn’t.                                              |
-| `Rocket.Surgery.LaunchPad.Authorization`                  | yes        | Access rules of requests.                                                                                                                                                                    |
-| `Rocket.Surgery.LaunchPad.Authorization.AspNetCore`       | yes        | Their caller in ASP.NET Core, and the refusal at an endpoint.                                                                                                                                |
-| `Rocket.Surgery.LaunchPad.AsyncApi`                       | yes        | The library that writes the documents warns (below).                                                                                                                                         |
-| `Rocket.Surgery.LaunchPad.Foundation.Events`              | yes        |                                                                                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving`    | yes        | The request of a received event.                                                                                                                                                             |
-| `Rocket.Surgery.LaunchPad.ServerSentEvents`               | yes        | The event hosts’ endpoints.                                                                                                                                                                  |
-| `Rocket.Surgery.LaunchPad.SignalR`                        | yes        | The event hosts’ hubs over JSON. ASP.NET Core’s MessagePack protocol for SignalR doesn’t support native AOT.                                                                                 |
-| `Rocket.Surgery.LaunchPad.AzureServiceBus`                | yes        | Sending needs the outbox too, which isn’t supported (below). An event host that only receives works with `Inbox = false`.                                                                    |
-| `Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions` | **no**     | The Service Bus triggers: the Azure Functions worker doesn’t support native AOT.                                                                                                             |
-| `Rocket.Surgery.LaunchPad.EntityFramework.Events`         | **no**     | The outbox and the inbox: Entity Framework Core doesn’t support native AOT yet (below).                                                                                                      |
-| `Rocket.Surgery.LaunchPad.AzureFunctions.Events`          | **no**     | The timer that sends the outbox, which isn’t supported (below).                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.StrawberryShake`                | yes        |                                                                                                                                                                                              |
-| `Rocket.Surgery.LaunchPad.NodaTime`                       | yes        | LaunchPad’s own System.Text.Json converters for every NodaTime type; NodaTime.Serialization.SystemTextJson isn’t AOT compatible yet.                                                         |
-| `Rocket.Surgery.LaunchPad.Spatial`                        | yes        | Geometries only: GeoJSON features aren’t supported under native AOT (below).                                                                                                                 |
-| `Rocket.Surgery.LaunchPad.HotChocolate`                   | **no**     | Hot Chocolate’s server isn’t usable under native AOT yet (below).                                                                                                                            |
-| `Rocket.Surgery.LaunchPad.Authorization.HotChocolate`     | **no**     | The caller of access rules in GraphQL fields, for the same reason.                                                                                                                           |
+| Package                                                                    | Native AOT | Notes                                                                                                                                                                                        |
+| -------------------------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Rocket.Surgery.LaunchPad.Foundation`                                      | yes        |                                                                                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.Primitives`                                      | yes        |                                                                                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.AspNetCore`                                      | yes        | Minimal APIs, problem details, the HTTP JSON options and Serilog request logging.                                                                                                            |
+| `Rocket.Surgery.LaunchPad.OpenApi`                                         | yes        | The OpenAPI documents.                                                                                                                                                                       |
+| `Rocket.Surgery.LaunchPad.AspNetCore.Mvc`                                  | **no**     | MVC Core with application parts, the MVC API explorer, MVC’s JSON options and client error mapping, Serilog filters for actions and pages. ASP.NET Core doesn’t support MVC with native AOT. |
+| `Rocket.Surgery.LaunchPad.Grpc`                                            | yes        | ASP.NET Core gRPC supports native AOT. gRPC services generated code first from operation hosts use protobuf-net’s runtime model, which doesn’t.                                              |
+| `Rocket.Surgery.LaunchPad.Authorization`                                   | yes        | Access rules of requests.                                                                                                                                                                    |
+| `Rocket.Surgery.LaunchPad.Authorization.AspNetCore`                        | yes        | Their caller in ASP.NET Core, and the refusal at an endpoint.                                                                                                                                |
+| `Rocket.Surgery.LaunchPad.Events.AsyncApi`                                 | yes        | The library that writes the documents warns (below).                                                                                                                                         |
+| `Rocket.Surgery.LaunchPad.Events`                                          | yes        |                                                                                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.Events.Producers`                                | yes        | The publisher, and the sender of an outbox.                                                                                                                                                  |
+| `Rocket.Surgery.LaunchPad.Events.Consumers`                                | yes        | The request of a received event, and what a transport and an inbox implement for receiving.                                                                                                  |
+| `Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents`               | yes        | The event hosts’ endpoints.                                                                                                                                                                  |
+| `Rocket.Surgery.LaunchPad.Events.Producers.SignalR`                        | yes        | The event hosts’ hubs over JSON. ASP.NET Core’s MessagePack protocol for SignalR doesn’t support native AOT.                                                                                 |
+| `Rocket.Surgery.LaunchPad.Events.AzureServiceBus`                          | yes        | What sending and receiving over Azure Service Bus share.                                                                                                                                     |
+| `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus`                | yes        | Sending needs the outbox too, which isn’t supported (below).                                                                                                                                 |
+| `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus`                | yes        | An event host that only receives works with `Inbox = false`.                                                                                                                                 |
+| `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions` | **no**     | The Service Bus triggers: the Azure Functions worker doesn’t support native AOT.                                                                                                             |
+| `Rocket.Surgery.LaunchPad.Events.EntityFramework`                          | **no**     | What the outbox and the inbox share: Entity Framework Core doesn’t support native AOT yet (below).                                                                                           |
+| `Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework`                | **no**     | The outbox, for the same reason.                                                                                                                                                             |
+| `Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework`                | **no**     | The inbox, for the same reason.                                                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.Events.AzureFunctions`                           | **no**     | The timer that sends the outbox, which isn’t supported (below).                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.StrawberryShake`                                 | yes        |                                                                                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.NodaTime`                                        | yes        | LaunchPad’s own System.Text.Json converters for every NodaTime type; NodaTime.Serialization.SystemTextJson isn’t AOT compatible yet.                                                         |
+| `Rocket.Surgery.LaunchPad.Spatial`                                         | yes        | Geometries only: GeoJSON features aren’t supported under native AOT (below).                                                                                                                 |
+| `Rocket.Surgery.LaunchPad.HotChocolate`                                    | **no**     | Hot Chocolate’s server isn’t usable under native AOT yet (below).                                                                                                                            |
+| `Rocket.Surgery.LaunchPad.Authorization.HotChocolate`                      | **no**     | The caller of access rules in GraphQL fields, for the same reason.                                                                                                                           |
 
 `foundation/test/Api/Aot/Packages.Aot` roots the AOT compatible packages and publishes them with `PublishAot` on every pull request that changes them. It fails on any warning except the dependency warnings `foundation/test/Api/Aot/Packages.Aot/dependency-warnings.txt` lists, which are the ones below. `foundation/test/Api/Aot/Authorization.Aot` is a console application that checks that access rules hold under native AOT. `foundation/test/Api/Aot/Api.Aot.Application` is an application wired by its Joints, whose OpenAPI and AsyncAPI documents have to be the same under native AOT as under JIT.
 
@@ -5770,13 +5768,13 @@ What works under native AOT lives in its own packages. A package that sets `IsAo
 
 **MVC.** ASP.NET Core doesn’t support controllers, Razor Pages or views with native AOT. Reference `Rocket.Surgery.LaunchPad.AspNetCore.Mvc` only in an application that uses them; `Rocket.Surgery.LaunchPad.AspNetCore` alone gives Minimal APIs and problem details.
 
-**Entity Framework Core.** Its support for native AOT is experimental: it needs every query compiled ahead of time, and builds no model from the application’s types at run time. `Rocket.Surgery.LaunchPad.EntityFramework.Events` is built on it, so an application with an event host over Azure Service Bus can’t be published with `PublishAot`, unless the host only receives and turns its [inbox](../../concepts/events/#handled-once) off.
+**Entity Framework Core.** Its support for native AOT is experimental: it needs every query compiled ahead of time, and builds no model from the application’s types at run time. LaunchPad’s outbox and inbox are built on it, so an application with an event host over Azure Service Bus can’t be published with `PublishAot`, unless the host only receives and turns its [inbox](../../concepts/events/#handled-once) off.
 
 **Hot Chocolate.** Most Hot Chocolate packages declare `IsAotCompatible`, but `HotChocolate.Types` still produces trimming and AOT warnings, `HotChocolate.Data` (filtering, sorting, projections) and `GreenDonut` declare nothing, and a native AOT server fails at startup unless `HotChocolate.Types` is kept from trimming ([ChilliCream/graphql-platform#10566](https://github.com/ChilliCream/graphql-platform/issues/10566)). `Rocket.Surgery.LaunchPad.HotChocolate` uses `HotChocolate.Data` to name nested filter and sort types, so it doesn’t claim `IsAotCompatible`. Strong IDs need nothing from it: the [Primitives HotChocolate Joint](../../concepts/domain-primitives/#in-openapi-graphql-ef-core-and-dapper) makes each one an `ID` scalar (by default) from a registry written at build time.
 
 **GeoJSON features.** `Rocket.Surgery.LaunchPad.Spatial` adds NetTopologySuite.IO.GeoJSON4STJ’s converters. Its geometry converters are AOT safe; its converters for `IFeature`, `FeatureCollection` and `IAttributesTable` serialize the id, the attributes and the geometry with `JsonSerializer` by their runtime type, so a native AOT publish warns (IL2104, IL3053 for `NetTopologySuite.IO.GeoJSON4STJ`). Under native AOT they only work for values a JSON context in the options knows, and anything else throws `NotSupportedException`. Serialize geometries, or a type of your own that holds one, rather than features. No System.Text.Json GeoJSON library is AOT compatible today.
 
-**AsyncAPI documents** work, but publishing an application with `Rocket.Surgery.LaunchPad.AsyncApi`, which the LaunchPad SDK adds for the package of an [event transport](../../concepts/integration-packages/#events), prints warnings (IL2104, IL3053) for `Bielu.AspNetCore.AsyncApi`, `ByteBard.AsyncAPI` and `System.Reflection.DispatchProxy`. They are about attributes, comments and settings those libraries read through reflection, which LaunchPad doesn’t use. An application that turns warnings into errors has to leave these two out (`WarningsNotAsErrors`), or the package (`LaunchPadEnableAsyncApi=false`).
+**AsyncAPI documents** work, but publishing an application with `Rocket.Surgery.LaunchPad.Events.AsyncApi`, which the LaunchPad SDK adds for the package of an [event transport](../../concepts/integration-packages/#events), prints warnings (IL2104, IL3053) for `Bielu.AspNetCore.AsyncApi`, `ByteBard.AsyncAPI` and `System.Reflection.DispatchProxy`. They are about attributes, comments and settings those libraries read through reflection, which LaunchPad doesn’t use. An application that turns warnings into errors has to leave these two out (`WarningsNotAsErrors`), or the package (`LaunchPadEnableEventsAsyncApi=false`).
 
 **Code first gRPC services.** The gRPC services LaunchPad generates from operation hosts serialize with protobuf-net’s runtime model, which reflects over contracts and emits IL, so they don’t work under native AOT. `Rocket.Surgery.LaunchPad.Grpc` itself is AOT compatible.
 
