@@ -101,7 +101,16 @@ public sealed partial class EventDeliveryHandler(IOptions<AzureServiceBusOptions
     {
         var limit = delivery.MaxDuration is { } most && most < options.Value.MaxHandlingTime ? most : options.Value.MaxHandlingTime;
         using var time = new CancellationTokenSource(limit, timeProvider);
-        using var handling = CancellationTokenSource.CreateLinkedTokenSource(time.Token, delivery.Lost, delivery.Abort);
+        using var handling = CancellationTokenSource.CreateLinkedTokenSource(time.Token, delivery.Lost);
+        // Whether it is the application's stop that cancels the handler, and not its time or its lock, which may be over before or after that.
+        var isStopped = false;
+        using var stop = delivery.Abort.Register(
+            () =>
+            {
+                isStopped = !handling.IsCancellationRequested;
+                handling.Cancel();
+            }
+        );
         // One that never ends takes the place of another event for good, and nothing else would say so.
         var goesOn = timeProvider.CreateTimer(_ => LogGoesOn(subscription.Topic, incoming.Id, limit), null, limit + _ending, Timeout.InfiniteTimeSpan);
         await using var _ = goesOn.ConfigureAwait(false);
@@ -115,7 +124,9 @@ public sealed partial class EventDeliveryHandler(IOptions<AzureServiceBusOptions
         catch (Exception e)
         {
             EventsInstrumentation.Fail(span, e);
-            if (delivery.Abort.IsCancellationRequested) LogStopped(subscription.Topic, incoming.Id);
+            // An HttpClient whose own timeout is over says that it was cancelled too.
+            if (isStopped && e is OperationCanceledException { InnerException: not TimeoutException }) LogStopped(subscription.Topic, incoming.Id);
+            else if (delivery.Abort.IsCancellationRequested) LogFailedAtStop(e, subscription.Topic, incoming.Id, incoming.DeliveryCount);
             else LogFailed(e, subscription.Topic, incoming.Id, incoming.DeliveryCount);
             // Not its text, which can have anything in it: whoever can read the queue isn't always who can read the log.
             return new Retry { Reason = e.GetType().FullName };
@@ -152,6 +163,10 @@ public sealed partial class EventDeliveryHandler(IOptions<AzureServiceBusOptions
 
     [LoggerMessage(LogLevel.Error, "{EventName} ({CloudEventId}) could not be handled at delivery {DeliveryCount}; it is delivered again after a delay")]
     private partial void LogFailed(Exception exception, string eventName, string cloudEventId, int deliveryCount);
+
+    // Only a warning: SqlClient, for one, says with an error of its own that a query was cancelled, and nothing here can tell that from another.
+    [LoggerMessage(LogLevel.Warning, "{EventName} ({CloudEventId}) could not be handled at delivery {DeliveryCount}, while the application stops; the event is delivered again")]
+    private partial void LogFailedAtStop(Exception exception, string eventName, string cloudEventId, int deliveryCount);
 
     [LoggerMessage(LogLevel.Warning, "The handler of {EventName} ({CloudEventId}) asked for another delivery at delivery {DeliveryCount}: {Reason}")]
     private partial void LogRetry(string eventName, string cloudEventId, int deliveryCount, string? reason);
