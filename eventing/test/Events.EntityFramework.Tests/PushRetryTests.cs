@@ -44,6 +44,33 @@ public class PushRetryTests(TestDatabase database) : PushTest(database)
         await Logs.Of(LogLevel.Warning).Count().Should().BeEqualTo(inDoubt ? 1 : 0);
     }
 
+    // The row that a rollback to a savepoint took is written again, so the event isn't in doubt any more. The strategy refuses the query that would
+    // find that out.
+    [Test]
+    public async Task Should_Push_What_Is_Saved_Again_After_A_Rollback_To_A_Savepoint()
+    {
+        var clients = new Clients();
+        using var host = Build(clients, services => services.ConfigureDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, retries: true)));
+        await using var app = new Scope(host);
+        await using var transaction = await app.Context.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            var begun = await app.Context.Database.BeginTransactionAsync(Cancellation);
+            await begun.CreateSavepointAsync("pad", Cancellation);
+            await app.Publish("39A");
+            await app.Context.SaveChangesAsync(false, Cancellation);
+            await begun.RollbackToSavepointAsync("pad", Cancellation);
+            await app.Save();
+            return begun;
+        });
+
+        await transaction.CommitAsync(Cancellation);
+
+        await Pushes(host);
+        await clients.Pushed.Should().BeEquivalentTo(["39A"]);
+        await ( await Waiting(host) ).Should().BeEqualTo(1);
+        await Logs.Of(LogLevel.Warning).Should().BeEmpty();
+    }
+
     // The pattern of Entity Framework Core's docs: the changes stay pending until the transaction is known to be committed.
     [Test]
     public async Task Should_Push_Once_When_A_Transaction_Is_Retried()

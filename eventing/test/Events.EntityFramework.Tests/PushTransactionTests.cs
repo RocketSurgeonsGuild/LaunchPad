@@ -202,6 +202,31 @@ public class PushTransactionTests(TestDatabase database) : PushTest(database)
         await clients.Pushed.Should().BeEquivalentTo(commit ? ["39A"] : (string[])[]);
     }
 
+    // What the context saves goes with the transaction it is enlisted in, whichever one is around it, so that is the one an event waits for.
+    [Test]
+    public async Task Should_Wait_For_The_Transaction_The_Context_Is_Enlisted_In_Inside_Another()
+    {
+        SkipSqlite("has no support for System.Transactions");
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var app = new Scope(host);
+        using var transaction = new CommittableTransaction();
+        await app.Context.Database.OpenConnectionAsync(Cancellation);
+        app.Context.Database.EnlistTransaction(transaction);
+
+        using (var around = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
+        {
+            await app.PublishOnlyToClients("39A");
+            around.Complete();
+        }
+
+        await Pushes(host);
+        await clients.Pushed.Should().BeEmpty();
+        transaction.Commit();
+        await Pushes(host);
+        await clients.Pushed.Should().BeEquivalentTo(["39A"]);
+    }
+
     [Test]
     public async Task Should_Not_Carry_Pushes_Over_To_The_Next_Use_Of_A_Pooled_Context()
     {

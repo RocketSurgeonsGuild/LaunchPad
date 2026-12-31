@@ -208,6 +208,61 @@ public class PushAfterRollbackTests(TestDatabase database) : PushTest(database)
         await ( await Waiting(host) ).Should().BeEqualTo(Committed("39A").Length);
     }
 
+    // A constraint that is checked at the end makes the commit itself fail. The database has answered then, and nobody has to find out what became
+    // of the transaction. SQLite's driver gives no error a SQLSTATE, by which an answer is told from a lost connection, so its is taken for one.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Not_Push_When_The_Database_Refuses_The_Commit(bool sync)
+    {
+        Skip.When(Database.Kind == DatabaseKind.SqlServer, "SQL Server checks every constraint at once.");
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var app = new Scope(host);
+        await app.Context.Database.ExecuteSqlRawAsync(DeferredConstraint, Cancellation);
+        await using var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation);
+        await app.Publish("39A");
+        await app.Save();
+        await app.Context.Database.ExecuteSqlRawAsync("INSERT INTO \"Flights\" (\"Pad\") VALUES (7)", Cancellation);
+
+        // ReSharper disable once MethodHasAsyncOverloadWithCancellation
+        if (sync) await Assert.That(transaction.Commit).Throws<DbException>();
+        else await Assert.That(async () => await transaction.CommitAsync(Cancellation)).Throws<DbException>();
+        await transaction.DisposeAsync();
+
+        await Pushes(host);
+        await clients.Pushed.Should().BeEmpty();
+        await ( await Waiting(host) ).Should().BeEqualTo(0);
+        await Logs.Of(LogLevel.Warning).Count(warning => warning.Contains("nothing says whether its transaction was committed", StringComparison.Ordinal))
+                  .Should()
+                  .BeEqualTo(Database.Kind == DatabaseKind.Sqlite ? 1 : 0);
+    }
+
+    // The other databases are done with a transaction whose commit they refused. SQLite leaves it open, to be put right and committed.
+    [Test]
+    public async Task Should_Push_When_A_Refused_Commit_Is_Put_Right()
+    {
+        Skip.Unless(Database.Kind == DatabaseKind.Sqlite, "Only SQLite keeps a transaction whose commit it refused.");
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var app = new Scope(host);
+        await app.Context.Database.ExecuteSqlRawAsync(DeferredConstraint, Cancellation);
+        await using var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation);
+        await app.Publish("39A");
+        await app.Save();
+        await app.Context.Database.ExecuteSqlRawAsync("INSERT INTO \"Flights\" (\"Pad\") VALUES (7)", Cancellation);
+        await Assert.That(async () => await transaction.CommitAsync(Cancellation)).Throws<DbException>();
+        await Pushes(host);
+        await clients.Pushed.Should().BeEmpty();
+
+        await app.Context.Database.ExecuteSqlRawAsync("INSERT INTO \"Pads\" (\"Id\") VALUES (7)", Cancellation);
+        await transaction.CommitAsync(Cancellation);
+
+        await Pushes(host);
+        await clients.Pushed.Should().BeEquivalentTo(["39A"]);
+        await ( await Waiting(host) ).Should().BeEqualTo(1);
+    }
+
     // The same, where no DbContext commits. With the connection open the scope completes without an error.
     [Test]
     [Arguments("statement")]
@@ -391,6 +446,94 @@ public class PushAfterRollbackTests(TestDatabase database) : PushTest(database)
         await ( await Waiting(host) ).Should().BeEqualTo(1);
     }
 
+    // The application took the row for saved, so no save writes it again, and the next one says nothing about it.
+    [Test]
+    public async Task Should_Not_Push_What_Was_Accepted_And_Rolled_Back_With_The_Next_Save()
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var app = new Scope(host);
+        await app.Publish("39A");
+        await using (var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation))
+        {
+            await app.Context.SaveChangesAsync(false, Cancellation);
+            app.Context.ChangeTracker.AcceptAllChanges();
+            await transaction.RollbackAsync(Cancellation);
+        }
+
+        app.Context.Launches.Add(new() { Pad = "40" });
+        await app.Save();
+
+        await Pushes(host);
+        await clients.Pushed.Should().BeEmpty();
+        await ( await Waiting(host) ).Should().BeEqualTo(0);
+    }
+
+    // What an application does after a failure, to go on with the same DbContext.
+    [Test]
+    public async Task Should_Not_Push_What_Left_The_Context_Before_The_Save()
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var app = new Scope(host);
+        await app.Publish("39A");
+        app.Context.ChangeTracker.Clear();
+        await app.Publish("40");
+
+        await app.Save();
+
+        await Pushes(host);
+        await clients.Pushed.Should().BeEquivalentTo(["40"]);
+        await ( await Waiting(host) ).Should().BeEqualTo(1);
+    }
+
+    // Nobody can go back to it, so what was published after it is only in doubt for the next one.
+    [Test]
+    public async Task Should_Push_What_Was_Published_After_A_Savepoint_That_Is_Gone()
+    {
+        Skip.When(Database.Kind == DatabaseKind.SqlServer, "SQL Server releases no savepoint.");
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var app = new Scope(host);
+        await using var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation);
+
+        await transaction.CreateSavepointAsync("first", Cancellation);
+        await transaction.ReleaseSavepointAsync("first", Cancellation);
+        await app.PublishOnlyToClients("39A");
+        await transaction.CreateSavepointAsync("second", Cancellation);
+        await app.PublishOnlyToClients("undone");
+        await transaction.RollbackToSavepointAsync("second", Cancellation);
+        await transaction.CommitAsync(Cancellation);
+
+        await Pushes(host);
+        await clients.Pushed.Should().BeEquivalentTo(["39A"]);
+        await Logs.Of(LogLevel.Warning).Should().HaveSingleItem();
+    }
+
+    // Entity Framework Core reports the rollback, but not a savepoint the application made with a statement of its own. Any event can be from after
+    // it then, and the rows say which are left.
+    [Test]
+    public async Task Should_Not_Push_What_Is_Rolled_Back_To_A_Savepoint_Nobody_Reported()
+    {
+        var clients = new Clients();
+        using var host = Build(clients);
+        await using var app = new Scope(host);
+        app.Context.Database.AutoSavepointsEnabled = false;
+        await using var transaction = await app.Context.Database.BeginTransactionAsync(Cancellation);
+
+        await app.Publish("39A");
+        await app.Save();
+        await app.Context.Database.ExecuteSqlRawAsync(Database.Savepoint("pad"), Cancellation);
+        await app.Publish("undone");
+        await app.Save();
+        await transaction.RollbackToSavepointAsync("pad", Cancellation);
+        await transaction.CommitAsync(Cancellation);
+
+        await Pushes(host);
+        await clients.Pushed.Should().BeEquivalentTo(["39A"]);
+        await ( await Waiting(host) ).Should().BeEqualTo(1);
+    }
+
     // Entity Framework Core has a savepoint of its own for every save in a transaction, and rolls back to it when the save fails.
     [Test]
     public async Task Should_Push_What_Was_Saved_Before_A_Save_That_Failed()
@@ -414,6 +557,10 @@ public class PushAfterRollbackTests(TestDatabase database) : PushTest(database)
         await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["39A", "40"], CollectionOrdering.Matching);
     }
+
+    /// <summary>A table whose rows have to have a pad when the transaction ends, and not before.</summary>
+    private const string DeferredConstraint =
+        "CREATE TABLE \"Pads\" (\"Id\" INTEGER PRIMARY KEY); CREATE TABLE \"Flights\" (\"Pad\" INTEGER REFERENCES \"Pads\" (\"Id\") DEFERRABLE INITIALLY DEFERRED)";
 
     /// <summary>What is left after the commit of a transaction in which a statement failed.</summary>
     private string[] Committed(params string[] pads) => Database.FailureEndsTransaction ? [] : pads;
