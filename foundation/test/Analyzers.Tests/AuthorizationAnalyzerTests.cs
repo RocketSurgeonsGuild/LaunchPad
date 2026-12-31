@@ -526,8 +526,7 @@ public class AuthorizationAnalyzerTests
     [Arguments("[EventHost(EventTransport.AzureServiceBus), Sends<Launch>] static partial class LaunchEvents;", "")]
     public async Task Should_Report_An_Event_Host_Whose_Rules_Nothing_Asks(string source, string expected)
     {
-        var compilation = Create("Library", source + Shared, true, "Program.cs");
-        compilation = WithoutAspNetCorePackage(compilation);
+        var compilation = WithoutAspNetCore(Create("Library", source + Shared, true, "Program.cs"));
         var diagnostics = await compilation.WithAnalyzers([new AuthorizationAnalyzer()]).GetAnalyzerDiagnosticsAsync(TestContext.Current!.Execution.CancellationToken);
         await string.Join("; ", diagnostics.OrderBy(diagnostic => diagnostic.Location.SourceSpan.Start).Select(On)).Should().BeEqualTo(expected);
     }
@@ -554,9 +553,6 @@ public class AuthorizationAnalyzerTests
         [.. ReferenceAssemblies.Files.Where(path => Path.GetFileNameWithoutExtension(path) is not ( "Analyzers.Tests" or "Generators.TestSupport" )).Select(ReferenceAssemblies.Of)];
     private static readonly MetadataReference[] WithoutPackage = [.. WithPackage.Where(reference => Path.GetFileNameWithoutExtension(reference.Display) is not ( Package or Package + ".AspNetCore" ))];
 
-    private static CSharpCompilation WithoutAspNetCorePackage(CSharpCompilation compilation) =>
-        compilation.RemoveReferences(compilation.References.Where(reference => Path.GetFileNameWithoutExtension(reference.Display) == Package + ".AspNetCore"));
-
     private static MetadataReference[] References(bool package) => package ? WithPackage : WithoutPackage;
 
     private static CSharpCompilation Create(string name, string source, bool package, string path, params MetadataReference[] libraries)
@@ -574,14 +570,17 @@ public class AuthorizationAnalyzerTests
         return (CSharpCompilation)updated;
     }
 
+    private static CSharpCompilation WithoutAspNetCore(CSharpCompilation compilation) =>
+        compilation.RemoveReferences(compilation.References.Where(reference => Path.GetFileNameWithoutExtension(reference.Display) == Package + ".AspNetCore"));
+
     private static MetadataReference Compile(string name, string source, bool package = true, params MetadataReference[] libraries) =>
         Create(name, source, package, "Library.cs", libraries).ToAssemblyReference();
 
     private static async Task<ImmutableArray<Diagnostic>> Report(string source, bool host = false, bool package = true, MetadataReference? libraries = null, string path = "Program.cs", MetadataReference? more = null, bool web = false)
     {
         var compilation = Create("Application", source, package, path, [.. new[] { libraries, more }.OfType<MetadataReference>()]);
-        // What a web application is told is about this package, which the test project references.
-        if (web) compilation = WithoutAspNetCorePackage(compilation);
+        // What a web application is told is that this package is missing.
+        if (web) compilation = WithoutAspNetCore(compilation);
         var errors = compilation.GetDiagnostics(TestContext.Current!.Execution.CancellationToken).Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToArray();
         if (errors.Length > 0) throw new InvalidOperationException(string.Join("\n", errors.Select(error => error.ToString())));
 
