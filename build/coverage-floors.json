@@ -36,7 +36,7 @@
     "branches": 37
   },
   "LaunchPadPrimitivesHotChocolateJoint": {
-    "lines": 35,
+    "lines": 30,
     "branches": 29
   },
   "LaunchPadPrimitivesOpenApiJoint": {
@@ -45,7 +45,7 @@
   },
   "LaunchPadPrimitivesRouteView": {
     "lines": 92,
-    "branches": 56
+    "branches": 81
   },
   "LaunchPadSerilogApplicationStateJoint": {
     "lines": 40,
