@@ -5,10 +5,9 @@ using Rocket.Surgery.LaunchPad.Foundation;
 using Sample.Core.Models;
 using Sample.Core.Operations;
 using Sample.Core.Operations.Rockets;
-// PageModel has NotFound(), Unauthorized() and Conflict() methods, and Rocket is a property here, so the problem cases need aliases
+// PageModel has NotFound() and Conflict() methods, and Rocket is a property here, so the problem cases need aliases
 using ConflictProblem = Rocket.Surgery.LaunchPad.Foundation.Conflict;
 using NotFoundProblem = Rocket.Surgery.LaunchPad.Foundation.NotFound;
-using UnauthorizedProblem = Rocket.Surgery.LaunchPad.Foundation.Unauthorized;
 
 namespace Sample.Pages.Pages.Rockets;
 
@@ -33,13 +32,13 @@ public class RocketViewModel : PageModel
         return Page();
     }
 
-    /// <summary>Answers a problem that leaves nothing to show with its HTTP status.</summary>
-    private protected IActionResult ProblemResult(Problem problem) => StatusCode(
+    /// <summary>
+    ///     Answers a problem that leaves nothing to show with its HTTP status, and sends a visitor who may not do it to the sign-in page.
+    /// </summary>
+    private protected IActionResult ProblemResult(Problem problem) => this.Refusal(problem) ?? StatusCode(
         problem switch
         {
             NotFoundProblem => StatusCodes.Status404NotFound,
-            UnauthorizedProblem => StatusCodes.Status401Unauthorized,
-            Forbidden => StatusCodes.Status403Forbidden,
             ConflictProblem => StatusCodes.Status409Conflict,
             PreconditionFailed => StatusCodes.Status412PreconditionFailed,
             _ => StatusCodes.Status400BadRequest,

@@ -12,7 +12,7 @@ public class UpdateLaunchRecordTests() : HandleTestHostBase(LogEventLevel.Verbos
     [Test]
     public async Task Should_Not_Patch_A_Missing_Launch_Record()
     {
-        await using var scope = ServiceProvider.CreateAsyncScope();
+        await using var scope = CreateCallerScope();
         var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
 
         var result = await mediator.Send(new EditLaunchRecord.PatchRequest(LaunchRecordId.Create()).ResetChanges(), TestContext.CancellationToken);

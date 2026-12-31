@@ -13,7 +13,7 @@ public class ValidationTests : WebAppFixtureTest
     [Arguments("1234567890123456789012345678901", "MaxLength", "SerialNumber must be at most 30 characters long")]
     public async Task Should_Answer_An_Invalid_Request_With_The_Failures_By_Property(string serialNumber, string code, string message)
     {
-        var response = await AlbaHost.Server.CreateClient().PostAsJsonAsync(
+        var response = await CreateClient().PostAsJsonAsync(
             Rockets,
             new { serialNumber, type = "FalconHeavy" },
             TestContext.CancellationToken
@@ -31,7 +31,7 @@ public class ValidationTests : WebAppFixtureTest
     [Test]
     public async Task Should_Reject_The_Empty_Id()
     {
-        var response = await AlbaHost.Server.CreateClient().GetAsync(
+        var response = await CreateClient().GetAsync(
             new Uri($"{Rockets}/{Guid.Empty}", UriKind.Relative),
             TestContext.CancellationToken
         );
@@ -47,7 +47,7 @@ public class ValidationTests : WebAppFixtureTest
     [Test]
     public async Task Should_Reject_The_Empty_Id_Of_A_Stream()
     {
-        var response = await AlbaHost.Server.CreateClient().GetAsync(
+        var response = await CreateClient().GetAsync(
             new Uri($"{Rockets}/{Guid.Empty}/launch-records", UriKind.Relative),
             TestContext.CancellationToken
         );
@@ -63,7 +63,7 @@ public class ValidationTests : WebAppFixtureTest
     [Test]
     public async Task Should_Create_A_Valid_Request()
     {
-        var response = await AlbaHost.Server.CreateClient().PostAsJsonAsync(
+        var response = await CreateClient().PostAsJsonAsync(
             Rockets,
             new { serialNumber = "1234567890-valid", type = "FalconHeavy" },
             TestContext.CancellationToken

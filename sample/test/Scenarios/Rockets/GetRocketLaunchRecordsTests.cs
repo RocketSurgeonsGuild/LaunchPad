@@ -11,7 +11,7 @@ public class GetRocketLaunchRecordsTests : WebAppFixtureTest
     public async Task Should_Answer_Not_Found_For_A_Missing_Rocket()
     {
         var id = Guid.NewGuid();
-        var response = await AlbaHost.Server.CreateClient().GetAsync(new Uri($"{Rockets}/{id}/launch-records", UriKind.Relative), TestContext.CancellationToken);
+        var response = await CreateClient().GetAsync(new Uri($"{Rockets}/{id}/launch-records", UriKind.Relative), TestContext.CancellationToken);
 
         await response.StatusCode.Should().Because(await response.Content.ReadAsStringAsync(TestContext.CancellationToken)).BeEqualTo(HttpStatusCode.NotFound);
         await response.Content.Headers.ContentType!.MediaType.Should().BeEqualTo("application/problem+json");

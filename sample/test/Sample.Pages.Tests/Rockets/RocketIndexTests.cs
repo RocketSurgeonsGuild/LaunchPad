@@ -7,5 +7,5 @@ public class RocketIndexTests : WebAppFixtureTest<Program>
 {
     [Test]
     public Task Should_Show_A_Page_Of_Rockets_And_Link_The_Pages_Around_It() =>
-        RocketIndexPage.Should_Show_The_Second_Of_Three_Pages(ServiceProvider, AlbaHost.Server.CreateClient(), page => $"/Rockets?pageNumber={page}", TestContext.CancellationToken);
+        RocketIndexPage.Should_Show_The_Second_Of_Three_Pages(ServiceProvider, CreateClient(), page => $"/Rockets?pageNumber={page}", TestContext.CancellationToken);
 }

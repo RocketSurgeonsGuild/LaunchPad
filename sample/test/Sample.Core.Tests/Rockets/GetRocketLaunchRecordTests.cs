@@ -16,7 +16,7 @@ public class GetRocketLaunchRecordTests() : HandleTestHostBase(LogEventLevel.Ver
     {
         var (rocket, record) = await SeedLaunchRecord("12345678901234");
 
-        await using var scope = ServiceProvider.CreateAsyncScope();
+        await using var scope = CreateCallerScope();
         var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
 
         var result = await mediator.Send(
@@ -37,7 +37,7 @@ public class GetRocketLaunchRecordTests() : HandleTestHostBase(LogEventLevel.Ver
         var (_, record) = await SeedLaunchRecord("12345678901234");
         var (otherRocket, _) = await SeedLaunchRecord("98765432109876");
 
-        await using var scope = ServiceProvider.CreateAsyncScope();
+        await using var scope = CreateCallerScope();
         var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
 
         var result = await mediator.Send(
@@ -53,7 +53,7 @@ public class GetRocketLaunchRecordTests() : HandleTestHostBase(LogEventLevel.Ver
     {
         var (rocket, _) = await SeedLaunchRecord("12345678901234");
 
-        await using var scope = ServiceProvider.CreateAsyncScope();
+        await using var scope = CreateCallerScope();
         var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
 
         var result = await mediator.Send(
@@ -66,7 +66,7 @@ public class GetRocketLaunchRecordTests() : HandleTestHostBase(LogEventLevel.Ver
 
     private async Task<(RocketId Rocket, LaunchRecord Record)> SeedLaunchRecord(string serialNumber)
     {
-        await using var seedScope = ServiceProvider.CreateAsyncScope();
+        await using var seedScope = CreateCallerScope();
         var context = seedScope.ServiceProvider.GetRequiredService<RocketDbContext>();
         var clock = seedScope.ServiceProvider.GetRequiredService<IClock>();
         var rocket = new ReadyRocket { Id = RocketId.Create(), Type = RocketType.Falcon9, SerialNumber = serialNumber, };

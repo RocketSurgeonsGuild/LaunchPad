@@ -4,6 +4,7 @@ using Keryx;
 using Microsoft.EntityFrameworkCore;
 using Riok.Mapperly.Abstractions;
 using Rocket.Surgery.LaunchPad.Api;
+using Rocket.Surgery.LaunchPad.Authorization;
 using Rocket.Surgery.LaunchPad.Foundation;
 using Rocket.Surgery.LaunchPad.Validation.Rules;
 using Sample.Core.Domain;
@@ -21,6 +22,7 @@ public static partial class DeleteLaunchRecord
     /// </summary>
     /// <param name="Id">The id of the record to delete</param>
     [Validate]
+    [RequireScope(Scopes.WriteLaunchRecords)]
     public readonly record struct Request([property: JsonRequired, Must(nameof(Request.IsAssigned))] LaunchRecordId Id) : IRequest<Result>
     {
         /// <summary>
@@ -37,7 +39,7 @@ public static partial class DeleteLaunchRecord
     ///     What the operation answers: nothing, also when the record is already gone, since a delete is idempotent, forbidden, or precondition
     ///     failed when the record changed since the caller read it.
     /// </summary>
-    public readonly union Result(NoContent, Forbidden, PreconditionFailed, UnprocessableEntity);
+    public readonly union Result(NoContent, Forbidden, PreconditionFailed, UnprocessableEntity, Unauthorized);
 
     [UsedImplicitly]
     public sealed partial class DeleteLaunchRecordHandler(RocketDbContext dbContext)

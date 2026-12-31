@@ -2,6 +2,8 @@
 
   <PropertyGroup>
     <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+    <!-- shared by the API samples, so one test token (dotnet user-jwts) works for all of them -->
+    <UserSecretsId>launchpad-samples</UserSecretsId>
     <!-- no controllers or Razor Pages here, so no Rocket.Surgery.LaunchPad.AspNetCore.Mvc, which the SDK adds to an ASP.NET Core application -->
     <LaunchPadEnableAspNetCoreMvc>false</LaunchPadEnableAspNetCoreMvc>
     <AssemblyName>Sample.Graphql.Executable</AssemblyName>
@@ -14,6 +16,14 @@
     <ProjectReference Include="$(HotChocolateSource)NodaTime.HotChocolate/Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.csproj" />
     <ProjectReference Include="$(FoundationSource)Spatial/Rocket.Surgery.LaunchPad.Spatial.csproj" />
     <ProjectReference Include="..\Sample.Core\Sample.Core.csproj" />
+    <!-- who the caller is: a package reference to Rocket.Surgery.LaunchPad.Authorization would have the SDK add it -->
+    <ProjectReference Include="$(FoundationSource)Authorization.AspNetCore/Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" />
+    <ProjectReference Include="$(HotChocolateSource)Authorization.HotChocolate/Rocket.Surgery.LaunchPad.Authorization.HotChocolate.csproj" />
+    <!-- [Authorize] for the queries that read the database without a request -->
+    <PackageReference Include="HotChocolate.AspNetCore.Authorization" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <!-- lifts the version JwtBearer brings, which has a known vulnerability (NU1903) -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <!-- a direct reference, so the Primitives joints (the strong IDs in Entity Framework, GraphQL and OpenAPI, and the domain primitive metrics) are written into the application -->
     <ProjectReference Include="$(FoundationSource)Primitives/Rocket.Surgery.LaunchPad.Primitives.csproj" />
     <PackageReference Include="HotChocolate.AspNetCore" />

@@ -1,5 +1,3 @@
-using Hosting.Tests.Scaffolding;
-
 using Sdk.Tests.Scaffolding;
 
 namespace Sdk.Tests;

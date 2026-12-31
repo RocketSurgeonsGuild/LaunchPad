@@ -16,6 +16,8 @@ the check in the mediator, [ASP.NET Core](#aspnet-core) and [GraphQL](#graphql).
 The [settings of an operation](../../guides/api-generators/#authorization) work without this package.
 :::
 
+[Decide who may do what](../../guides/authorization/) takes an application there step by step.
+
 The package is opt-in. Reference it in the projects that declare requests, and in the application:
 
 ```xml
@@ -483,7 +485,15 @@ check and answers by itself.
 
 ## What stays with your application
 
+The [guide](../../guides/authorization/#rules-about-the-data) has an example or an answer for each of these.
+
 - **Rules about the data.** "Only the owner may edit" needs the data, so the handler checks it and answers `Forbidden` or `NotFound`.
-- **Lists.** A handler that lists what a caller may see filters it.
-- **Code without a request**, such as an endpoint that reads the database itself.
-- **A stream that is running.** The caller is checked when its first item is asked for.
+- **Lists.** A handler that lists what a caller may see filters it. A filter that was forgotten gives no error.
+- **Code without a request**, such as a page or a GraphQL field that reads the database itself.
+- **Endpoints without a request**, such as health checks, files and those you write yourself.
+- **A stored answer.** It skips the handler, and with it the rules in the handler.
+- **What you cache** for one caller and then give another.
+- **A stream or connection that is running.** The caller is checked when it begins.
+- **A behavior you put before the check.**
+- **A policy provider of your own** that makes a policy for any name, a misspelled one too.
+- **The claims of a sign-in cookie.** It has a `scope` only if your application adds one.

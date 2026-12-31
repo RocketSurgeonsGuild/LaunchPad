@@ -1,4 +1,5 @@
 @inherits LayoutComponentBase
+@inject AccessToken Token
 
 <div class="sidebar">
     <NavMenu />
@@ -6,10 +7,12 @@
 
 <div class="main">
     <div class="top-row px-4">
-        <a href="http://blazor.net" target="_blank" class="ml-md-auto">About</a>
+        <SignIn Changed="StateHasChanged" />
+        <a href="http://blazor.net" target="_blank">About</a>
     </div>
 
-    <div class="content px-4">
+    @* the key makes the page anew for another token, so it asks Sample.Minimal again *@
+    <div class="content px-4" @key="Token.Value ?? string.Empty">
         @Body
     </div>
 </div>
