@@ -71,6 +71,7 @@ internal sealed class MemoryInbox(string subscription) : IEventInbox<OnLaunched.
 [JsonSerializable(typeof(EventReceiverTests.IAnything))]
 [JsonSerializable(typeof(EventReceiverTests.Ambiguous))]
 [JsonSerializable(typeof(EventReceiverTests.Classified))]
+[JsonSerializable(typeof(EventReceiverTests.Itemized))]
 [JsonSerializable(typeof(EventReceiverTests.Shape))]
 [JsonSerializable(typeof(EventReceiverTests.Drawing))]
 [JsonSerializable(typeof(EventReceiverTests.Picture))]

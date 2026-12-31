@@ -161,6 +161,37 @@ public class InboxTransactionTests(TestDatabase database) : InboxTest(database)
         await ( await Handled(host) ).Should().BeEqualTo(0);
     }
 
+    // Past what LaunchPad and Entity Framework Core see: the first leaves the inbox's transaction open without its context, and the second leaves
+    // the context with a transaction that is over. No statement failed, so there is no exception to give as the reason, except with Npgsql, whose
+    // transaction doesn't let go of its connection and refuses what is asked of it next.
+    [Test]
+    [Arguments("leave")]
+    [Arguments("roll back with the driver")]
+    public async Task Should_Not_Count_As_Handled_When_The_Transaction_Is_Not_The_Contexts_Any_More(string how)
+    {
+        using var host = Build();
+
+        var thrown = await Assert.That(
+                                      () => Receive(
+                                          host,
+                                          "1",
+                                          async (context, token) =>
+                                          {
+                                              await Launch("39A")(context, token);
+                                              if (how == "leave") await context.Database.UseTransactionAsync(null, token);
+                                              else await context.Database.CurrentTransaction!.GetDbTransaction().RollbackAsync(token);
+                                              return new Done();
+                                          }
+                                      )
+                                  )
+                                 .Throws<InvalidOperationException>()
+                                 .WithMessageContaining("ended the inbox's transaction");
+
+        await ( thrown!.InnerException is { } ).Should().BeEqualTo(how != "leave" && Database.Kind == DatabaseKind.PostgreSql);
+        await ( await Pads(host) ).Should().BeEmpty();
+        await ( await Handled(host) ).Should().BeEqualTo(0);
+    }
+
     // Entity Framework Core forgets a transaction whose connection is gone, connects again, and commits the next save by itself. The next
     // delivery would do that work a second time.
     [Test]
