@@ -407,7 +407,9 @@ public static partial class PageRockets
     /// <summary>
     /// 
     /// </summary>
+#pragma warning disable RCS1138 // No summary, on purpose: the GraphQL field is described by the remarks alone (DescriptionTests).
     /// <remarks>Reads a page of the rockets whose name starts with the prefix.</remarks>
+#pragma warning restore RCS1138
     [ApiOperation(GraphQLOperation = GraphQLOperation.Mutation)]
     [DataContract]
     public readonly record struct Request(
