@@ -201,7 +201,7 @@
         <PackageVersion Include="Floci.Testcontainers.Az" Version="1.4.0" />
     <PackageVersion Include="Rocket.Surgery.Extensions.Testing.TUnit" Version="11.0.3" />
     <PackageVersion Include="Rocket.Surgery.Extensions.Testing.SourceGenerators" Version="11.0.3" />
-        <PackageVersion Include="Corvus.Text.Json.Validator" Version="5.8.19" />
+        <PackageVersion Include="Corvus.Text.Json.Validator" Version="5.8.20" />
         <PackageVersion Include="TUnit" Version="1.96.0" />
         <PackageVersion Include="TUnit.Core" Version="1.96.0" />
         <PackageVersion Include="TUnit.Mocks" Version="1.96.0" />
