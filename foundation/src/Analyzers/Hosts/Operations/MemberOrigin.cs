@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Rocket.Surgery.LaunchPad.Analyzers.Core;
 
@@ -54,21 +53,14 @@ internal readonly record struct MemberOrigin(BindingSource Source, bool IsEntity
     ///     or one of the services (<see cref="BindingSource.Service" />). A member that overrides another is what that one is. Null for any other.
     /// </summary>
     /// <param name="member">The member.</param>
-    public static BindingSource? Withheld(IPropertySymbol member)
+    public static BindingSource? Withheld(IPropertySymbol member) => ServerFilled.Attribute(member) switch
     {
-        for (var current = member; current is { }; current = current.OverriddenProperty)
-        {
-            var attributes = Names(current.GetAttributes());
-            if (Has(attributes, KnownNames.ApiIgnoreAttribute)) return BindingSource.Ignored;
-            if (Has(attributes, KnownNames.ApiServiceAttribute, "Microsoft.AspNetCore.Mvc.FromServicesAttribute")) return BindingSource.Service;
-        }
+        null => null,
+        KnownNames.ApiIgnoreAttribute => BindingSource.Ignored,
+        _ => BindingSource.Service,
+    };
 
-        return null;
-    }
-
-    private static string?[] Attributes(TypeMember member) => Names(member.Attributes);
-
-    private static string?[] Names(ImmutableArray<AttributeData> attributes) => [.. attributes.Select(static a => a.AttributeClass?.ToDisplayString())];
+    private static string?[] Attributes(TypeMember member) => [.. member.Attributes.Select(static a => a.AttributeClass?.ToDisplayString())];
 
     private static BindingSource? Said(string?[] attributes, bool isInRoute) =>
         Has(attributes, KnownNames.ApiHeaderAttribute, "Microsoft.AspNetCore.Mvc.FromHeaderAttribute") ? BindingSource.Header

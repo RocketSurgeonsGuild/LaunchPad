@@ -29,7 +29,8 @@ internal sealed record FilledMember(string Name, string? Service, bool IsNullabl
 /// <param name="Member">The member whose value it is, or null for one that is the parameter's default.</param>
 /// <param name="Default">The default of the parameter (<see cref="ParameterDefault" />).</param>
 /// <param name="IsService">Whether the value is the service the server fills the member with, and not the caller's.</param>
-internal sealed record RequestArgument(string? Member, string Default, bool IsService);
+/// <param name="Type">The type of the parameter where the member has another, which could fit the parameter of another constructor as well.</param>
+internal sealed record RequestArgument(string? Member, string Default, bool IsService, string? Type);
 
 /// <summary>A <c>required</c> member of a request.</summary>
 /// <param name="Name">Its name.</param>

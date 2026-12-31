@@ -423,6 +423,8 @@ public sealed class InheritFromGenerator : IIncrementalGenerator
     {
         string[] attributes = [.. InheritFromMembers.AttributesOf(member).Where(z => IsCopied(compilation, z)).Select(AttributeText.Of)];
         var isOverride = member.IsOverride && hasBase;
+        // Without the member it overrides a copy doesn't have what that one says.
+        if (!isOverride && member is IPropertySymbol copied && ServerFilled.InheritedAttribute(copied, compilation) is { } mark) attributes = [.. attributes, "global::" + mark];
         var start = ( attributes.Length == 0 ? "" : "[" + string.Join(", ", attributes) + "]\n" ) + "public " + ( isOverride ? "override " : InheritFromMembers.HidesBase(compilation, target, member.Name) ? "new " : "" );
         return member switch
         {
@@ -461,9 +463,10 @@ public sealed class InheritFromGenerator : IIncrementalGenerator
      && ( compilation.IsSymbolAccessibleWithin(type, compilation.Assembly) || HasItsOwn(compilation, type) )
      && attribute.ConstructorArguments.Concat(attribute.NamedArguments.Select(static z => z.Value)).All(z => CanWrite(compilation, z));
 
-    // An attribute that a generator writes into every project, such as [ApiIgnore], is internal in each: the one of this project says the same.
+    // An attribute that LaunchPad writes into every project, such as [ApiIgnore], is internal in each: the one of this project says the same.
     private static bool HasItsOwn(Compilation compilation, INamedTypeSymbol type) =>
-        compilation.Assembly.GetTypeByMetadataName(type.MetadataName()) is { };
+        type.ContainingNamespace.ToDisplayString().StartsWith("Rocket.Surgery.LaunchPad.", StringComparison.Ordinal)
+     && compilation.Assembly.GetTypeByMetadataName(type.MetadataName()) is { };
 
     private static bool CanWrite(Compilation compilation, TypedConstant value) => value.Kind switch
     {

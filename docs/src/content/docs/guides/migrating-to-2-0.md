@@ -548,7 +548,8 @@ every transport. [Members the server fills](../api-generators/#members-the-serve
 - A member with one of them is public (LPAD1063), and has a `set` accessor, or an `init` accessor on a record. It is LPAD1006 otherwise, over
   gRPC and GraphQL too. A member that is computed (`=> ...`) needs neither the accessor nor the attribute.
 - An `[ApiIgnore]` member isn't `required`, unless the constructor that sets it is marked `[SetsRequiredMembers]` (LPAD1064).
-- An `[ApiIgnore]` collection with a getter only gets an accessor too, or `[JsonIgnore]` (LPAD1006).
+- An `[ApiIgnore]` collection with a getter only gets an accessor too (LPAD1006). `[JsonIgnore]` is enough for one that is computed.
+- A member with one of them has no accessor that isn't public beside a getter with code of its own (LPAD1065).
 - A member of a type inside the request can't have them (LPAD1062). Move it to the request.
 
 ## Types that are gone

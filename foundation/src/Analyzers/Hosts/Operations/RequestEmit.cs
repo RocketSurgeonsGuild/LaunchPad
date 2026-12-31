@@ -72,7 +72,7 @@ internal static class RequestEmit
                 without,
                 New(
                     Type(filling.Type),
-                    filling.Arguments.Select(a => a.Member is { } member ? Known(member, a.IsService) : new CodeLiteral(a.Default)),
+                    filling.Arguments.Select(a => a.Member is { } member ? a.Type is { } type ? Cast(Type(type), Known(member, a.IsService)) : Known(member, a.IsService) : new CodeLiteral(a.Default)),
                     filling.Required.Select(m => (m.Name, m.IsRead || m.IsService ? Known(m.Name, m.IsService) : NullForgiving(Default)))
                 )
             );

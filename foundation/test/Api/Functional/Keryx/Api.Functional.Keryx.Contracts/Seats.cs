@@ -91,12 +91,12 @@ public static partial class CancelSeat
     public sealed record Request : IRequest<SeatRead>
     {
         [SetsRequiredMembers]
-        public Request() => (Name, IsCrew) = ("", false);
+        public Request() => (Name, Cabin) = ("", "economy");
 
         [DataMember(Order = 1)] public required string Name { get; init; }
-        [DataMember(Order = 2), ApiIgnore] public string Cabin { get; init; } = "economy";
+        [DataMember(Order = 2), ApiIgnore] public required string Cabin { get; init; }
         [DataMember(Order = 3), ApiIgnore] public int Bags { get; init; } = 1;
-        [DataMember(Order = 4), ApiIgnore] public required bool IsCrew { get; init; }
+        [DataMember(Order = 4), ApiIgnore] public bool IsCrew { get; init; }
         [DataMember(Order = 5), ApiService] public LaunchSite Site { get; init; } = null!;
     }
 

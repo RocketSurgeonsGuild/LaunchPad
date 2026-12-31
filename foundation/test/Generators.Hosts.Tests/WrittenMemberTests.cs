@@ -56,6 +56,26 @@ public class WrittenMemberTests() : GeneratorTest()
         await server.Should().Contain("__request.Role = __requestDefaults.Role");
     }
 
+    // The attribute of a member goes for one that overrides it, and so for a copy of that.
+    [Test]
+    [Arguments("[DataContract, Mutable<Plan>] public partial class Send : IRequest<Model>;", "Role")]
+    [Arguments("[DataContract, Mutable<Plan>] public partial class Send : IRequest<Model>;", "Clock")]
+    [Arguments("[DataContract, InheritFrom(typeof(Plan))] public partial class Send : Other, IRequest<Model>;", "Role")]
+    [Arguments("[DataContract, InheritFrom(typeof(Plan))] public partial class Send : Other, IRequest<Model>;", "Clock")]
+    [Arguments("[DataContract, InheritFrom(typeof(Plan))] public partial class Send : IRequest<Model>;", "Role")]
+    [Arguments("[DataContract, InheritFrom(typeof(Seats.Plan))] public partial class Send : Other, IRequest<Model>;", "Role")]
+    [Arguments("[DataContract, Mutable(typeof(Seats.Plan))] public partial class Send : IRequest<Model>;", "Role")]
+    public async Task Should_Fill_A_Copy_Of_An_Override(string request, string member)
+    {
+        const string Types = "public class Base { [ApiIgnore] public virtual string? Role { get; set; } } public class Plan : Base { public string? Name { get; set; } public override string? Role { get; set; } [Microsoft.AspNetCore.Mvc.FromServices] public System.TimeProvider Clock { get; set; } = null!; }";
+        var (reported, server) = await Generate(HostCase.Controller, "public class Other { public int Number { get; set; } } " + Types + request, "(Route = \"\", Verb = \"POST\")", LibraryTypes);
+
+        await reported.Should().BeEmpty();
+        await server.Should().Contain($"__request.{member} = ");
+    }
+
+    private const string LibraryTypes = "namespace Seats { public class Base { [Rocket.Surgery.LaunchPad.Api.ApiIgnore] public virtual string? Role { get; set; } } public class Plan : Base { public string? Name { get; set; } public override string? Role { get; set; } } }";
+
     // The compiler's warning is the application's, where it uses the member itself.
     [Test]
     [Arguments(HostCase.MinimalApi)]
@@ -92,9 +112,9 @@ public class WrittenMemberTests() : GeneratorTest()
         await server.Should().NotContain("Bags = ");
     }
 
-    private async Task<(string Reported, string Server)> Generate(HostCase host, string types, string settings)
+    private async Task<(string Reported, string Server)> Generate(HostCase host, string types, string settings, string library = "namespace Sample.Contracts { public sealed record Placeholder; }")
     {
-        var contracts = await CompileContracts("namespace Sample.Contracts { public sealed record Placeholder; }", typeof(DataContractAttribute).Assembly);
+        var contracts = await CompileContracts("#nullable enable\n" + library, typeof(DataContractAttribute).Assembly);
         var (builder, declaration) = host switch
         {
             HostCase.MinimalApi => (Server(contracts), "public static partial class SendEndpoints;"),

@@ -29,6 +29,8 @@ public class ServerFillingTests() : GeneratorTest()
         ("nullable service of a parameter", "public sealed class Send(string name, TimeProvider clock) : IRequest<Model> { [DataMember(Order = 1)] public string Name { get; set; } = name; [ApiService] public TimeProvider? Clock { get; set; } = clock; [DataMember(Order = 2), ApiIgnore] public string? Role { get; set; } }", "", ""),
         ("service with nullable arguments", "public sealed record Send([property: DataMember(Order = 1)] string Name) : IRequest<Model> { [ApiService] public System.Collections.Generic.IReadOnlyDictionary<string, object?> Clock { get; init; } = null!; }", "", ""),
         ("experimental member", "public sealed record Send([property: DataMember(Order = 1)] string Name) : IRequest<Model> { [DataMember(Order = 2), ApiIgnore, System.Diagnostics.CodeAnalysis.Experimental(\"ACME1\")] public string? Role { get; init; } }", "", ""),
+        ("experimental types", "public sealed record Send([property: DataMember(Order = 1)] string Name, [property: DataMember(Order = 2), ApiIgnore] Fuel[]? Role) : IRequest<Model> { [ApiService] public IPad Clock { get; init; } = null!; }", "[System.Diagnostics.CodeAnalysis.Experimental(\"ACME1\")] public enum Fuel { Methane } [System.Diagnostics.CodeAnalysis.Experimental(\"ACME2\")] public interface IPad;", ""),
+        ("constructors that take the same members", "public sealed class Send : IRequest<Model> { public Send() { } public Send(System.Collections.Generic.IReadOnlyList<string> names) { } public Send(ICloneable names) { } [DataMember(Order = 1)] public string[] Names { get; set; } = []; [DataMember(Order = 2), ApiIgnore] public string? Role { get; set; } }", "", ""),
         ("override without a setter", "public sealed class Send : Base, IRequest<Model> { [DataMember(Order = 1)] public string Name { get; set; } = \"\"; public override string? Role { get => base.Role; } }", "public abstract class Base { [ApiIgnore] public virtual string? Role { get; set; } }", ""),
         ("obsolete member", "public sealed record Send([property: DataMember(Order = 1)] string Name, [property: DataMember(Order = 2), ApiIgnore, Obsolete] string? Role) : IRequest<Model>;", "", ""),
         ("struct", "public record struct Send([property: DataMember(Order = 1)] string Name, [property: DataMember(Order = 2), ApiIgnore] string? Role) : IRequest<Model>;", "", ""),
@@ -157,6 +159,33 @@ public class ServerFillingTests() : GeneratorTest()
         if (verb == "POST") await server.Should().Contain("__request.Role = __requestDefaults.Role");
     }
 
+    // A serializer uses what isn't public as well, which a host in another project can't see.
+    [Test]
+    [Arguments("[ApiIgnore] public string? Role { get => _role; private set => _role = value; } private string? _role;", "LPAD1065")]
+    [Arguments("[ApiIgnore] public string? Role { get => _role; internal init => _role = value; } private string? _role;", "LPAD1065")]
+    [Arguments("[ApiIgnore] public string? Role { get => field; private set; }", "LPAD1065")]
+    [Arguments("[System.Text.Json.Serialization.JsonConstructor] internal Send(string? role) => _role = role; [ApiIgnore] public string? Role => _role; private string? _role;", "LPAD1065")]
+    [Arguments("[System.Text.Json.Serialization.JsonInclude] internal Seat? Seat { get; init; }", "LPAD1065")]
+    [Arguments("[System.Text.Json.Serialization.JsonInclude] internal System.Collections.Generic.List<Seat>? Seats = [];", "LPAD1065")]
+    [Arguments("public Row[] Rows { get => _rows; private set => _rows = value; } private Row[] _rows = [];", "LPAD1065")]
+    // The host sees that there is an accessor.
+    [Arguments("[ApiIgnore] public string? Role { get; private set; }", "")]
+    [Arguments("[ApiIgnore] public string? Role { get => _role; set => _role = value; } private string? _role;", "")]
+    [Arguments("[ApiIgnore] public string? Role => _role; private string? _role = null; internal Send(string? role) => _role = role;", "")]
+    [Arguments("public string? Role { get => _role; private set => _role = value; } private string? _role;", "")]
+    [Arguments("internal Seat? Seat { get; init; }", "")]
+    public async Task Should_Report_What_A_Host_In_Another_Project_Does_Not_See(string member, string expected)
+    {
+        var contracts = await CompileContracts("namespace Sample.Contracts { public sealed record Placeholder; }");
+        var result = await Server(contracts)
+                          .WithAnalyzer<FilledMemberAnalyzer>()
+                          .AddSources($"#nullable enable\nusing Rocket.Surgery.LaunchPad.Api;\npublic sealed class Seat {{ [ApiIgnore] public int Bags {{ get; set; }} }}\npublic struct Row {{ public Seat Seat {{ get; set; }} }}\npublic sealed class Send {{ {member} }}")
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await string.Join(' ', result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Select(d => d.Id)).Should().BeEqualTo(expected);
+    }
+
     // Where it is declared, as a host in another project doesn't see it.
     [Test]
     [Arguments("[ApiIgnore] internal string? Role { get; set; }", "LPAD1063")]
@@ -189,6 +218,7 @@ public class ServerFillingTests() : GeneratorTest()
     private static string Contracts(string types, string request) =>
         $$"""
           #nullable enable
+          #pragma warning disable ACME1, ACME2
           using System;
           using System.Runtime.Serialization;
           using Keryx;

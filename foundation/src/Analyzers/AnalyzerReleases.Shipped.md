@@ -60,6 +60,7 @@ LPAD1061 | LaunchPad.Api | Warning | ApiDiagnostics
 LPAD1062 | LaunchPad.Api | Error | ApiDiagnostics
 LPAD1063 | LaunchPad.Api | Error | FilledMemberAnalyzer
 LPAD1064 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1065 | LaunchPad.Api | Error | FilledMemberAnalyzer
 LPAD2024 | LaunchPad.Primitives.Usage | Error | PrimitivesReferenceAnalyzer
 LPAD3001 | LaunchPad.Validation | Warning | NestedValidationAnalyzer, a member whose type has rules says neither [ValidateNested] nor [SkipValidation]
 LPAD3002 | LaunchPad.Validation | Warning | ValidateAnalyzer, a member carries a LaunchPad rule attribute and its type does not say [Validate]

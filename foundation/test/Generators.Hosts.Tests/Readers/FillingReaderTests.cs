@@ -37,6 +37,8 @@ public class FillingReaderTests : ReaderTest
     // What reads a service of a parameter gets the service.
     [Arguments("public sealed record Send(string Name, [property: ApiService] System.TimeProvider Clock) : IRequest<RocketModel> { [ApiIgnore] public System.DateTimeOffset At { get; init; } = Clock.GetUtcNow(); }", "Clock=global::System.TimeProvider At (Name, Clock: service) {} with")]
     [Arguments("public sealed record Send : IRequest<RocketModel> { [ApiService] public required System.TimeProvider Clock { get; init; } [ApiIgnore] public int Bags { get; init; } }", "Clock=global::System.TimeProvider Bags () {Clock: service} with")]
+    // Of two members of one name neither can be set.
+    [Arguments("public class Base { [ApiIgnore] public string Upper => \"a\"; } public sealed class Send : Base, IRequest<RocketModel> { public new string Upper => \"b\"; }", "nothing")]
     // Without an accessor of its own an override has the one it overrides.
     [Arguments("public abstract class Base { [ApiIgnore] public virtual int Bags { get; set; } } public sealed class Send : Base, IRequest<RocketModel> { public override int Bags { get => base.Bags; } }", "Bags () {}")]
     // Of the constructors that can be called.

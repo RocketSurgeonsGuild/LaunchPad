@@ -89,17 +89,11 @@ public sealed class MutableGenerator : IIncrementalGenerator
             // One type can have both attributes, or one on each of two parts. That doesn't compile, and the compiler says so only if each of them
             // gets its file.
             HintNames.Of(viewModel, declaration, attribute.AttributeClass is { IsGenericType: true } ? "GenericMutable" : "Mutable"),
-            target.Properties.Select(z => new MutableProperty(z.Property.Identifier(), z.Property.Type.FullyQualifiedNullable(), z.InConstructor, viewModel.GetMembers(z.Property.Name).Length > 0, Marks(z.Property, compilation))).ToEquatableArray(),
+            target.Properties.Select(z => new MutableProperty(z.Property.Identifier(), z.Property.Type.FullyQualifiedNullable(), z.InConstructor, viewModel.GetMembers(z.Property.Name).Length > 0, ServerFilled.Attribute(z.Property) is { } mark && compilation.Assembly.GetTypeByMetadataName(mark) is { } ? mark : null)).ToEquatableArray(),
             target.ConstructorArguments.Select(static z => z.Identifier()).ToEquatableArray()
         );
         return new(model, EquatableArray<DiagnosticInfo>.Empty);
     }
-
-    // These attributes are internal in each project, which a generator writes them into: the view model has those of its own.
-    private static EquatableArray<string> Marks(IPropertySymbol property, Compilation compilation) =>
-        new[] { KnownNames.ApiIgnoreAttribute, KnownNames.ApiServiceAttribute }
-           .Where(name => property.GetAttributes().Any(a => a.AttributeClass.Is(name)) && compilation.Assembly.GetTypeByMetadataName(name) is { })
-           .ToEquatableArray();
 
     private static string Write(MutableModel model)
     {
@@ -136,7 +130,7 @@ public sealed class MutableGenerator : IIncrementalGenerator
         {
             if (property.Declared) continue;
             writer.Line($"/// <inheritdoc cref=\"{cref}.{property.Name}\" />");
-            foreach (var mark in property.Marks) writer.Line($"[global::{mark}]");
+            if (property.Mark is { } mark) writer.Line($"[global::{mark}]");
             writer.Line($"public {property.Type} {property.Name} {{ get; set; }}");
             writer.Line();
         }
@@ -186,8 +180,8 @@ public sealed class MutableGenerator : IIncrementalGenerator
 /// <param name="Type">Its type.</param>
 /// <param name="InConstructor">Whether a constructor of the target sets it.</param>
 /// <param name="Declared">Whether the class declares it itself.</param>
-/// <param name="Marks">The attributes of the target's property that say that a server fills it in, which goes for that of the view model too.</param>
-internal sealed record MutableProperty(string Name, string Type, bool InConstructor, bool Declared, EquatableArray<string> Marks);
+/// <param name="Mark">The attribute that says that a server fills the target's property, which goes for that of the view model too.</param>
+internal sealed record MutableProperty(string Name, string Type, bool InConstructor, bool Declared, string? Mark);
 
 internal sealed record MutableModel(
     string? Namespace,
