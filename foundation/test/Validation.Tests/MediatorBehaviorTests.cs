@@ -16,9 +16,9 @@ namespace Validation.Tests;
 /// </summary>
 public class NotificationBehaviorTests
 {
-    private static ServiceProvider Services() =>
+    private static ServiceProvider Services(ICatalog? catalog = null) =>
         new ServiceCollection()
-           .AddSingleton<ICatalog, Catalog>()
+           .AddSingleton(catalog ?? new Catalog())
            .AddSingleton<IPostCodes, PostCodes>()
            .AddSingleton(TimeProvider.System)
            .AddSingleton<Deliveries>()
@@ -26,15 +26,17 @@ public class NotificationBehaviorTests
            .AddKeryx()
            .BuildServiceProvider(true);
 
-    private static async Task<(Deliveries Deliveries, ValidationFailedException? Failure)> Publish<T>(T notification)
+    private static async Task<(Deliveries Deliveries, ValidationFailedException? Failure)> Publish<T>(T notification, WaitingCatalog? catalog = null)
         where T : INotification
     {
-        await using var services = Services();
+        await using var services = Services(catalog);
         await using var scope = services.CreateAsyncScope();
         ValidationFailedException? failure = null;
         try
         {
-            await scope.ServiceProvider.GetRequiredService<IPublisher>().Publish(notification, TestContext.Current!.Execution.CancellationToken);
+            var published = scope.ServiceProvider.GetRequiredService<IPublisher>().Publish(notification, TestContext.Current!.Execution.CancellationToken).AsTask();
+            if (catalog is { }) await catalog.AnswerOnceAwaitedBy(published);
+            await published;
         }
         catch (ValidationFailedException exception)
         {
@@ -75,7 +77,7 @@ public class NotificationBehaviorTests
     [Test]
     public async Task Should_Deliver_A_Valid_Notification_Whose_Rules_Wait()
     {
-        var (deliveries, failure) = await Publish(new PadBooked("FREE"));
+        var (deliveries, failure) = await Publish(new PadBooked("FREE"), new WaitingCatalog());
 
         await failure.Should().BeNull();
         await deliveries.Count.Should().BeEqualTo(1);
@@ -84,7 +86,7 @@ public class NotificationBehaviorTests
     [Test]
     public async Task Should_Not_Deliver_A_Notification_Whose_Waiting_Rule_Fails()
     {
-        var (deliveries, failure) = await Publish(new PadBooked("TAKEN"));
+        var (deliveries, failure) = await Publish(new PadBooked("TAKEN"), new WaitingCatalog());
 
         await failure.Should().NotBeNull();
         await failure!.Result.Failures.Select(z => z.Code).Should().BeEquivalentTo(["Taken",], CollectionOrdering.Matching);
@@ -163,9 +165,9 @@ public class StreamBehaviorTests
 /// </summary>
 public class RequestWithoutResponseBehaviorTests
 {
-    private static ServiceProvider Services() =>
+    private static ServiceProvider Services(ICatalog? catalog = null) =>
         new ServiceCollection()
-           .AddSingleton<ICatalog, Catalog>()
+           .AddSingleton(catalog ?? new Catalog())
            .AddSingleton<IPostCodes, PostCodes>()
            .AddSingleton(TimeProvider.System)
            .AddSingleton<Deliveries>()
@@ -200,11 +202,13 @@ public class RequestWithoutResponseBehaviorTests
     [Test]
     public async Task Should_Throw_For_A_Request_Whose_Waiting_Rule_Fails()
     {
-        await using var services = Services();
+        var catalog = new WaitingCatalog();
+        await using var services = Services(catalog);
         await using var scope = services.CreateAsyncScope();
 
-        var sender = scope.ServiceProvider.GetRequiredService<ISender>();
-        var exception = await Assert.That(async () => await sender.Send(new ReleasePad.Request("TAKEN"))).Throws<ValidationFailedException>();
+        var sent = scope.ServiceProvider.GetRequiredService<ISender>().Send(new ReleasePad.Request("TAKEN")).AsTask();
+        await catalog.AnswerOnceAwaitedBy(sent);
+        var exception = await Assert.That(() => sent).Throws<ValidationFailedException>();
 
         await exception!.Result.Failures.Select(z => z.Code).Should().BeEquivalentTo(["Taken",], CollectionOrdering.Matching);
         await services.GetRequiredService<Deliveries>().Count.Should().BeEqualTo(0);
@@ -261,6 +265,29 @@ public static partial class ListPads
         deliveries.Add();
         await Task.Yield();
         yield return request.Serial;
+    }
+}
+
+/// <summary>
+///     Answers only when the test says so. The rule of <see cref="Catalog" /> can have its answer before the behavior looks whether it has to wait,
+///     and then nothing shows what it does when it has to.
+/// </summary>
+public sealed class WaitingCatalog : ICatalog
+{
+    private readonly TaskCompletionSource _answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public bool IsKnown(string name) => true;
+
+    public async ValueTask<bool> IsFree(string serial, CancellationToken cancellationToken)
+    {
+        await _answer.Task.WaitAsync(cancellationToken);
+        return serial != "TAKEN";
+    }
+
+    public async Task AnswerOnceAwaitedBy(Task validated)
+    {
+        await validated.IsCompleted.Should().BeFalse();
+        _answer.SetResult();
     }
 }
 
