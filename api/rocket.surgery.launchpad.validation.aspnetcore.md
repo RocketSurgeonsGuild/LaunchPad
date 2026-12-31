@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Validation.AspNetCore
 
 - Package: `Rocket.Surgery.LaunchPad.Validation.AspNetCore`
-- Version: `2.0.1-beta.715`
+- Version: `2.0.1-beta.717`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/foundation/src/Validation.AspNetCore)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.cb15cc389be1b7cd43978a9e171744795ee126fe/foundation/src/Validation.AspNetCore)
 - NuGet: [Rocket.Surgery.LaunchPad.Validation.AspNetCore](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Validation.AspNetCore)
 
 ## Namespaces

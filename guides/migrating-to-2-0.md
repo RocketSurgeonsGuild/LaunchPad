@@ -514,6 +514,28 @@ validation, parsing, JSON, OpenAPI, GraphQL and EF Core support. It depends on n
 The package of the same ID published as `2.0.1-beta` held something else; see the [package map](#package-map). See
 [Domain primitives](../../concepts/domain-primitives/).
 
+## InheritFrom copies what `With` can set
+
+`[InheritFrom]` still copies the members of one type onto another and writes a `With` method. Some things differ:
+
+- `With` sets only what the other type has and yours can set. Computed, static and constant members are left out, and a class keeps
+  all of its own members, those of its base classes included. An abstract class, or one without a constructor that can be called
+  without arguments, has no `With`.
+- `With` also sets a member your type declares itself, where the other type has one with the same name and a type that fits. One that can't be
+  null doesn't get a value that can.
+- A copied property has `new` where it hides one of your base class, and in a sealed type what is `protected` becomes `private`.
+- Nested enums and delegates are not copied, like the other nested types. The copied members name the enum of the type they come from. Only
+  one that your type can't name, such as a private enum, is still copied.
+- `Exclude` and `[ExcludeFromGeneration]` leave out methods, fields and events too, where both types are in one project. They left out
+  properties only.
+- A type that has nothing to copy, such as an enum or `typeof(Page<>)`, is an error (LPAD0009).
+
+## A GraphQL input gives a value that is sent as null its default
+
+The members of an `IOptionalTracking<T>` input are nullable, so a client can send null for one that can't be null. An enum then ended in a
+`NullReferenceException` in `ApplyChanges`, or was ignored where the tracking type is a struct. It gets its default now, as a number always
+did.
+
 ## Types that are gone
 
 Nothing in 2.0 uses these.
