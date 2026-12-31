@@ -17,4 +17,5 @@ coverage:
         changes: no
 
 comment:
-    branch: main
+    branches:
+        - main
