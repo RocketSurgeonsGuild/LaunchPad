@@ -566,6 +566,8 @@ builder.Services.AddGraphQLServer().AddQueryType().AddMutationType().AddRocketMu
 - `[ApiQuery]`, `[ApiHeader]`, `[IfMatch]` (see [optimistic concurrency](#optimistic-concurrency)), `[ApiBody]`, `[ApiService]` and `[ApiIgnore]` on a member override the defaults; ASP.NET Core's `[FromRoute]`
   and friends are honoured too. The `Name` of the attribute that binds a member is its name on the wire, whatever name another attribute, such
   as `[Display]`, gives it.
+- gRPC and GraphQL carry the request as one value. There the attributes that name the route, the query string, a header or the body say
+  nothing, so one request can be served over HTTP and over them.
 
 | Response              | Server answers                                                                       |
 | --------------------- | ------------------------------------------------------------------------------------ |

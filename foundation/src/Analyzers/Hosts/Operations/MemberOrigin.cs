@@ -15,13 +15,24 @@ internal readonly record struct MemberOrigin(BindingSource Source, bool IsEntity
     /// <summary>Whether a caller sends the value, so documents describe it.</summary>
     public bool IsSent => Source is not ( BindingSource.Service or BindingSource.Ignored );
 
-    /// <summary>An explicit attribute wins; then a value of the route; then the verb decides between the body and the query string.</summary>
+    /// <summary>
+    ///     On a transport that carries the request as one value, which has no route, query string or headers of the request's own: what says where
+    ///     HTTP takes a member from says nothing there.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    public static MemberOrigin InOneValue(TypeMember member)
+    {
+        var attributes = Attributes(member);
+        return new(Withheld(attributes) ?? BindingSource.Body, Has(attributes, KnownNames.IfMatchAttribute), Has(attributes, KnownNames.IdempotencyKeyAttribute), null);
+    }
+
+    /// <summary>Over HTTP an explicit attribute wins; then a value of the route; then the verb decides between the body and the query string.</summary>
     /// <param name="member">The member.</param>
     /// <param name="tokens">The values the route has.</param>
     /// <param name="hasBody">Whether the request has a body.</param>
     public static MemberOrigin Of(TypeMember member, string[] tokens, bool hasBody)
     {
-        string?[] attributes = [.. member.Attributes.Select(static a => a.AttributeClass?.ToDisplayString())];
+        var attributes = Attributes(member);
         var token = tokens.FirstOrDefault(t => string.Equals(t, member.Name, StringComparison.OrdinalIgnoreCase));
         var isEntityTag = Has(attributes, KnownNames.IfMatchAttribute);
         // A key that isn't a string is LPAD1049, reported where the request is declared (foundation/src/Analyzers/Mediator): over HTTP it binds
@@ -31,6 +42,8 @@ internal readonly record struct MemberOrigin(BindingSource Source, bool IsEntity
             : Withheld(attributes) ?? Said(attributes, token is { }) ?? ( hasBody ? BindingSource.Body : BindingSource.Query );
         return new(source, isEntityTag, isIdempotencyKey, token);
     }
+
+    private static string?[] Attributes(TypeMember member) => [.. member.Attributes.Select(static a => a.AttributeClass?.ToDisplayString())];
 
     // What no caller sends comes before everything else.
     private static BindingSource? Withheld(string?[] attributes) =>
