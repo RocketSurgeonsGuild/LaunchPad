@@ -2,8 +2,8 @@
   "solution": {
     "path": "LaunchPad.slnx",
     "projects": [
-      "eventing\\src\\AzureServiceBus\\Rocket.Surgery.LaunchPad.AzureServiceBus.csproj",
       "eventing\\src\\Events.AsyncApi\\Rocket.Surgery.LaunchPad.Events.AsyncApi.csproj",
+      "eventing\\src\\Events.AzureServiceBus\\Rocket.Surgery.LaunchPad.Events.AzureServiceBus.csproj",
       "eventing\\src\\Events.Consumers\\Rocket.Surgery.LaunchPad.Events.Consumers.csproj",
       "eventing\\src\\Events.EntityFramework\\Rocket.Surgery.LaunchPad.Events.EntityFramework.csproj",
       "eventing\\src\\Events.Producers.ServerSentEvents\\Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.csproj",

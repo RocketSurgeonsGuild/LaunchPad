@@ -1,10 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-
 using Rocket.Surgery.LaunchPad.AspNetCore;
-using Rocket.Surgery.LaunchPad.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Foundation;
-
 using Sample.LaunchControl;
 
 var builder = WebApplication.CreateBuilder(args);

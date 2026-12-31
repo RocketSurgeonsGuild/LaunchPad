@@ -28,8 +28,8 @@ test/NodaTime.Graphql.Tests -> hotchocolate/test/NodaTime.Graphql.Tests
 test/Validation.HotChocolate.Tests -> hotchocolate/test/Validation.HotChocolate.Tests
 src/AsyncApi -> eventing/src/Events.AsyncApi
 src/AzureFunctions.Events -> eventing/src/Events.AzureFunctions
-src/AzureServiceBus -> eventing/src/AzureServiceBus
-src/AzureServiceBus.AzureFunctions -> eventing/src/AzureServiceBus.AzureFunctions
+src/AzureServiceBus -> eventing/src/Events.AzureServiceBus
+src/AzureServiceBus.AzureFunctions -> eventing/src/Events.Consumers.AzureServiceBus.AzureFunctions
 src/EntityFramework.Events -> eventing/src/Events.EntityFramework
 src/Foundation.Events -> eventing/src/Events
 src/Foundation.Events.Receiving -> eventing/src/Events.Consumers
@@ -38,10 +38,10 @@ src/SignalR -> eventing/src/Events.Producers.SignalR
 test/AsyncApi.Tests -> eventing/test/Events.AsyncApi.Tests
 test/AsyncApi.Tests.Contracts -> eventing/test/Events.AsyncApi.Tests.Contracts
 test/AzureFunctions.Events.Tests -> eventing/test/Events.AzureFunctions.Tests
-test/AzureServiceBus.AzureFunctions.Tests -> eventing/test/AzureServiceBus.AzureFunctions.Tests
-test/AzureServiceBus.Tests -> eventing/test/AzureServiceBus.Tests
-test/AzureServiceBus.Tests.Broker -> eventing/test/AzureServiceBus.Tests.Broker
-test/AzureServiceBus.Tests.Handlers -> eventing/test/AzureServiceBus.Tests.Handlers
+test/AzureServiceBus.AzureFunctions.Tests -> eventing/test/Events.Consumers.AzureServiceBus.AzureFunctions.Tests
+test/AzureServiceBus.Tests -> eventing/test/Events.AzureServiceBus.Tests
+test/AzureServiceBus.Tests.Broker -> eventing/test/Events.AzureServiceBus.Tests.Broker
+test/AzureServiceBus.Tests.Handlers -> eventing/test/Events.AzureServiceBus.Tests.Handlers
 test/EntityFramework.Events.Tests -> eventing/test/Events.EntityFramework.Tests
 test/EntityFramework.Events.Tests.Sender -> eventing/test/Events.EntityFramework.Tests.Sender
 test/ServerSentEvents.Tests -> eventing/test/Events.Producers.ServerSentEvents.Tests
@@ -81,3 +81,9 @@ eventing/src/AzureFunctions.Events -> eventing/src/Events.AzureFunctions
 eventing/test/EntityFramework.Events.Tests.Sender -> eventing/test/Events.EntityFramework.Tests.Sender
 eventing/test/EntityFramework.Events.Tests -> eventing/test/Events.EntityFramework.Tests
 eventing/test/AzureFunctions.Events.Tests -> eventing/test/Events.AzureFunctions.Tests
+eventing/src/AzureServiceBus.AzureFunctions -> eventing/src/Events.Consumers.AzureServiceBus.AzureFunctions
+eventing/src/AzureServiceBus -> eventing/src/Events.AzureServiceBus
+eventing/test/AzureServiceBus.AzureFunctions.Tests -> eventing/test/Events.Consumers.AzureServiceBus.AzureFunctions.Tests
+eventing/test/AzureServiceBus.Tests.Handlers -> eventing/test/Events.AzureServiceBus.Tests.Handlers
+eventing/test/AzureServiceBus.Tests.Broker -> eventing/test/Events.AzureServiceBus.Tests.Broker
+eventing/test/AzureServiceBus.Tests -> eventing/test/Events.AzureServiceBus.Tests

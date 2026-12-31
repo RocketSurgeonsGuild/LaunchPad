@@ -10,7 +10,7 @@
     </PropertyGroup>
     <ItemGroup>
         <!--
-            For these the LaunchPad SDK adds Rocket.Surgery.LaunchPad.AzureServiceBus, .Events.EntityFramework (the outbox and the inbox),
+            For these the LaunchPad SDK adds Rocket.Surgery.LaunchPad.Events.AzureServiceBus, .Events.EntityFramework (the outbox and the inbox),
             .Events.Consumers and .Events.AsyncApi
         -->
         <PackageReference Include="Azure.Messaging.ServiceBus" />

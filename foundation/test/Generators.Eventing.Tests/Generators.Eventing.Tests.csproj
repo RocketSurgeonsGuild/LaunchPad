@@ -10,7 +10,7 @@
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
         <!-- The OpenAPI transformers are emitted when the server references Microsoft.AspNetCore.OpenApi -->
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
-        <ProjectReference Include="$(EventingSource)AzureServiceBus/Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.AzureServiceBus/Rocket.Surgery.LaunchPad.Events.AzureServiceBus.csproj" />
         <ProjectReference Include="$(EventingSource)Events.Consumers/Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
         <ProjectReference Include="$(EventingSource)Events.EntityFramework/Rocket.Surgery.LaunchPad.Events.EntityFramework.csproj" />
         <ProjectReference Include="$(FoundationSource)Primitives/Rocket.Surgery.LaunchPad.Primitives.csproj" />

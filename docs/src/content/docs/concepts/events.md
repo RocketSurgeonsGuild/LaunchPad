@@ -153,9 +153,9 @@ In an ASP.NET Core application, reference Azure's client library and the provide
 <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
 ```
 
-For these the [LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.AzureServiceBus` and
+For these the [LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.Events.AzureServiceBus` and
 `Rocket.Surgery.LaunchPad.Events.EntityFramework`. A worker, or a library that has the event host, references
-`Rocket.Surgery.LaunchPad.AzureServiceBus` in place of Azure's library, and the SDK adds the outbox. Without the SDK, reference both packages
+`Rocket.Surgery.LaunchPad.Events.AzureServiceBus` in place of Azure's library, and the SDK adds the outbox. Without the SDK, reference both packages
 yourself.
 
 Declare the event host, and say which namespace it sends to:
@@ -636,7 +636,7 @@ An Azure Functions application (isolated worker) receives with Service Bus trigg
 handle, and starts it for an event. Reference one package more, and the event hosts and handlers stay as they are above:
 
 ```xml
-<PackageReference Include="Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions" />
+<PackageReference Include="Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions" />
 ```
 
 ```csharp
@@ -1129,7 +1129,7 @@ logs of the applications that sent and received it can be searched. `EventId` is
 
 Event hosts over server-sent events and SignalR, and the AsyncAPI documents, work under native AOT and use no reflection for JSON. **The outbox and the inbox don't**, because
 [Entity Framework Core](../../guides/json-and-native-aot/#what-isnt-supported-under-native-aot) doesn't, so neither does an event host that
-sends over Azure Service Bus. One that only receives does with its inbox turned off (`Inbox = false`). `Rocket.Surgery.LaunchPad.AzureServiceBus` itself does too, which is the part that sends a message.
+sends over Azure Service Bus. One that only receives does with its inbox turned off (`Inbox = false`). `Rocket.Surgery.LaunchPad.Events.AzureServiceBus` itself does too, which is the part that sends a message.
 Publishing an application with the documents prints [warnings of the library that writes them](../../guides/json-and-native-aot/#what-isnt-supported-under-native-aot).
 
 LPAD1030 reports an event that no JSON context declares, and publishing

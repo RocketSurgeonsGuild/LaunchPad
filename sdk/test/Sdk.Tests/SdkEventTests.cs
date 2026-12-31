@@ -183,7 +183,7 @@ public class SdkEventTests(string targetFramework)
         const string design = "Microsoft.EntityFrameworkCore.Design";
         var application = HostModelShape
                          .Project(HostModel.AspNetCore, targetFramework)
-                         .ItemPackageReference("Rocket.Surgery.LaunchPad.AzureServiceBus", packed.Version)
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.AzureServiceBus", packed.Version)
                          .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.EntityFramework", packed.Version)
                          .ItemPackageReference("Rocket.Surgery.LaunchPad.Primitives", packed.Version)
                          .ItemPackageReference(design, Repository.PackageVersion(design, targetFramework))
@@ -240,7 +240,7 @@ public class SdkEventTests(string targetFramework)
                          .Templates.SdkCsproj(sdk: "Azure.Functions.Sdk/1.1.0", targetFramework: targetFramework)
                          .Property("RootNamespace", HostModelShape.RootNamespace)
                          .ItemPackageReference(worker, Repository.PackageVersion(worker, targetFramework))
-                         .ItemPackageReference("Rocket.Surgery.LaunchPad.AzureServiceBus", packed.Version)
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.AzureServiceBus", packed.Version)
                          .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.AzureFunctions", packed.Version);
         tree.AddProject("app", HostModel.None, application);
         await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "Program.cs"), FunctionsApp, Cancellation);

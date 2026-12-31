@@ -1,19 +1,19 @@
 <Project>
     <!--
         Events, imported by Rocket.Surgery.LaunchPad.Detection.targets. A project gets:
-          - Rocket.Surgery.LaunchPad.AzureServiceBus, when it is an ASP.NET Core application that references Azure.Messaging.ServiceBus.
+          - Rocket.Surgery.LaunchPad.Events.AzureServiceBus, when it is an ASP.NET Core application that references Azure.Messaging.ServiceBus.
           - Rocket.Surgery.LaunchPad.Events.EntityFramework, the outbox and the inbox an event host over Azure Service Bus needs, when it has
             that package, added or referenced itself, and references one of the providers they are tested with:
             Npgsql.EntityFrameworkCore.PostgreSQL, Microsoft.EntityFrameworkCore.SqlServer or Microsoft.EntityFrameworkCore.Sqlite. A reference
-            to Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions counts too, as what it receives has an inbox.
+            to Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions counts too, as what it receives has an inbox.
           - Rocket.Surgery.LaunchPad.Events.Consumers, with which an event host over Azure Service Bus receives, when it has
-            Rocket.Surgery.LaunchPad.AzureServiceBus, added or referenced itself, and references Keryx, which handles what is received. It has
+            Rocket.Surgery.LaunchPad.Events.AzureServiceBus, added or referenced itself, and references Keryx, which handles what is received. It has
             no joints: without an event host that receives it does nothing. A reference to
-            Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions counts too, which is there to receive and nothing else.
+            Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions counts too, which is there to receive and nothing else.
           - Rocket.Surgery.LaunchPad.Events.AsyncApi, which describes the events, when it references a transport package itself
             (Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents, Rocket.Surgery.LaunchPad.Events.Producers.SignalR or
-            Rocket.Surgery.LaunchPad.AzureServiceBus), be it an application, a worker or a library; and when it
-            gets Rocket.Surgery.LaunchPad.AzureServiceBus from the SDK, unless it is built for native AOT.
+            Rocket.Surgery.LaunchPad.Events.AzureServiceBus), be it an application, a worker or a library; and when it
+            gets Rocket.Surgery.LaunchPad.Events.AzureServiceBus from the SDK, unless it is built for native AOT.
 
         Azure.Messaging.ServiceBus doesn't say that the project has an event host, so what is added for it may do nothing without one. That
         holds in an ASP.NET Core application only. The packages bring Rocket.Surgery.LaunchPad.Foundation, whose joints give every HttpClient
@@ -24,14 +24,14 @@
           - Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents and Rocket.Surgery.LaunchPad.Events.Producers.SignalR: every ASP.NET Core application has both
             technologies from the shared framework;
           - Rocket.Surgery.LaunchPad.Events.AzureFunctions: it adds a function to the application and turns off the background services of its outbox and inbox;
-          - Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions: it adds a function for each event the application receives, in place of the
+          - Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions: it adds a function for each event the application receives, in place of the
             receiver.
 
-        LaunchPadEnableAzureServiceBus set to false opts a project out of Azure Service Bus, the outbox, receiving and the documents it brings included.
+        LaunchPadEnableEventsAzureServiceBus set to false opts a project out of Azure Service Bus, the outbox, receiving and the documents it brings included.
         LaunchPadEnableEventsEntityFramework, LaunchPadEnableEventsConsumers and LaunchPadEnableEventsAsyncApi set to false leave out one package each.
     -->
     <PropertyGroup>
-        <LaunchPadEnableAzureServiceBus Condition="'$(LaunchPadEnableAzureServiceBus)' == ''">true</LaunchPadEnableAzureServiceBus>
+        <LaunchPadEnableEventsAzureServiceBus Condition="'$(LaunchPadEnableEventsAzureServiceBus)' == ''">true</LaunchPadEnableEventsAzureServiceBus>
         <LaunchPadEnableEventsEntityFramework Condition="'$(LaunchPadEnableEventsEntityFramework)' == ''">true</LaunchPadEnableEventsEntityFramework>
         <LaunchPadEnableEventsConsumers Condition="'$(LaunchPadEnableEventsConsumers)' == ''">true</LaunchPadEnableEventsConsumers>
         <LaunchPadEnableEventsAsyncApi Condition="'$(LaunchPadEnableEventsAsyncApi)' == ''">true</LaunchPadEnableEventsAsyncApi>
@@ -49,19 +49,19 @@
         />
         <_LaunchPadEventTransport
             Include="AzureServiceBus"
-            Condition="'$(LaunchPadEnableAzureServiceBus)' != 'false' and @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.AzureServiceBus')) == 'true'"
+            Condition="'$(LaunchPadEnableEventsAzureServiceBus)' != 'false' and @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.Events.AzureServiceBus')) == 'true'"
         />
     </ItemGroup>
 
     <ItemGroup>
         <_LaunchPadTechnology
             Include="AzureServiceBus"
-            Condition="'$(LaunchPadEnableAzureServiceBus)' != 'false'
+            Condition="'$(LaunchPadEnableEventsAzureServiceBus)' != 'false'
                    and @(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AspNetCore')) == 'true'
                    and @(PackageReference->AnyHaveMetadataValue('Identity', 'Azure.Messaging.ServiceBus')) == 'true'"
         />
         <DovetailSdkImplicitPackageReference
-            Include="Rocket.Surgery.LaunchPad.AzureServiceBus"
+            Include="Rocket.Surgery.LaunchPad.Events.AzureServiceBus"
             Version="$(LaunchPadVersion)"
             Condition="@(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true'"
         />
@@ -71,8 +71,8 @@
             Condition="'$(LaunchPadEnableEventsEntityFramework)' != 'false'
                    and (@(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true'
                      or @(_LaunchPadEventTransport->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true'
-                     or ('$(LaunchPadEnableAzureServiceBus)' != 'false'
-                       and @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions')) == 'true'))
+                     or ('$(LaunchPadEnableEventsAzureServiceBus)' != 'false'
+                       and @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions')) == 'true'))
                    and (@(PackageReference->AnyHaveMetadataValue('Identity', 'Npgsql.EntityFrameworkCore.PostgreSQL')) == 'true'
                      or @(PackageReference->AnyHaveMetadataValue('Identity', 'Microsoft.EntityFrameworkCore.SqlServer')) == 'true'
                      or @(PackageReference->AnyHaveMetadataValue('Identity', 'Microsoft.EntityFrameworkCore.Sqlite')) == 'true')"
@@ -83,8 +83,8 @@
             Condition="'$(LaunchPadEnableEventsConsumers)' != 'false'
                    and (@(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true'
                      or @(_LaunchPadEventTransport->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true'
-                     or ('$(LaunchPadEnableAzureServiceBus)' != 'false'
-                       and @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions')) == 'true'))
+                     or ('$(LaunchPadEnableEventsAzureServiceBus)' != 'false'
+                       and @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions')) == 'true'))
                    and @(PackageReference->AnyHaveMetadataValue('Identity', 'Keryx')) == 'true'"
         />
         <!-- never in the browser, for which there is no ASP.NET Core shared framework -->

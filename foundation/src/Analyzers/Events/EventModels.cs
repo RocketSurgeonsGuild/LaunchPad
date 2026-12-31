@@ -114,9 +114,9 @@ internal static class EventNames
     public const string SignalREventHost = SignalRNamespace + ".SignalREventHost";
 
     /// <summary>The package an event host over Azure Service Bus needs, and the type that says it is referenced.</summary>
-    public const string AzureServiceBusPackage = "Rocket.Surgery.LaunchPad.AzureServiceBus";
+    public const string AzureServiceBusPackage = "Rocket.Surgery.LaunchPad.Events.AzureServiceBus";
 
-    public const string AzureServiceBusNamespace = "Rocket.Surgery.LaunchPad.AzureServiceBus";
+    public const string AzureServiceBusNamespace = "Rocket.Surgery.LaunchPad.Events.AzureServiceBus";
     public const string AzureServiceBusOptions = AzureServiceBusNamespace + ".AzureServiceBusOptions";
 
     /// <summary>The package with the outbox a host over a broker needs to send events, and with the inbox of one that receives them.</summary>

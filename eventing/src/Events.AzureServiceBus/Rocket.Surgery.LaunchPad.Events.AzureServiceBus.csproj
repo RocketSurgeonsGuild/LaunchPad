@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <IsAotCompatible>true</IsAotCompatible>
+        <PackageDescription>Event hosts over Azure Service Bus: each published event goes to a topic of its own as JSON, with the CloudEvents attributes and the W3C trace context as properties, so any Service Bus client can read it.</PackageDescription>
+        <PackageTags>$(PackageTags);azure;servicebus;events;cloudevents</PackageTags>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Azure.Messaging.ServiceBus" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\Events\Rocket.Surgery.LaunchPad.Events.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- The range of a duration in the options, which every package of the events that has such an option compiles. -->
+        <Compile Include="$(FoundationSource)Shared/DurationRange.cs" Link="Shared/DurationRange.cs" />
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="Events.AzureServiceBus.Tests" />
+    </ItemGroup>
+</Project>

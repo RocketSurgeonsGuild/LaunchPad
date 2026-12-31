@@ -23,14 +23,6 @@
     "lines": 95,
     "branches": 84
   },
-  "Rocket.Surgery.LaunchPad.AzureServiceBus": {
-    "lines": 97,
-    "branches": 75
-  },
-  "Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions": {
-    "lines": 86,
-    "branches": 90
-  },
   "Rocket.Surgery.LaunchPad.Events": {
     "lines": 97,
     "branches": 89
@@ -43,9 +35,17 @@
     "lines": 87,
     "branches": 50
   },
+  "Rocket.Surgery.LaunchPad.Events.AzureServiceBus": {
+    "lines": 97,
+    "branches": 75
+  },
   "Rocket.Surgery.LaunchPad.Events.Consumers": {
     "lines": 96,
     "branches": 84
+  },
+  "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions": {
+    "lines": 86,
+    "branches": 90
   },
   "Rocket.Surgery.LaunchPad.Events.EntityFramework": {
     "lines": 96,
