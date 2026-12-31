@@ -122,6 +122,16 @@ internal sealed class SdkTree : ThrowawayFolder
     }
 
     /// <summary>
+    ///     Reads a property of a project that was built, so that what its packages set is in it.
+    /// </summary>
+    /// <param name="name">The name of the project.</param>
+    /// <param name="property">The name of the property.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The value, which is empty when the project doesn't have the property.</returns>
+    public async Task<string> Property(string name, string property, CancellationToken cancellationToken = default) =>
+        ( await DotnetCli.Run($"msbuild \"{ProjectPath(name)}\" -nologo -getProperty:{property}", Directory, null, cancellationToken) ).Trim();
+
+    /// <summary>
     ///     Publishes a project in Release for a runtime, into the <c>publish</c> folder of the project.
     /// </summary>
     /// <param name="name">The name of the project.</param>

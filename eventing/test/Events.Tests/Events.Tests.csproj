@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- What the events core does by itself, whatever the database and the broker: it needs neither. -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\Events\Rocket.Surgery.LaunchPad.Events.csproj" />
+    </ItemGroup>
+</Project>

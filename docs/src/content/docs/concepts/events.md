@@ -65,7 +65,7 @@ An application may declare as many event hosts as it has groups of clients.
 ## Publishing
 
 Inject `IEventPublisher`, which the package of any transport brings. A library that publishes and has no event host references
-`Rocket.Surgery.LaunchPad.Foundation.Events` itself:
+`Rocket.Surgery.LaunchPad.Events.Producers` itself:
 
 ```csharp
 public static partial class LaunchRocket
@@ -123,6 +123,9 @@ published in.
 - **The save or commit waits for the pushes**, and a transaction of your own keeps its database connection meanwhile. That is short, as a push
   doesn't wait for clients, only for a SignalR [backplane](#several-instances). After 10 seconds for all
   the events of a commit, what isn't pushed is given up and logged. The events are pushed in the order they were published.
+- **An event that is pushed at once has the same 10 seconds** on each event host. After them the publish fails with a `TimeoutException` that
+  names what pushed it, as it fails for any other push that does. The other event hosts still get the event. A push that was given up and
+  fails later is logged as an error.
 - **A retry pushes once.** When an execution strategy runs a transaction again, only the attempt that commits counts.
 - **A commit that PostgreSQL turns into a rollback pushes nothing.** It does that after a statement in the transaction failed, without an
   error. So before a transaction with waiting events is committed, LaunchPad runs a `SELECT 1` in it, which fails in such a transaction.
@@ -153,9 +156,9 @@ In an ASP.NET Core application, reference Azure's client library and the provide
 <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
 ```
 
-For these the [LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.AzureServiceBus` and
-`Rocket.Surgery.LaunchPad.EntityFramework.Events`. A worker, or a library that has the event host, references
-`Rocket.Surgery.LaunchPad.AzureServiceBus` in place of Azure's library, and the SDK adds the outbox. Without the SDK, reference both packages
+For these the [LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus`, which sends, and
+`Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework`, which has the outbox. A worker, or a library that has the event host, references
+`Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus` in place of Azure's library, and the SDK adds the outbox. Without the SDK, reference both packages
 yourself.
 
 Declare the event host, and say which namespace it sends to:
@@ -264,26 +267,27 @@ its entities, or a Joint of the project that calls `ConfigureDbContext`. It has 
 ### The database
 
 The outbox and the inbox use Entity Framework Core alone, so they need a relational database and no particular one. They are tested on
-**PostgreSQL**, **[SQL Server](#sql-server)** and **[SQLite](#sqlite)**. The SDK adds the package beside the providers of these three; beside
-another one, reference `Rocket.Surgery.LaunchPad.EntityFramework.Events` yourself.
+**PostgreSQL**, **[SQL Server](#sql-server)** and **[SQLite](#sqlite)**. The SDK adds the packages beside the providers of these three; beside
+another one, reference `Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework` yourself to send, and
+`Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework` to receive.
 
 When the application starts, it checks what they count on: a query must neither see what another transaction has not committed yet, nor wait
 for it. It writes a row in a transaction, looks for it from a second connection, and rolls the transaction back. When the database fails this,
-the application stops with a message that says what is wrong. When the database can't be reached at that moment, the application starts, and
-nothing is sent or received until the check has passed.
+the application stops with a message that says what is wrong. When the database can't be reached at that moment, the application starts, logs
+a warning that says why, and nothing is sent or received until the check has passed.
 
 That check is all LaunchPad knows of a database it isn't tested on. When it passes with the provider of another database than these three, the
 application starts and logs one warning for each `DbContext`, with the provider's name. Try out there what your application counts on, above all that two copies of
 an event that arrive at once are handled once. `EventsDatabaseOptions.CheckIsolation = false` turns the check off, for a database that is
 known to pass and can't be checked this way, for example because the application may have only one connection.
 
-Once you have tried it out, turn the warning off by its log category, which has nothing else in it:
+Once you have tried it out, turn the warning off by its log category. The only other warning in it is that the check could not be done when the application started:
 
 ```json title="appsettings.json"
 {
     "Logging": {
         "LogLevel": {
-            "Rocket.Surgery.LaunchPad.EntityFramework.Events.EventsDatabase": "None"
+            "Rocket.Surgery.LaunchPad.Events.EntityFramework.EventsDatabase": "None"
         }
     }
 }
@@ -350,7 +354,8 @@ time**, and the inbox's transaction is that writer for as long as a handler runs
 ### Who sends
 
 Every instance of the application has a background service for the outbox. One of them sends at a time, the one that holds its **lease**, a
-row that says by the database's clock until when it does. It renews the lease while it runs, and gives it up when it stops. When it is
+row that says by the database's clock until when it does. It renews the lease while it runs, and gives it up when it stops. An
+application that stops finishes the send that is on its way and starts no other: what is left of the batch waits for the next instance. When it is
 killed, another one takes over once the lease has ended.
 
 - **A broker that can't be reached costs no event.** The events stay in the table, and are tried again after one second, then two, up to
@@ -380,8 +385,8 @@ killed, another one takes over once the lease has ended.
 
 ### Sending from Azure Functions
 
-An Azure Functions application can send the outbox on a timer, and delete old events from the [inbox](#handled-once): beside the background service of another application, or in its place where no
-application is always running. Reference `Rocket.Surgery.LaunchPad.AzureFunctions.Events` in it, along with the packages and the event hosts
+An Azure Functions application can send the outbox on a timer, and delete old events from the [inbox](#handled-once): beside the background services of another application, or in their place where no
+application is always running. Reference `Rocket.Surgery.LaunchPad.Events.AzureFunctions` in it, along with the packages and the event hosts
 of the application that publishes. The package has the function, `LaunchPadOutbox`; the application only sets its schedule, in the application
 setting `LaunchPadOutboxSchedule`:
 
@@ -398,19 +403,19 @@ setting `LaunchPadOutboxSchedule`:
 - **A run sends everything that waits**, then gives the lease up. While another application holds the lease the run does nothing, so an
   application whose background service sends all the time leaves the function nothing to do. To leave sending to the function alone, set
   `SendInBackground` to `false` in the other applications.
-- **The background service is off in the application that has the function**, since Azure Functions may stop it while no function runs. Set
+- **The background services are off in the application that has the function**, since Azure Functions may stop it while no function runs. Set
   `OutboxOptions.SendInBackground` and `InboxOptions.CleanInBackground` to `true` to have both, on a plan that is always on.
 - **An event waits for the next run** when it can't be sent. A run fails only when the database can't be reached or used.
 - **A run that Azure Functions ends**, because it takes longer than the application's `functionTimeout`, loses no event. The lease ends by itself,
-  and a later run goes on.
+  and a later run goes on. When it can still say that it stops, the run ends after the send that is on its way and gives the lease up.
 
 Any other timer can do the same: inject `IEnumerable<IOutboxSender>` and call `SendAllAsync` on each, and
 `IEnumerable<IInboxCleaner>` and call `CleanAsync` on each.
 
 ### An outbox of your own
 
-The outbox on Entity Framework Core is one implementation of what `Rocket.Surgery.LaunchPad.Foundation.Events` describes. Another database
-can have one, such as a document database whose documents hold their own events:
+The outbox on Entity Framework Core is one implementation of what `Rocket.Surgery.LaunchPad.Events.Producers` describes. Another
+database can have one, such as a document database whose documents hold their own events:
 
 - an `IEventOutbox<TEvent>` adds the event, made with `OutboxMessage.Create`, to what the application saves, and keeps the `EventCommit` it
   is given with it. Call its `CommittedAsync()`, or `EventCommit.AllCommittedAsync()` for several, once the changes are committed, and never when they aren't: that is what
@@ -420,7 +425,8 @@ can have one, such as a document database whose documents hold their own events:
   to say which document they are in;
 - `services.TryAddOutbox(...)` registers the store and `services.TryAddOutboxRoute(...)` who sends each event.
 
-The lease, the retries and the background service are LaunchPad's for all of them. The generated event hosts over Azure Service Bus use the
+The lease, the retries and the background service are LaunchPad's for all of them. They take the time from the application's `TimeProvider`, so a
+test can move it. An `IOutboxStore` decides by its database's clock when a lease ends, so that no instance's clock matters. The generated event hosts over Azure Service Bus use the
 one on Entity Framework Core.
 
 ### Topics
@@ -462,9 +468,11 @@ reads on the topic of each:
 public static partial class PaymentEvents;
 ```
 
-Reference [Keryx](https://github.com/RocketSurgeonsGuild/Keryx) beside [the package that sends](#azure-service-bus), and the
-[LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving`. Without the SDK, reference both packages of
-LaunchPad and Keryx yourself. The `DbContext` is the one the handlers save their changes with, whose [inbox](#handled-once) has each event handled once.
+In an ASP.NET Core application, reference [Keryx](https://github.com/RocketSurgeonsGuild/Keryx) beside [Azure's library](#azure-service-bus), and
+the [LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus`, which receives. It brings
+`Rocket.Surgery.LaunchPad.Events.Consumers`, for the handlers. Beside a database provider the SDK adds the inbox too,
+`Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework`. A worker, or a library that has the event host, references the first of them in place
+of Azure's library, beside Keryx. Without the SDK, reference the first, the inbox and Keryx yourself. The `DbContext` is the one the handlers save their changes with, whose [inbox](#handled-once) has each event handled once.
 It can be left out when the application has only one. The identity needs the role **Azure Service Bus Data Receiver**.
 
 Each event has **one handler**. Declare a request derived from `Received<TEvent>`, with the handler beside it:
@@ -636,7 +644,7 @@ An Azure Functions application (isolated worker) receives with Service Bus trigg
 handle, and starts it for an event. Reference one package more, and the event hosts and handlers stay as they are above:
 
 ```xml
-<PackageReference Include="Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions" />
+<PackageReference Include="Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions" />
 ```
 
 ```csharp
@@ -647,6 +655,9 @@ await host.RunAsync();
 
 LaunchPad adds the functions when the application starts, one for each event its hosts receive. You write none, and functions of your own work
 beside them. An application whose event hosts and handlers are all in a library needs no function of its own either.
+
+The package only receives. An application whose handlers publish events over Azure Service Bus references
+`Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus` too.
 
 Two application settings are needed. The first says where to receive from; its name is `ServiceBus`, unless `ServiceBusTriggerOptions.Connection`
 says another. The second makes Azure Functions stop receiving before it stops the application:
@@ -703,7 +714,7 @@ every other function that runs in it. Pass the token on.
 
 ## Server-sent events
 
-Reference `Rocket.Surgery.LaunchPad.ServerSentEvents` in the application. The LaunchPad SDK can't add it, since every ASP.NET Core application
+Reference `Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents` in the application. The LaunchPad SDK can't add it, since every ASP.NET Core application
 has server-sent events without a reference. Then map each event host:
 
 ```csharp
@@ -822,7 +833,7 @@ public static partial class LaunchEvents
 
 ## SignalR
 
-Reference `Rocket.Surgery.LaunchPad.SignalR` in the application, declare a host over SignalR and map it. As with server-sent events, the SDK
+Reference `Rocket.Surgery.LaunchPad.Events.Producers.SignalR` in the application, declare a host over SignalR and map it. As with server-sent events, the SDK
 can't add the package, and a Joint registers what the host needs:
 
 ```csharp
@@ -956,7 +967,7 @@ that adds it warns (IL2026, IL2104, IL3053). Event hosts over JSON publish witho
 ## AsyncAPI documents
 
 [AsyncAPI](https://www.asyncapi.com/) describes events the way OpenAPI describes requests. The LaunchPad SDK adds
-`Rocket.Surgery.LaunchPad.AsyncApi` to a project, application or library, that references the package of a transport; `LaunchPadEnableAsyncApi=false`
+`Rocket.Surgery.LaunchPad.Events.AsyncApi` to a project, application or library, that references the package of a transport; `LaunchPadEnableEventsAsyncApi=false`
 [leaves it out](../integration-packages/#events). Without the SDK, reference it yourself. A Joint does the rest:
 
 - The application serves an AsyncAPI 3.1 document for each audience and version its event hosts list events for, at
@@ -1050,7 +1061,7 @@ that name. The build doesn't know where the application will run, so its files h
 - `--openapi-version` in `OpenApiGenerateDocumentsOptions` has no effect in an application with this package. Set the version in the
   application: `services.ConfigureAll<OpenApiOptions>(options => options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0)`.
 - An application with this package that applies no Joints calls `services.AddLaunchPadAsyncApi()` even without an event host, or this build step
-  fails ("Unable to find service type"). `LaunchPadEnableAsyncApi=false` leaves the package out instead.
+  fails ("Unable to find service type"). `LaunchPadEnableEventsAsyncApi=false` leaves the package out instead.
 - A project with `<TargetFrameworks>` that is built or published with `-f` gets no files of either kind. Build it without `-f`.
 - A build that changed nothing doesn't write the files again.
 
@@ -1129,7 +1140,7 @@ logs of the applications that sent and received it can be searched. `EventId` is
 
 Event hosts over server-sent events and SignalR, and the AsyncAPI documents, work under native AOT and use no reflection for JSON. **The outbox and the inbox don't**, because
 [Entity Framework Core](../../guides/json-and-native-aot/#what-isnt-supported-under-native-aot) doesn't, so neither does an event host that
-sends over Azure Service Bus. One that only receives does with its inbox turned off (`Inbox = false`). `Rocket.Surgery.LaunchPad.AzureServiceBus` itself does too, which is the part that sends a message.
+sends over Azure Service Bus. One that only receives does with its inbox turned off (`Inbox = false`). `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus` itself, the part that sends a message, does too.
 Publishing an application with the documents prints [warnings of the library that writes them](../../guides/json-and-native-aot/#what-isnt-supported-under-native-aot).
 
 LPAD1030 reports an event that no JSON context declares, and publishing

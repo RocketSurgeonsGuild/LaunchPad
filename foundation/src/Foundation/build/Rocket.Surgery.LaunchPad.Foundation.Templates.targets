@@ -46,16 +46,16 @@
         />
         <!--
             Event hosts (docs/adr/0019-events-are-declared-on-event-hosts.md): the analyzer writes AddLaunchPadEventHosts, which registers
-            every event host the project declares, where this joint is. Every transport's package brings LaunchPad.Foundation.Events.
+            every event host the project declares, where this joint is. Every transport's package brings LaunchPad.Events.
         -->
         <_LaunchPadFoundationTemplate
             Include="LaunchPadEventHostsJoint"
-            References="Rocket.Surgery.LaunchPad.Foundation.Events;Microsoft.Extensions.DependencyInjection.Abstractions"
+            References="Rocket.Surgery.LaunchPad.Events;Microsoft.Extensions.DependencyInjection.Abstractions"
         />
         <!-- The traces of events (Rocket.Surgery.LaunchPad.Events.EventsInstrumentation), in an application with OpenTelemetry. -->
         <_LaunchPadFoundationTemplate
             Include="LaunchPadEventsInstrumentationJoint"
-            References="Rocket.Surgery.LaunchPad.Foundation.Events;Joinery.Dovetail.OpenTelemetry;OpenTelemetry"
+            References="Rocket.Surgery.LaunchPad.Events;Joinery.Dovetail.OpenTelemetry;OpenTelemetry"
             Hosts="HostApplication;WebApplication"
         />
         <!--
@@ -123,7 +123,7 @@
         -->
         <_LaunchPadFoundationKeryxHostTemplate
             Include="LaunchPadInboxBehavior"
-            References="Keryx;Rocket.Surgery.LaunchPad.Foundation.Events.Receiving"
+            References="Keryx;Rocket.Surgery.LaunchPad.Events.Consumers"
         />
         <_LaunchPadFoundationTemplate Include="@(_LaunchPadFoundationKeryxHostTemplate)" />
     </ItemGroup>

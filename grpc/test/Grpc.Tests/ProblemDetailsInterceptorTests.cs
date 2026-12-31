@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using Grpc.Core;
 using Grpc.Core.Interceptors;
@@ -27,7 +28,7 @@ public class ProblemDetailsInterceptorTests
         await rpc.StatusCode.Should().BeEqualTo(statusCode);
         await rpc.Status.Detail.Should().BeEqualTo(exception.Message);
         await rpc.Status.DebugException.Should().BeSameReferenceAs(exception);
-        await rpc.Trailers.GetValue("message").Should().BeEqualTo(exception.Message);
+        await Details(rpc).Should().BeEqualTo(JsonSerializer.Serialize(new { detail = exception.Message }));
     }
 
     // A stream has no response to answer with, so it reports a failure by throwing when its first item is asked for.
@@ -98,15 +99,10 @@ public class ProblemDetailsInterceptorTests
         var rpc = await ( (Func<Task>)( () => interceptor.UnaryServerHandler<string, string>("request", Mock.Of<ServerCallContext>().Object, (_, _) => throw exception) ) ).Should().Throw<RpcException>();
 
         await rpc.Status.Detail.Should().BeEqualTo("Rocket not found");
-        await rpc.Trailers.GetValue("title").Should().BeEqualTo("Rocket not found");
-        await rpc.Trailers.GetValue("instance").Should().BeEqualTo("/rockets/1");
-        await rpc.Trailers.GetValue("link").Should().BeEqualTo("https://example.com/problems/not-found");
-        await rpc.Trailers.GetValue("message").Should().BeEqualTo("no rocket");
-        // strings go as they are, anything else as JSON, and null as empty
-        await rpc.Trailers.GetValue("rocketid").Should().BeEqualTo("1");
-        await rpc.Trailers.GetValue("attempts").Should().BeEqualTo("3");
-        await rpc.Trailers.GetValue("serials").Should().BeEqualTo("""["a","b"]""");
-        await rpc.Trailers.GetValue("missing").Should().BeEqualTo("");
+        await rpc.Trailers.Select(z => z.Key).Should().BeEquivalentTo(["problem-details-bin"], CollectionOrdering.Matching);
+        await Details(rpc).Should().BeEqualTo(
+            """{"type":"https://example.com/problems/not-found","title":"Rocket not found","detail":"no rocket","instance":"/rockets/1","properties":{"rocketId":"1","attempts":3,"serials":["a","b"],"missing":null}}"""
+        );
     }
 
     // With reflection off (native AOT) only the resolver chain is used: a value it doesn't know goes as its ToString() instead of failing the call.
@@ -121,8 +117,7 @@ public class ProblemDetailsInterceptorTests
         var rpc = await ( (Func<Task>)( () => interceptor.UnaryServerHandler<string, string>("request", Mock.Of<ServerCallContext>().Object, (_, _) => throw exception) ) ).Should().Throw<RpcException>();
 
         await rpc.StatusCode.Should().BeEqualTo(StatusCode.NotFound);
-        await rpc.Trailers.GetValue("attempts").Should().BeEqualTo("3");
-        await rpc.Trailers.GetValue("rocketid").Should().BeEqualTo("1");
+        await Details(rpc).Should().BeEqualTo("""{"detail":"no rocket","properties":{"attempts":"3","rocketId":"1"}}""");
     }
 
     [Test]
@@ -132,44 +127,18 @@ public class ProblemDetailsInterceptorTests
 
         var rpc = await ( (Func<Task>)( () => interceptor.UnaryServerHandler<string, string>("request", Mock.Of<ServerCallContext>().Object, (_, _) => throw new NotFoundException()) ) ).Should().Throw<RpcException>();
 
-        await rpc.Trailers.Select(z => z.Key).Should().BeEquivalentTo(["message"], CollectionOrdering.Matching);
+        await rpc.Trailers.Select(z => z.Key).Should().BeEquivalentTo(["problem-details-bin"], CollectionOrdering.Matching);
+        await Details(rpc).Should().BeEqualTo("""{"detail":"Not Found"}""");
     }
 
+    // An interceptor for a server has no part in the calls of a client it is added to: they fail with what the client threw.
     [Test]
-    public async Task Should_Turn_The_Exception_Of_A_Blocking_Client_Call_Into_Its_Status_Code()
+    public async Task Should_Leave_The_Calls_Of_A_Client_Alone()
     {
         var interceptor = new RequestFailedInterceptor(JsonOptions());
 
-        var rpc = await ( (Action)( () => interceptor.BlockingUnaryCall<string, string>("request", default, (_, _) => throw new RequestFailedException("bad request")) ) ).Should().Throw<RpcException>();
-
-        await rpc.StatusCode.Should().BeEqualTo(StatusCode.FailedPrecondition);
-    }
-
-    [Test]
-    public async Task Should_Return_The_Response_Of_A_Blocking_Client_Call()
-    {
-        var interceptor = new RequestFailedInterceptor(JsonOptions());
-
-        await interceptor.BlockingUnaryCall<string, string>("request", default, (request, _) => $"{request} handled").Should().BeEqualTo("request handled");
-    }
-
-    [Test]
-    public async Task Should_Turn_The_Exception_Of_An_Async_Client_Call_Into_Its_Status_Code()
-    {
-        var interceptor = new NotAuthorizedInterceptor(JsonOptions());
-
-        var rpc = await ( (Action)( () => interceptor.AsyncUnaryCall<string, string>("request", default, (_, _) => throw new NotAuthorizedException("not yours")) ) ).Should().Throw<RpcException>();
-
-        await rpc.StatusCode.Should().BeEqualTo(StatusCode.PermissionDenied);
-    }
-
-    [Test]
-    public async Task Should_Return_The_Call_Of_An_Async_Client_Call()
-    {
-        var interceptor = new NotAuthorizedInterceptor(JsonOptions());
-        using var call = new AsyncUnaryCall<string>(Task.FromResult("response"), Task.FromResult(new Metadata()), () => Status.DefaultSuccess, () => [], () => { });
-
-        await interceptor.AsyncUnaryCall<string, string>("request", default, (_, _) => call).Should().BeSameReferenceAs(call);
+        await ( (Action)( () => interceptor.BlockingUnaryCall<string, string>("request", default, (_, _) => throw new RequestFailedException("bad request")) ) ).Should().Throw<RequestFailedException>();
+        await ( (Action)( () => interceptor.AsyncUnaryCall<string, string>("request", default, (_, _) => throw new RequestFailedException("bad request")) ) ).Should().Throw<RequestFailedException>();
     }
 
     [Test]
@@ -181,8 +150,10 @@ public class ProblemDetailsInterceptorTests
 
         await rpc.StatusCode.Should().BeEqualTo(StatusCode.Unavailable);
         await rpc.Trailers.GetValue("tag").Should().BeEqualTo("custom");
-        await rpc.Trailers.GetValue("message").Should().BeEqualTo("no rocket");
+        await Details(rpc).Should().BeEqualTo("""{"detail":"no rocket"}""");
     }
+
+    private static string Details(RpcException error) => Encoding.UTF8.GetString(error.Trailers.GetValueBytes("problem-details-bin")!);
 
     private static IOptions<JsonOptions> JsonOptions() => Options.Create(new JsonOptions());
 

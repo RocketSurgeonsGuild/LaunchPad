@@ -160,7 +160,7 @@
         <PackageVersion Include="Serilog.Sinks.Debug" Version="3.0.1" />
         <PackageVersion Include="Serilog.Enrichers.Span" Version="3.1.0" />
         <PackageVersion Include="Swashbuckle.AspNetCore.ReDoc" Version="11.0.1" />
-        <!-- writes the AsyncAPI documents of Rocket.Surgery.LaunchPad.AsyncApi (docs/adr/0021-bielu-writes-the-asyncapi-documents.md) -->
+        <!-- writes the AsyncAPI documents of Rocket.Surgery.LaunchPad.Events.AsyncApi (docs/adr/0021-bielu-writes-the-asyncapi-documents.md) -->
         <PackageVersion Include="Bielu.AspNetCore.AsyncApi" Version="3.8.0" />
         <!-- the viewer Rocket.Surgery.LaunchPad.Scalar maps for the OpenAPI documents -->
         <PackageVersion Include="Scalar.AspNetCore" Version="3.6.0" />

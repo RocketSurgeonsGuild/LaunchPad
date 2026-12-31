@@ -25,7 +25,7 @@ public class SdkImplicitUsingsTests(string targetFramework)
         var packed = await PackedSdk.Pack();
         using var tree = new SdkTree(packed, targetFramework);
         var application = HostModelShape.Project(HostModel.AspNetCore, targetFramework).Property("ImplicitUsings", implicitUsings);
-        foreach (var package in new[] { "ServerSentEvents", "SignalR", "Primitives" })
+        foreach (var package in new[] { "Events.Producers.ServerSentEvents", "Events.Producers.SignalR", "Primitives" })
         {
             application.ItemPackageReference($"Rocket.Surgery.LaunchPad.{package}", packed.Version);
         }
