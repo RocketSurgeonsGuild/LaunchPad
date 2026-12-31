@@ -1,6 +1,7 @@
 #nullable enable
 override Rocket.Surgery.LaunchPad.Authorization.AspNetCore.RequireAccessOfAttribute<TRequest>.ToString() -> string!
 Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessEndpointConventionBuilderExtensions
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.EventHostAccess
 Rocket.Surgery.LaunchPad.Authorization.AspNetCore.Joints.AuthorizationAspNetCoreJoint
 Rocket.Surgery.LaunchPad.Authorization.AspNetCore.Joints.AuthorizationAspNetCoreJoint.AuthorizationAspNetCoreJoint() -> void
 Rocket.Surgery.LaunchPad.Authorization.AspNetCore.Joints.AuthorizationAspNetCoreJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
@@ -11,4 +12,5 @@ Rocket.Surgery.LaunchPad.Authorization.AspNetCore.Rivets.Exports
 static Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessEndpointConventionBuilderExtensions.RequireAccessOf<TRequest>(this Microsoft.AspNetCore.Builder.IEndpointConventionBuilder! builder) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
 static Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessEndpointConventionBuilderExtensions.RequireAccessOf<TRequest>(this Microsoft.AspNetCore.Builder.RouteHandlerBuilder! builder) -> Microsoft.AspNetCore.Builder.RouteHandlerBuilder!
 static Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessEndpointConventionBuilderExtensions.RequireAccessOf<TRequest>(this Microsoft.AspNetCore.Routing.RouteGroupBuilder! builder) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
+static Rocket.Surgery.LaunchPad.Authorization.AspNetCore.EventHostAccess.RequireAccess(Microsoft.AspNetCore.Builder.IEndpointConventionBuilder! endpoint, System.Type! eventHost) -> void
 static Rocket.Surgery.LaunchPad.Authorization.AspNetCore.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!

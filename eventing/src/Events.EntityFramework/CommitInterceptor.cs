@@ -96,10 +96,10 @@ internal sealed class CommitInterceptor : ISaveChangesInterceptor, IDbTransactio
         return result;
     }
 
-    async ValueTask<int> ISaveChangesInterceptor.SavedChangesAsync(SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken)
+    ValueTask<int> ISaveChangesInterceptor.SavedChangesAsync(SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken)
     {
-        await WaitingPushes.ReportAsync(Saved(eventData.Context)).ConfigureAwait(false);
-        return result;
+        WaitingPushes.Report(Saved(eventData.Context));
+        return new(result);
     }
 
     InterceptionResult IDbConnectionInterceptor.ConnectionOpening(DbConnection connection, ConnectionEventData eventData, InterceptionResult result)

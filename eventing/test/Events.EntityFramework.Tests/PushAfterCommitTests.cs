@@ -10,7 +10,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Time.Testing;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 
@@ -37,8 +36,10 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         // Two rows, so the save is a transaction of Entity Framework Core's own.
         app.Context.Launches.Add(new() { Pad = "39A" });
         await app.Publish("39A");
+        await Pushes(host);
         await clients.Pushed.Should().BeEmpty();
         await app.Save(sync);
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["39A"]);
 
         // One row, which needs none.
@@ -46,6 +47,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         await app.Save(sync);
         await app.Save(sync);
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["39A", "40"], CollectionOrdering.Matching);
         await ( await Waiting(host) ).Should().BeEqualTo(2);
     }
@@ -71,6 +73,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         await app.Publish("4");
         await app.PublishOnlyToClients("5");
         await app.Save(sync);
+        await Pushes(host);
         await clients.Pushed.Should().BeEmpty();
         if (sync)
         {
@@ -82,6 +85,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
             await transaction.CommitAsync(Cancellation);
         }
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["1", "2", "3", "4", "5"], CollectionOrdering.Matching);
         await committed.Should().BeEqualTo(3);
     }
@@ -132,6 +136,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
             }
         }
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(how == "scope ends" ? [] : (string[])["41"]);
         // The application decided the others itself. Nobody knows what became of a commit whose answer was lost.
         await Logs.Of(LogLevel.Warning).Count().Should().BeEqualTo(how == "failed commit" ? 2 : 0);
@@ -153,11 +158,13 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         }
 
         await Assert.That(async () => await app.Save()).Throws<DbUpdateException>();
+        await Pushes(host);
         await clients.Pushed.Should().BeEmpty();
 
         // The event is still an addition, so the next save has it.
         app.Context.Entry(app.Context.Bookings.Local.Single()).State = EntityState.Detached;
         await app.Save();
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["39A"]);
     }
 
@@ -196,6 +203,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
             await transaction.CommitAsync(Cancellation);
         }
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["before", "1", "3", "5"], CollectionOrdering.Matching);
         await ( await Waiting(host) ).Should().BeEqualTo(3);
     }
@@ -218,6 +226,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         await app.Save();
         await transaction.CommitAsync(Cancellation);
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEmpty();
         await ( await Waiting(host) ).Should().BeEqualTo(1);
     }
@@ -238,6 +247,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         await app.PublishOnlyToClients("after");
         await transaction.CommitAsync(Cancellation);
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["after"]);
         await Logs.Of(LogLevel.Warning).Should().HaveSingleItem();
     }
@@ -268,6 +278,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         if (sync) transaction.Commit();
         else await transaction.CommitAsync(Cancellation);
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(Committed("39A", "40"), CollectionOrdering.Matching);
         await ( await Waiting(host) ).Should().BeEqualTo(Committed("39A").Length);
     }
@@ -294,6 +305,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
             transaction.Complete();
         }
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(Committed("39A"));
         await ( await Waiting(host) ).Should().BeEqualTo(Committed("39A").Length);
     }
@@ -317,6 +329,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
             transaction.Complete();
         }
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["39A"]);
         await Logs.Of(LogLevel.Warning).Should().BeEmpty();
     }
@@ -359,6 +372,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         }
 
         await next.DisposeAsync();
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["39A"]);
     }
 
@@ -385,6 +399,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         await second.Save();
         await other.CommitAsync(Cancellation);
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["39A", "40"]);
 
         async Task<IDbContextTransaction> Begin(LaunchContext context)
@@ -421,6 +436,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         await transaction.CommitAsync(Cancellation);
 
         await ( await Waiting(host) ).Should().BeEqualTo(1);
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(inDoubt ? [] : (string[])["39A"]);
         await Logs.Of(LogLevel.Warning).Count().Should().BeEqualTo(inDoubt ? 1 : 0);
     }
@@ -438,36 +454,56 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         await app.PublishOnlyToClients("39A");
         await transaction.CommitAsync(Cancellation);
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["39A"]);
     }
 
-    // The connection is held until the commit returns, however many events there are.
+    // As with a backplane that is away. The application has one connection, so nobody else gets one while a commit keeps it.
     [Test]
-    public async Task Should_Give_Up_On_All_The_Pushes_Of_A_Commit_Together()
+    [Arguments("save")]
+    [Arguments("save sync")]
+    [Arguments("transaction")]
+    [Arguments("transaction sync")]
+    [Arguments("scope")]
+    [Arguments("only clients")]
+    public async Task Should_Not_Keep_The_Connection_For_A_Push(string how)
     {
-        var (time, pushing) = (new FakeTimeProvider(), new TaskCompletionSource());
+        if (how == "scope") SkipSqlite("has no support for System.Transactions");
+        ConnectionString = Database.WithConnections(ConnectionString, 1);
+        var (pushing, backplane) = (new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously), new TaskCompletionSource());
         var clients = new Clients
         {
             OnPush = _ =>
             {
                 pushing.TrySetResult();
-                return new TaskCompletionSource().Task;
+                return backplane.Task;
             },
         };
-        using var host = Build(clients, services => services.AddSingleton<TimeProvider>(time));
+        using var host = Build(clients);
         await using var app = new Scope(host);
-        await app.Publish("1");
-        await app.Publish("2");
-        await app.Publish("3");
 
-        var saving = Task.Run(() => app.Save(), Cancellation);
-        await pushing.Task.WaitAsync(Cancellation);
-        // Once for all of them.
-        time.Advance(TimeSpan.FromSeconds(10));
-        await saving.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+        using (var ambient = how == "scope" ? new TransactionScope(TransactionScopeAsyncFlowOption.Enabled) : null)
+        {
+            await using var transaction = how is "scope" or "save" or "save sync" ? null : await app.Context.Database.BeginTransactionAsync(Cancellation);
+            if (how == "only clients") await app.PublishOnlyToClients("39A");
+            else await app.Publish("39A");
+            app.Context.Launches.Add(new() { Pad = "39A" });
+            await app.Save(how is "save sync" or "transaction sync");
+            // ReSharper disable once MethodHasAsyncOverloadWithCancellation
+            if (how == "transaction sync") transaction!.Commit();
+            else if (transaction is { }) await transaction.CommitAsync(Cancellation);
+            ambient?.Complete();
+        }
 
-        await Logs.Of(LogLevel.Error).Count().Should().BeEqualTo(3);
-        await ( await Waiting(host) ).Should().BeEqualTo(3);
+        await pushing.Task.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+        await ( await host.WithContext(context => context.Launches.CountAsync(Cancellation)) ).Should().BeEqualTo(1);
+        // It wasn't given up meanwhile, which is what a commit that waits comes to in the end.
+        await clients.Tokens.Single().IsCancellationRequested.Should().BeFalse();
+        await clients.Pushed.Should().BeEmpty();
+
+        backplane.SetResult();
+        await Pushes(host);
+        await clients.Pushed.Should().BeEquivalentTo(["39A"]);
     }
 
     // The scope that published is gone by the time its row is looked for.
@@ -491,6 +527,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         await transaction.RollbackToSavepointAsync("second", Cancellation);
         await transaction.CommitAsync(Cancellation);
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["inner"]);
     }
 
@@ -510,6 +547,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
             await first.RollbackAsync(Cancellation);
         }
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEmpty();
         await using (var second = inTransaction ? await app.Context.Database.BeginTransactionAsync(Cancellation) : null)
         {
@@ -519,6 +557,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
 
         await app.Save();
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["39A"]);
         await ( await Waiting(host) ).Should().BeEqualTo(1);
     }
@@ -540,6 +579,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         await transaction.CommitAsync(Cancellation);
         await inner.PublishOnlyToClients("inner");
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["hook", "inner"], CollectionOrdering.Matching);
     }
 
@@ -557,6 +597,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
 
         await app.PublishOnlyToClients("39A");
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["39A"]);
     }
 
@@ -585,6 +626,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         await next.Save();
         await next.Context.Database.CommitTransactionAsync(Cancellation);
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["39A"]);
     }
 
@@ -599,6 +641,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
             await Parallel.ForAsync(0, 8, new ParallelOptions { MaxDegreeOfParallelism = 8 }, (pad, _) => app.PublishOnlyToClients($"{pad}"));
         }
 
+        await Pushes(host);
         await clients.Pushed.Count.Should().BeEqualTo(200);
     }
 
@@ -622,6 +665,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         app.Context.ChangeTracker.Clear();
         await transaction.CommitAsync(Cancellation);
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["39A", "40"], CollectionOrdering.Matching);
     }
 
@@ -638,6 +682,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         await app.Context.Database.CreateExecutionStrategy()
                  .ExecuteInTransactionAsync(async token => await app.Context.SaveChangesAsync(acceptAllChangesOnSuccess: false, token), _ => Task.FromResult(false), Cancellation);
         app.Context.ChangeTracker.AcceptAllChanges();
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["39A"]);
 
         // Accepted now, but this save is not the one that wrote it.
@@ -645,6 +690,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         await app.Save();
 
         await failing.Commits.Should().BeEqualTo(2);
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["39A", "40"], CollectionOrdering.Matching);
         await ( await Waiting(host) ).Should().BeEqualTo(2);
     }
@@ -672,6 +718,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
                       }
                   );
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["attempt 2"]);
         await ( await Waiting(host) ).Should().BeEqualTo(1);
     }
@@ -708,6 +755,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
             }
         );
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["attempt 2"]);
         await ( await Waiting(host) ).Should().BeEqualTo(1);
     }
@@ -733,6 +781,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         }
 
         await outer.Save();
+        await Pushes(host);
         await clients.Pushed.Should().BeEmpty();
         if (commit)
         {
@@ -743,6 +792,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
             await transaction.RollbackAsync(Cancellation);
         }
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(commit ? ["outer 1", "inner"] : (string[])[], CollectionOrdering.Matching);
         await Logs.Of(LogLevel.Warning).Should().BeEmpty();
     }
@@ -775,6 +825,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
             }
         }
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(byContext ? ["39A", "40"] : (string[])[], CollectionOrdering.Matching);
         await Logs.Of(LogLevel.Warning).Count(message => message.Contains("Database.CommitTransactionAsync", StringComparison.Ordinal)).Should().BeEqualTo(byContext ? 0 : 2);
     }
@@ -806,6 +857,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         await second.Save();
         await second.Context.Database.CommitTransactionAsync(Cancellation);
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["39A", "40"], CollectionOrdering.Matching);
     }
 
@@ -826,10 +878,12 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
             await app.PublishOnlyToClients("2");
             await app.Publish("3");
             await app.Save();
+            await Pushes(host);
             await clients.Pushed.Should().BeEmpty();
             if (complete) transaction.Complete();
         }
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(complete ? ["1", "2", "3"] : (string[])[], CollectionOrdering.Matching);
         await clients.Ambient.Should().BeEqualTo(0);
         await ( await Waiting(host) ).Should().BeEqualTo(complete ? 2 : 0);
@@ -850,6 +904,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         app.Context.Database.EnlistTransaction(transaction);
         await app.Publish("39A");
         await app.Save();
+        await Pushes(host);
         await clients.Pushed.Should().BeEmpty();
         if (commit)
         {
@@ -860,6 +915,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
             transaction.Rollback();
         }
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(commit ? ["39A"] : (string[])[]);
     }
 
@@ -901,6 +957,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
             await transaction.CommitAsync(Cancellation);
         }
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["39A"]);
     }
 
@@ -925,6 +982,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
             }
         );
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(Enumerable.Range(0, 60).Where(i => i % 2 == 0).SelectMany(i => new[] { $"{i}", $"{i} clients" }));
     }
 
@@ -937,11 +995,13 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
 
         app.Context.Launches.Add(new() { Pad = "39A" });
         await app.PublishOnlyToClients("39A");
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["39A"]);
 
         // Nor does a context the application is done with stand in its way.
         await app.Context.DisposeAsync();
         await app.PublishOnlyToClients("40");
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["39A", "40"], CollectionOrdering.Matching);
     }
 
@@ -959,6 +1019,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         await app.Save();
         await transaction.CommitAsync(Cancellation);
 
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["40"]);
         await others.Pushed.Should().BeEquivalentTo(["39A", "40"], CollectionOrdering.Matching);
         await ( await Waiting(host) ).Should().BeEqualTo(2);
@@ -980,6 +1041,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         await transaction.CommitAsync(request.Token);
 
         await request.IsCancellationRequested.Should().BeTrue();
+        await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["39A"]);
         await clients.Tokens.Any(token => token.IsCancellationRequested).Should().BeFalse();
     }
@@ -1006,6 +1068,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         }
 
         var message = await host.WithContext(context => context.Set<OutboxMessage>().SingleAsync(Cancellation));
+        await Pushes(host);
         var send = clients.Sends.Single()!;
         await send.TraceId.Should().BeEqualTo(trace);
         await send.ParentId.Should().BeEqualTo(message.TraceParent);
@@ -1030,6 +1093,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
 
         await thrown!.Message.Should().Contain("AddDbContext");
         await app.Context.ChangeTracker.Entries().Should().BeEmpty();
+        await Pushes(host);
         await clients.Pushed.Should().BeEmpty();
     }
 

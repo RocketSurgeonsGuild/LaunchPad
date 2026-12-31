@@ -52,6 +52,18 @@ public class ListRocketsTests : WebAppFixtureTest
     }
 
     [Test]
+    public async Task Should_Answer_No_Rockets_For_A_Page_Far_Behind_The_Last()
+    {
+        await Seed(new RocketFaker().UseSeed(1701).Generate(3));
+
+        var page = await Client.ListRockets(null, int.MaxValue, 100);
+
+        await page.Items.Should().BeEmpty();
+        await page.Page.Should().BeEqualTo(int.MaxValue);
+        await page.TotalCount.Should().BeEqualTo(3);
+    }
+
+    [Test]
     [Arguments("page=0", "Page")]
     [Arguments("pageSize=0", "PageSize")]
     [Arguments("pageSize=101", "PageSize")]
