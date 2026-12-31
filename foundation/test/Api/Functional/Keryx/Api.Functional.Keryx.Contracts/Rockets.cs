@@ -404,6 +404,10 @@ public static partial class RecoverRocket
 // generators write no queries.
 public static partial class PageRockets
 {
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <remarks>Reads a page of the rockets whose name starts with the prefix.</remarks>
     [ApiOperation(GraphQLOperation = GraphQLOperation.Mutation)]
     [DataContract]
     public readonly record struct Request(

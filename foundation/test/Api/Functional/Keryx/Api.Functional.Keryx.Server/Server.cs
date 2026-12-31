@@ -245,6 +245,7 @@ public partial class LaunchesController;
 #pragma warning restore CS0618
 public partial class LaunchesService;
 
+// RecoverRocket has a description here and PageRockets remarks, and neither a summary: DescriptionTests reads both in the schema.
 [Operation<LaunchRocket.Request>]
 [Operation<RecoverRocket.Request>(Description = "Takes a landed rocket back into service.")]
 [Operation<PageRockets.Request>]

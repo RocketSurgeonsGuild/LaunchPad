@@ -15,9 +15,11 @@ public class GraphQLDescriptionTests() : GeneratorTest()
     [Arguments("(Summary = \"Launches it.\", Description = \"Once a day.\")", "", "Launches it.\\n\\nOnce a day.")]
     [Arguments("", "/// <summary>Launches it.</summary>", "Launches it.")]
     [Arguments("", "/// <remarks>Once a day.</remarks>", "Once a day.")]
+    [Arguments("", "/// <summary>Launches it.</summary><remarks>Once a day.</remarks>", "Launches it.\\n\\nOnce a day.")]
     [Arguments("(Description = \"Twice a day.\")", "/// <remarks>Once a day.</remarks>", "Twice a day.")]
     [Arguments("(Description = \"Once a day.\")", "/// <summary>Launches it.</summary>", "Launches it.\\n\\nOnce a day.")]
     [Arguments("(Summary = \"\", Description = \"Once a day.\")", "", "Once a day.")]
+    [Arguments("(Summary = \"Launches it.\", Description = \"\")", "", "Launches it.")]
     public async Task Should_Describe_The_Field(string settings, string documentation, string? expected)
     {
         var contracts = await CompileContracts(Contracts.Source);

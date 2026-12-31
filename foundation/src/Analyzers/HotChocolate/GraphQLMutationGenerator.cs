@@ -210,7 +210,7 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
         }
 
         var attributes = new List<CodeAttribute> { Attribute("global::HotChocolate.GraphQLName", Arg(Literal(operation.Field))) };
-        // A field has one text, so it gets both, or the one there is.
+        // GraphQL has one description for a field: the summary and then the description, or whichever there is.
         var description = string.Join("\n\n", new[] { operation.Summary, operation.Description }.Where(static text => text is { Length: > 0 }));
         if (description.Length > 0) attributes.Add(Attribute("global::HotChocolate.GraphQLDescription", Arg(Literal(description))));
         if (operation.IsDeprecated) attributes.Add(Attribute("global::HotChocolate.GraphQLDeprecated", Arg(Literal(operation.DeprecationReason))));
