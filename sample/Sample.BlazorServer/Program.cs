@@ -1,4 +1,5 @@
 using Rocket.Surgery.LaunchPad.AspNetCore;
+using Rocket.Surgery.LaunchPad.Foundation;
 
 using Sample.BlazorServer;
 using Sample.BlazorServer.Data;
@@ -8,6 +9,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorPages();
 builder.Services.AddServerSideBlazor();
 builder.Services.AddSingleton<WeatherForecastService>();
+// The forms send an idempotency key, and nobody signs in to this application. One with users names them here.
+builder.Services.AddSingleton<IIdempotencyScope, NobodySignsIn>();
 
 var app = await builder.ConfigureDovetail();
 
@@ -37,4 +40,9 @@ await app.RunAsync();
 namespace Sample.BlazorServer
 {
     public partial class Program;
+
+    internal sealed class NobodySignsIn : IIdempotencyScope
+    {
+        public IdempotencyCaller GetCaller() => IdempotencyCaller.Anonymous;
+    }
 }

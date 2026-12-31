@@ -396,7 +396,7 @@ public class IdempotencyBehaviorTests
     private sealed class SwitchableScope : IIdempotencyScope
     {
         public string? Caller { get; set; }
-        public string? GetScope() => Caller;
+        public IdempotencyCaller GetCaller() => IdempotencyCaller.Named(Caller);
     }
 
     // Has no entry for the first who asks, and doesn't let it add one.

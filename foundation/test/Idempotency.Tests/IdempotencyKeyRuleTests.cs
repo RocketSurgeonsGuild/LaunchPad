@@ -139,7 +139,7 @@ public class IdempotencyKeyRuleTests
     private sealed class LongScope(string caller) : IIdempotencyScope
     {
         public string End { get; set; } = "a";
-        public string? GetScope() => caller + End;
+        public IdempotencyCaller GetCaller() => IdempotencyCaller.Named(caller + End);
     }
 
     private sealed class LongNamed(IIdempotentRequest<LaunchRocket.Request, LaunchRocket.Result> inner, string operation) : IIdempotentRequest<LaunchRocket.Request, LaunchRocket.Result>

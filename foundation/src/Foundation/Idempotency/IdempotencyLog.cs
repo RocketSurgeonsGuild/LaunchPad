@@ -52,4 +52,11 @@ internal static partial class IdempotencyLog
         "The response of {Operation} was not stored: its idempotency key was no longer in use when it was done, and another request had taken it. Its caller has the response."
     )]
     public static partial void KeyTaken(ILogger logger, string operation);
+
+    [LoggerMessage(
+        9,
+        LogLevel.Warning,
+        "Nothing stores the responses of requests with an idempotency key, so each of them runs every time it is sent: {Requests}. Reference Microsoft.Extensions.Caching.Hybrid, whose cache LaunchPad then stores them in, or register an IIdempotencyStore."
+    )]
+    public static partial void NoStore(ILogger logger, string requests);
 }
