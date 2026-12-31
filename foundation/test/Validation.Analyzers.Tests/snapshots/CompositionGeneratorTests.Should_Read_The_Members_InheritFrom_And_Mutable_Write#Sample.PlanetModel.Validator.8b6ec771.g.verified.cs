@@ -115,6 +115,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static void EnsureName(global::Sample.PlanetModel instance, string value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             global::Sample.PlanetRules.ValidatePlanetModel_Name(instance, value, ref sink);
         }
     }

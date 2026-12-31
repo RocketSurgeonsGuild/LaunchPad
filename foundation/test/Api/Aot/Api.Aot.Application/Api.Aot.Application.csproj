@@ -21,6 +21,7 @@
         <ProjectReference Include="$(EventingSource)AsyncApi/Rocket.Surgery.LaunchPad.AsyncApi.csproj" />
         <ProjectReference Include="$(OpenApiSource)Scalar/Rocket.Surgery.LaunchPad.Scalar.csproj" />
         <ProjectReference Include="$(EventingSource)ServerSentEvents/Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
+        <ProjectReference Include="$(FoundationSource)Validation.AspNetCore/Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" />
         <ProjectReference Include="$(EventingSource)SignalR/Rocket.Surgery.LaunchPad.SignalR.csproj" />
         <PackageReference Include="Joinery.Dovetail" />
         <PackageReference Include="Joinery.Dovetail.Hosting" />

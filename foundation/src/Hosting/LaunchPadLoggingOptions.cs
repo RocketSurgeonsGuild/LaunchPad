@@ -4,7 +4,7 @@ namespace Rocket.Surgery.LaunchPad.Hosting;
 ///     RocketSerilogOptions.
 /// </summary>
 [PublicAPI]
-public class LaunchPadLoggingOptions
+public sealed class LaunchPadLoggingOptions
 {
     /// <summary>
     ///     The default console message template

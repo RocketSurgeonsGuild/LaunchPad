@@ -16,7 +16,7 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints;
 [DovetailExport]
 [AfterJoint<SerilogRequestLoggingJoint>]
 [DovetailCategory(DovetailCategory.Application)]
-public class MvcSerilogRequestLoggingJoint : IServiceJoint
+public sealed class MvcSerilogRequestLoggingJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services) =>

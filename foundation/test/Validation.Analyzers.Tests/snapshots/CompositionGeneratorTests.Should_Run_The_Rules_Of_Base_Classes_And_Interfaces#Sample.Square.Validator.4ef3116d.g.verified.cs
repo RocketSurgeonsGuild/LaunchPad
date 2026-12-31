@@ -95,6 +95,12 @@ namespace Sample
             return new(result);
         }
 
+        /// <inheritdoc />
+        void global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.Square>.FindNested(global::Sample.Square value, global::Rocket.Surgery.LaunchPad.Validation.ValidatedFields fields)
+        {
+            ((global::Rocket.Surgery.LaunchPad.Validation.IValidateMembers<global::Sample.IPriced>)_iPricedGeneratedValidator).FindNested(value, fields);
+        }
+
         /// <summary>
         ///     The rules of each member, as data.
         /// </summary>
@@ -104,7 +110,7 @@ namespace Sample
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Area", "GreaterThan(0)"),
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Sides", "GreaterThan(2)"),
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Name", "NotEmpty"),
-            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Price", "GreaterThan(0m)", "Must"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Price", "GreaterThan(0)", "Must"),
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Label", "NotEmpty")
         );
 
@@ -127,6 +133,8 @@ namespace Sample
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public static void EnsureLabel(string? value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {
+            if (sink.IsDone) return;
+
             if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.NotEmpty(value))
             {
                 sink.Add("Label", "NotEmpty", "{Name} must not be empty", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Label"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", value));

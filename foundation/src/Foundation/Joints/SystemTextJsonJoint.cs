@@ -27,7 +27,7 @@ namespace Rocket.Surgery.LaunchPad.Foundation.Joints;
 [PublicAPI]
 [DovetailExport]
 [DovetailCategory(DovetailCategory.Core)]
-public class SystemTextJsonJoint : IServiceJoint
+public sealed class SystemTextJsonJoint : IServiceJoint
 {
     /// <inheritdoc />
     public void Register(IDovetailContext context, IServiceCollection services)
