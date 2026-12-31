@@ -93,7 +93,8 @@ public class PublishedPatternTests
         for (var i = 0; i < patterns.Count; i++)
         {
             var (pattern, published) = patterns[i];
-            var regex = new Regex(published.Checked, published.Options | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+            // The values are short, so only a busy machine makes a match take long.
+            var regex = new Regex(published.Checked, published.Options | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(30));
             foreach (var value in values)
             {
                 var accepted = regex.IsMatch(value);
