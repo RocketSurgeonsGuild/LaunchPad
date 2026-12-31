@@ -9,6 +9,7 @@
     <ItemGroup>
         <!-- It uses that package's internals. -->
         <ProjectReference Include="..\Events.AzureServiceBus\Rocket.Surgery.LaunchPad.Events.AzureServiceBus.csproj" ExactVersion="true" />
+        <ProjectReference Include="..\Events.Consumers\Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="Events.AzureServiceBus.Tests" />

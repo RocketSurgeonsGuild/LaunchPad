@@ -98,16 +98,16 @@ public class SdkEventPackageTests(string targetFramework)
     [Arguments(Npgsql)]
     [Arguments(SqlServer)]
     [Arguments(Sqlite)]
-    public async Task Should_Add_Receiving_And_The_Inbox_Beside_The_Azure_Functions_Triggers(string provider)
+    public async Task Should_Add_Only_The_Inbox_Beside_The_Azure_Functions_Triggers(string provider)
     {
-        await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx]) ).Should().BeEquivalentTo([Receiving]);
-        await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx, provider]) ).Should().BeEquivalentTo([Inbox, Receiving]);
+        await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx]) ).Should().BeEmpty();
+        await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx, provider]) ).Should().BeEquivalentTo([Inbox]);
         await ( await Added(HostModel.GenericHost, [AzureFunctions, provider]) ).Should().BeEquivalentTo([Inbox]);
         // One that sends too says so, as any other.
-        await ( await Added(HostModel.GenericHost, [AzureFunctions, Topics, Keryx, provider]) ).Should().BeEquivalentTo([Outbox, Inbox, Receiving, AsyncApi]);
+        await ( await Added(HostModel.GenericHost, [AzureFunctions, Topics, Keryx, provider]) ).Should().BeEquivalentTo([Outbox, Inbox, AsyncApi]);
         await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx, provider], "LaunchPadEnableEventsAzureServiceBus") ).Should().BeEmpty();
         await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx, provider], "LaunchPadEnableEventsConsumers") ).Should().BeEmpty();
-        await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx, provider], "LaunchPadEnableEventsEntityFramework") ).Should().BeEquivalentTo([Receiving]);
+        await ( await Added(HostModel.GenericHost, [AzureFunctions, Keryx, provider], "LaunchPadEnableEventsEntityFramework") ).Should().BeEmpty();
     }
 
     /// <summary>
@@ -150,10 +150,10 @@ public class SdkEventPackageTests(string targetFramework)
     [Arguments(Sqlite)]
     public async Task Should_Add_The_Inbox_Beside_Keryx(string provider)
     {
-        await ( await Added(HostModel.GenericHost, [Subscriptions, provider, Keryx]) ).Should().BeEquivalentTo([Inbox, Receiving, AsyncApi]);
-        await ( await Added(HostModel.GenericHost, [Topics, Subscriptions, provider, Keryx]) ).Should().BeEquivalentTo([Outbox, Inbox, Receiving, AsyncApi]);
+        await ( await Added(HostModel.GenericHost, [Subscriptions, provider, Keryx]) ).Should().BeEquivalentTo([Inbox, AsyncApi]);
+        await ( await Added(HostModel.GenericHost, [Topics, Subscriptions, provider, Keryx]) ).Should().BeEquivalentTo([Outbox, Inbox, AsyncApi]);
         await ( await Added(HostModel.GenericHost, [Topics, provider, Keryx]) ).Should().BeEquivalentTo([Outbox, AsyncApi]);
-        await ( await Added(HostModel.AspNetCore, [ServiceBus, provider, Keryx]) ).Should().BeEquivalentTo([Topics, Subscriptions, Outbox, Inbox, Receiving, AsyncApi]);
+        await ( await Added(HostModel.AspNetCore, [ServiceBus, provider, Keryx]) ).Should().BeEquivalentTo([Topics, Subscriptions, Outbox, Inbox, AsyncApi]);
         await ( await Added(HostModel.AspNetCore, [provider, Keryx]) ).Should().BeEmpty();
     }
 
@@ -161,10 +161,10 @@ public class SdkEventPackageTests(string targetFramework)
     ///     What receives is added beside Keryx, whichever way the project gets the transport, and not without the transport.
     /// </summary>
     [Test]
-    [Arguments(HostModel.AspNetCore, ServiceBus, new[] { Topics, Subscriptions, Receiving, AsyncApi })]
-    [Arguments(HostModel.AspNetCore, Subscriptions, new[] { Receiving, AsyncApi })]
-    [Arguments(HostModel.GenericHost, Subscriptions, new[] { Receiving, AsyncApi })]
-    [Arguments(HostModel.None, Subscriptions, new[] { Receiving, AsyncApi })]
+    [Arguments(HostModel.AspNetCore, ServiceBus, new[] { Topics, Subscriptions, AsyncApi })]
+    [Arguments(HostModel.AspNetCore, Subscriptions, new[] { AsyncApi })]
+    [Arguments(HostModel.GenericHost, Subscriptions, new[] { AsyncApi })]
+    [Arguments(HostModel.None, Subscriptions, new[] { AsyncApi })]
     [Arguments(HostModel.GenericHost, Topics, new[] { AsyncApi })]
     [Arguments(HostModel.GenericHost, ServiceBus, new string[0])]
     [Arguments(HostModel.AspNetCore, ServerSentEvents, new[] { AsyncApi })]
@@ -195,8 +195,8 @@ public class SdkEventPackageTests(string targetFramework)
     ///     Each switch leaves its packages out, and the one of Azure Service Bus everything that follows from it.
     /// </summary>
     [Test]
-    [Arguments("LaunchPadEnableEventsAsyncApi", new[] { Topics, Subscriptions, Outbox, Inbox, Receiving })]
-    [Arguments("LaunchPadEnableEventsEntityFramework", new[] { Topics, Subscriptions, Receiving, AsyncApi })]
+    [Arguments("LaunchPadEnableEventsAsyncApi", new[] { Topics, Subscriptions, Outbox, Inbox })]
+    [Arguments("LaunchPadEnableEventsEntityFramework", new[] { Topics, Subscriptions, AsyncApi })]
     [Arguments("LaunchPadEnableEventsConsumers", new[] { Topics, Outbox, AsyncApi })]
     [Arguments("LaunchPadEnableEventsAzureServiceBus", new string[0])]
     public async Task Should_Leave_A_Package_Out_When_Opted_Out(string property, string[] expected) =>
@@ -362,6 +362,7 @@ public class SdkEventPackageTests(string targetFramework)
         var assemblies = Directory.GetFiles(Path.Combine(tree.Directory, "listener", "bin"), "*.dll", SearchOption.AllDirectories).Select(Path.GetFileNameWithoutExtension).ToArray();
         await assemblies.Should().Contain(Subscriptions);
         await assemblies.Where(z => z!.Contains("Producers", StringComparison.Ordinal)).Should().BeEmpty();
+        await ( await tree.Property("listener", "KeryxHost", Cancellation) ).Should().BeEqualTo("true");
     }
 
     /// <summary>

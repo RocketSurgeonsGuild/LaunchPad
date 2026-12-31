@@ -2,8 +2,8 @@
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
         <IsAotCompatible>true</IsAotCompatible>
-        <PackageDescription>What LaunchPad's events have in common, whether an application sends or receives them: the description of its event hosts, their traces, and what a transport and an inbox implement for receiving.</PackageDescription>
-        <PackageTags>$(PackageTags);dovetail;events;inbox</PackageTags>
+        <PackageDescription>What LaunchPad's events have in common, whether an application sends or receives them: the description of its event hosts, their traces, and what the outbox and the inbox of an application have to have in common.</PackageDescription>
+        <PackageTags>$(PackageTags);dovetail;events</PackageTags>
         <!-- One namespace for the events of every package, as the attributes LaunchPad's analyzer writes are in it too. -->
         <RootNamespace>Rocket.Surgery.LaunchPad.Events</RootNamespace>
     </PropertyGroup>
@@ -15,7 +15,6 @@
         <Compile Include="$(FoundationSource)Shared/DurationRange.cs" Link="Shared/DurationRange.cs" />
     </ItemGroup>
     <ItemGroup>
-        <InternalsVisibleTo Include="Events.EntityFramework.Tests" />
         <InternalsVisibleTo Include="Events.Tests" />
     </ItemGroup>
 </Project>

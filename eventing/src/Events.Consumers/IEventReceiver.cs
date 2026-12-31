@@ -2,7 +2,7 @@ namespace Rocket.Surgery.LaunchPad.Events;
 
 /// <summary>
 ///     Hands each delivery of one event to its handler. A broker's transport calls it and settles the message as the outcome says.
-///     <c>Rocket.Surgery.LaunchPad.Events.Consumers</c> has the one that sends the event through Keryx.
+///     The one an event host gives it sends the event through Keryx.
 /// </summary>
 [PublicAPI]
 public interface IEventReceiver

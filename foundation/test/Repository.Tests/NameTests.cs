@@ -31,9 +31,9 @@ public class NameTests
     [Arguments(NameUse.Assembly, "Rocket.Surgery.LaunchPad.Scalar", "JsonOptionsUsage.cs")]
     [Arguments(NameUse.Type, "Rocket.Surgery.LaunchPad.Events.IReceivedEvent", "JsonContextManifestGenerator.cs")]
     [Arguments(NameUse.Namespace, "Rocket.Surgery.LaunchPad.Events", "FunctionReader.cs")]
-    [Arguments(NameUse.Package, "Rocket.Surgery.LaunchPad.Events.Consumers", "EventModels.cs")]
+    [Arguments(NameUse.Package, "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus", "EventModels.cs")]
     [Arguments(NameUse.Assembly, "Rocket.Surgery.LaunchPad.Events.Consumers", "Rocket.Surgery.LaunchPad.Foundation.Templates.targets")]
-    [Arguments(NameUse.Package, "Rocket.Surgery.LaunchPad.Events.Consumers", "Rocket.Surgery.LaunchPad.Detection.Events.targets")]
+    [Arguments(NameUse.Package, "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus", "Rocket.Surgery.LaunchPad.Detection.Events.targets")]
     [Arguments(NameUse.Assembly, "Rocket.Surgery.LaunchPad.Foundation", "JsonContextManifest.cs")]
     [Arguments(NameUse.Assembly, "Rocket.Surgery.LaunchPad.NodaTime", "PrimitiveSymbols.cs")]
     [Arguments(NameUse.Type, "Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed", "UnionResults.cs")]
@@ -74,9 +74,9 @@ public class NameTests
     [Arguments("EventModels.cs", "Namespace + \".Outcome\"", "Namespace + \".Outcomes\"", "looks up Rocket.Surgery.LaunchPad.Events.Outcomes: no project of the solution has a package, an assembly, a namespace or a type with that name")]
     [Arguments(
         "EventModels.cs",
-        "ConsumersPackage = \"Rocket.Surgery.LaunchPad.Events.Consumers\"",
-        "ConsumersPackage = \"Rocket.Surgery.LaunchPad.Events\"",
-        "looks up the type Rocket.Surgery.LaunchPad.Events.Received`1: it is in Rocket.Surgery.LaunchPad.Events.Consumers, not in Rocket.Surgery.LaunchPad.Events"
+        "SubscriptionPackage = \"Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus\"",
+        "SubscriptionPackage = \"Rocket.Surgery.LaunchPad.Events.AzureServiceBus\"",
+        "looks up the type Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.SubscriptionServiceCollectionExtensions: it is in Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus, not in Rocket.Surgery.LaunchPad.Events.AzureServiceBus"
     )]
     [Arguments(
         "FunctionReader.cs",

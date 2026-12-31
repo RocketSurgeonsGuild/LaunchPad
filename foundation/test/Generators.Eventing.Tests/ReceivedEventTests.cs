@@ -113,7 +113,6 @@ public class ReceivedEventTests() : EventHostTest()
     }
 
     [Test]
-    [Arguments("LPAD4002", "Receiving", $"{Host} [Receives<RocketLaunched>] {Launch} {Context}")]
     [Arguments("LPAD4002", "ReceivingWithoutTransport", $"{Host} [Receives<RocketLaunched>] {Launch} {OnLaunched} {Context}")]
     [Arguments("LPAD4002", "BothWithoutTransport", $"{Host} [Sends<CountdownHeld>] [Receives<RocketLaunched>] {Launch} {OnLaunched} {Context}")]
     [Arguments("LPAD4003", "ReceivedTwice", $"{Host} [Receives<RocketLaunched>] [Receives<RocketLaunched>] {Launch} {OnLaunched} {Context}")]
@@ -140,8 +139,6 @@ public class ReceivedEventTests() : EventHostTest()
     {
         Type[]? packages = id switch
         {
-            // Received<T> itself is in the package that is missing.
-            "LPAD4002" when name is "Receiving" => [typeof(TopicServiceCollectionExtensions), typeof(SubscriptionServiceCollectionExtensions), typeof(OutboxServiceCollectionExtensions), typeof(InboxServiceCollectionExtensions)],
             // Each direction needs its own package of the transport.
             "LPAD4002" => [typeof(EventReceiver), typeof(OutboxServiceCollectionExtensions), typeof(InboxServiceCollectionExtensions)],
             "LPAD4041" => [typeof(TopicServiceCollectionExtensions), typeof(SubscriptionServiceCollectionExtensions), typeof(EventReceiver), typeof(OutboxServiceCollectionExtensions)],

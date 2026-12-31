@@ -81,7 +81,7 @@ A case of a union response that answers as an error on every transport, carrying
 _Avoid_: Failure, error result, fault
 
 **Mediator**:
-The library that dispatches an application's operations: Keryx. LaunchPad's packages do not depend on it; the generated servers and the templates use it in the application.
+The library that dispatches an application's operations: Keryx. Only the LaunchPad packages that need it depend on it, such as those that receive events; the generated servers and the templates use it in the application.
 _Avoid_: MediatR (as a generic term), bus, dispatcher, mediator profile (LaunchPad supports one mediator)
 
 **LaunchPad SDK**:

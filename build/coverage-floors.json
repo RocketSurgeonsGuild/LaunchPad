@@ -24,7 +24,7 @@
     "branches": 84
   },
   "Rocket.Surgery.LaunchPad.Events": {
-    "lines": 94,
+    "lines": 97,
     "branches": 89
   },
   "Rocket.Surgery.LaunchPad.Events.AsyncApi": {
@@ -41,7 +41,7 @@
   },
   "Rocket.Surgery.LaunchPad.Events.Consumers": {
     "lines": 96,
-    "branches": 84
+    "branches": 88
   },
   "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus": {
     "lines": 97,

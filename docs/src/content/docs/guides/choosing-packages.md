@@ -41,7 +41,7 @@ In an ASP.NET Core application, an event host over [Azure Service Bus](../../con
 ```
 
 The first adds `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus`, which sends, and both together `Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework`, whose
-outbox keeps the events with the application's own changes. With `Keryx` beside the first, it gets `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus` and `Rocket.Surgery.LaunchPad.Events.Consumers`, to
+outbox keeps the events with the application's own changes. With `Keryx` beside the first, it gets `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus`, to
 [receive events](../../concepts/events/#receiving-events), and beside both `Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework`, whose inbox has each received event handled once. `Rocket.Surgery.LaunchPad.Events.AzureFunctions`, which sends that outbox and cleans the inbox
 [from an Azure Functions application](../../concepts/events/#sending-from-azure-functions), is never added: reference it yourself. The same goes for `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions`, with which such an
 application [receives events](../../concepts/events/#receiving-in-azure-functions). A worker or a
