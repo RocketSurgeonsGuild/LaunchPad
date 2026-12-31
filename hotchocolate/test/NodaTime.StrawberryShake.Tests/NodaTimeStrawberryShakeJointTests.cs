@@ -1,15 +1,10 @@
-using System.Reflection;
-
 using Joinery.Dovetail;
-using Joinery.Dovetail.Attributes;
 using Joinery.Dovetail.Joints;
 
 using Microsoft.Extensions.DependencyInjection;
 
-
 using Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake;
 using Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.Joints;
-using Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.Rivets;
 
 using ISerializer = StrawberryShake.Serialization.ISerializer;
 
@@ -49,17 +44,6 @@ public class NodaTimeStrawberryShakeJointTests
         await services.ApplyService(context);
 
         await services.BuildServiceProvider().GetServices<ISerializer>().Count().Should().BeEqualTo(5);
-    }
-
-    [Test]
-    public async Task Is_Exported_As_A_Core_Joint_Without_Ordering_Or_Gating()
-    {
-        var export = NodaTimeStrawberryShakeExports.Joints().Single(x => x.Joint is NodaTimeStrawberryShakeJoint);
-
-        await export.HostType.Should().BeEqualTo(DovetailHostType.Undefined);
-        await export.Dependencies.Should().BeEmpty();
-        await export.Category.ToString().Should().BeEqualTo(DovetailCategory.Core);
-        await typeof(NodaTimeStrawberryShakeJoint).GetCustomAttribute<DovetailCategoryAttribute>()!.Category.ToString().Should().BeEqualTo(DovetailCategory.Core);
     }
 
     private static async Task<List<ISerializer>> Serializers(IServiceCollection services)

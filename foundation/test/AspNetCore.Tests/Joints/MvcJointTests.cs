@@ -1,6 +1,5 @@
 using System.Reflection;
 
-
 using Joinery.Dovetail;
 
 using Microsoft.AspNetCore.Mvc;
@@ -92,18 +91,9 @@ public class MvcJointTests
     {
         var builder = JointTestContext.CreateBuilder(null).AppendJoint<MvcJoint>();
 
-        Exception? thrown = null;
-        try
-        {
-            await JointTestContext.ApplyServicesAsync(builder);
-        }
-        catch (Exception exception)
-        {
-            thrown = exception;
-        }
+        var exception = await Assert.That(async () => await JointTestContext.ApplyServicesAsync(builder)).Throws<KeyNotFoundException>();
 
-        await thrown.Should().NotBeNull();
-        await thrown.ToString().Should().Contain(nameof(ISpecularProvider));
+        await exception!.Message.Should().Contain(nameof(ISpecularProvider));
     }
 
     private static Assembly[] GetApplicationParts(IServiceCollection services) => [.. ( (ApplicationPartManager)services

@@ -159,6 +159,17 @@ iterators, local functions and lambdas included, and nothing a generator writes.
 `Hosting.Tests` and `Sample.AppHost.Tests`) add nothing to it, and neither do the native AOT tests. What LaunchPad writes into a project from a
 template isn't measured either, as an application's own report leaves it out: keep logic in a package's compiled code and have the template call it.
 
+## Stress tests
+
+`GrpcModelConcurrencyTests` in `Api.Functional.Tests` starts many gRPC hosts at once, each time with a gRPC model that nothing has configured yet. Each round takes a few seconds, so a normal run does 5 of them. The
+full 50 run every night (`.github/workflows/stress.yml`) and with:
+
+```bash
+mise run test:stress
+```
+
+Run it when you change how the gRPC generator configures the model. `LAUNCHPAD_STRESS_ROUNDS` sets another number of rounds.
+
 ## Target frameworks
 
 LaunchPad targets .NET 11 and later. The frameworks are declared once, in [`Directory.Build.props`](Directory.Build.props):

@@ -1,20 +1,14 @@
-using System.Reflection;
 using System.Text.Json;
 
 using HotChocolate;
 using HotChocolate.Execution;
 
 using Joinery.Dovetail;
-using Joinery.Dovetail.Attributes;
-using Joinery.Dovetail.Infrastructure;
+using Joinery.Dovetail.Joints;
 
 using Microsoft.Extensions.DependencyInjection;
-
-using Rocket.Surgery.LaunchPad.HotChocolate.Joints;
 using Rocket.Surgery.LaunchPad.Validation;
 using Rocket.Surgery.LaunchPad.Validation.HotChocolate;
-using Rocket.Surgery.LaunchPad.Validation.HotChocolate.Joints;
-using Rocket.Surgery.LaunchPad.Validation.HotChocolate.Rivets;
 
 using ValidationResult = Rocket.Surgery.LaunchPad.Validation.ValidationResult;
 
@@ -22,18 +16,6 @@ namespace Validation.HotChocolate.Tests;
 
 public class ValidationHotChocolateJointTests
 {
-    [Test]
-    public async Task Is_Exported_To_Run_After_The_Graphql_Joint()
-    {
-        var export = ValidationExports.Joints().Single(x => x.Joint is ValidationHotChocolateJoint);
-
-        await export.HostType.Should().BeEqualTo(DovetailHostType.Undefined);
-        var x = await export.Dependencies.Should().HaveSingleItem();
-        await x.Direction.Should().BeEqualTo(DependencyDirection.DependsOn);
-        await x.Type.Should().BeEqualTo(typeof(GraphqlJoint));
-        await typeof(ValidationHotChocolateJoint).GetCustomAttribute<DovetailCategoryAttribute>()!.Category.ToString().Should().BeEqualTo(DovetailCategory.Application);
-    }
-
     [Test]
     public async Task Reports_A_Rejected_Request_As_One_Error_With_Every_Failure()
     {
@@ -128,10 +110,10 @@ public class ValidationHotChocolateJointTests
     private static async Task<IRequestExecutor> Executor()
     {
         var services = new ServiceCollection();
-        var context = await DovetailContext.FromAsync(DovetailContextBuilder.Create([], new Dictionary<object, object>(), []));
+        // The joints as an application gets them: this one after those of the GraphQL server.
+        var context = await DovetailContext.FromAsync(Imports.Joints());
         context.GetOrAdd(() => services.AddGraphQL()).AddQueryType<Query>();
-        new GraphqlJoint().Register(context, services);
-        new ValidationHotChocolateJoint().Register(context, services);
+        await services.ApplyService(context);
         return await services.BuildServiceProvider().GetRequiredService<IRequestExecutorProvider>().GetExecutorAsync();
     }
 

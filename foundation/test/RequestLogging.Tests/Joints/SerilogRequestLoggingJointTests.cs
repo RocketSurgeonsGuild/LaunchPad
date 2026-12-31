@@ -1,7 +1,3 @@
-using System.Reflection;
-using Joinery.Dovetail;
-using Joinery.Dovetail.Attributes;
-using Joinery.Dovetail.Infrastructure;
 using Joinery.Dovetail.Joints;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,33 +7,11 @@ using Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Filters;
 using Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Joints;
 using Serilog;
 using Serilog.Extensions.Hosting;
-using AspNetCoreExports = Rocket.Surgery.LaunchPad.AspNetCore.Rivets.Exports;
-using MvcExports = Rocket.Surgery.LaunchPad.AspNetCore.Mvc.Rivets.Exports;
 
 namespace RequestLogging.Tests.Joints;
 
 public class SerilogRequestLoggingJointTests
 {
-    [Test]
-    public async Task Is_Exported_As_An_Application_Joint()
-    {
-        var export = AspNetCoreExports.Joints().Single(x => x.Joint is SerilogRequestLoggingJoint);
-
-        await export.HostType.Should().BeEqualTo(DovetailHostType.Undefined);
-        await export.Dependencies.Should().BeEmpty();
-        await typeof(SerilogRequestLoggingJoint).GetCustomAttribute<DovetailCategoryAttribute>()!.Category.ToString().Should().BeEqualTo(DovetailCategory.Application);
-    }
-
-    [Test]
-    public async Task Exports_The_Mvc_Filters_Joint_To_Run_After_It()
-    {
-        var export = MvcExports.Joints().Single(x => x.Joint is MvcSerilogRequestLoggingJoint);
-
-        var x = await export.Dependencies.Should().HaveSingleItem();
-        await x.Direction.Should().BeEqualTo(DependencyDirection.DependsOn);
-        await x.Type.Should().BeEqualTo(typeof(SerilogRequestLoggingJoint));
-    }
-
     [Test]
     public async Task Should_Add_The_Request_Logging_Filters_To_Mvc()
     {

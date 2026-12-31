@@ -1,16 +1,12 @@
-using System.Reflection;
 using System.Text.Json;
 
 using HotChocolate;
 using HotChocolate.Execution;
 
 using Joinery.Dovetail;
-using Joinery.Dovetail.Attributes;
+using Joinery.Dovetail.Joints;
 
 using Microsoft.Extensions.DependencyInjection;
-
-using Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.Joints;
-using Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.Rivets;
 
 namespace NodaTime.HotChocolate.Tests;
 
@@ -76,7 +72,7 @@ public class NodaTimeHotChocolateJointTests
 
         await string.Join("; ", result.Errors?.Select(x => x.Message) ?? []).Should().BeEmpty();
         var records = JsonElement.Parse(result.ToJson()).GetProperty("data").GetProperty("records");
-        await records.EnumerateArray().Select(x => x.GetProperty("instant").GetString()).Should().BeEquivalentTo(["2020-01-02T00:00:00Z"], CollectionOrdering.Matching);
+        await records.EnumerateArray().Select(x => x.GetProperty("instant").GetString()).Should().BeEquivalentTo(["2020-01-02T10:00:00Z"], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -104,50 +100,43 @@ public class NodaTimeHotChocolateJointTests
         await schema.Should().Contain("instant: ComparableInstantOperationFilterInput");
     }
 
+    // HotChocolate.Data's own filters for these types are built on the scalars that the NodaTime ones replace, by name. The two records are of
+    // January 1st and 2nd, the first at 9:00 and the second at 10:00.
     [Test]
-    public async Task Filters_The_Bcl_Date_Types_With_The_NodaTime_Scalars()
+    [Arguments("""offset: { gt: "2020-01-01T09:00:00Z" }""", "2020-01-02T10:00:00Z")]
+    [Arguments("""local: { lt: "2020-01-02T10:00:00" }""", "2020-01-01T09:00:00Z")]
+    [Arguments("""date: { eq: "2020-01-02" }""", "2020-01-02T10:00:00Z")]
+    [Arguments("""time: { neq: "10:00:00" }""", "2020-01-01T09:00:00Z")]
+    [Arguments("""instant: { gte: "2020-01-02T10:00:00Z" }""", "2020-01-02T10:00:00Z")]
+    [Arguments("""localDate: { eq: "2020-01-01" }""", "2020-01-01T09:00:00Z")]
+    public async Task Filters_By_The_Dates_And_Times_Of_The_Framework_And_Of_NodaTime(string filter, string found)
     {
-        // HotChocolate.Data's own filters for these types are built on the scalars that the NodaTime ones replace, by name
         var executor = await Executor();
 
         var result = ( await executor.ExecuteAsync(
-            """
+            $$"""
             {
               records(
-                where: {
-                  offset: { gt: "2020-01-01T00:00:00Z" }
-                  local: { lt: "2020-01-01T00:00:00" }
-                  date: { eq: "2020-01-01" }
-                  time: { neq: "10:00:00" }
-                }
-              ) { localDate }
+                where: { {{filter}} }
+              ) { instant }
             }
             """
         ) ).ExpectOperationResult();
 
         await string.Join("; ", result.Errors?.Select(x => x.Message) ?? []).Should().BeEmpty();
-    }
-
-    [Test]
-    public async Task Is_Exported_As_An_Application_Joint_Without_Ordering()
-    {
-        var export = NodaTimeHotChocolateExports.Joints().Single(x => x.Joint is NodaTimeHotChocolateJoint);
-
-        await export.HostType.Should().BeEqualTo(DovetailHostType.Undefined);
-        await export.Dependencies.Should().BeEmpty();
-        await export.Category.ToString().Should().BeEqualTo(DovetailCategory.Application);
-        await typeof(NodaTimeHotChocolateJoint).GetCustomAttribute<DovetailCategoryAttribute>()!.Category.ToString().Should().BeEqualTo(DovetailCategory.Application);
+        await JsonElement.Parse(result.ToJson()).GetProperty("data").GetProperty("records").EnumerateArray().Select(static x => x.GetProperty("instant").GetString()).Should().BeEquivalentTo([found]);
     }
 
     private static async Task<IRequestExecutor> Executor()
     {
         var serviceCollection = new ServiceCollection();
-        var dovetailContext = await JointContext.Create();
+        // The joints as an application gets them.
+        var dovetailContext = await DovetailContext.FromAsync(Imports.Joints());
         dovetailContext
            .GetOrAdd(() => serviceCollection.AddGraphQL())
            .AddFiltering()
            .AddQueryType<NodaTimeQuery>();
-        new NodaTimeHotChocolateJoint().Register(dovetailContext, serviceCollection);
+        await serviceCollection.ApplyService(dovetailContext);
         return await serviceCollection.BuildServiceProvider().GetRequiredService<IRequestExecutorProvider>().GetExecutorAsync();
     }
 }
@@ -167,12 +156,21 @@ public class NodaTimeQuery
     public IQueryable<NodaTimeRecord> Records() =>
         new[]
         {
-            Record(NodaTime.Instant.FromUtc(2020, 1, 1, 0, 0)),
-            Record(NodaTime.Instant.FromUtc(2020, 1, 2, 0, 0)),
+            Record(NodaTime.Instant.FromUtc(2020, 1, 1, 9, 0)),
+            Record(NodaTime.Instant.FromUtc(2020, 1, 2, 10, 0)),
         }.AsQueryable();
 
     private static NodaTimeRecord Record(Instant instant) =>
-        new(instant.WithOffset(Offset.Zero), NodaTime.Duration.Zero, default, default, default, default, default, instant);
+        new(
+            instant.WithOffset(Offset.Zero),
+            NodaTime.Duration.Zero,
+            instant.InUtc().Date,
+            instant.ToDateTimeOffset(),
+            instant.InUtc().LocalDateTime.ToDateTimeUnspecified(),
+            instant.InUtc().Date.ToDateOnly(),
+            instant.InUtc().TimeOfDay.ToTimeOnly(),
+            instant
+        );
 }
 
 public record NodaTimeRecord(

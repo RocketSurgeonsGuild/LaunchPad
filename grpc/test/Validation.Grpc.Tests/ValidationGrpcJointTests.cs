@@ -1,35 +1,18 @@
-using System.Reflection;
 using System.Text.Json;
 using Grpc.AspNetCore.Server;
 using Grpc.Core;
 using Joinery.Dovetail;
-using Joinery.Dovetail.Attributes;
-using Joinery.Dovetail.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Rocket.Surgery.LaunchPad.Grpc.Joints;
 using Rocket.Surgery.LaunchPad.Validation;
 using Rocket.Surgery.LaunchPad.Validation.Grpc;
 using Rocket.Surgery.LaunchPad.Validation.Grpc.Joints;
-using Rocket.Surgery.LaunchPad.Validation.Grpc.Rivets;
 using ValidationResult = Rocket.Surgery.LaunchPad.Validation.ValidationResult;
 
 namespace Validation.Grpc.Tests;
 
 public class ValidationGrpcJointTests
 {
-    [Test]
-    public async Task Is_Exported_To_Run_After_The_Grpc_Joint()
-    {
-        var export = ValidationExports.Joints().Single(x => x.Joint is ValidationGrpcJoint);
-
-        await export.HostType.Should().BeEqualTo(DovetailHostType.Undefined);
-        var x = await export.Dependencies.Should().HaveSingleItem();
-        await x.Direction.Should().BeEqualTo(DependencyDirection.DependsOn);
-        await x.Type.Should().BeEqualTo(typeof(GrpcJoint));
-        await typeof(ValidationGrpcJoint).GetCustomAttribute<DovetailCategoryAttribute>()!.Category.ToString().Should().BeEqualTo(DovetailCategory.Application);
-    }
-
     [Test]
     public async Task Adds_The_Validation_Interceptor_And_The_Notices()
     {

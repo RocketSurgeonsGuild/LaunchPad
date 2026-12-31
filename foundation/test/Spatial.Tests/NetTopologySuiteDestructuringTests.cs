@@ -1,91 +1,61 @@
 using NetTopologySuite.Features;
 using NetTopologySuite.Geometries;
+using NetTopologySuite.IO;
 
 using Rocket.Surgery.LaunchPad.Spatial;
 
-using Serilog.Context;
-using Serilog.Events;
-
 namespace Spatial.Tests;
 
-public class NetTopologySuiteDestructuringTests : LoggerTest<TestRecord>
+/// <summary>
+///     What the log has of each spatial type. The shapes are written out, one of each type with and without heights, so that a coordinate that gets
+///     lost on the way is a difference in the text.
+/// </summary>
+public class NetTopologySuiteDestructuringTests
 {
-    [Test]
-    public async Task Should_Destructure_NetTopologySuite_AttributesTable()
-    {
-        var value = new FeatureFactory().CreateRandomAttributes(
-            ("id", TypeCode.Int32),
-            ("label", TypeCode.String),
-            ("number1", TypeCode.Double),
-            ("number2", TypeCode.Int64)
-        );
+    private const string Properties = """properties: { label: "Pad 39A", crew: 7, thrust: 34.5 }""";
 
-        using var _ = CaptureLogs(out var logs);
-        Logger.Information("This is just a test {@Data}", value);
-        await Verify(logs.Select(z => z.RenderMessage()));
+    [Test]
+    [MethodDataSource(nameof(Shapes))]
+    public async Task Should_Log_A_Geometry_As_Its_Well_Known_Text(string shape) => await Logged(Read(shape)).Should().BeEqualTo($"Value \"{shape}\"");
+
+    [Test]
+    [MethodDataSource(nameof(Shapes))]
+    public async Task Should_Log_The_Geometry_Of_Each_Feature_Of_A_Collection(string shape)
+    {
+        var features = new FeatureCollection { new Feature(Read("POINT (30 10)"), Attributes()), new Feature(Read(shape), Attributes()) };
+
+        await Logged(features)
+             .Should()
+             .BeEqualTo(
+                  $$"""Value { type: "FeatureCollection", features: [{ type: "Feature", geometry: "POINT (30 10)", {{Properties}} }, { type: "Feature", geometry: "{{shape}}", {{Properties}} }] }"""
+              );
     }
 
     [Test]
-    [Arguments(OgcGeometryType.Point, 5, false)]
-    [Arguments(OgcGeometryType.Point, 5, true)]
-    [Arguments(OgcGeometryType.LineString, 5, false)]
-    [Arguments(OgcGeometryType.LineString, 5, true)]
-    [Arguments(OgcGeometryType.Polygon, 5, false)]
-    [Arguments(OgcGeometryType.Polygon, 5, true)]
-    [Arguments(OgcGeometryType.MultiPoint, 5, false)]
-    [Arguments(OgcGeometryType.MultiPoint, 5, true)]
-    [Arguments(OgcGeometryType.MultiLineString, 5, false)]
-    [Arguments(OgcGeometryType.MultiLineString, 5, true)]
-    [Arguments(OgcGeometryType.MultiPolygon, 5, false)]
-    //    [Arguments(OgcGeometryType.MultiPolygon, 5, true)]
-    public async Task Should_Destructure_NetTopologySuite_FeatureCollection(OgcGeometryType type, int num, bool threeD)
-    {
-        var fc = new FeatureCollection();
-        for (var i = 0; i < num; i++)
-        {
-            fc.Add(
-                FeatureFactory.Create(
-                    type,
-                    threeD,
-                    ("id", TypeCode.Int32),
-                    ("label", TypeCode.String),
-                    ("number1", TypeCode.Double),
-                    ("number2", TypeCode.Int64)
-                )
-            );
-        }
+    public async Task Should_Log_The_Attributes_By_Their_Names() =>
+        await Logged(Attributes()).Should().BeEqualTo("""Value { label: "Pad 39A", crew: 7, thrust: 34.5 }""");
 
-        using var _ = CaptureLogs(out var logs);
-        Logger.Information("This is just a test {@Data}", fc);
-        await Verify(logs.Select(z => z.RenderMessage())).UseParameters(type, num, threeD);
-    }
+    public static IEnumerable<string> Shapes() =>
+    [
+        "POINT (30 10)",
+        "POINT Z(30 10 5)",
+        "LINESTRING (30 10, 10 30, 40 40)",
+        "LINESTRING Z(30 10 5, 10 30 6, 40 40 7)",
+        "POLYGON ((35 10, 45 45, 15 40, 10 20, 35 10), (20 30, 35 35, 30 20, 20 30))",
+        "POLYGON Z((35 10 1, 45 45 2, 15 40 3, 10 20 4, 35 10 1), (20 30 5, 35 35 6, 30 20 7, 20 30 5))",
+        "MULTIPOINT ((10 40), (40 30))",
+        "MULTIPOINT Z((10 40 1), (40 30 2))",
+        "MULTILINESTRING ((10 10, 20 20), (40 40, 30 30, 40 20))",
+        "MULTILINESTRING Z((10 10 1, 20 20 2), (40 40 3, 30 30 4, 40 20 5))",
+        "MULTIPOLYGON (((30 20, 45 40, 10 40, 30 20)), ((15 5, 40 10, 10 20, 15 5)))",
+        "MULTIPOLYGON Z(((30 20 1, 45 40 2, 10 40 3, 30 20 1)), ((15 5 4, 40 10 5, 10 20 6, 15 5 4)))",
+        "GEOMETRYCOLLECTION (POINT (40 10), LINESTRING (10 10, 20 20))",
+        "GEOMETRYCOLLECTION Z(POINT Z(40 10 1), LINESTRING Z(10 10 2, 20 20 3))",
+    ];
 
-    [Test]
-    [Arguments(OgcGeometryType.Point, false)]
-    [Arguments(OgcGeometryType.Point, true)]
-    [Arguments(OgcGeometryType.LineString, false)]
-    [Arguments(OgcGeometryType.LineString, true)]
-    [Arguments(OgcGeometryType.Polygon, false)]
-    [Arguments(OgcGeometryType.Polygon, true)]
-    [Arguments(OgcGeometryType.MultiPoint, false)]
-    [Arguments(OgcGeometryType.MultiPoint, true)]
-    [Arguments(OgcGeometryType.MultiLineString, false)]
-    [Arguments(OgcGeometryType.MultiLineString, true)]
-    [Arguments(OgcGeometryType.MultiPolygon, false)]
-    //    [Arguments(OgcGeometryType.MultiPolygon, true)]
-    public async Task Should_Destructure_NetTopologySuite_Geometry(OgcGeometryType type, bool threeD)
-    {
-        var geometry = new FeatureFactory().CreateRandomGeometry(type, threeD);
+    private static Geometry Read(string shape) => new WKTReader().Read(shape);
 
-        using var _ = CaptureLogs(out var logs);
-        Logger.Information("This is just a test {@Data}", geometry);
-        await Verify(logs.Select(z => z.RenderMessage())).UseParameters(type, threeD);
-    }
+    private static AttributesTable Attributes() => new() { { "label", "Pad 39A" }, { "crew", 7 }, { "thrust", 34.5 } };
 
-    public NetTopologySuiteDestructuringTests() : base(
-        new(
-            LogEventLevel.Information,
-            configureLogger: (_, configuration) => configuration.Destructure.NetTopologySuiteTypes()
-        )
-    ) => LogContext.PushProperty("SourceContext", nameof(NetTopologySuiteDestructuringTests));
+    private static string Logged(object value) => Destructuring.Render(static configuration => configuration.Destructure.NetTopologySuiteTypes(), value);
 }

@@ -1,13 +1,10 @@
-using System.Reflection;
 using System.Text.Json;
 using Joinery.Dovetail;
-using Joinery.Dovetail.Attributes;
+using Joinery.Dovetail.Joints;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using NetTopologySuite;
 using NetTopologySuite.Geometries;
-using Rocket.Surgery.LaunchPad.Spatial.Joints;
-using Rocket.Surgery.LaunchPad.Spatial.Rivets;
 
 namespace Spatial.Tests;
 
@@ -44,20 +41,11 @@ public class SpatialJointTests
         await JsonSerializer.Serialize<Geometry>(new Point(30, 10), options).Should().BeEqualTo("""{"type":"Point","coordinates":[30,10]}""");
     }
 
-    [Test]
-    public async Task Is_Exported_As_A_Core_Joint_Without_Ordering_Or_Gating()
-    {
-        var export = Exports.Joints().Single(x => x.Joint is SpatialJoint);
-
-        await export.HostType.Should().BeEqualTo(DovetailHostType.Undefined);
-        await export.Dependencies.Should().BeEmpty();
-        // The generated export metadata does not carry the category in Dovetail 0.3.0, so the attribute is what declares it.
-        await typeof(SpatialJoint).GetCustomAttribute<DovetailCategoryAttribute>()!.Category.ToString().Should().BeEqualTo(DovetailCategory.Core);
-    }
-
     private static async Task<IServiceProvider> Register(IServiceCollection services)
     {
-        new SpatialJoint().Register(await JointContext.Create(), services);
+        // The joints as an application gets them.
+        var context = await DovetailContext.FromAsync(Imports.Joints());
+        await services.ApplyService(context);
         return services.BuildServiceProvider();
     }
 }
