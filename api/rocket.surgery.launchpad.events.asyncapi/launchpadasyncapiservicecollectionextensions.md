@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Events.AsyncApi](/LaunchPad/api/rocket.surgery.launchpad.events.asyncapi.md)
-- Version: `2.0.1-beta.740`
+- Version: `2.0.1-beta.741`
 - Namespace: `Rocket.Surgery.LaunchPad.Events.AsyncApi`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.73b978e73763910df8e134e95e0b6687facf7872/eventing/src/Events.AsyncApi/LaunchPadAsyncApiServiceCollectionExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.463e46d07500b9bdbdd83d7e5487d387306b94fe/eventing/src/Events.AsyncApi/LaunchPadAsyncApiServiceCollectionExtensions.cs)
 
 Registers the AsyncAPI documents of an application's event hosts.
 

@@ -15,7 +15,7 @@ Registers what an application's event hosts say of themselves.
 - Name: `AddEventHost(IServiceCollection, EventHostMetadata)`
 - Modifiers: `extension`
 - Returns: `IServiceCollection`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.73b978e73763910df8e134e95e0b6687facf7872/eventing/src/Events/EventHostServiceCollectionExtensions.cs#L23-L33)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.463e46d07500b9bdbdd83d7e5487d387306b94fe/eventing/src/Events/EventHostServiceCollectionExtensions.cs#L23-L33)
 
 Adds what an event host sends, how, and where, which the AsyncAPI documents are written from. The `Add{Host}` of every event host calls it. A host that is added already is not added again.
 

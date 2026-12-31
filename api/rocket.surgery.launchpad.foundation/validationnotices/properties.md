@@ -14,7 +14,7 @@ What the validations of one request had to say that did not reject it: the warni
 - Name: `Current`
 - Modifiers: `static` `nullable` `get`
 - Returns: [ValidationNotices?](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationnotices.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.73b978e73763910df8e134e95e0b6687facf7872/foundation/src/Foundation/Validation/ValidationNotices.cs#L29)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.463e46d07500b9bdbdd83d7e5487d387306b94fe/foundation/src/Foundation/Validation/ValidationNotices.cs#L29)
 
 The notices of the request being handled, if a transport began them.
 
@@ -29,7 +29,7 @@ public static ValidationNotices? Current { get; }
 - Name: `IsEmpty`
 - Modifiers: `get`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.73b978e73763910df8e134e95e0b6687facf7872/foundation/src/Foundation/Validation/ValidationNotices.cs#L50-L54)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.463e46d07500b9bdbdd83d7e5487d387306b94fe/foundation/src/Foundation/Validation/ValidationNotices.cs#L50-L54)
 
 Whether there is nothing to send.
 
@@ -44,7 +44,7 @@ public bool IsEmpty { get; }
 - Name: `Limits`
 - Modifiers: `get`
 - Returns: [ValidationLimits](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationlimits.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.73b978e73763910df8e134e95e0b6687facf7872/foundation/src/Foundation/Validation/ValidationNotices.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.463e46d07500b9bdbdd83d7e5487d387306b94fe/foundation/src/Foundation/Validation/ValidationNotices.cs)
 
 How many notices there are at most, and the sizes of what the transport answers with.
 

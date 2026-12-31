@@ -15,7 +15,7 @@ Opens a service scope for work that has no user, and says who does it.
 - Name: `CreateAsyncScope(IServiceScopeFactory, ServiceIdentity)`
 - Modifiers: `extension`
 - Returns: `AsyncServiceScope`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.73b978e73763910df8e134e95e0b6687facf7872/foundation/src/Authorization/ServiceIdentityServiceScopeExtensions.cs#L21)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.463e46d07500b9bdbdd83d7e5487d387306b94fe/foundation/src/Authorization/ServiceIdentityServiceScopeExtensions.cs#L21)
 
 Opens a service scope whose requests are sent by a service.
 
@@ -50,7 +50,7 @@ public static class ServiceIdentityServiceScopeExtensions
 - Name: `CreateScope(IServiceScopeFactory, ServiceIdentity)`
 - Modifiers: `extension`
 - Returns: `IServiceScope`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.73b978e73763910df8e134e95e0b6687facf7872/foundation/src/Authorization/ServiceIdentityServiceScopeExtensions.cs#L31-L35)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.463e46d07500b9bdbdd83d7e5487d387306b94fe/foundation/src/Authorization/ServiceIdentityServiceScopeExtensions.cs#L31-L35)
 
 Opens a service scope whose requests are sent by a service.
 

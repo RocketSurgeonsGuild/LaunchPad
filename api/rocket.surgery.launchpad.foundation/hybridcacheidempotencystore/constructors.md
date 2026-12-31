@@ -13,7 +13,7 @@ The default [IIdempotencyStore](/LaunchPad/api/rocket.surgery.launchpad.foundati
 ## HybridCacheIdempotencyStore(HybridCache, IDistributedCache?, ILogger<HybridCacheIdempotencyStore>, long?)
 
 - Name: `Constructor(HybridCache, IDistributedCache?, ILogger<HybridCacheIdempotencyStore>, long?)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.73b978e73763910df8e134e95e0b6687facf7872/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L30-L52)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.463e46d07500b9bdbdd83d7e5487d387306b94fe/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L30-L52)
 
 The default [IIdempotencyStore](/LaunchPad/api/rocket.surgery.launchpad.foundation/iidempotencystore.md): keeps the entries of the idempotency behavior in HybridCache, a response for [IdempotencyOptions.Expiration](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotencyoptions/properties.md#expiration) and a key in use for [IdempotencyOptions.InUseExpiration](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotencyoptions/properties.md#inuseexpiration). An entry can be evicted, or lost when the process restarts, and a retry after that runs the handler again: the store narrows the window for a double run and does not close it. An application that needs it closed registers its own store, which replaces this one.
 

@@ -99,7 +99,7 @@ public struct IdempotencyCaller
 - Name: `Named(string?)`
 - Modifiers: `static`
 - Returns: [IdempotencyCaller](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotencycaller.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.73b978e73763910df8e134e95e0b6687facf7872/foundation/src/Foundation/Idempotency/IdempotencyCaller.cs#L32)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.463e46d07500b9bdbdd83d7e5487d387306b94fe/foundation/src/Foundation/Idempotency/IdempotencyCaller.cs#L32)
 
 A caller by what tells it from every other one: the ID of a user, of a tenant or of a client application.
 
@@ -182,7 +182,7 @@ public struct IdempotencyCaller
 - Name: `ToString`
 - Modifiers: `override`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.73b978e73763910df8e134e95e0b6687facf7872/foundation/src/Foundation/Idempotency/IdempotencyCaller.cs#L36)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.463e46d07500b9bdbdd83d7e5487d387306b94fe/foundation/src/Foundation/Idempotency/IdempotencyCaller.cs#L36)
 
 Returns the fully qualified type name of this instance.
 
