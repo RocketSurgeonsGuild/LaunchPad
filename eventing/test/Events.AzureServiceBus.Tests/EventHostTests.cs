@@ -1,6 +1,7 @@
 using Events.AzureServiceBus.Tests.Broker;
 
 using Events.Producers.ServerSentEvents.Tests.Contracts;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.AzureServiceBus.Tests;
 

@@ -44,7 +44,7 @@ public class AbortedTransactionTests
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.That(async () => await AbortedTransaction.BeforeAsync(new FakeTransaction(new(new(["none"]))), cancelled.Token)).Throws<Exception>();
+        await Assert.That(async () => await AbortedTransaction.BeforeAsync(new FakeTransaction(new(new(["none"]))), cancelled.Token)).Throws<OperationCanceledException>();
     }
 
     private sealed class FakeException(string? state) : DbException("no")

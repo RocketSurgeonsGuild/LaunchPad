@@ -28,7 +28,7 @@ public class OutboxPublishTests(TestDatabase database) : OutboxTest(database)
         request.TraceStateString = "vendor=value";
 
         context.Launches.Add(new() { Pad = "39A" });
-        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), Cancellation);
+        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), cancellationToken: Cancellation);
         await ( await Waiting(host) ).Should().BeEqualTo(0);
         await context.SaveChangesAsync(Cancellation);
 
@@ -50,7 +50,7 @@ public class OutboxPublishTests(TestDatabase database) : OutboxTest(database)
         {
             var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
             await using var transaction = await context.Database.BeginTransactionAsync(Cancellation);
-            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), Cancellation);
+            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), cancellationToken: Cancellation);
             await context.SaveChangesAsync(Cancellation);
             await transaction.RollbackAsync(Cancellation);
         }
@@ -69,7 +69,7 @@ public class OutboxPublishTests(TestDatabase database) : OutboxTest(database)
         using var host = Build(new FakeSender());
         await using (var scope = host.Services.CreateAsyncScope())
         {
-            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), Cancellation);
+            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), cancellationToken: Cancellation);
             if (clear) scope.ServiceProvider.GetRequiredService<LaunchContext>().ChangeTracker.Clear();
         }
 
@@ -90,7 +90,7 @@ public class OutboxPublishTests(TestDatabase database) : OutboxTest(database)
         {
             var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
             context.Launches.Add(new() { Pad = null! });
-            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), Cancellation);
+            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), cancellationToken: Cancellation);
             await Assert.That(async () => await context.SaveChangesAsync(Cancellation)).Throws<DbUpdateException>();
             if (clear) context.ChangeTracker.Clear();
         }
@@ -125,7 +125,7 @@ public class OutboxPublishTests(TestDatabase database) : OutboxTest(database)
         await using (var scope = host.Services.CreateAsyncScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
-            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), Cancellation);
+            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), cancellationToken: Cancellation);
             await context.SaveChangesAsync(Cancellation);
         }
 
@@ -141,11 +141,11 @@ public class OutboxPublishTests(TestDatabase database) : OutboxTest(database)
         {
             var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
             var publisher = scope.ServiceProvider.GetRequiredService<IEventPublisher>();
-            await publisher.PublishAsync(new Launched("39A"), Cancellation);
+            await publisher.PublishAsync(new Launched("39A"), cancellationToken: Cancellation);
             context.ChangeTracker.Clear();
             context.Launches.Add(new() { Pad = null! });
             await Assert.That(async () => await context.SaveChangesAsync(Cancellation)).Throws<DbUpdateException>();
-            await publisher.PublishAsync(new Launched("40"), Cancellation);
+            await publisher.PublishAsync(new Launched("40"), cancellationToken: Cancellation);
         }
 
         await Logs.Of(LogLevel.Warning).Count(warning => warning.Contains("was published but never saved", StringComparison.Ordinal)).Should().BeEqualTo(2);
@@ -158,7 +158,7 @@ public class OutboxPublishTests(TestDatabase database) : OutboxTest(database)
         await using (var scope = host.Services.CreateAsyncScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
-            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), Cancellation);
+            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), cancellationToken: Cancellation);
             await context.SaveChangesAsync(Cancellation);
             context.ChangeTracker.Clear();
         }
@@ -176,7 +176,7 @@ public class OutboxPublishTests(TestDatabase database) : OutboxTest(database)
         );
         await using var scope = host.Services.CreateAsyncScope();
 
-        var thrown = await Assert.That(async () => await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), Cancellation))
+        var thrown = await Assert.That(async () => await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), cancellationToken: Cancellation))
                                  .Throws<InvalidOperationException>();
 
         await thrown!.Message.Should().Contain("modelBuilder.AddLaunchPadEvents()");
@@ -190,7 +190,7 @@ public class OutboxPublishTests(TestDatabase database) : OutboxTest(database)
         using var host = Build(sender, services: services => services.AddOutboxEvent<LaunchContext, Unknown>(Application.EventHost, nameof(Unknown), _ => sender));
         await using var scope = host.Services.CreateAsyncScope();
 
-        var thrown = await Assert.That(async () => await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Unknown(), Cancellation))
+        var thrown = await Assert.That(async () => await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Unknown(), cancellationToken: Cancellation))
                                  .Throws<NotSupportedException>();
 
         await thrown!.Message.Should().Contain("services.AddJsonTypeInfoResolver(...)");
@@ -213,7 +213,7 @@ public class OutboxPublishTests(TestDatabase database) : OutboxTest(database)
     {
         public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {
-            await services.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), cancellationToken);
+            await services.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), cancellationToken: cancellationToken);
             return result;
         }
     }

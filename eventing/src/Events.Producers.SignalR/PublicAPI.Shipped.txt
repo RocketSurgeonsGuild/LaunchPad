@@ -1,5 +1,13 @@
 #nullable enable
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalREventHost
+Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalREventsOptions
+Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalREventsOptions.CloseOnAuthenticationExpiration.get -> bool
+Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalREventsOptions.CloseOnAuthenticationExpiration.set -> void
+Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalREventsOptions.MaxConnections.get -> int?
+Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalREventsOptions.MaxConnections.set -> void
+Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalREventsOptions.MaxConnectionsPerUser.get -> int?
+Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalREventsOptions.MaxConnectionsPerUser.set -> void
+Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalREventsOptions.SignalREventsOptions() -> void
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalRPusher<THub, TEvent>
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalRPusher<THub, TEvent>.EventHost.get -> object!
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalRPusher<THub, TEvent>.PushAsync(Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>! published, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask

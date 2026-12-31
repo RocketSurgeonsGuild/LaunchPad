@@ -40,6 +40,7 @@ public static class SignalREventHost
         // Not AddHubOptions, which copies the application's settings for every hub and leaves some out: what isn't set here is theirs.
         services.Configure<HubOptions<THub>>(static options => options.SupportedProtocols = [.. Protocols]);
         AddProtocolResolver(services);
+        services.TryAddSingleton<HubConnections>();
         return services;
     }
 
@@ -77,7 +78,9 @@ public static class SignalREventHost
     /// <param name="endpoints">The application's endpoints.</param>
     /// <param name="route">The route of the hub.</param>
     /// <param name="host">What the host sends. Only the endpoint clients connect to carries it, not the one they negotiate with first.</param>
-    /// <param name="configureConnections">Configures the connections of the hub.</param>
+    /// <param name="configureConnections">
+    ///     Configures the connections of the hub, after <see cref="SignalREventsOptions.CloseOnAuthenticationExpiration" /> did.
+    /// </param>
     /// <returns>The endpoints of the hub.</returns>
     public static IEndpointConventionBuilder MapHub<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicMethods)] THub>(
         IEndpointRouteBuilder endpoints,
@@ -90,11 +93,33 @@ public static class SignalREventHost
         ArgumentNullException.ThrowIfNull(endpoints);
         ArgumentNullException.ThrowIfNull(host);
 
-        var hub = endpoints.MapHub<THub>(route, configureConnections);
+        ArgumentNullException.ThrowIfNull(configureConnections);
+
+        var connections = endpoints.ServiceProvider.GetRequiredService<HubConnections>();
+        var dispatcher = new HttpConnectionDispatcherOptions();
+        // The generated hub is nested in the event host.
+        var eventHost = ( typeof(THub).DeclaringType ?? typeof(THub) ).FullName!;
+        var hub = endpoints.MapHub<THub>(
+            route,
+            options =>
+            {
+                // First, so that what the host sets itself wins.
+                options.CloseOnAuthenticationExpiration = connections.CloseOnAuthenticationExpiration;
+                configureConnections(options);
+                dispatcher = options;
+            }
+        );
         hub.Add(
             endpoint =>
             {
-                if (endpoint.Metadata.Any(m => m is NegotiateMetadata or AuthenticationRefreshMetadata)) return;
+                if (endpoint.Metadata.Any(m => m is AuthenticationRefreshMetadata) || endpoint.RequestDelegate is not { } next) return;
+                if (endpoint.Metadata.Any(m => m is NegotiateMetadata))
+                {
+                    endpoint.RequestDelegate = context => connections.NegotiateAsync(context, next, dispatcher);
+                    return;
+                }
+
+                endpoint.RequestDelegate = context => connections.ConnectAsync(context, next, dispatcher, eventHost);
                 endpoint.DisplayName = $"{host.Name} (SignalR)";
                 endpoint.Metadata.Add(host);
             }

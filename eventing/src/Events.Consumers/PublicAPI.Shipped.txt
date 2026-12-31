@@ -114,6 +114,7 @@ static Rocket.Surgery.LaunchPad.Events.IncomingEvent.operator ==(Rocket.Surgery.
 static Rocket.Surgery.LaunchPad.Events.Received<TEvent>.operator !=(Rocket.Surgery.LaunchPad.Events.Received<TEvent>? left, Rocket.Surgery.LaunchPad.Events.Received<TEvent>? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.Received<TEvent>.operator ==(Rocket.Surgery.LaunchPad.Events.Received<TEvent>? left, Rocket.Surgery.LaunchPad.Events.Received<TEvent>? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.ReceivedEventServiceCollectionExtensions.AddReceivedEvent<TEvent, TRequest>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rocket.Surgery.LaunchPad.Events.ReceivingInstrumentation.RecordDelivery(string! eventHost, string! eventName, string! subscription, Rocket.Surgery.LaunchPad.Events.Outcome outcome) -> void
 static Rocket.Surgery.LaunchPad.Events.ReceivingInstrumentation.SetOutcome(System.Diagnostics.Activity! activity, Rocket.Surgery.LaunchPad.Events.Outcome outcome) -> void
 static Rocket.Surgery.LaunchPad.Events.ReceivingInstrumentation.SetRepeated(System.Diagnostics.Activity? activity) -> void
 static Rocket.Surgery.LaunchPad.Events.ReceivingInstrumentation.StartProcess(string! system, string! destination, string! subscription, string! eventName, Rocket.Surgery.LaunchPad.Events.IncomingEvent! incoming) -> System.Diagnostics.Activity!

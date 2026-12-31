@@ -7,10 +7,11 @@ namespace Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus;
 /// </summary>
 /// <param name="topic">The topic's name, which is the event's.</param>
 /// <param name="name">The subscription's name.</param>
+/// <param name="eventHost">The full name of the event host.</param>
 /// <param name="receiver">Makes what handles the event. It is called once, when the application starts.</param>
 [PublicAPI]
 [EditorBrowsable(EditorBrowsableState.Never)]
-public sealed class EventSubscription(string topic, string name, Func<IServiceProvider, IEventReceiver> receiver)
+public sealed class EventSubscription(string topic, string name, string eventHost, Func<IServiceProvider, IEventReceiver> receiver)
 {
     /// <summary>
     ///     The topic's name, which is the event's.
@@ -21,6 +22,11 @@ public sealed class EventSubscription(string topic, string name, Func<IServicePr
     ///     The subscription's name.
     /// </summary>
     public string Name { get; } = name;
+
+    /// <summary>
+    ///     The full name of the event host that receives the event.
+    /// </summary>
+    public string EventHost { get; } = eventHost;
 
     /// <summary>
     ///     Makes what handles the event. It is called once, when the application starts.

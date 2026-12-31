@@ -38,6 +38,40 @@ public sealed class ServerSentEventsOptions
         }
     } = TimeSpan.FromSeconds(15);
 
+    /// <summary>
+    ///     Whether a client's stream ends when its token or sign-in expires, as it does by default. It can connect again with a new one. A host
+    ///     that allows anonymous clients ends none.
+    /// </summary>
+    public bool CloseOnAuthenticationExpiration { get; set; } = true;
+
+    /// <summary>
+    ///     How many streams one user can have from the event hosts of this instance over server-sent events, 100 by default, or null for any number.
+    ///     One more is answered with 429. Streams without a user ID count only for <see cref="MaxConnections" />. It has to be at least 1.
+    /// </summary>
+    public int? MaxConnectionsPerUser
+    {
+        get;
+        set
+        {
+            if (value is { } most) ArgumentOutOfRangeException.ThrowIfLessThan(most, 1, nameof(value));
+            field = value;
+        }
+    } = 100;
+
+    /// <summary>
+    ///     How many streams all clients together can have from the event hosts of this instance over server-sent events, 10,000 by default, or null
+    ///     for any number. One more is answered with 503. It has to be at least 1.
+    /// </summary>
+    public int? MaxConnections
+    {
+        get;
+        set
+        {
+            if (value is { } most) ArgumentOutOfRangeException.ThrowIfLessThan(most, 1, nameof(value));
+            field = value;
+        }
+    } = 10_000;
+
     // The longest period a PeriodicTimer takes.
     private static readonly TimeSpan _maximumInterval = TimeSpan.FromMilliseconds(uint.MaxValue - 1);
 }

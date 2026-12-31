@@ -2,6 +2,7 @@ using Azure.Messaging.ServiceBus;
 
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
@@ -82,6 +83,38 @@ public class FunctionDeliveryTests
 
         await delivery.Lost.IsCancellationRequested.Should().BeTrue();
         await _logs.Of(LogLevel.Warning).Single().Should().StartWith("The lock of the event one could not be renewed");
+    }
+
+    // The host that hangs doesn't even look at the token of the call. Another instance gets the event when the lock ends, so its handler stops
+    // then, not when an answer comes, and there is nothing left to settle.
+    [Test]
+    public async Task Should_Cancel_The_Handler_When_The_Lock_Ends_Although_Its_Renewal_Never_Answers()
+    {
+        var answer = new TaskCompletionSource();
+        _actions.Answer = answer.Task;
+        await using var delivery = Delivery(TimeSpan.FromSeconds(10));
+        var receiver = new Waiting();
+        var handler = new EventDeliveryHandler(Options.Create(new AzureServiceBusOptions()), _time, NullLogger<EventDeliveryHandler>.Instance);
+
+        var handling = handler.HandleAsync(new("Launched", "crew", "Tests.LaunchEvents", _ => receiver), receiver, delivery);
+        await Pass(TimeSpan.FromSeconds(5));
+        await _actions.Until(1);
+        await Pass(TimeSpan.FromSeconds(4.9));
+        await receiver.Token.IsCancellationRequested.Should().BeFalse();
+        await Pass(TimeSpan.FromSeconds(0.1));
+
+        try
+        {
+            await handling.WaitAsync(TimeSpan.FromSeconds(30));
+            await receiver.Token.IsCancellationRequested.Should().BeTrue();
+            await _actions.Settled.Should().BeEmpty();
+            await _actions.Renewed.Should().BeEqualTo(1);
+        }
+        finally
+        {
+            // Or a delivery that waits for it would keep the test from failing.
+            answer.SetResult();
+        }
     }
 
     [Test]
@@ -188,7 +221,7 @@ public class FunctionDeliveryTests
             }
         );
 
-        await handler.HandleAsync(new("payment.settled", "billing", _ => receiver), receiver, delivery);
+        await handler.HandleAsync(new("payment.settled", "billing", "Tests.PaymentEvents", _ => receiver), receiver, delivery);
 
         await _logs.Of(level).Single().Should().StartWith(expected);
     }
@@ -205,11 +238,25 @@ public class FunctionDeliveryTests
             stopping
         );
 
-    // What waits for the time to pass goes on on the thread pool.
+    // What waits for the time to pass goes on on the thread pool, and begins its next wait there. Only a delay can stand for "it had the chance
+    // to": a renewal that must not happen leaves nothing to look for.
     private async Task Pass(TimeSpan time)
     {
         _time.Advance(time);
         await Task.Delay(50);
+    }
+
+    /// <summary>A handler that waits until it is told to stop.</summary>
+    private sealed class Waiting : IEventReceiver
+    {
+        public CancellationToken Token { get; private set; }
+
+        public async ValueTask<Outcome> ReceiveAsync(IncomingEvent incoming, CancellationToken cancellationToken)
+        {
+            Token = cancellationToken;
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return new Done();
+        }
     }
 
     private sealed class Receiver(Func<Outcome> handle) : IEventReceiver
@@ -225,10 +272,13 @@ public class FunctionDeliveryTests
 
         public Exception? Error { get; set; }
 
+        /// <summary>What a renewal waits for, if it doesn't answer at once.</summary>
+        public Task? Answer { get; set; }
+
         public override Task RenewMessageLockAsync(ServiceBusReceivedMessage message, CancellationToken cancellationToken = default)
         {
             Interlocked.Increment(ref _renewed);
-            return Error is { } error ? Task.FromException(error) : Task.CompletedTask;
+            return Answer is { } answer ? answer : Error is { } error ? Task.FromException(error) : Task.CompletedTask;
         }
 
         public List<string> Settled { get; } = [];
@@ -254,7 +304,7 @@ public class FunctionDeliveryTests
 
         public async Task Until(int renewed)
         {
-            for (var i = 0; i < 100 && _renewed < renewed; i++) await Task.Delay(20);
+            await Wait.Until(() => _renewed >= renewed, CancellationToken.None);
             await _renewed.Should().BeEqualTo(renewed);
         }
     }

@@ -2,6 +2,7 @@ using System.ComponentModel;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -16,7 +17,7 @@ namespace Rocket.Surgery.LaunchPad.Events;
 public static class OutboxRegistrationExtensions
 {
     /// <summary>
-    ///     Adds an outbox, with an <see cref="IOutboxSender" /> and an <see cref="IRefusedEvents" /> of its own and the background service that sends every outbox of the application.
+    ///     Adds an outbox, with an <see cref="IOutboxSender" />, an <see cref="IRefusedEvents" /> and a health check of its own, and the background services that send and measure every outbox of the application.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="outbox">The outbox's name, which no other outbox of the application may have.</param>
@@ -46,7 +47,22 @@ public static class OutboxRegistrationExtensions
                 provider.GetRequiredService<ILogger<OutboxSender>>()
             )
         );
+        // Before the sender, which is told to stop first then, as an application stops its services in the opposite order.
+        services.TryAddSingleton<OutboxMonitor>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, OutboxMonitor>(static provider => provider.GetRequiredService<OutboxMonitor>()));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, OutboxBackgroundService>());
+        // Only that there is one: an application without health checks has nothing that asks it.
+        services.AddOptions<HealthCheckServiceOptions>()
+                .Configure<IOptions<OutboxHealthOptions>>(
+                     (checks, options) => checks.Registrations.Add(
+                         new(
+                             OutboxHealthCheck.NameOf(outbox),
+                             provider => ActivatorUtilities.CreateInstance<OutboxHealthCheck>(provider, outbox),
+                             options.Value.FailureStatus,
+                             ["events", "outbox"]
+                         )
+                     )
+                 );
         return true;
     }
 

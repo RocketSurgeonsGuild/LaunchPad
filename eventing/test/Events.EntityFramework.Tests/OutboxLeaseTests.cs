@@ -6,6 +6,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Time.Testing;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.EntityFramework.Tests;
 
@@ -65,7 +66,7 @@ public class OutboxLeaseTests(TestDatabase database) : OutboxTest(database)
         foreach (var host in hosts) await host.StartAsync(Cancellation);
 
         await Parallel.ForAsync(0, 200, Cancellation, async (i, token) => await hosts[i % 4].Launch($"{i}", token));
-        await HostExtensions.Until(async () => await Waiting(hosts[0]) == 0, Cancellation);
+        await Wait.Until(async () => await Waiting(hosts[0]) == 0, Cancellation);
         foreach (var host in hosts)
         {
             await host.StopAsync(Cancellation);
@@ -112,7 +113,7 @@ public class OutboxLeaseTests(TestDatabase database) : OutboxTest(database)
         await other.Launch("39A", Cancellation);
         await other.StartAsync(Cancellation);
 
-        await HostExtensions.Until(() => !second.Sent.IsEmpty, Cancellation);
+        await Wait.Until(() => !second.Sent.IsEmpty, Cancellation);
         await other.StopAsync(Cancellation);
     }
 

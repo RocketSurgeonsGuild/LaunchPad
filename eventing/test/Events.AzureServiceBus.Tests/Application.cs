@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Diagnostics;
 using Events.AzureServiceBus.Tests.Handlers;
 using Events.Producers.ServerSentEvents.Tests.Contracts;
@@ -23,11 +24,17 @@ public abstract class DatabaseServer : IAsyncInitializer, IAsyncDisposable
     /// <summary>A connection string to a database that doesn't exist yet.</summary>
     public abstract string NewDatabase { get; }
 
-    /// <summary>How many of a database's sessions wait for a lock.</summary>
-    public abstract string WaitingForALock { get; }
+    /// <summary>A database whose connections say so when their session has ended, and don't quietly begin another one.</summary>
+    public virtual string NewDatabaseWithoutReconnecting => NewDatabase;
+
+    /// <summary>How many of a database's sessions wait for a lock that another is known to have.</summary>
+    public abstract Task<int> WaitingForALock(LaunchContext context, CancellationToken cancellationToken);
 
     /// <summary>A statement that fails and leaves nothing of the transaction to commit, and what the inbox says about it.</summary>
     public abstract (string Statement, string Reason) Failure { get; }
+
+    /// <summary>Ends the session of a connection, as a failover does.</summary>
+    public abstract Task Disconnect(DbConnection connection);
 
     public abstract void Use(DbContextOptionsBuilder options, string connectionString);
 
@@ -38,13 +45,24 @@ public abstract class DatabaseServer : IAsyncInitializer, IAsyncDisposable
 
 public sealed class PostgreSql : DatabaseServer
 {
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18-alpine").Build();
+    // Each test has a database, and so a pool, of its own: together they need more than the 100 connections PostgreSQL has by default.
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18-alpine").WithCommand("-c", "max_connections=300").Build();
 
     public override string NewDatabase => new Npgsql.NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = $"test_{Guid.NewGuid():n}" }.ConnectionString;
 
-    public override string WaitingForALock => "SELECT count(*)::int AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'";
+    public override Task<int> WaitingForALock(LaunchContext context, CancellationToken cancellationToken) =>
+        context.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'").SingleAsync(cancellationToken);
 
     public override (string Statement, string Reason) Failure => ("SELECT 1/0", "a statement failed in the inbox's transaction");
+
+    public override async Task Disconnect(DbConnection connection)
+    {
+        await using var other = new Npgsql.NpgsqlConnection(_container.GetConnectionString());
+        await other.OpenAsync();
+        await using var command = other.CreateCommand();
+        command.CommandText = $"SELECT pg_terminate_backend({( (Npgsql.NpgsqlConnection)connection ).ProcessID}, 10000)";
+        await command.ExecuteScalarAsync();
+    }
 
     public override void Use(DbContextOptionsBuilder options, string connectionString) => options.UseNpgsql(connectionString);
 
@@ -59,10 +77,31 @@ public sealed class SqlServer : DatabaseServer
 
     public override string NewDatabase => new SqlConnectionStringBuilder(_container.ConnectionString) { InitialCatalog = $"test_{Guid.NewGuid():n}" }.ConnectionString;
 
-    public override string WaitingForALock => $"SELECT COUNT(*) AS \"Value\" {SqlServerContainer.WaitingForALock}";
+    public override string NewDatabaseWithoutReconnecting => new SqlConnectionStringBuilder(NewDatabase) { ConnectRetryCount = 0 }.ConnectionString;
+
+    public override Task<int> WaitingForALock(LaunchContext context, CancellationToken cancellationToken) =>
+        context.Database.SqlQueryRaw<int>($"SELECT COUNT(*) AS \"Value\" {SqlServerContainer.WaitingForALock}").SingleAsync(cancellationToken);
 
     // SQL Server goes on after most errors, such as a division by zero, but not after this one.
     public override (string Statement, string Reason) Failure => ("SELECT CAST('x' AS int)", "ended the inbox's transaction");
+
+    public override async Task Disconnect(DbConnection connection)
+    {
+        await using var other = new SqlConnection(_container.ConnectionString);
+        await other.OpenAsync();
+        await using var command = other.CreateCommand();
+        var session = ( (SqlConnection)connection ).ServerProcessId;
+        // The next connection can get its number at once.
+        command.CommandText = $"SELECT CONVERT(varchar(30), login_time, 126) FROM sys.dm_exec_sessions WHERE session_id = {session}";
+        var login = await command.ExecuteScalarAsync();
+        command.CommandText = $"KILL {session}";
+        await command.ExecuteNonQueryAsync();
+        // The server only begins with it, so the session could still commit.
+        command.CommandText = $"SELECT COUNT(*) FROM sys.dm_exec_sessions WHERE session_id = {session} AND login_time = '{login}'";
+        while (await command.ExecuteScalarAsync() is not 0) await Task.Delay(10);
+        // SqlClient doesn't notice when it has nothing left to ask the server, and would give the dead connection to the next delivery.
+        SqlConnection.ClearPool((SqlConnection)connection);
+    }
 
     public override void Use(DbContextOptionsBuilder options, string connectionString) => options.UseSqlServer(connectionString);
 
@@ -74,16 +113,19 @@ public sealed class SqlServer : DatabaseServer
 public sealed class Sqlite : DatabaseServer
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("launchpad-launches-");
+    private readonly SqliteWriters _writers = new();
 
     public override string NewDatabase => new SqliteConnectionStringBuilder { DataSource = Path.Combine(_folder.FullName, $"{Guid.NewGuid():n}.db") }.ConnectionString;
 
     // A file doesn't say who waits for it.
-    public override string WaitingForALock => "SELECT 1 AS \"Value\"";
+    public override Task<int> WaitingForALock(LaunchContext context, CancellationToken cancellationToken) => Task.FromResult(_writers.Waiting(context.Database.GetConnectionString()!));
 
     // The row of the event is there twice then. SQLite ends the transaction only for a statement that says so.
     public override (string Statement, string Reason) Failure => ("INSERT OR ROLLBACK INTO \"LaunchPadInbox\" SELECT * FROM \"LaunchPadInbox\"", "ended the inbox's transaction");
 
-    public override void Use(DbContextOptionsBuilder options, string connectionString) => options.UseSqlite(connectionString);
+    public override Task Disconnect(DbConnection connection) => throw new NotSupportedException("A file has no sessions.");
+
+    public override void Use(DbContextOptionsBuilder options, string connectionString) => options.UseSqlite(connectionString).AddInterceptors(_writers);
 
     public override Task InitializeAsync() => Task.CompletedTask;
 
@@ -175,8 +217,8 @@ internal static class Application
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         context.Launches.Add(new() { Id = launched.RocketId, Pad = launched.Pad });
-        await events.PublishAsync(launched, cancellationToken);
-        await events.PublishAsync<MissionOutcome>(new Landed(launched.Pad), cancellationToken);
+        await events.PublishAsync(launched, cancellationToken: cancellationToken);
+        await events.PublishAsync<MissionOutcome>(new Landed(launched.Pad), cancellationToken: cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         if (rollBack)
         {

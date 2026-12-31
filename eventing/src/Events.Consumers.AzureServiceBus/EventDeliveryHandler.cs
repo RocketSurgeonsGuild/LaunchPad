@@ -29,6 +29,9 @@ public sealed partial class EventDeliveryHandler(IOptions<AzureServiceBusOptions
     // What a message may keep of a reason: the client takes 4096 characters.
     private const int MaxReason = 4096;
 
+    // How long a handler that was cancelled gets to end, before the log says that it doesn't.
+    private static readonly TimeSpan _ending = TimeSpan.FromSeconds(5);
+
     /// <summary>
     ///     Handles one delivery. It never throws for a handler that failed or a message that could not be settled: the event is delivered again.
     /// </summary>
@@ -42,10 +45,23 @@ public sealed partial class EventDeliveryHandler(IOptions<AzureServiceBusOptions
         ArgumentNullException.ThrowIfNull(receiver);
         ArgumentNullException.ThrowIfNull(delivery);
 
+        if (await HandleOnceAsync(subscription, receiver, delivery).ConfigureAwait(false) is { } waiting) await GiveBackAsync(subscription, delivery, waiting).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    ///     Handles one delivery, up to the wait before the next one. It never throws, as <see cref="HandleAsync" />.
+    /// </summary>
+    /// <returns>What <see cref="GiveBackAsync" /> takes, or null when the message is settled or can't be any more.</returns>
+    internal async Task<WaitingEvent?> HandleOnceAsync(EventSubscription subscription, IEventReceiver receiver, EventDelivery delivery)
+    {
         var started = timeProvider.GetTimestamp();
         var incoming = ReceivedMessage.Read(delivery.Message);
         var outcome = await ProcessAsync(subscription, receiver, delivery, incoming).ConfigureAwait(false);
-        if (outcome.Value is Retry retry) await GiveBackAsync(subscription, delivery, incoming, retry, started).ConfigureAwait(false);
+        if (outcome.Value is not Retry retry) return null;
+
+        var delay = options.Value.DelayAfter(incoming.DeliveryCount, retry.Delay);
+        if (delivery.MaxDuration - timeProvider.GetElapsedTime(started) is { } left && left < delay) delay = left > TimeSpan.Zero ? left : TimeSpan.Zero;
+        return new(incoming.Id, delay, Shortened(retry.Reason));
     }
 
     // The span of the delivery: the handler, and taking the message off the subscription, but not the wait before the next delivery.
@@ -54,6 +70,7 @@ public sealed partial class EventDeliveryHandler(IOptions<AzureServiceBusOptions
         using var span = ReceivingInstrumentation.StartProcess("servicebus", subscription.Topic, subscription.Name, subscription.Topic, incoming);
         var outcome = await ReceiveAsync(subscription, receiver, delivery, incoming, span).ConfigureAwait(false);
         ReceivingInstrumentation.SetOutcome(span, outcome);
+        ReceivingInstrumentation.RecordDelivery(subscription.EventHost, subscription.Topic, subscription.Name, outcome);
         try
         {
             // Not cancelled when the application stops: what is handled should not be delivered again.
@@ -82,8 +99,12 @@ public sealed partial class EventDeliveryHandler(IOptions<AzureServiceBusOptions
 
     private async Task<Outcome> ReceiveAsync(EventSubscription subscription, IEventReceiver receiver, EventDelivery delivery, IncomingEvent incoming, Activity span)
     {
-        using var handling = CancellationTokenSource.CreateLinkedTokenSource(delivery.Lost, delivery.Abort);
-        handling.CancelAfter(delivery.MaxDuration is { } limit && limit < options.Value.MaxHandlingTime ? limit : options.Value.MaxHandlingTime);
+        var limit = delivery.MaxDuration is { } most && most < options.Value.MaxHandlingTime ? most : options.Value.MaxHandlingTime;
+        using var time = new CancellationTokenSource(limit, timeProvider);
+        using var handling = CancellationTokenSource.CreateLinkedTokenSource(time.Token, delivery.Lost, delivery.Abort);
+        // One that never ends takes the place of another event for good, and nothing else would say so.
+        var goesOn = timeProvider.CreateTimer(_ => LogGoesOn(subscription.Topic, incoming.Id, limit), null, limit + _ending, Timeout.InfiniteTimeSpan);
+        await using var _ = goesOn.ConfigureAwait(false);
         try
         {
             var outcome = await receiver.ReceiveAsync(incoming, handling.Token).ConfigureAwait(false);
@@ -96,29 +117,28 @@ public sealed partial class EventDeliveryHandler(IOptions<AzureServiceBusOptions
             EventsInstrumentation.Fail(span, e);
             if (delivery.Abort.IsCancellationRequested) LogStopped(subscription.Topic, incoming.Id);
             else LogFailed(e, subscription.Topic, incoming.Id, incoming.DeliveryCount);
-            return new Retry { Reason = $"{e.GetType().FullName}: {e.Message}" };
+            // Not its text, which can have anything in it: whoever can read the queue isn't always who can read the log.
+            return new Retry { Reason = e.GetType().FullName };
         }
     }
 
-    private async Task GiveBackAsync(EventSubscription subscription, EventDelivery delivery, IncomingEvent incoming, Retry retry, long started)
+    /// <summary>Waits, and gives the message back to the broker, which delivers it again. It never throws.</summary>
+    internal async Task GiveBackAsync(EventSubscription subscription, EventDelivery delivery, WaitingEvent waiting)
     {
-        var delay = options.Value.DelayAfter(incoming.DeliveryCount, retry.Delay);
-        if (delivery.MaxDuration - timeProvider.GetElapsedTime(started) is { } left && left < delay) delay = left > TimeSpan.Zero ? left : TimeSpan.Zero;
-        using (var waiting = CancellationTokenSource.CreateLinkedTokenSource(delivery.Lost, delivery.Stopping))
+        using (var ending = CancellationTokenSource.CreateLinkedTokenSource(delivery.Lost, delivery.Stopping))
         {
-            await Task.Delay(delay, timeProvider, waiting.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            await Task.Delay(waiting.Delay, timeProvider, ending.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
 
         // Then the broker delivers it again by itself.
         if (delivery.Lost.IsCancellationRequested) return;
         try
         {
-            var reason = Shortened(retry.Reason);
-            await delivery.AbandonAsync(reason is { } ? new() { [RetryReason] = reason } : null).ConfigureAwait(false);
+            await delivery.AbandonAsync(waiting.Reason is { } reason ? new() { [RetryReason] = reason } : null).ConfigureAwait(false);
         }
         catch (Exception e)
         {
-            LogNotSettled(e, subscription.Topic, incoming.Id, nameof(Retry));
+            LogNotSettled(e, subscription.Topic, waiting.Id, nameof(Retry));
         }
     }
 
@@ -126,6 +146,9 @@ public sealed partial class EventDeliveryHandler(IOptions<AzureServiceBusOptions
 
     [LoggerMessage(LogLevel.Warning, "The handler of {EventName} ({CloudEventId}) was cancelled, as the application stops; the event is delivered again")]
     private partial void LogStopped(string eventName, string cloudEventId);
+
+    [LoggerMessage(LogLevel.Error, "The handler of {EventName} ({CloudEventId}) goes on although its time of {MaxHandlingTime} is over and its cancellation token is cancelled; it takes the place of another event, and this one may be delivered again before it ends")]
+    private partial void LogGoesOn(string eventName, string cloudEventId, TimeSpan maxHandlingTime);
 
     [LoggerMessage(LogLevel.Error, "{EventName} ({CloudEventId}) could not be handled at delivery {DeliveryCount}; it is delivered again after a delay")]
     private partial void LogFailed(Exception exception, string eventName, string cloudEventId, int deliveryCount);
@@ -139,3 +162,9 @@ public sealed partial class EventDeliveryHandler(IOptions<AzureServiceBusOptions
     [LoggerMessage(LogLevel.Warning, "{EventName} ({CloudEventId}) is handled, but the broker could not be told that the outcome is {Outcome}; it delivers the event again")]
     private partial void LogNotSettled(Exception exception, string eventName, string cloudEventId, string outcome);
 }
+
+/// <summary>An event that waits for its next delivery.</summary>
+/// <param name="Id">The event's ID.</param>
+/// <param name="Delay">How long it waits.</param>
+/// <param name="Reason">Why it is delivered again, for its message.</param>
+internal sealed record WaitingEvent(string Id, TimeSpan Delay, string? Reason);

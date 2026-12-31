@@ -36,6 +36,9 @@ builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 Readiness runs every registered check, so a check needs no tag to keep a pod out of rotation while a dependency is down. Liveness runs
 none, so a failing dependency never gets a pod restarted.
 
+An application that sends events through an outbox has [a check of it](../../concepts/events/#the-health-check-of-an-outbox) already, which
+reports `Degraded` when events don't get away.
+
 ### The health report
 
 `/health` is written by `LaunchPadHealthCheckResponseWriter`, which writes the report with a `Utf8JsonWriter`, never through reflection

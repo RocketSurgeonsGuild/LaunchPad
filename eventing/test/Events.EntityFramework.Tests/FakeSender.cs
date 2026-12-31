@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Diagnostics;
 
 using Events.EntityFramework.Tests.Sender;
 
@@ -41,20 +40,7 @@ internal static class HostExtensions
         await using var scope = host.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
         context.Launches.Add(new() { Pad = pad });
-        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched(pad), cancellationToken);
+        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched(pad), cancellationToken: cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
     }
-
-    /// <summary>Waits until something is so, for half a minute at most.</summary>
-    public static async Task Until(Func<Task<bool>> condition, CancellationToken cancellationToken)
-    {
-        var start = Stopwatch.GetTimestamp();
-        while (!await condition())
-        {
-            if (Stopwatch.GetElapsedTime(start) > TimeSpan.FromSeconds(30)) throw new TimeoutException("It did not happen in 30 seconds.");
-            await Task.Delay(20, cancellationToken);
-        }
-    }
-
-    public static Task Until(Func<bool> condition, CancellationToken cancellationToken) => Until(() => Task.FromResult(condition()), cancellationToken);
 }

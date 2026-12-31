@@ -1,9 +1,9 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 
 using Microsoft.Extensions.DependencyInjection;
 
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.Producers.Tests;
 
@@ -19,13 +19,13 @@ public class EventsInstrumentationTests
     [Test]
     public async Task Should_Make_A_Publish_A_Span_Of_The_Trace_It_Is_In()
     {
-        using var spans = new Spans(EventsInstrumentation.Name);
+        using var spans = new Spans();
         using var request = Request();
         var pusher = new Pusher();
 
         await Publish(pusher);
 
-        var publish = spans.Of(request).Single();
+        var publish = spans.Of(request.TraceId).Single();
         await publish.DisplayName.Should().BeEqualTo("publish Launched");
         await publish.Kind.Should().BeEqualTo(ActivityKind.Producer);
         await publish.ParentSpanId.Should().BeEqualTo(request.SpanId);
@@ -39,7 +39,7 @@ public class EventsInstrumentationTests
     [Test]
     public async Task Should_Keep_An_Event_Sent_Later_In_The_Trace_Of_Its_Publish()
     {
-        using var spans = new Spans(EventsInstrumentation.Name);
+        using var spans = new Spans();
         var pusher = new Pusher();
         ActivityTraceId trace;
         using (var request = Request())
@@ -61,12 +61,12 @@ public class EventsInstrumentationTests
     [Test]
     public async Task Should_Record_A_Publish_That_Fails()
     {
-        using var spans = new Spans(EventsInstrumentation.Name);
+        using var spans = new Spans();
         using var request = Request();
 
         await Assert.That(async () => await Publish(new Pusher(new InvalidOperationException("no JSON metadata")))).Throws<InvalidOperationException>();
 
-        var publish = spans.Of(request).Single();
+        var publish = spans.Of(request.TraceId).Single();
         await publish.Status.Should().BeEqualTo(ActivityStatusCode.Error);
         await publish.GetTagItem("error.type").Should().BeEqualTo("System.InvalidOperationException");
         await publish.Events.Single().Name.Should().BeEqualTo("exception");
@@ -78,7 +78,7 @@ public class EventsInstrumentationTests
     {
         await using var services = new ServiceCollection().AddLaunchPadEvents().AddSingleton<IEventPusher<Launched>>(pusher).BuildServiceProvider();
         await using var scope = services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), Cancellation);
+        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), cancellationToken: Cancellation);
     }
 
     private sealed record Launched(string Pad);
@@ -93,27 +93,5 @@ public class EventsInstrumentationTests
             Pushed = published;
             return ValueTask.CompletedTask;
         }
-    }
-
-    // Listeners are the process's, so a test looks only at the spans of its own trace.
-    private sealed class Spans : IDisposable
-    {
-        private readonly ConcurrentQueue<Activity> _ended = new();
-        private readonly ActivityListener _listener;
-
-        public Spans(string source)
-        {
-            _listener = new()
-            {
-                ShouldListenTo = z => z.Name == source,
-                Sample = static (ref _) => ActivitySamplingResult.AllDataAndRecorded,
-                ActivityStopped = _ended.Enqueue,
-            };
-            ActivitySource.AddActivityListener(_listener);
-        }
-
-        public IEnumerable<Activity> Of(Activity request) => _ended.Where(z => z.TraceId == request.TraceId);
-
-        public void Dispose() => _listener.Dispose();
     }
 }

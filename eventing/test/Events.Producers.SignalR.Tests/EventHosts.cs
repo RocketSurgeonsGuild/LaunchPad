@@ -10,7 +10,10 @@ namespace Events.Producers.SignalR.Tests;
 [EventHost(EventTransport.SignalR, Policy = [Application.LaunchControl])]
 [Sends<RocketLaunched>(Audience = ApiAudience.Public, Version = "2")]
 [Sends<MissionOutcome>]
-public static partial class LaunchEvents;
+public static partial class LaunchEvents
+{
+    static partial void ConfigureConnections(HttpConnectionDispatcherOptions options) => options.CloseOnAuthenticationExpiration = false;
+}
 
 /// <summary>Says nothing about who may connect, so it is for every authenticated user. It sends one of LaunchEvents' events too.</summary>
 [EventHost(EventTransport.SignalR)]
@@ -31,7 +34,10 @@ public static partial class PublicEvents
 /// <summary>For the users of a scheme that have one of two roles.</summary>
 [EventHost(EventTransport.SignalR, Roles = ["director", "engineer"], AuthenticationSchemes = [Application.Scheme])]
 [Sends<CountdownHeld>]
-public static partial class StaffEvents;
+public static partial class StaffEvents
+{
+    static partial void ConfigureConnections(HttpConnectionDispatcherOptions options) => options.CloseOnAuthenticationExpiration = true;
+}
 
 /// <summary>The same event over the other transport.</summary>
 [EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true, RoutePrefix = "stream")]

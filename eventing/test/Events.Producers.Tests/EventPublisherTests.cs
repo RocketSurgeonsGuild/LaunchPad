@@ -35,6 +35,40 @@ public class EventPublisherTests
         await first.Pushed[0].Id[..13].Should().BeEqualTo(Guid.CreateVersion7(_now).ToString()[..13]);
     }
 
+    // A store or a transport can only do something with the options if it gets the application's own object.
+    [Test]
+    public async Task Should_Give_The_Options_To_Every_Outbox_And_Host()
+    {
+        var (outbox, pusher, options) = (new Outbox { CommitsAtOnce = true }, new Pusher(), new EventPublishOptions());
+        await using var services = Services([outbox], [pusher]);
+        await using var scope = services.CreateAsyncScope();
+
+        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), options, Cancellation);
+
+        await Pushes(services);
+        await outbox.Added.Single().Options.Should().BeSameReferenceAs(options);
+        await pusher.Pushed.Single().Options.Should().BeSameReferenceAs(options);
+    }
+
+    // Each of these is how applications call it, so each has to compile.
+    [Test]
+    public async Task Should_Publish_Without_Options()
+    {
+        var (outbox, pusher) = (new Outbox { CommitsAtOnce = true }, new Pusher());
+        await using var services = Services([outbox], [pusher]);
+        await using var scope = services.CreateAsyncScope();
+        var publisher = scope.ServiceProvider.GetRequiredService<IEventPublisher>();
+
+        await publisher.PublishAsync(new Launched("1"));
+        await publisher.PublishAsync(new Launched("2"), cancellationToken: Cancellation);
+        await publisher.PublishAsync(new Launched("3"), null, Cancellation);
+
+        await Pushes(services);
+        await outbox.Added.Select(p => p.Event.Pad).Should().BeEquivalentTo(["1", "2", "3"], CollectionOrdering.Matching);
+        await pusher.Pushed.Select(p => p.Event.Pad).Should().BeEquivalentTo(["1", "2", "3"], CollectionOrdering.Matching);
+        await outbox.Added.Concat(pusher.Pushed).Any(p => p.Options is { }).Should().BeFalse();
+    }
+
     [Test]
     public async Task Should_Do_Nothing_With_An_Event_No_Host_Lists()
     {
@@ -188,7 +222,7 @@ public class EventPublisherTests
         await Publish(services, new Launched("39A"));
 
         outbox.Commits.Single()!.Committed();
-        await SpinUntil(() => hanging.Started == 1);
+        await Wait.Until(() => hanging.Started == 1, Cancellation);
         await Pushes(services, second);
         await second.Pushed.Count.Should().BeEqualTo(1);
         await logs.Of(LogLevel.Error).Should().BeEmpty();
@@ -250,7 +284,7 @@ public class EventPublisherTests
             collection => collection.AddSingleton<TimeProvider>(time).AddLogging(logging => logging.AddProvider(logs))
         );
         var published = Publish(services, new Launched("39A"));
-        await SpinUntil(() => pushers.All(pusher => pusher.Started == 1));
+        await Wait.Until(() => pushers.All(pusher => pusher.Started == 1), Cancellation);
         time.Advance(TimeSpan.FromSeconds(10));
         await published.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         await Pushes(services);
@@ -258,7 +292,7 @@ public class EventPublisherTests
 
         push.SetException(failure);
 
-        await SpinUntil(() => logs.Of(LogLevel.Error).Count() > before);
+        await Wait.Until(() => logs.Of(LogLevel.Error).Count() > before, Cancellation);
         await logs.Failures.Last().Should().BeSameReferenceAs(failure);
         await logs.Of(LogLevel.Error).Last().Should().Contain($"{typeof(Pusher)}");
         await logs.Of(LogLevel.Error).Count().Should().BeEqualTo(before + 1);
@@ -336,13 +370,6 @@ public class EventPublisherTests
         return ( host is { } ? queue.PushedAsync(host) : queue.PushedAsync() ).WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
     }
 
-    private static async Task SpinUntil(Func<bool> condition)
-    {
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
-        limit.CancelAfter(TimeSpan.FromSeconds(30));
-        while (!condition()) await Task.Delay(1, limit.Token);
-    }
-
     private static ServiceProvider Services(params Pusher[] pushers) => Services([], pushers);
 
     private static ServiceProvider Services(Outbox[] outboxes, Pusher[] pushers, Action<IServiceCollection>? configure = null)
@@ -361,7 +388,7 @@ public class EventPublisherTests
         where TEvent : notnull
     {
         await using var scope = services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(@event, cancellationToken ?? Cancellation);
+        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(@event, cancellationToken: cancellationToken ?? Cancellation);
     }
 
     private sealed record Launched(string Pad);

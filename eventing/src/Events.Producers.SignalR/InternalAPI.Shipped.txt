@@ -9,6 +9,18 @@ override Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventAttributes.Equal
 override Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventAttributes.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventAttributes.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventsJsonContext.GetTypeInfo(System.Type! type) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Check(System.Security.Claims.ClaimsPrincipal! user) -> Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal?
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.ConnectionLimits(int? perUser, int? total, string! transport, System.Action? clean = null) -> void
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Dispose() -> void
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Slot
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Slot.Dispose() -> void
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Slot.Slot(Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits! limits, (string! Issuer, string! Id)? key, string! eventHost) -> void
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Take(System.Security.Claims.ClaimsPrincipal! user, string! eventHost, out Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal? refusal) -> Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Slot?
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal.Instance = 1 -> Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal.User = 0 -> Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal
+Rocket.Surgery.LaunchPad.Events.Producers.EventConnection
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.ApplicationJsonOptions
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.ApplicationJsonOptions.ApplicationJsonOptions(Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions!>! http) -> void
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.ApplicationJsonOptions.PostConfigure(string? name, Microsoft.AspNetCore.SignalR.JsonHubProtocolOptions! options) -> void
@@ -53,9 +65,18 @@ Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventMessagePackProtocol.Write
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventsJsonContext
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventsJsonContext.EventsJsonContext() -> void
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventsJsonContext.EventsJsonContext(System.Text.Json.JsonSerializerOptions! options) -> void
+Rocket.Surgery.LaunchPad.Events.Producers.SignalR.HubConnections
+Rocket.Surgery.LaunchPad.Events.Producers.SignalR.HubConnections.CloseOnAuthenticationExpiration.get -> bool
+Rocket.Surgery.LaunchPad.Events.Producers.SignalR.HubConnections.ConnectAsync(Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.AspNetCore.Http.RequestDelegate! next, Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions! dispatcher, string! eventHost) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.Producers.SignalR.HubConnections.Dispose() -> void
+Rocket.Surgery.LaunchPad.Events.Producers.SignalR.HubConnections.HubConnections(Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalREventsOptions!>! options, Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Http.Connections.ConnectionOptions!>! connectionOptions, System.TimeProvider! timeProvider) -> void
+Rocket.Surgery.LaunchPad.Events.Producers.SignalR.HubConnections.NegotiateAsync(Microsoft.AspNetCore.Http.HttpContext! context, Microsoft.AspNetCore.Http.RequestDelegate! next, Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions! dispatcher) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.Log
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.MessagePackJson
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.OptionaryConfigurationOptions
+static Rocket.Surgery.LaunchPad.Events.Producers.EventConnection.ChallengeAsync(Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.Task!
+static Rocket.Surgery.LaunchPad.Events.Producers.EventConnection.ExpiresAtAsync(Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.ValueTask<System.DateTimeOffset?>
+static Rocket.Surgery.LaunchPad.Events.Producers.EventConnection.RefuseAsync(Microsoft.AspNetCore.Http.HttpContext! context, Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal refusal) -> System.Threading.Tasks.Task!
 static Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventArgument.operator !=(Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventArgument? left, Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventArgument? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventArgument.operator ==(Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventArgument? left, Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventArgument? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventAttributes.operator !=(Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventAttributes? left, Rocket.Surgery.LaunchPad.Events.Producers.SignalR.EventAttributes? right) -> bool

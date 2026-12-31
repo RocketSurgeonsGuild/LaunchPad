@@ -422,7 +422,7 @@ public class SdkEventPackageTests(string targetFramework)
         var program = sends
             ? OnceReceiver.Replace("[Receives<PadCleaned>]", "[Receives<PadCleaned>]\n[Sends<PadReady>]", StringComparison.Ordinal)
                           .Replace("PadContext context, ", "PadContext context, IEventPublisher publisher, ", StringComparison.Ordinal)
-                          .Replace("await context.SaveChangesAsync", "await publisher.PublishAsync(new PadReady(message.Event.Pad), cancellationToken);\n        await context.SaveChangesAsync", StringComparison.Ordinal)
+                          .Replace("await context.SaveChangesAsync", "await publisher.PublishAsync(new PadReady(message.Event.Pad), cancellationToken: cancellationToken);\n        await context.SaveChangesAsync", StringComparison.Ordinal)
             : OnceReceiver;
         await File.WriteAllTextAsync(Path.Combine(tree.Directory, "once", "Program.cs"), program, Cancellation);
 
