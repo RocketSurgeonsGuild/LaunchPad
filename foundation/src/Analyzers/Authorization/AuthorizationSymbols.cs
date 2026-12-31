@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Core;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Authorization;
 

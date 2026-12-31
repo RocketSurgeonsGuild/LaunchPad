@@ -1,7 +1,8 @@
 using Microsoft.CodeAnalysis;
 
 using Rocket.Surgery.Extensions.Testing.SourceGenerators;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.CodeFixes;
+using Rocket.Surgery.LaunchPad.Analyzers.Eventing;
+using Rocket.Surgery.LaunchPad.Analyzers.Json;
 
 namespace Generators.Eventing.Tests;
 
@@ -59,7 +60,7 @@ public class EventHostDiagnosticTests() : EventHostTest()
     {
         AttributesInHostSource = true;
         var builder = await EventServer();
-        var result = await builder.WithCodeFix<MakeHostPartialCodeFix>()
+        var result = await builder.WithCodeFix<MakeEventHostPartialCodeFix>()
                                   .AddSources(Source($"{Host}\n    [Sends<RocketLaunched>]\n    public {declaration} LaunchEvents {{ }}") + "\n" + AttributeSources)
                                   .Build()
                                   .GenerateAsync(TestContext.CancellationToken);

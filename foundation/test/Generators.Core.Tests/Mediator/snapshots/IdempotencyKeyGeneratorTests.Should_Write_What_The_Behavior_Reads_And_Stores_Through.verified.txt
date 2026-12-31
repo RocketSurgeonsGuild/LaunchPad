@@ -1,6 +1,6 @@
 ﻿{
   FinalDiagnostics: [],
   GeneratorDiagnostics: {
-    Rocket.Surgery.LaunchPad.Analyzers.Idempotency.IdempotentRequestGenerator: []
+    Rocket.Surgery.LaunchPad.Analyzers.Mediator.IdempotentRequestGenerator: []
   }
 }

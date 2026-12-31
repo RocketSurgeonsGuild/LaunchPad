@@ -1,4 +1,4 @@
-using Rocket.Surgery.LaunchPad.Analyzers.Idempotency;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 
 namespace Generators.Core.Tests;
 

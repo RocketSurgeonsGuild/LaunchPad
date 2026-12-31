@@ -9,12 +9,12 @@ using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.Extensions.DependencyInjection;
 using Rocket.Surgery.Extensions.Testing.SourceGenerators;
-using Rocket.Surgery.LaunchPad.Analyzers.Api;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.GraphQL;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Grpc;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi;
-using Rocket.Surgery.LaunchPad.Analyzers.Events;
+using Rocket.Surgery.LaunchPad.Analyzers.Eventing;
+using Rocket.Surgery.LaunchPad.Analyzers.Grpc;
+using Rocket.Surgery.LaunchPad.Analyzers.Hosts;
+using Rocket.Surgery.LaunchPad.Analyzers.Hosts.Controllers;
+using Rocket.Surgery.LaunchPad.Analyzers.Hosts.MinimalApi;
+using Rocket.Surgery.LaunchPad.Analyzers.HotChocolate;
 
 namespace Generators.TestSupport;
 

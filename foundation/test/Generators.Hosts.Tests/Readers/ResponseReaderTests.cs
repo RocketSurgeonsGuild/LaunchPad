@@ -1,4 +1,5 @@
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations;
 using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 
 namespace Generators.Hosts.Tests.Readers;

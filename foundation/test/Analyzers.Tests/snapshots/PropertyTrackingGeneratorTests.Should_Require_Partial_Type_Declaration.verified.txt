@@ -44,7 +44,7 @@
     }
   ],
   GeneratorDiagnostics: {
-    Rocket.Surgery.LaunchPad.Analyzers.PropertyTrackingGenerator: [
+    Rocket.Surgery.LaunchPad.Analyzers.Members.PropertyTrackingGenerator: [
       {
         Id: LPAD0001,
         Title: Type must be made partial,

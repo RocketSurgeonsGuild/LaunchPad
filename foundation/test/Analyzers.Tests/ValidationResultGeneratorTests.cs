@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
 using Rocket.Surgery.Extensions.Testing.SourceGenerators;
-
 using Rocket.Surgery.LaunchPad.Analyzers.Validation;
 using Rocket.Surgery.LaunchPad.Foundation;
 using Rocket.Surgery.LaunchPad.Validation.Rules;

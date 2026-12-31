@@ -1,3 +1,5 @@
+using Rocket.Surgery.LaunchPad.Analyzers.Core;
+
 namespace Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
 
 /// <summary>A type that is validated, as the generated code names it and its validator.</summary>

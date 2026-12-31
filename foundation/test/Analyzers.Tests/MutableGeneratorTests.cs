@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 
-using Rocket.Surgery.LaunchPad.Analyzers;
+using Rocket.Surgery.LaunchPad.Analyzers.Members;
 using Rocket.Surgery.LaunchPad.Foundation;
 
 

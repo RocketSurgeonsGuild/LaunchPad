@@ -1,7 +1,8 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations;
 using Rocket.Surgery.LaunchPad.Generation;
 
 namespace Generators.Hosts.Tests.Readers;

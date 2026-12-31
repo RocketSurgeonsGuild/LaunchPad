@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using Rocket.Surgery.LaunchPad.Analyzers.Api;
+using Rocket.Surgery.LaunchPad.Analyzers.Hosts;
 using Rocket.Surgery.LaunchPad.Analyzers.Json;
 
 namespace Generators.Json.Tests;

@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
@@ -25,6 +26,9 @@ internal static class ValidationSymbols
     public static bool HasRuntime(Compilation compilation) => compilation.GetTypeByMetadataName(RuntimeNamespace + ".IValidator`1") is not null;
     public const string RulesNamespace = RuntimeNamespace + ".Rules";
     public const string DataAnnotationsNamespace = "System.ComponentModel.DataAnnotations";
+
+    /// <summary>A text as it is written in C#.</summary>
+    public static string Literal(string value) => SymbolDisplay.FormatLiteral(value, true);
 
     /// <summary>A type as generated code names it, with the <c>?</c> of a nullable reference type.</summary>
     public static readonly SymbolDisplayFormat Annotated =

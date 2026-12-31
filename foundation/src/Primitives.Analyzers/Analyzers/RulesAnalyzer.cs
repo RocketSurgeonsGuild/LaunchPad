@@ -113,119 +113,110 @@ public sealed class RulesAnalyzer : DiagnosticAnalyzer
     {
         if (context.Symbol is not INamedTypeSymbol type || PrimitiveSymbols.GetDeclaration(type) is not { } primitive) return;
         if (PrimitiveSymbols.IsGenerated(type, context.CancellationToken)) return;
-        var cancellationToken = context.CancellationToken;
 
         AnalyzeKind(context, primitive, seesLaunchPadNodaTime);
         AnalyzeKindBounds(context, primitive, settings.MaxLength);
         AnalyzeGeneratedRegexes(context, primitive, settings.Trim);
 
-        AttributeData? lowerCase = null;
-        AttributeData? upperCase = null;
-        AttributeData? minLength = null;
-        AttributeData? maxLength = null;
-        AttributeData? firstLength = null;
-        // The last [Regex] that sets its own ErrorCode or ErrorMessage, for LPAD2023.
-        var lastRegexWithError = -1;
-        for (var i = 0; i < primitive.Rules.Length; i++)
-        {
-            if (primitive.Rules[i] is { AttributeClass.OriginalDefinition.Name: "RegexAttribute", NamedArguments.IsEmpty: false }) lastRegexWithError = i;
-        }
-
         foreach (var rule in primitive.Rules)
         {
-            var name = rule.AttributeClass!.OriginalDefinition.Name;
-            switch (name)
-            {
-                case "LowerCaseAttribute":
-                    lowerCase ??= rule;
-                    break;
-                case "UpperCaseAttribute":
-                    upperCase ??= rule;
-                    break;
-                case "RegexAttribute" when rule.ConstructorArguments is [{ Value: string pattern }]:
-                    if (InvalidPattern(pattern) is { } problem)
-                    {
-                        context.ReportDiagnostic(
-                            Diagnostic.Create(AnalyzerDiagnostics.InvalidRegex, PrimitiveSymbols.AttributeLocation(rule, type, cancellationToken), pattern, problem)
-                        );
-                    }
-                    else if (Applies(primitive, rule, name, out _))
-                    {
-                        var published = PublishedPattern.Read(pattern);
-                        if (published.Problem is { } unpublished) ReportNotPublished(context, rule, pattern, unpublished);
-                        // A [GeneratedRegex] reports FORMAT with the default message, so a [Regex] that sets its own stays one. A [GeneratedRegex] is
-                        // checked after every [Regex], so neither can one followed by a [Regex] that sets its own: the value would report that error
-                        // instead.
-                        if (hasGeneratedRegex
-                         && rule.NamedArguments.IsEmpty
-                         && primitive.Rules.IndexOf(rule) > lastRegexWithError
-                         && GeneratedRegexes.Rewrite(published) is not null)
-                        {
-                            context.ReportDiagnostic(
-                                Diagnostic.Create(AnalyzerDiagnostics.UseGeneratedRegex, PrimitiveSymbols.AttributeLocation(rule, type, cancellationToken), type.Name)
-                            );
-                        }
-                    }
-
-                    break;
-                case "MinLengthAttribute":
-                    minLength ??= rule;
-                    firstLength ??= rule;
-                    break;
-                case "MaxLengthAttribute":
-                    maxLength ??= rule;
-                    firstLength ??= rule;
-                    break;
-                case "LengthAttribute" when rule.ConstructorArguments is [{ Value: int min }, { Value: int max }] && min > max:
-                    ReportBounds(context, rule, Format(min), Format(max));
-                    break;
-                case "PrimitiveRangeAttribute" when rule.ConstructorArguments is [var min, var max]:
-                    if (CompareBounds(min.Value, max.Value) > 0) ReportBounds(context, rule, Format(min.Value), Format(max.Value));
-                    break;
-                default:
-                    break;
-            }
-
-            if (!Applies(primitive, rule, name, out var reason))
-            {
-                context.ReportDiagnostic(
-                    Diagnostic.Create(
-                        AnalyzerDiagnostics.RuleNotApplicable,
-                        PrimitiveSymbols.AttributeLocation(rule, type, cancellationToken),
-                        PrimitiveSymbols.ShortName(rule.AttributeClass!),
-                        type.Name,
-                        reason
-                    )
-                );
-            }
+            AnalyzeArguments(context, primitive, rule, hasGeneratedRegex);
+            AnalyzeApplies(context, primitive, rule);
         }
 
-        if (minLength is { ConstructorArguments: [{ Value: int minimum }] }
-         && maxLength is { ConstructorArguments: [{ Value: int maximum }] }
-         && minimum > maximum)
-        {
-            // On whichever of the two is written first.
-            ReportBounds(context, firstLength!, Format(minimum), Format(maximum));
-        }
-
-        if (lowerCase is not null && upperCase is not null)
-        {
-            // The two attributes, [LowerCase] then [UpperCase], for the fix that removes one of them.
-            context.ReportDiagnostic(
-                Diagnostic.Create(
-                    AnalyzerDiagnostics.ConflictingNormalization,
-                    type.Locations.FirstOrDefault() ?? Location.None,
-                    [
-                        PrimitiveSymbols.AttributeLocation(lowerCase, type, cancellationToken),
-                        PrimitiveSymbols.AttributeLocation(upperCase, type, cancellationToken),
-                    ],
-                    type.Name
-                )
-            );
-        }
-
+        AnalyzeLengths(context, primitive);
+        AnalyzeCase(context, primitive);
         AnalyzeMissingValidation(context, primitive, notEmptyByDefault);
     }
+
+    // LPAD2005, LPAD2006, LPAD2025 and the suggestion of a [GeneratedRegex]: what one rule says.
+    private static void AnalyzeArguments(SymbolAnalysisContext context, PrimitiveDeclaration primitive, AttributeData rule, bool hasGeneratedRegex)
+    {
+        switch (NameOf(rule), rule.ConstructorArguments)
+        {
+            case ("RegexAttribute", [{ Value: string pattern }]):
+                AnalyzePattern(context, primitive, rule, pattern, hasGeneratedRegex);
+                break;
+            case ("LengthAttribute", [{ Value: int min }, { Value: int max }]) when min > max:
+                ReportBounds(context, rule, Format(min), Format(max));
+                break;
+            case ("PrimitiveRangeAttribute", [var min, var max]) when CompareBounds(min.Value, max.Value) > 0:
+                ReportBounds(context, rule, Format(min.Value), Format(max.Value));
+                break;
+            default:
+                break;
+        }
+    }
+
+    private static void AnalyzePattern(SymbolAnalysisContext context, PrimitiveDeclaration primitive, AttributeData rule, string pattern, bool hasGeneratedRegex)
+    {
+        if (InvalidPattern(pattern) is { } problem)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(AnalyzerDiagnostics.InvalidRegex, PrimitiveSymbols.AttributeLocation(rule, primitive.Type, context.CancellationToken), pattern, problem));
+            return;
+        }
+
+        if (!Applies(primitive, rule, NameOf(rule), out _)) return;
+        var published = PublishedPattern.Read(pattern);
+        if (published.Problem is { } unpublished) ReportNotPublished(context, rule, pattern, unpublished);
+        if (hasGeneratedRegex && CanBeGenerated(primitive, rule) && GeneratedRegexes.Rewrite(published) is not null)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(AnalyzerDiagnostics.UseGeneratedRegex, PrimitiveSymbols.AttributeLocation(rule, primitive.Type, context.CancellationToken), primitive.Type.Name));
+        }
+    }
+
+    // A [GeneratedRegex] reports FORMAT with the default message, so a [Regex] that sets its own stays one. A [GeneratedRegex] is checked after
+    // every [Regex], so neither can one followed by a [Regex] that sets its own: the value would report that error instead.
+    private static bool CanBeGenerated(PrimitiveDeclaration primitive, AttributeData regex) =>
+        primitive.Rules.Skip(primitive.Rules.IndexOf(regex)).All(static z => NameOf(z) != "RegexAttribute" || z.NamedArguments.IsEmpty);
+
+    private static void AnalyzeApplies(SymbolAnalysisContext context, PrimitiveDeclaration primitive, AttributeData rule)
+    {
+        if (Applies(primitive, rule, NameOf(rule), out var reason)) return;
+        context.ReportDiagnostic(
+            Diagnostic.Create(
+                AnalyzerDiagnostics.RuleNotApplicable,
+                PrimitiveSymbols.AttributeLocation(rule, primitive.Type, context.CancellationToken),
+                PrimitiveSymbols.ShortName(rule.AttributeClass!),
+                primitive.Type.Name,
+                reason
+            )
+        );
+    }
+
+    // A [MinLength] above the [MaxLength], on whichever of the two is written first.
+    private static void AnalyzeLengths(SymbolAnalysisContext context, PrimitiveDeclaration primitive)
+    {
+        if (Rule(primitive, "MinLengthAttribute") is not { ConstructorArguments: [{ Value: int minimum }] } min
+         || Rule(primitive, "MaxLengthAttribute") is not { ConstructorArguments: [{ Value: int maximum }] } max
+         || minimum <= maximum)
+        {
+            return;
+        }
+
+        ReportBounds(context, primitive.Rules.IndexOf(min) < primitive.Rules.IndexOf(max) ? min : max, Format(minimum), Format(maximum));
+    }
+
+    // The two attributes, [LowerCase] then [UpperCase], are for the fix that removes one of them.
+    private static void AnalyzeCase(SymbolAnalysisContext context, PrimitiveDeclaration primitive)
+    {
+        if (Rule(primitive, "LowerCaseAttribute") is not { } lowerCase || Rule(primitive, "UpperCaseAttribute") is not { } upperCase) return;
+        context.ReportDiagnostic(
+            Diagnostic.Create(
+                AnalyzerDiagnostics.ConflictingNormalization,
+                primitive.Type.Locations.FirstOrDefault() ?? Location.None,
+                [
+                    PrimitiveSymbols.AttributeLocation(lowerCase, primitive.Type, context.CancellationToken),
+                    PrimitiveSymbols.AttributeLocation(upperCase, primitive.Type, context.CancellationToken),
+                ],
+                primitive.Type.Name
+            )
+        );
+    }
+
+    private static string NameOf(AttributeData rule) => rule.AttributeClass!.OriginalDefinition.Name;
+
+    private static AttributeData? Rule(PrimitiveDeclaration primitive, string name) => primitive.Rules.FirstOrDefault(z => NameOf(z) == name);
 
     /// <summary>
     ///     LPAD2025 and LPAD2026 on the [GeneratedRegex] members of a string, which the regular expression generator builds as they are written.

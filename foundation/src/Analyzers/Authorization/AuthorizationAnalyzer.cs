@@ -5,8 +5,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
-using Rocket.Surgery.LaunchPad.Analyzers.Events;
+using Rocket.Surgery.LaunchPad.Analyzers.Core;
 using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Authorization;
@@ -447,7 +446,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
         {
             if (EventNames.EventHost(host) is { }) return host.GetAttributes().Where(a => HostAttributes.Ignored(a, HostKind.MinimalApi) is not IgnoredAttribute.None);
             var operations = host.GetAttributes().Where(a => a.AttributeClass.Is(KnownNames.OperationAttribute)).ToArray();
-            return operations is [] ? [] : AuthorizationReader.IgnoredAttributes(host, HostInference.Infer(host, compilation).Kind, operations).Select(ignored => ignored.Attribute);
+            return operations is [] ? [] : HostAuthorization.IgnoredAttributes(host, HostInference.Infer(host, compilation).Kind, operations).Select(ignored => ignored.Attribute);
         }
 
         // With the classes around it: most requests are called Request.

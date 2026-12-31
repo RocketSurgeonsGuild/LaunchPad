@@ -34,7 +34,7 @@ internal static partial class GeneratorNames
     private static readonly ConcurrentDictionary<(string Path, string Text), SyntaxTree> Trees = new();
 
     private static readonly SyntaxTree Usings = CSharpSyntaxTree.ParseText(
-        "global using System; global using System.Collections.Generic; global using System.IO; global using System.Linq; global using System.Threading; global using System.Threading.Tasks;",
+        "global using System; global using System.Collections.Generic; global using System.IO; global using System.Linq; global using System.Threading; global using System.Threading.Tasks; global using Rocket.Surgery.LaunchPad.Generation;",
         Options
     );
 
@@ -51,11 +51,22 @@ internal static partial class GeneratorNames
                                               && ( text.Contains("<IsRoslynComponent>true", StringComparison.Ordinal) || text.Contains("Microsoft.Build.Utilities.Core", StringComparison.Ordinal) ));
         foreach (var project in projects)
         {
-            var paths = files.All.Keys.Where(z => z.EndsWith(".cs", StringComparison.Ordinal) && ( files.ProjectOf(z) == project || IsShared(files, z) ));
-            var trees = paths.Select(z => Trees.GetOrAdd((z, files.All[z]), key => CSharpSyntaxTree.ParseText(key.Text, Options, key.Path))).ToArray();
-            var compilation = CSharpCompilation.Create(project.AssemblyName, [Usings, .. trees], References.Value, new(OutputKind.DynamicallyLinkedLibrary));
-            foreach (var lookup in trees.Where(z => only is null || z.FilePath == only).AsParallel().AsOrdered().WithDegreeOfParallelism(4).SelectMany(z => Collect(compilation.GetSemanticModel(z)).ToArray())) yield return lookup;
+            var compilation = Compile(files, project);
+            foreach (var lookup in compilation.SyntaxTrees.Where(z => z != Usings).Where(z => only is null || z.FilePath == only).AsParallel().AsOrdered().WithDegreeOfParallelism(4).SelectMany(z => Collect(compilation.GetSemanticModel(z)).ToArray())) yield return lookup;
         }
+    }
+
+    /// <summary>
+    ///     Compiles a project of generators from its files and the shared ones, as far as the names in it need it.
+    /// </summary>
+    /// <param name="files">The files of the repository.</param>
+    /// <param name="project">The project.</param>
+    /// <returns>The compilation, whose trees have the paths of the files.</returns>
+    public static CSharpCompilation Compile(SourceFiles files, SourceProject project)
+    {
+        var paths = files.All.Keys.Where(z => z.EndsWith(".cs", StringComparison.Ordinal) && ( files.ProjectOf(z) == project || IsShared(files, z) ));
+        var trees = paths.Select(z => Trees.GetOrAdd((z, files.All[z]), key => CSharpSyntaxTree.ParseText(key.Text, Options, key.Path)));
+        return CSharpCompilation.Create(project.AssemblyName, [Usings, .. trees], References.Value, new(OutputKind.DynamicallyLinkedLibrary));
     }
 
     private static bool IsShared(SourceFiles files, string path) => path.Contains("/Shared/", StringComparison.Ordinal) && files.ProjectOf(path) is null;

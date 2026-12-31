@@ -1,7 +1,7 @@
 using DryIoc.ImTools;
 using Keryx;
 using Rocket.Surgery.Extensions.Testing.SourceGenerators;
-using Rocket.Surgery.LaunchPad.Analyzers;
+using Rocket.Surgery.LaunchPad.Analyzers.Members;
 using Rocket.Surgery.LaunchPad.Foundation;
 
 namespace Analyzers.Tests;
@@ -705,7 +705,7 @@ public partial class PatchRequest(Guid Id) : IPropertyTracking<Request>, IReques
         await string.IsNullOrWhiteSpace(generatorVersion).Should().BeFalse();
         await output!
            .SyntaxTrees.Should().Contain(tree => tree.ToString().Contains(
-                    $"""GeneratedCode("{typeof(PropertyTrackingGenerator).Namespace}", "{generatorVersion}")""",
+                    $"""GeneratedCode("{typeof(PropertyTrackingGenerator).Assembly.GetName().Name}", "{generatorVersion}")""",
                     StringComparison.Ordinal
                 ));
     }

@@ -1,4 +1,4 @@
-using Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi;
+using Rocket.Surgery.LaunchPad.Analyzers.Hosts.MinimalApi;
 
 namespace Generators.Core.Tests;
 

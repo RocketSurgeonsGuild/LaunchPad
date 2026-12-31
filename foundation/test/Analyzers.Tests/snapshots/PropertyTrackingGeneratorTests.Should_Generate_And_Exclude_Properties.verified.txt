@@ -1,7 +1,7 @@
 ﻿{
   FinalDiagnostics: [],
   GeneratorDiagnostics: {
-    Rocket.Surgery.LaunchPad.Analyzers.InheritFromGenerator: [],
-    Rocket.Surgery.LaunchPad.Analyzers.PropertyTrackingGenerator: []
+    Rocket.Surgery.LaunchPad.Analyzers.Members.InheritFromGenerator: [],
+    Rocket.Surgery.LaunchPad.Analyzers.Members.PropertyTrackingGenerator: []
   }
 }
