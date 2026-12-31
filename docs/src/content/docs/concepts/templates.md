@@ -48,6 +48,17 @@ The Serilog Joints need `Joinery.Dovetail.Serilog` and the OpenTelemetry Joints 
 Dovetail's SDK adds when the project references Serilog or OpenTelemetry. So choosing a sink or an instrumentation is a matter of
 referencing its package: the Joint that turns it on comes with it.
 
+`LaunchPadSerilogSpanJoint` adds the current activity to each log event: its `TraceId`, `SpanId` and `ParentId`, its
+operation name, its trace flags and its tags, each tag as a property of its own. It leaves the activity's **baggage** out. Baggage comes with a request from whoever sent it and travels on with every
+call the application makes, so it can hold what doesn't belong in a log. To log it too, turn it on where the application is built, or in a
+joint that runs before the logger is made:
+
+```csharp
+await WebApplication
+     .CreateBuilder(args)
+     .ConfigureDovetail(context => context.Set(new LaunchPadLoggingOptions { IncludeActivityBaggage = true }));
+```
+
 `LaunchPadSerilogOpenTelemetryJoint` (logs) and `LaunchPadOtlpExporterJoint` (traces and metrics) export only when
 `OTEL_EXPORTER_OTLP_ENDPOINT` is set, as Aspire sets it for the applications it runs, so an application started on its own doesn't send
 to an endpoint nothing listens on. The LaunchPad SDK adds the exporter, and the instrumentation of each host model, to every
