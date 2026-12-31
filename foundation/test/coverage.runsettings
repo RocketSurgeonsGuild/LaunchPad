@@ -44,7 +44,7 @@
                 <ModulePath>.*[\\/](Api\.Functional|Sample)\.(?![^\\/]*Tests\.dll$)[^\\/]*\.dll$</ModulePath>
                 <!--
                     The test assemblies with a template that nothing above runs as much of. Each sets LaunchPadCoverTestAssembly, or it crashes on
-                    Linux (foundation/test/Shared/CoveredTestAssembly.cs).
+                    Linux and macOS (foundation/test/Shared/CoveredTestAssembly.cs).
                 -->
                 <ModulePath>.*[\\/]Events\.AzureServiceBus\.Tests\.dll$</ModulePath>
                 <ModulePath>.*[\\/]Hosting\.Joints\.Tests\.dll$</ModulePath>

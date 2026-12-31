@@ -35,6 +35,31 @@ public class NetTopologySuiteDestructuringTests
     public async Task Should_Log_The_Attributes_By_Their_Names() =>
         await Logged(Attributes()).Should().BeEqualTo("""Value { label: "Pad 39A", crew: 7, thrust: 34.5 }""");
 
+    [Test]
+    public async Task Should_Write_The_Bounding_Box_Of_A_Feature()
+    {
+        var feature = new Feature(Read("LINESTRING (1 2, 3 4)"), Attributes()) { BoundingBox = new(1, 3, 2, 4) };
+
+        await Logged(feature).Should().Contain("bbox: [1, 2, 3, 4]");
+        await Logged(new FeatureCollection { feature }).Should().Contain("bbox: [1, 2, 3, 4]");
+    }
+
+    // It would say the same again.
+    [Test]
+    public async Task Should_Not_Write_The_Bounding_Box_Of_A_Point()
+    {
+        var feature = new Feature(Read("POINT (1 2)"), Attributes()) { BoundingBox = new(1, 1, 2, 2) };
+
+        await Logged(feature).Should().Contain("POINT (1 2)").And.NotContain("bbox");
+    }
+
+    [Test]
+    public async Task Should_Not_Write_A_Bounding_Box_That_Is_Not_There()
+    {
+        await Logged(new Feature(Read("LINESTRING (1 2, 3 4)"), Attributes())).Should().NotContain("bbox");
+        await Logged(new Feature(Read("LINESTRING (1 2, 3 4)"), Attributes()) { BoundingBox = new() }).Should().NotContain("bbox");
+    }
+
     public static IEnumerable<string> Shapes() =>
     [
         "POINT (30 10)",
