@@ -2,8 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
-using Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
-using Rocket.Surgery.LaunchPad.Mediators;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Validation;
 
@@ -12,25 +11,6 @@ internal static class ValidatedResponses
 {
     private const string UnprocessableEntity = "Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity";
     private const string Problem = "Rocket.Surgery.LaunchPad.Foundation.Problem";
-
-    /// <summary>The response of a request that answers once, or <see langword="null" /> for any other type.</summary>
-    public static ITypeSymbol? Of(INamedTypeSymbol request)
-    {
-        ITypeSymbol? response = null;
-        foreach (var implemented in request.AllInterfaces)
-        {
-            foreach (var kind in KeryxMediator.Requests)
-            {
-                if (kind.Shape != MediatorRequestShape.Unary) continue;
-                if (implemented.Is(kind.MetadataName) && implemented.TypeArguments.Length > kind.ResponseTypeArgumentIndex)
-                {
-                    response = implemented.TypeArguments[kind.ResponseTypeArgumentIndex];
-                }
-            }
-        }
-
-        return response;
-    }
 
     /// <summary>
     ///     The union that carries the failures, or <see langword="null" /> for a response that can't: it isn't a union, or has neither an
@@ -63,13 +43,13 @@ internal static class ValidatedResponses
     /// <summary>LPAD1045 for a request whose response can't carry the failures, or <see langword="null" />.</summary>
     /// <param name="request">A type that has rules.</param>
     /// <param name="location">Where to report it.</param>
-    public static DiagnosticModel? Unanswered(INamedTypeSymbol request, Location? location) =>
-        Of(request) is { } response && Carrier(response) is null
-            ? DiagnosticModel.Create(ApiDiagnostics.ValidatedRequestWithoutCase, location, request.ToDisplayString(), response.ToDisplayString())
+    public static DiagnosticInfo? Unanswered(INamedTypeSymbol request, Location? location) =>
+        Requests.AnsweredOnce(request) is { } response && Carrier(response) is null
+            ? DiagnosticInfo.Create(ApiDiagnostics.ValidatedRequestWithoutCase, location, request.ToDisplayString(), response.ToDisplayString())
             : null;
 }
 
 /// <summary>A request whose response can't carry the failures of its rules.</summary>
 /// <param name="Type">The request, as generated code names it: what the generator knows a validated type by.</param>
 /// <param name="Diagnostic">What is reported when the request has rules.</param>
-internal sealed record UnansweredRequest(string Type, DiagnosticModel Diagnostic);
+internal sealed record UnansweredRequest(string Type, DiagnosticInfo Diagnostic);

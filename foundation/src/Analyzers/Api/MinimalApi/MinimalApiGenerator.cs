@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Code;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Mediators;
 using static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi;
@@ -467,7 +468,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
     {
         var send = ServerDispatch.Send(operation, Ct);
         var typedResults = Name($"{Http}.TypedResults");
-        if (operation is { Union: { }, Kind: RequestKind.Stream })
+        if (operation is { Union: { }, Kind: MediatorRequestShape.Stream })
         {
             // Each item is mapped to its value or its problem; the result streams values and ends with the first problem.
             var item = Generic($"{Generated}.ApiStreamItem", Type(operation.ResponseTypeNotNull!));
@@ -512,15 +513,14 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
 
         switch (operation.Kind)
         {
-            case RequestKind.Stream:
+            case MediatorRequestShape.Stream:
                 yield return Return(New(Generic($"{Generated}.NdjsonResult", Type(operation.StreamItemType!)), send));
                 yield break;
-            case RequestKind.Void:
+            case MediatorRequestShape.Void:
                 yield return Statement(Await(send));
                 yield return Return(Invoke(Member(typedResults, "NoContent")));
                 yield break;
-            case RequestKind.Unary:
-            case RequestKind.Infer:
+            case MediatorRequestShape.Unary:
             default:
                 break;
         }
@@ -547,12 +547,12 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
     private static (CodeType Result, bool IsAsync) ReturnType(OperationModel operation)
     {
         // A stream of unions: values as NDJSON, ended by the first error case's problem.
-        if (operation is { Union: { }, Kind: RequestKind.Stream }) return (StreamUnionResult(operation), false);
+        if (operation is { Union: { }, Kind: MediatorRequestShape.Stream }) return (StreamUnionResult(operation), false);
 
         // A union: its value case's result, 404 for a nullable value case, and ProblemDetails for its error cases.
         if (operation.Union is { })
         {
-            var results = new List<CodeType> { operation.Kind == RequestKind.Void ? Type($"{Results}.NoContent") : SuccessType(operation) };
+            var results = new List<CodeType> { operation.Kind == MediatorRequestShape.Void ? Type($"{Results}.NoContent") : SuccessType(operation) };
             if (operation.ResponseNullable) results.Add(Type($"{Results}.NotFound"));
             results.Add(Type($"{Results}.ProblemHttpResult"));
             return (Generic($"{Results}.Results", results), true);
@@ -560,13 +560,12 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
 
         switch (operation.Kind)
         {
-            case RequestKind.Stream:
+            case MediatorRequestShape.Stream:
                 // The stream is returned as it is, so its handler has nothing to await.
                 return (Generic($"{Generated}.NdjsonResult", Type(operation.StreamItemType!)), false);
-            case RequestKind.Void:
+            case MediatorRequestShape.Void:
                 return (Type($"{Results}.NoContent"), true);
-            case RequestKind.Unary:
-            case RequestKind.Infer:
+            case MediatorRequestShape.Unary:
             default:
                 break;
         }

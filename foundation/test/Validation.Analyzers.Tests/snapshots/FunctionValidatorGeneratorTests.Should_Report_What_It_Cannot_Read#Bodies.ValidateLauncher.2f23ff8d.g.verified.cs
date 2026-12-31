@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using Rocket.Surgery.LaunchPad.Validation;
 using Rocket.Surgery.LaunchPad.Validation.Rules;
 
-partial class Bodies
+static partial class Bodies
 {
     /// <summary>
     ///     The rules Validate declares for <see cref="Launcher.Name" />.

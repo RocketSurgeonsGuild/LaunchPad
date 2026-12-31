@@ -78,7 +78,7 @@ public sealed class PrimitivesReferenceAnalyzer : DiagnosticAnalyzer
 
         var declaring = references
                        .Where(ReferencesPrimitives)
-                       .Where(a => DeclaresDomainPrimitive(a.GlobalNamespace, domainPrimitive, context.CancellationToken))
+                       .Where(a => DeclaresDomainPrimitive(a, domainPrimitive, context.CancellationToken))
                        .Select(static a => a.Name)
                        .OrderBy(static a => a, StringComparer.Ordinal)
                        .ToArray();
@@ -97,24 +97,10 @@ public sealed class PrimitivesReferenceAnalyzer : DiagnosticAnalyzer
         assembly.Modules.Any(static m => m.ReferencedAssemblySymbols.Any(static r => r.Name == PrimitivesAssembly));
 
     // A domain primitive the application can use: a public type, or one nested in public types, that implements IDomainPrimitive<TSelf>.
-    private static bool DeclaresDomainPrimitive(INamespaceOrTypeSymbol container, INamedTypeSymbol domainPrimitive, CancellationToken cancellationToken)
-    {
-        foreach (var member in container.GetMembers())
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            switch (member)
-            {
-                case INamespaceSymbol ns when DeclaresDomainPrimitive(ns, domainPrimitive, cancellationToken):
-                    return true;
-                case INamedTypeSymbol { DeclaredAccessibility: Accessibility.Public } type:
-                    if (type.AllInterfaces.Any(i => SymbolEqualityComparer.Default.Equals(i.OriginalDefinition, domainPrimitive))) return true;
-                    if (DeclaresDomainPrimitive(type, domainPrimitive, cancellationToken)) return true;
-                    break;
-                default:
-                    break;
-            }
-        }
-
-        return false;
-    }
+    private static bool DeclaresDomainPrimitive(IAssemblySymbol assembly, INamedTypeSymbol domainPrimitive, CancellationToken cancellationToken) =>
+        AssemblyTypes.Of(assembly, cancellationToken)
+                     .Any(
+                          type => ContainingTypes.SelfAndAround(type).All(static z => z.DeclaredAccessibility is Accessibility.Public)
+                           && type.AllInterfaces.Any(i => SymbolEqualityComparer.Default.Equals(i.OriginalDefinition, domainPrimitive))
+                      );
 }

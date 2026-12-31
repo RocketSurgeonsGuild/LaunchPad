@@ -52,13 +52,4 @@ internal static class GeneratorDiagnostics
         DiagnosticSeverity.Error,
         true
     );
-
-    public static DiagnosticDescriptor Find(string id) => id switch
-    {
-        "LPAD2101" => UnsupportedValueType,
-        "LPAD2102" => MoreThanOnePrimitiveAttribute,
-        "LPAD2104" => SmartEnumMemberClass,
-        "LPAD2105" => SmartEnumSharedValue,
-        _ => InvalidAttributeArgument,
-    };
 }

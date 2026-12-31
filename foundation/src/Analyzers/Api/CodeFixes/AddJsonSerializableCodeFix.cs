@@ -203,9 +203,8 @@ public sealed class AddJsonSerializableCodeFix : CodeFixProvider
     {
         var arrays = 0;
         for (; type is IArrayTypeSymbol array; type = array.ElementType) arrays++;
-        var chain = new List<INamedTypeSymbol>();
-        for (var current = type as INamedTypeSymbol; current is { }; current = current.ContainingType) chain.Insert(0, current);
-        return chain.Count == 0
+        INamedTypeSymbol[] chain = type is INamedTypeSymbol named ? [.. ContainingTypes.SelfAndAround(named).Reverse()] : [];
+        return chain.Length == 0
             ? JsonTypeInfoPropertyName.Compose([type.Name], [], arrays)
             : JsonTypeInfoPropertyName.Compose(chain.Select(segment => segment.Name), chain.SelectMany(segment => segment.TypeArguments).Select(PropertyName), arrays);
     }
@@ -214,9 +213,8 @@ public sealed class AddJsonSerializableCodeFix : CodeFixProvider
     {
         var serializable = compilation.GetTypeByMetadataName(SerializableMetadataName);
         var candidates = new List<ContextTarget>();
-        foreach (var type in Types(compilation.Assembly.GlobalNamespace))
+        foreach (var type in AssemblyTypes.Of(compilation.Assembly, cancellationToken))
         {
-            cancellationToken.ThrowIfCancellationRequested();
             if (DerivesFrom(type, contextType) && Target(project, type, serializable, cancellationToken) is { } target) candidates.Add(target);
         }
 
@@ -283,25 +281,6 @@ public sealed class AddJsonSerializableCodeFix : CodeFixProvider
         }
 
         return false;
-    }
-
-    private static IEnumerable<INamedTypeSymbol> Types(INamespaceSymbol ns)
-    {
-        foreach (var type in ns.GetTypeMembers())
-        {
-            foreach (var nested in WithNested(type)) yield return nested;
-        }
-
-        foreach (var child in ns.GetNamespaceMembers())
-        {
-            foreach (var type in Types(child)) yield return type;
-        }
-    }
-
-    private static IEnumerable<INamedTypeSymbol> WithNested(INamedTypeSymbol type)
-    {
-        yield return type;
-        foreach (var nested in type.GetTypeMembers().SelectMany(WithNested)) yield return nested;
     }
 
     /// <summary>A context's partial declaration to write onto, with its last attribute list that holds an entry, if any.</summary>

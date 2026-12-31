@@ -423,7 +423,6 @@ internal sealed class CodePrinter
                 Append(';');
                 break;
             case CodeLocalDeclaration local:
-                if (local.IsUsing) Append("using ");
                 WriteExpression(local.Type);
                 Append(' ').Append(local.Name).Append(" = ");
                 WriteExpression(local.Value);
@@ -663,9 +662,6 @@ internal sealed class CodePrinter
                 break;
             case CodeVarPattern variable:
                 Append("var ").Append(variable.Name);
-                break;
-            case CodeEmptyPropertyPattern property:
-                Append("{ } ").Append(property.Name);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(pattern), pattern.GetType().Name, "A pattern the printer can't write.");

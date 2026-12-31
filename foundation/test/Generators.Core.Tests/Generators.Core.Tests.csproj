@@ -20,4 +20,8 @@
         <ProjectReference Include="../Generators.TestSupport/Generators.TestSupport.csproj" />
         <Using Include="Generators.TestSupport" />
     </ItemGroup>
+    <ItemGroup>
+        <!-- What SharedReaderTests tests, which is internal in both analyzer assemblies. -->
+        <Compile Include="$(FoundationSource)Shared/Generation/*.cs" LinkBase="Generation" />
+    </ItemGroup>
 </Project>

@@ -149,10 +149,7 @@ internal static class ApiSyntax
             (false, false) => [],
         };
 
-    public static CodeStatement Var(string name, CodeExpression value) => new CodeLocalDeclaration(Id("var"), name, value, isUsing: false);
-
-    /// <summary><c>using var name = value;</c>.</summary>
-    public static CodeStatement UsingVar(string name, CodeExpression value) => new CodeLocalDeclaration(Id("var"), name, value, isUsing: true);
+    public static CodeStatement Var(string name, CodeExpression value) => new CodeLocalDeclaration(Id("var"), name, value);
 
     /// <summary><c>out var name</c> as an argument.</summary>
     public static CodeArgument OutVar(string name) => new(null, "out", name);
@@ -167,7 +164,7 @@ internal static class ApiSyntax
     public static CodeExpression IsVar(CodeExpression value, string name) => new CodeIsPattern(value, new CodeVarPattern(name));
 
     /// <summary><c>Type name = value;</c>.</summary>
-    public static CodeStatement Local(CodeType type, string name, CodeExpression value) => new CodeLocalDeclaration(type, name, value, isUsing: false);
+    public static CodeStatement Local(CodeType type, string name, CodeExpression value) => new CodeLocalDeclaration(type, name, value);
 
     public static CodeExpression And(CodeExpression left, CodeExpression right) => new CodeBinary(left, "&&", right);
 
@@ -179,12 +176,6 @@ internal static class ApiSyntax
     public static CodeExpression ConditionalInvoke(CodeExpression target, string method) => new CodeConditionalAccess(target, method, invoked: true);
 
     public static CodeExpression NameOf(string name) => Invoke(Id("nameof"), Id(name));
-
-    /// <summary><c>value is { } name</c>.</summary>
-    public static CodeExpression IsNotNull(CodeExpression value, string name) => new CodeIsPattern(value, new CodeEmptyPropertyPattern(name));
-
-    /// <summary><c>target += value;</c>.</summary>
-    public static CodeStatement AddAssign(CodeExpression target, CodeExpression value) => Statement(new CodeBinary(target, "+=", value));
 
     /// <summary><c>var (a, b) = value;</c>.</summary>
     public static CodeStatement Deconstruct(IEnumerable<string> names, CodeExpression value) => Statement(Assign(new CodeDeconstruction([.. names]), value));
@@ -200,8 +191,6 @@ internal static class ApiSyntax
     public static CodeStatement If(CodeExpression condition, CodeStatement then, CodeStatement? otherwise = null) => new CodeIf(condition, then, otherwise);
 
     public static CodeStatement Continue { get; } = new CodeKeywordStatement("continue", null);
-
-    public static CodeStatement Break { get; } = new CodeKeywordStatement("break", null);
 
     public static CodeBlock Block(IEnumerable<CodeStatement> statements) => new([.. statements]);
 
@@ -248,12 +237,6 @@ internal static class ApiSyntax
 
     /// <summary>The <c>this</c> parameter of an extension method.</summary>
     public static CodeParameter This(CodeType type, string name) => new(type, name, null, null, "this");
-
-    /// <summary>A <c>ref</c> parameter.</summary>
-    public static CodeParameter Ref(CodeType type, string name) => new(type, name, null, null, "ref");
-
-    /// <summary><c>ref name</c> as an argument.</summary>
-    public static CodeArgument RefArgument(string name) => new(Id(name), "ref");
 
     public static CodeTypeDeclaration Interface(string name, CodeModifiers modifiers, IEnumerable<CodeMember> members) =>
         new([], modifiers, null, "interface", name, [], [], [.. members]);

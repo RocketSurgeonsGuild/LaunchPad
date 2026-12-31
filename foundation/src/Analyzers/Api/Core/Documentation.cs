@@ -40,7 +40,7 @@ internal static class Documentation
 
     public static string? Read(INamedTypeSymbol request, string element, IReadOnlyDictionary<string, DocumentationEntry> referenced)
     {
-        for (var type = request; type is { }; type = type.ContainingType)
+        foreach (var type in ContainingTypes.SelfAndAround(request))
         {
             var text = Element(type.GetDocumentationCommentXml(), element)
                     ?? ( type.GetDocumentationCommentId() is { } id && referenced.TryGetValue(id, out var entry) ? element == "summary" ? entry.Summary : entry.Remarks : null );

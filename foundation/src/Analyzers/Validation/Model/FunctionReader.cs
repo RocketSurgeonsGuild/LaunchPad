@@ -56,11 +56,11 @@ internal sealed class FunctionReader
     private readonly MethodDeclarationSyntax _syntax;
     private readonly SemanticModel _model;
     private readonly IMethodSymbol _method;
-    private readonly List<DiagnosticModel> _diagnostics = [];
+    private readonly List<DiagnosticInfo> _diagnostics = [];
     private readonly List<MemberBuilder> _members = [];
     private readonly List<string> _fields = [];
     private readonly List<InheritLinkModel> _includes = [];
-    private readonly List<LocationModel> _includeLocations = [];
+    private readonly List<LocationInfo> _includeLocations = [];
     private INamedTypeSymbol? _target;
     private string _prefix = "";
     private string _file = "";
@@ -110,7 +110,7 @@ internal sealed class FunctionReader
     }
 
     private void Report(DiagnosticDescriptor descriptor, SyntaxNode? node, params string[] arguments) =>
-        _diagnostics.Add(DiagnosticModel.Create(descriptor, node?.GetLocation(), arguments));
+        _diagnostics.Add(DiagnosticInfo.Create(descriptor, node?.GetLocation(), arguments));
 
     private void NotUnderstood(SyntaxNode node, string reason) => Report(Diagnostics.CallNotUnderstood, node, reason);
 
@@ -127,7 +127,7 @@ internal sealed class FunctionReader
         if (!isClass && !_method.IsStatic)
         {
             _diagnostics.Add(
-                DiagnosticModel.Create(
+                DiagnosticInfo.Create(
                     Diagnostics.CallNotUnderstood,
                     location.GetLocation(),
                     "Validate declares rules only as a static method that takes its dependencies as parameters, or as the Validate of a class that implements IValidatorDefinition<T>"
@@ -136,13 +136,9 @@ internal sealed class FunctionReader
             return null;
         }
 
-        var containers = TargetReader.Containers(container);
-        var partial = containers.All(
-            static z => z.DeclaringSyntaxReferences.Any(static r => r.GetSyntax() is TypeDeclarationSyntax t && t.Modifiers.Any(SyntaxKind.PartialKeyword))
-        );
-        if (!partial || TargetReader.IsGeneric(container) || !TargetReader.IsReachable(container) || ( isClass && container.TypeKind != TypeKind.Class ))
+        if (ContainingTypes.NotPartial(container).Any() || TargetReader.IsGeneric(container) || !TargetReader.IsReachable(container) || ( isClass && container.TypeKind != TypeKind.Class ))
         {
-            _diagnostics.Add(DiagnosticModel.Create(Diagnostics.MustBePartial, location.GetLocation(), container.Name));
+            _diagnostics.Add(DiagnosticInfo.Create(Diagnostics.MustBePartial, location.GetLocation(), container.Name));
             return null;
         }
 
@@ -150,7 +146,7 @@ internal sealed class FunctionReader
         if (targetType is not INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct or TypeKind.Interface } target)
         {
             _diagnostics.Add(
-                DiagnosticModel.Create(Diagnostics.TargetNotSupported, location.GetLocation(), targetName, "which is not a class, a struct, a record or an interface")
+                DiagnosticInfo.Create(Diagnostics.TargetNotSupported, location.GetLocation(), targetName, "which is not a class, a struct, a record or an interface")
             );
             return null;
         }
@@ -159,7 +155,7 @@ internal sealed class FunctionReader
         if (target.AllInterfaces.Any(static z => z is { Name: "IReceivedEvent" } && z.ContainingNamespace.ToDisplayString() == "Rocket.Surgery.LaunchPad.Events"))
         {
             _diagnostics.Add(
-                DiagnosticModel.Create(Diagnostics.TargetNotSupported, location.GetLocation(), targetName, "which is the request of a received event; declare them for the event itself")
+                DiagnosticInfo.Create(Diagnostics.TargetNotSupported, location.GetLocation(), targetName, "which is the request of a received event; declare them for the event itself")
             );
             return null;
         }
@@ -168,13 +164,13 @@ internal sealed class FunctionReader
         var foreign = !SymbolEqualityComparer.Default.Equals(target.ContainingAssembly, _model.Compilation.Assembly);
         if (TargetReader.IsGeneric(target))
         {
-            _diagnostics.Add(DiagnosticModel.Create(Diagnostics.GenericType, location.GetLocation(), targetName));
+            _diagnostics.Add(DiagnosticInfo.Create(Diagnostics.GenericType, location.GetLocation(), targetName));
             return null;
         }
 
         if (foreign ? !_model.Compilation.IsSymbolAccessibleWithin(target, _model.Compilation.Assembly) : !TargetReader.IsReachable(target))
         {
-            _diagnostics.Add(DiagnosticModel.Create(Diagnostics.NotAccessible, location.GetLocation(), "'" + target.Name + "' and the types that contain it"));
+            _diagnostics.Add(DiagnosticInfo.Create(Diagnostics.NotAccessible, location.GetLocation(), "'" + target.Name + "' and the types that contain it"));
             return null;
         }
 
@@ -220,12 +216,12 @@ internal sealed class FunctionReader
             TargetReader.Read(target, _model.Compilation.Assembly),
             container.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             isClass,
-            containers.All(static z => z.DeclaredAccessibility == Accessibility.Public),
+            ContainingTypes.SelfAndAround(container).All(static z => z.DeclaredAccessibility == Accessibility.Public),
             _file,
             ( (CompilationUnitSyntax)tree.GetRoot() ).Usings.Where(static z => z.GlobalKeyword.IsKind(SyntaxKind.None)).Select(static z => z.ToString()).ToEquatableArray(),
             @namespace,
             namespaces.SelectMany(static z => z.Usings).Select(static z => z.ToString()).ToEquatableArray(),
-            containers.Select(Declaration).ToEquatableArray(),
+            ContainingTypes.Declarations(container).Items.Add(ContainingTypes.Declaration(container)),
             _method
                .Parameters.Skip(1)
                .Select(
@@ -246,19 +242,6 @@ internal sealed class FunctionReader
             foreign ? LinkReader.ReadForeign(target, _model.Compilation) : null,
             _includes.ToEquatableArray()
         );
-    }
-
-    private static string Declaration(INamedTypeSymbol type)
-    {
-        var keyword = type switch
-        {
-            { IsRecord: true, TypeKind: TypeKind.Struct } => "record struct",
-            { IsRecord: true } => "record",
-            { TypeKind: TypeKind.Struct } => "struct",
-            { TypeKind: TypeKind.Interface } => "interface",
-            _ => "class",
-        };
-        return "partial " + keyword + " " + type.Identifier();
     }
 
     private void ReadStatements(IEnumerable<StatementSyntax> statements, Scope scope)
@@ -342,7 +325,7 @@ internal sealed class FunctionReader
         }
 
         _includes.Add(LinkReader.ReadInclude(_target, other, _model.Compilation));
-        _includeLocations.Add(LocationModel.Create(call.GetLocation()));
+        _includeLocations.Add(LocationInfo.OrNone(call.GetLocation()));
     }
 
     private void ReadBody(LambdaExpressionSyntax lambda, Scope scope)

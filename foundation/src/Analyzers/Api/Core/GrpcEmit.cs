@@ -1,5 +1,7 @@
 using Microsoft.CodeAnalysis.CSharp;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Code;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
+using Rocket.Surgery.LaunchPad.Mediators;
 using static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
@@ -53,7 +55,7 @@ internal static class GrpcEmit
     /// <summary>What carries a response, or one item of a stream, which is null where the request says it can be.</summary>
     public static CodeType WireResponse(HostModel host, OperationModel operation)
     {
-        var type = operation is { Kind: RequestKind.Stream, Union: null } ? operation.StreamItemType! : operation.ResponseTypeNotNull!;
+        var type = operation is { Kind: MediatorRequestShape.Stream, Union: null } ? operation.StreamItemType! : operation.ResponseTypeNotNull!;
         return operation.ResponseIsMessage ? Type(type) : Message(host, type);
     }
 
@@ -66,9 +68,9 @@ internal static class GrpcEmit
         );
         var returnType = operation.Kind switch
         {
-            RequestKind.Stream => AsyncEnumerable(WireResponse(host, operation)),
-            RequestKind.Void => ValueTask(),
-            RequestKind.Unary or RequestKind.Infer => ValueTask(WireResponse(host, operation)),
+            MediatorRequestShape.Stream => AsyncEnumerable(WireResponse(host, operation)),
+            MediatorRequestShape.Void => ValueTask(),
+            MediatorRequestShape.Unary => ValueTask(WireResponse(host, operation)),
             _ => throw new ArgumentOutOfRangeException(nameof(operation)),
         };
         return (returnType, parameters);

@@ -6,30 +6,18 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
 /// <summary>Names a validated type and its validator, and says why a validator can't be written for it.</summary>
 internal static class TargetReader
 {
-    /// <summary>The types a type is declared in, outermost first, and the type itself last.</summary>
-    public static List<INamedTypeSymbol> Containers(INamedTypeSymbol type)
-    {
-        var containers = new List<INamedTypeSymbol>();
-        for (var current = type; current is not null; current = current.ContainingType)
-        {
-            containers.Insert(0, current);
-        }
-
-        return containers;
-    }
-
     public static bool IsReachable(INamedTypeSymbol type) =>
-        Containers(type).All(static z => z.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal && !z.IsFileLocal);
+        ContainingTypes.SelfAndAround(type).All(static z => z.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal && !z.IsFileLocal);
 
     /// <summary>Whether a type can be named in the signature of a public member.</summary>
     public static bool IsPublic(ITypeSymbol type) => type switch
     {
         IArrayTypeSymbol array => IsPublic(array.ElementType),
-        INamedTypeSymbol named => Containers(named).All(static z => z.DeclaredAccessibility == Accessibility.Public) && named.TypeArguments.All(IsPublic),
+        INamedTypeSymbol named => ContainingTypes.SelfAndAround(named).All(static z => z.DeclaredAccessibility == Accessibility.Public) && named.TypeArguments.All(IsPublic),
         _ => true,
     };
 
-    public static bool IsGeneric(INamedTypeSymbol type) => Containers(type).Any(static z => z.IsGenericType);
+    public static bool IsGeneric(INamedTypeSymbol type) => ContainingTypes.SelfAndAround(type).Any(static z => z.IsGenericType);
 
     /// <summary>
     ///     The name of a type's validator, without its namespace. Not <c>{Type}Validator</c>: that is what an application calls its class
@@ -41,7 +29,7 @@ internal static class TargetReader
     ///     A type's name after those of the types it is in, as an identifier no other type of its namespace has: <c>A_B</c> for a <c>B</c> in
     ///     <c>A</c>, and <c>A_0B</c> for a type named <c>A_B</c>. No name starts with a digit, so <c>_0</c> can only be an underscore of a name.
     /// </summary>
-    public static string Identifier(INamedTypeSymbol type) => string.Join("_", Containers(type).Select(static z => Part(z.Name)));
+    public static string Identifier(INamedTypeSymbol type) => string.Join("_", ContainingTypes.SelfAndAround(type).Reverse().Select(static z => Part(z.Name)));
 
     /// <summary>A name as one part of an identifier whose parts have an underscore between them.</summary>
     public static string Part(string name) => name.Replace("_", "_0");
@@ -82,7 +70,7 @@ internal static class TargetReader
             fullName,
             fullName.Replace("global::", "").Replace('<', '{').Replace('>', '}'),
             HintNames.Of(fullName, "Validator"),
-            Containers(type).All(static z => z.DeclaredAccessibility == Accessibility.Public),
+            ContainingTypes.SelfAndAround(type).All(static z => z.DeclaredAccessibility == Accessibility.Public),
             type.IsReferenceType,
             !SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, assembly)
         );

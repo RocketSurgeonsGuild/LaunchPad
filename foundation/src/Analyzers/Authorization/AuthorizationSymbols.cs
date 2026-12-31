@@ -1,40 +1,11 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
-using Rocket.Surgery.LaunchPad.Mediators;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Authorization;
 
 /// <summary>An attribute, and the type it is written on.</summary>
 internal readonly record struct Stated(AttributeData Attribute, INamedTypeSymbol On);
-
-/// <summary>Finds the mediator's requests among the types of a compilation.</summary>
-internal sealed class RequestTypes(ImmutableHashSet<ISymbol> requests)
-{
-    /// <summary>Null when the compilation doesn't reference the mediator.</summary>
-    public static RequestTypes? Find(Compilation compilation)
-    {
-        var requests = KeryxMediator.Requests.SelectMany(kind => compilation.GetTypesByMetadataName(kind.MetadataName)).ToImmutableHashSet<ISymbol>(SymbolEqualityComparer.Default);
-        return requests.IsEmpty ? null : new(requests);
-    }
-
-    /// <summary>Whether a class or struct is a request, or an abstract base of some.</summary>
-    public bool Contains(ITypeSymbol type) =>
-        type is { TypeKind: TypeKind.Class or TypeKind.Struct } && type.AllInterfaces.Any(i => requests.Contains(i.OriginalDefinition));
-
-    /// <summary>A request declared in a class, at any depth, or null.</summary>
-    public INamedTypeSymbol? Within(INamedTypeSymbol type) =>
-        type.GetTypeMembers().Select(nested => Contains(nested) ? nested : Within(nested)).FirstOrDefault(nested => nested is { });
-
-    /// <summary>The referenced assemblies that can declare a request or a behavior.</summary>
-    public IEnumerable<IAssemblySymbol> Libraries(Compilation compilation)
-    {
-        var mediators = requests.Select(request => request.ContainingAssembly.Name).ToImmutableHashSet(StringComparer.Ordinal);
-        return compilation.SourceModule.ReferencedAssemblySymbols.Where(assembly => mediators.Any(mediator => References(assembly, mediator)));
-    }
-
-    public static bool References(IAssemblySymbol assembly, string name) => assembly.Modules.Any(module => module.ReferencedAssemblies.Any(reference => reference.Name == name));
-}
 
 /// <summary>
 ///     What a request says about who may send it, read as <c>AccessRules</c> of <c>Rocket.Surgery.LaunchPad.Authorization</c> reads it when the
@@ -111,11 +82,6 @@ internal static class AccessStatements
     public static IEnumerable<INamedTypeSymbol> SelfAndBases(INamedTypeSymbol type)
     {
         for (var current = type; current is { SpecialType: SpecialType.None }; current = current.BaseType) yield return current;
-    }
-
-    public static IEnumerable<INamedTypeSymbol> Around(INamedTypeSymbol type)
-    {
-        for (var current = type.ContainingType; current is { }; current = current.ContainingType) yield return current;
     }
 
     /// <summary>What is wrong with the names a rule was given, which its constructor throws for, or null.</summary>
