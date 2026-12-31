@@ -31,8 +31,8 @@
             set to false opts out of all of it, LaunchPadEnableOtlpExporter set to false out of the exporter alone.
           - Events (Rocket.Surgery.LaunchPad.Detection.Events.targets), where a LaunchPad package counts as a reference too: the ones that
             carry events over ASP.NET Core have no library of their own to reference.
-          - Authorization (Rocket.Surgery.LaunchPad.Detection.Authorization.targets), for which Rocket.Surgery.LaunchPad.Authorization is
-            the reference.
+          - Authorization (Rocket.Surgery.LaunchPad.Detection.Authorization.targets), for which Rocket.Surgery.LaunchPad.Authorization or
+            Rocket.Surgery.LaunchPad.Authorization.AspNetCore is the reference.
 
         Every package is a DovetailSdkImplicitPackageReference item. Dovetail's SDK turns those into PackageReferences, unless the project
         references the package itself, in a file its Sdk.targets registers after this one.

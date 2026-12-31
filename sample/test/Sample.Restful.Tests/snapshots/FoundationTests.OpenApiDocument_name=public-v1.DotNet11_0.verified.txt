@@ -1,6 +1,28 @@
 ﻿{
   components: {
     schemas: {
+      ForbiddenProblem: {
+        allOf: [
+          {
+            $ref: #/components/schemas/ProblemDetails
+          },
+          {
+            properties: {
+              case: {
+                enum: [
+                  Forbidden
+                ],
+                type: string
+              }
+            },
+            required: [
+              case
+            ],
+            type: object
+          }
+        ],
+        description: The caller may not do this. HTTP 403, gRPC PermissionDenied, GraphQL FORBIDDEN.
+      },
       LaunchRecordId: {
         format: uuid,
         type: string
@@ -138,6 +160,28 @@
           falconHeavy,
           atlasV
         ]
+      },
+      UnauthorizedProblem: {
+        allOf: [
+          {
+            $ref: #/components/schemas/ProblemDetails
+          },
+          {
+            properties: {
+              case: {
+                enum: [
+                  Unauthorized
+                ],
+                type: string
+              }
+            },
+            required: [
+              case
+            ],
+            type: object
+          }
+        ],
+        description: The caller isn't authenticated. HTTP 401, gRPC Unauthenticated, GraphQL UNAUTHENTICATED.
       },
       UnprocessableEntityProblem: {
         allOf: [
@@ -296,6 +340,13 @@
         ],
         type: object
       }
+    },
+    securitySchemes: {
+      Bearer: {
+        description: A bearer token.,
+        scheme: bearer,
+        type: http
+      }
     }
   },
   info: {
@@ -342,6 +393,34 @@
             },
             description: Bad Request
           },
+          401: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  $ref: #/components/schemas/ProblemDetails
+                }
+              }
+            },
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            }
+          },
+          403: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  $ref: #/components/schemas/ProblemDetails
+                }
+              }
+            },
+            description: Forbidden
+          },
           422: {
             content: {
               application/problem+json: {
@@ -353,6 +432,13 @@
             description: Unprocessable Entity
           }
         },
+        security: [
+          {
+            Bearer: [
+              launch-records:read
+            ]
+          }
+        ],
         summary: Get the launch records for a given rocket,
         tags: [
           Rocket
@@ -442,6 +528,54 @@
             },
             description: Bad Request
           },
+          401: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            }
+          },
+          403: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Forbidden
+          },
           404: {
             content: {
               application/problem+json: {
@@ -483,6 +617,13 @@
             description: Unprocessable Entity
           }
         },
+        security: [
+          {
+            Bearer: [
+              launch-records:read
+            ]
+          }
+        ],
         summary: Get a specific launch record for a given rocket,
         tags: [
           Rocket

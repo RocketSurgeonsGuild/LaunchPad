@@ -85,6 +85,7 @@ public class SdkImplicitUsingsTests(string targetFramework)
         "LaunchPadEventsInstrumentationJoint",
         "LaunchPadHybridCacheIdempotencyStore",
         "LaunchPadIdempotencyBehavior",
+        "LaunchPadIdempotencyStoreCheckJoint",
         "LaunchPadIdempotentRequestsJoint",
         "LaunchPadInboxBehavior",
         "LaunchPadJointDbContextOptionsBuilder",
@@ -144,6 +145,7 @@ public class SdkImplicitUsingsTests(string targetFramework)
         builder.Logging.ClearProviders();
         builder.Services.AddDbContext<RocketContext>(options => options.UseNpgsql("Host=nowhere.invalid"));
         builder.Services.AddJsonTypeInfoResolver(AppJson.Default);
+        builder.Services.AddSingleton<IIdempotencyScope, NobodySignsIn>();
         await using var app = await builder.ConfigureDovetail();
         await using var scope = app.Services.CreateAsyncScope();
         var sender = scope.ServiceProvider.GetRequiredService<ISender>();
@@ -164,6 +166,12 @@ public class SdkImplicitUsingsTests(string targetFramework)
 
         namespace Throwaway
         {
+            // The requests are sent outside an HTTP request, where LaunchPad's own scope can't tell who it is.
+            public sealed class NobodySignsIn : IIdempotencyScope
+            {
+                public IdempotencyCaller GetCaller() => IdempotencyCaller.Anonymous;
+            }
+
             [Rocket.Surgery.LaunchPad.Primitives.StrongId<Guid>]
             public readonly partial record struct PadId;
 

@@ -95,6 +95,21 @@ still be the old one.
 
 A pull request that moves a folder adds a line for it to [`build/scripts/retired-folders.txt`](build/scripts/retired-folders.txt).
 
+### The tests of the samples
+
+They show that each sample works. What LaunchPad does is proved by the tests of its packages and by `foundation/test/Api.Functional.Tests`, so a new
+behavior gets its test there and not only in a sample. One exception is left: `StrawberryShakeSerializerTests` in `Sample.Graphql.Tests`, which
+needs a client and a server with the NodaTime and spatial types.
+
+- `Sample.Minimal` and `Sample.Restful` do the same with two kinds of server. Their scenarios are written once, in `sample/test/Scenarios`; both test
+  projects compile them and run them against their own server. What only one of the two does is tested in its own project.
+- The other samples have smoke tests: the application starts, one read and one write work, its OpenAPI documents or GraphQL schema are checked, and so
+  is the code the sample writes by hand.
+- `Sample.Core.Tests` has what the handlers do that no scenario reaches, such as entity tags and idempotency keys.
+- Each request of `Sample.Core` states who may send it. `AccessTests` in `Sample.Core.Tests` finds the requests by reflection and sends each as nobody and as a
+  user without scopes. Those of the web samples call the endpoints, or the fields and methods, of each as nobody and list the few that anyone may open. The clients of the other tests are signed in
+  (`Callers` in `Sample.Testing`).
+
 ## Moving a project or changing the shared build files
 
 A project belongs to an area ([ADR-0023](docs/adr/0023-each-area-has-a-folder.md) says which, and which way references go), and
@@ -291,6 +306,35 @@ The two services have migrations. After a change to their models, or to LaunchPa
 ```bash
 dotnet ef migrations add NAME --framework net11.0
 ```
+
+### Signing in to the samples
+
+Every request of `Sample.Core` needs a signed-in caller with a scope: `rockets:read`, `rockets:write`, `launch-records:read` or `launch-records:write`
+(`sample/Sample.Core/Scopes.cs`). A request without one is answered with 401 or 403. All of this is for development only: the keys are your own user secrets, and the sign-in pages
+aren't there in another environment.
+
+**The API samples** take a bearer token. One token works for all of them, as they share their user secrets. Make it once:
+
+```bash
+dotnet user-jwts create --project sample/Sample.Minimal --audience launchpad-samples --name alice --scope rockets:read --scope rockets:write --scope launch-records:read --scope launch-records:write -o token
+```
+
+The command also writes `sample/Sample.Minimal/appsettings.Development.json` again in its own layout. Undo that before you commit.
+
+Send it as `Authorization: Bearer <token>`, or paste it where Scalar (`/scalar`) or Nitro (`/graphql`) asks for one.
+
+**`Sample.BlazorWasm`** calls `Sample.Minimal` and has a box for the same token at the top of the page. It keeps the token in memory, so a reload signs you out.
+
+**`Sample.Pages` and `Sample.BlazorServer`** send you to a page on which you type any name and choose whether that person may change things or only read them.
+
+**`Sample.Worker`** has no user. It names itself, with the scope to read rockets.
+
+The two services of the events sample are open to everyone.
+
+The [guide](docs/src/content/docs/guides/authorization.md) explains what each of them does. Its code for owner rules and lists is in
+`foundation/test/Authorization.AspNetCore.Tests/DocumentedRules.cs`, which tests it, so change them together.
+
+### Logs, traces and metrics
 
 The dashboard shows the samples' logs, traces and metrics because Aspire sets `OTEL_EXPORTER_OTLP_ENDPOINT` for them: the samples
 apply the LaunchPad SDK (`eng/Sample.props`), which adds OpenTelemetry and Serilog's OpenTelemetry sink, and export only when

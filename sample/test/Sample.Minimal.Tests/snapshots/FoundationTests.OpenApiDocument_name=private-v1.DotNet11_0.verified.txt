@@ -86,6 +86,54 @@
               }
             }
           },
+          401: {
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            },
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          403: {
+            description: Forbidden,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
           422: {
             description: Unprocessable Entity,
             content: {
@@ -106,7 +154,14 @@
               }
             }
           }
-        }
+        },
+        security: [
+          {
+            Bearer: [
+              launch-records:read
+            ]
+          }
+        ]
       },
       post: {
         tags: [
@@ -160,6 +215,54 @@
               application/problem+json: {
                 schema: {
                   $ref: #/components/schemas/ProblemDetails
+                }
+              }
+            }
+          },
+          401: {
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            },
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          403: {
+            description: Forbidden,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    }
+                  }
                 }
               }
             }
@@ -224,7 +327,14 @@
               }
             }
           }
-        }
+        },
+        security: [
+          {
+            Bearer: [
+              launch-records:write
+            ]
+          }
+        ]
       }
     },
     /v1/launch-records/{id}: {
@@ -288,6 +398,54 @@
               }
             }
           },
+          401: {
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            },
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          403: {
+            description: Forbidden,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
           404: {
             description: Not Found,
             content: {
@@ -345,7 +503,14 @@
               }
             }
           }
-        }
+        },
+        security: [
+          {
+            Bearer: [
+              launch-records:read
+            ]
+          }
+        ]
       },
       put: {
         tags: [
@@ -411,6 +576,54 @@
               }
             }
           },
+          401: {
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            },
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          403: {
+            description: Forbidden,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
           404: {
             description: Not Found,
             content: {
@@ -471,7 +684,14 @@
               }
             }
           }
-        }
+        },
+        security: [
+          {
+            Bearer: [
+              launch-records:write
+            ]
+          }
+        ]
       },
       patch: {
         tags: [
@@ -537,6 +757,54 @@
               }
             }
           },
+          401: {
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            },
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          403: {
+            description: Forbidden,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
           404: {
             description: Not Found,
             content: {
@@ -597,7 +865,14 @@
               }
             }
           }
-        }
+        },
+        security: [
+          {
+            Bearer: [
+              launch-records:write
+            ]
+          }
+        ]
       },
       delete: {
         tags: [
@@ -634,6 +909,34 @@
               application/problem+json: {
                 schema: {
                   $ref: #/components/schemas/ProblemDetails
+                }
+              }
+            }
+          },
+          401: {
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            },
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    }
+                  }
                 }
               }
             }
@@ -698,7 +1001,14 @@
               }
             }
           }
-        }
+        },
+        security: [
+          {
+            Bearer: [
+              launch-records:write
+            ]
+          }
+        ]
       }
     },
     /v1/rockets: {
@@ -777,6 +1087,54 @@
               }
             }
           },
+          401: {
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            },
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          403: {
+            description: Forbidden,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
           422: {
             description: Unprocessable Entity,
             content: {
@@ -797,7 +1155,14 @@
               }
             }
           }
-        }
+        },
+        security: [
+          {
+            Bearer: [
+              rockets:read
+            ]
+          }
+        ]
       },
       post: {
         tags: [
@@ -855,6 +1220,54 @@
               }
             }
           },
+          401: {
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            },
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          403: {
+            description: Forbidden,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
           409: {
             description: Conflict,
             content: {
@@ -895,7 +1308,14 @@
               }
             }
           }
-        }
+        },
+        security: [
+          {
+            Bearer: [
+              rockets:write
+            ]
+          }
+        ]
       }
     },
     /v1/rockets/{id}: {
@@ -959,6 +1379,54 @@
               }
             }
           },
+          401: {
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            },
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          403: {
+            description: Forbidden,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
           404: {
             description: Not Found,
             content: {
@@ -1016,7 +1484,14 @@
               }
             }
           }
-        }
+        },
+        security: [
+          {
+            Bearer: [
+              rockets:read
+            ]
+          }
+        ]
       },
       put: {
         tags: [
@@ -1082,6 +1557,54 @@
               }
             }
           },
+          401: {
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            },
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          403: {
+            description: Forbidden,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
           404: {
             description: Not Found,
             content: {
@@ -1142,7 +1665,14 @@
               }
             }
           }
-        }
+        },
+        security: [
+          {
+            Bearer: [
+              rockets:write
+            ]
+          }
+        ]
       },
       patch: {
         tags: [
@@ -1208,6 +1738,54 @@
               }
             }
           },
+          401: {
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            },
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          403: {
+            description: Forbidden,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
           404: {
             description: Not Found,
             content: {
@@ -1268,7 +1846,14 @@
               }
             }
           }
-        }
+        },
+        security: [
+          {
+            Bearer: [
+              rockets:write
+            ]
+          }
+        ]
       },
       delete: {
         tags: [
@@ -1305,6 +1890,54 @@
               application/problem+json: {
                 schema: {
                   $ref: #/components/schemas/ProblemDetails
+                }
+              }
+            }
+          },
+          401: {
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            },
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          403: {
+            description: Forbidden,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    }
+                  }
                 }
               }
             }
@@ -1349,7 +1982,14 @@
               }
             }
           }
-        }
+        },
+        security: [
+          {
+            Bearer: [
+              rockets:write
+            ]
+          }
+        ]
       }
     },
     /v1/rockets/{id}/launch-records: {
@@ -1393,6 +2033,34 @@
               }
             }
           },
+          401: {
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            },
+            content: {
+              application/problem+json: {
+                schema: {
+                  $ref: #/components/schemas/ProblemDetails
+                }
+              }
+            }
+          },
+          403: {
+            description: Forbidden,
+            content: {
+              application/problem+json: {
+                schema: {
+                  $ref: #/components/schemas/ProblemDetails
+                }
+              }
+            }
+          },
           422: {
             description: Unprocessable Entity,
             content: {
@@ -1403,7 +2071,14 @@
               }
             }
           }
-        }
+        },
+        security: [
+          {
+            Bearer: [
+              launch-records:read
+            ]
+          }
+        ]
       }
     },
     /v1/rockets/{id}/launch-records/{launchRecordId}: {
@@ -1475,6 +2150,54 @@
               }
             }
           },
+          401: {
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            },
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
+          403: {
+            description: Forbidden,
+            content: {
+              application/problem+json: {
+                schema: {
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ],
+                  discriminator: {
+                    propertyName: case,
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    }
+                  }
+                }
+              }
+            }
+          },
           404: {
             description: Not Found,
             content: {
@@ -1532,7 +2255,14 @@
               }
             }
           }
-        }
+        },
+        security: [
+          {
+            Bearer: [
+              launch-records:read
+            ]
+          }
+        ]
       }
     }
   },
@@ -2118,6 +2848,28 @@
           atlasV
         ]
       },
+      UnauthorizedProblem: {
+        allOf: [
+          {
+            $ref: #/components/schemas/ProblemDetails
+          },
+          {
+            required: [
+              case
+            ],
+            type: object,
+            properties: {
+              case: {
+                enum: [
+                  Unauthorized
+                ],
+                type: string
+              }
+            }
+          }
+        ],
+        description: The caller isn't authenticated. HTTP 401, gRPC Unauthenticated, GraphQL UNAUTHENTICATED.
+      },
       UnprocessableEntityProblem: {
         allOf: [
           {
@@ -2222,6 +2974,13 @@
             }
           }
         }
+      }
+    },
+    securitySchemes: {
+      Bearer: {
+        type: http,
+        description: A bearer token.,
+        scheme: bearer
       }
     }
   },

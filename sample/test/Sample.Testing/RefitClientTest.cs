@@ -3,6 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Refit;
 
+using Sample.Core;
+
 namespace Sample.Testing;
 
 /// <summary>
@@ -32,9 +34,9 @@ public abstract class RefitClientTest<TEntryPoint, TClient>(Func<IServiceCollect
     ///     Properties without a value are left out of the requests: the sample's patch requests treat a property that is sent as
     ///     <see langword="null" /> as a change, where an <c>Assigned</c> value it doesn't send is left alone.
     /// </remarks>
-    protected TClient Client => field ??= CreateClient();
+    protected TClient Client => field ??= CreateRefitClient();
 
-    private TClient CreateClient()
+    private TClient CreateRefitClient()
     {
         var services = new ServiceCollection();
         // the client's address, under the section the generated registration reads (Clients:SampleClient)
@@ -56,7 +58,7 @@ public abstract class RefitClientTest<TEntryPoint, TClient>(Func<IServiceCollect
         // the project references Microsoft.Extensions.ServiceDiscovery (through LaunchPad's hosting), so the generated registration resolves
         // its address through service discovery, which needs a provider: the pass-through one sends the BaseAddress as it is
         services.AddServiceDiscovery();
-        addClient(services).ConfigurePrimaryHttpMessageHandler(AlbaHost.Server.CreateHandler);
+        addClient(services).ConfigurePrimaryHttpMessageHandler(() => AlbaHost.CreateHandler(Scopes.All));
         return services.BuildServiceProvider().GetRequiredService<TClient>();
     }
 
@@ -66,7 +68,7 @@ public abstract class RefitClientTest<TEntryPoint, TClient>(Func<IServiceCollect
     /// </summary>
     protected async Task<(System.Net.HttpStatusCode Status, System.Text.Json.Nodes.JsonObject? Body)> PatchJson(string path, string json)
     {
-        using var http = AlbaHost.Server.CreateClient();
+        using var http = CreateClient();
         using var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
         using var response = await http.PatchAsync(new Uri(path, UriKind.Relative), content);
         var body = await response.Content.ReadAsStringAsync();

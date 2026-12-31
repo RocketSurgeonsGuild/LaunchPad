@@ -26,20 +26,20 @@ package a type comes from. There are two exceptions:
 
 ## The packages the SDK chooses
 
-| The project references                                     | The SDK adds                                                                                                                                               |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a [host model](../host-models/)                            | `Rocket.Surgery.LaunchPad.Hosting`                                                                                                                         |
-| the `WebApplication` host model                            | `Rocket.Surgery.LaunchPad.AspNetCore`, `.OpenApi`, `.Scalar`, and `.AspNetCore.Mvc` unless `PublishAot` or `IsAotCompatible`                               |
-| `.AspNetCore` or `.AspNetCore.Mvc` of LaunchPad, elsewhere | `.OpenApi`, so that the operations of its hosts are in the [OpenAPI documents](../../guides/api-generators/#openapi-documents)                             |
-| `NodaTime`                                                 | `.NodaTime`, and `.NodaTime.HotChocolate` / `.NodaTime.StrawberryShake` with those libraries                                                               |
-| `NetTopologySuite`                                         | `.Spatial`, and `.Spatial.StrawberryShake` with StrawberryShake                                                                                            |
-| LaunchPad's validation (always)                            | the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                                                                             |
-| `HotChocolate`                                             | `.HotChocolate`                                                                                                                                            |
-| `StrawberryShake`                                          | `.StrawberryShake`                                                                                                                                         |
-| `Grpc.AspNetCore`                                          | `.Grpc`                                                                                                                                                    |
-| `Azure.Messaging.ServiceBus`                               | `.Events.Producers.AzureServiceBus` and its outbox, and beside `Keryx` what receives and its inbox, in an ASP.NET Core application (see [Events](#events)) |
-| an event transport of LaunchPad                            | `.Events.AsyncApi` (see [Events](#events))                                                                                                                 |
-| `.Authorization` of LaunchPad                              | `.Authorization.AspNetCore`, in an ASP.NET Core application ([access rules](../authorization/#aspnet-core))                                                |
+| The project references                                       | The SDK adds                                                                                                                                               |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a [host model](../host-models/)                              | `Rocket.Surgery.LaunchPad.Hosting`                                                                                                                         |
+| the `WebApplication` host model                              | `Rocket.Surgery.LaunchPad.AspNetCore`, `.OpenApi`, `.Scalar`, and `.AspNetCore.Mvc` unless `PublishAot` or `IsAotCompatible`                               |
+| `.AspNetCore` or `.AspNetCore.Mvc` of LaunchPad, elsewhere   | `.OpenApi`, so that the operations of its hosts are in the [OpenAPI documents](../../guides/api-generators/#openapi-documents)                             |
+| `NodaTime`                                                   | `.NodaTime`, and `.NodaTime.HotChocolate` / `.NodaTime.StrawberryShake` with those libraries                                                               |
+| `NetTopologySuite`                                           | `.Spatial`, and `.Spatial.StrawberryShake` with StrawberryShake                                                                                            |
+| LaunchPad's validation (always)                              | the Validation ASP.NET Core, gRPC, HotChocolate and Blazor packages with those                                                                             |
+| `HotChocolate`                                               | `.HotChocolate`                                                                                                                                            |
+| `StrawberryShake`                                            | `.StrawberryShake`                                                                                                                                         |
+| `Grpc.AspNetCore`                                            | `.Grpc`                                                                                                                                                    |
+| `Azure.Messaging.ServiceBus`                                 | `.Events.Producers.AzureServiceBus` and its outbox, and beside `Keryx` what receives and its inbox, in an ASP.NET Core application (see [Events](#events)) |
+| an event transport of LaunchPad                              | `.Events.AsyncApi` (see [Events](#events))                                                                                                                 |
+| `.Authorization` or `.Authorization.AspNetCore` of LaunchPad | in an ASP.NET Core application `.Authorization.AspNetCore`, and `.Authorization.HotChocolate` with HotChocolate ([access rules](../authorization/))        |
 
 LaunchPad has [validation of its own](../validation/), in `Rocket.Surgery.LaunchPad.Foundation`, and a validation failure is an error
 case of the response. Foundation writes a validation behavior into each application that uses Keryx, LaunchPad's mediator. The
@@ -162,7 +162,7 @@ integration package it is part of:
 
 The properties are `LaunchPadEnableHosting`, `LaunchPadEnableFoundation`, `LaunchPadEnableAspNetCore`, `LaunchPadEnableAspNetCoreMvc` (MVC only; it defaults to
 `false` when the project sets `PublishAot` or `IsAotCompatible`), `LaunchPadEnableOpenApi` (OpenAPI, and Scalar with it), `LaunchPadEnableScalar` (serving the OpenAPI documents and their viewer), `LaunchPadEnableNodaTime`,
-`LaunchPadEnableNetTopologySuite`, `LaunchPadEnableValidation`, `LaunchPadEnableAuthorization` (the package for ASP.NET Core only), `LaunchPadEnableGrpc`, `LaunchPadEnableHotChocolate`,
+`LaunchPadEnableNetTopologySuite`, `LaunchPadEnableValidation`, `LaunchPadEnableAuthorization` (the packages for ASP.NET Core and HotChocolate only), `LaunchPadEnableGrpc`, `LaunchPadEnableHotChocolate`,
 `LaunchPadEnableStrawberryShake`, `LaunchPadEnableOpenTelemetry` and `LaunchPadEnableOtlpExporter` (the exporter only).
 
 ## Direct references

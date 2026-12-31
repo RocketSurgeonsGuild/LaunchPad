@@ -1,3 +1,5 @@
+using Idempotency.Tests;
+
 using Keryx;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -103,6 +105,31 @@ public class DeliveryTests
 
         await ( await sender.Send(message) ).Should().BeEqualTo("nobody");
         await ( ( await sender.Send(new NeedsScope.Request()) ).Value as Unauthorized ).Should().NotBeNull();
+    }
+
+    /// <summary>A delivery that names no service is known to have no user, so the key is nobody's, and with a service it is the service's.</summary>
+    [Test]
+    public async Task Should_Keep_The_Answers_Of_What_The_Handler_Of_A_Delivery_Sends()
+    {
+        var store = new RecordingStore();
+        await using var application = await Application.Create(services => services.AddSingleton<IIdempotencyStore>(store));
+        var request = new SaveNote.Request("Ready to launch") { Key = "note-1", };
+
+        var nobodys = await Save(new OnPaymentSettled.Message(1));
+        await nobodys.By.Should().BeEqualTo("nobody");
+        // Another delivery of the event.
+        await ( await Save(new OnPaymentSettled.Message(1)) ).Should().BeEqualTo(nobodys);
+        await ( await Save(new OnLaunchScrubbed.Message(Writes: false)) ).By.Should().BeEqualTo("scrubber");
+        await store.Entries.Count.Should().BeEqualTo(2);
+
+        async Task<Note> Save<TMessage>(TMessage message) where TMessage : IRequest<string>, IDeliveredRequest
+        {
+            await using var scope = application.Scope(Callers.Named("alice"));
+            scope.ServiceProvider.GetRequiredService<Deliveries>().Delivered = message;
+            var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+            await sender.Send(message);
+            return (Note)( await sender.Send(request) ).Value!;
+        }
     }
 
     [Test]
