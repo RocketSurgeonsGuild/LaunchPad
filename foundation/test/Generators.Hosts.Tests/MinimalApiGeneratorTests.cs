@@ -3,13 +3,12 @@ namespace Generators.Hosts.Tests;
 public class MinimalApiGeneratorTests() : GeneratorTest()
 {
     [Test]
-    [Arguments(Mediator.Keryx)]
-    public async Task Should_Generate_Rest_Endpoints(Mediator mediator)
+    public async Task Should_Generate_Rest_Endpoints()
     {
-        var contracts = await CompileContracts(mediator, Contracts.For(mediator));
-        var result = await Server(mediator, contracts).AddSources(Contracts.ServerHost).Build().GenerateAsync(TestContext.CancellationToken);
+        var contracts = await CompileContracts(Contracts.Source);
+        var result = await Server(contracts).AddSources(Contracts.ServerHost).Build().GenerateAsync(TestContext.CancellationToken);
 
-        await Verify(result).UseParameters(mediator);
+        await Verify(result);
     }
 
     // The @ of a keyword is no part of a name in metadata, by which a host is found, nor allowed in the name of a generated file, and two of
@@ -19,8 +18,8 @@ public class MinimalApiGeneratorTests() : GeneratorTest()
     [Arguments("Host", "rocketsEndpoints")]
     public async Task Should_Generate_Endpoints_Whatever_Their_Name(string @namespace, string host)
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
-        await Server(Mediator.Keryx, contracts)
+        var contracts = await CompileContracts(Contracts.Source);
+        await Server(contracts)
                           .AddSources(
                                $$"""
                                using Rocket.Surgery.LaunchPad.Api;
@@ -54,7 +53,6 @@ public class MinimalApiGeneratorTests() : GeneratorTest()
     public async Task Should_Apply_Operation_And_Host_Settings()
     {
         var contracts = await CompileContracts(
-            Mediator.Keryx,
             """
             #nullable enable
             using Keryx;
@@ -85,7 +83,7 @@ public class MinimalApiGeneratorTests() : GeneratorTest()
             }
             """
         );
-        var result = await Server(Mediator.Keryx, contracts)
+        var result = await Server(contracts)
                           .AddSources(
                                """
                                using Rocket.Surgery.LaunchPad.Api;
@@ -110,7 +108,6 @@ public class MinimalApiGeneratorTests() : GeneratorTest()
     public async Task Should_Bind_A_Transport_Input()
     {
         var contracts = await CompileContracts(
-            Mediator.Keryx,
             """
             #nullable enable
             using Keryx;
@@ -126,7 +123,7 @@ public class MinimalApiGeneratorTests() : GeneratorTest()
             }
             """
         );
-        var result = await Server(Mediator.Keryx, contracts)
+        var result = await Server(contracts)
                           .AddSources(
                                """
                                using Rocket.Surgery.LaunchPad.Api;
@@ -146,8 +143,8 @@ public class MinimalApiGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Report_A_Host_Without_A_Transport()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
-        var result = await Server(Mediator.Keryx, contracts)
+        var contracts = await CompileContracts(Contracts.Source);
+        var result = await Server(contracts)
                           .AddSources(
                                """
                                using Rocket.Surgery.LaunchPad.Api;
@@ -167,7 +164,6 @@ public class MinimalApiGeneratorTests() : GeneratorTest()
     public async Task Should_Read_Summaries_From_Xml_Documentation()
     {
         var contracts = await CompileContracts(
-            Mediator.Keryx,
             """
             #nullable enable
             using Keryx;
@@ -216,7 +212,7 @@ public class MinimalApiGeneratorTests() : GeneratorTest()
                 </members>
             </doc>
             """;
-        var result = await Server(Mediator.Keryx, contracts)
+        var result = await Server(contracts)
                           .AddAdditionalText("Contracts.xml", documentation)
                           .AddOption("Contracts.xml", "build_metadata.AdditionalFiles.LaunchPadApiDocumentation", "true")
                           .AddSources("using Rocket.Surgery.LaunchPad.Api;\nusing Sample.Contracts;\n[Operation<GetRocket.Request>]\n[Operation<ListRockets.Request>(Summary = \"Explicit wins\")]\npublic static partial class RocketsEndpoints;")

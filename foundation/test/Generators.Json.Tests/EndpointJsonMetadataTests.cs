@@ -119,7 +119,7 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
         """;
 
     private async Task<TestProjectBuilder> Library(params string[] sources) =>
-        Server(Mediator.Keryx, await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx)))
+        Server(await CompileContracts(Contracts.Source))
            .WithLanguageVersion(Microsoft.CodeAnalysis.CSharp.LanguageVersion.Preview)
            .WithAnalyzer<EndpointJsonMetadataAnalyzer>()
            .AddReferences(typeof(SystemJsonTextJoint).Assembly, typeof(Rocket.Surgery.LaunchPad.Foundation.JsonConverterTypeInfoResolver).Assembly)
@@ -351,12 +351,11 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
     public async Task Should_Not_Report_A_Type_Of_A_Manifest_In_A_Library()
     {
         var contracts = await CompileContracts(
-            Mediator.Keryx,
             "[assembly: Rocket.Surgery.LaunchPad.Foundation.JsonContextType(typeof(Sample.Contracts.Launch))] namespace Sample.Contracts { public record Launch(int Id); }",
             typeof(Rocket.Surgery.LaunchPad.Foundation.JsonContextTypeAttribute).Assembly
         );
         TestProjectBuilder Project(params string[] sources) =>
-            Server(Mediator.Keryx, contracts)
+            Server(contracts)
                .WithLanguageVersion(Microsoft.CodeAnalysis.CSharp.LanguageVersion.Preview)
                .WithAnalyzer<EndpointJsonMetadataAnalyzer>()
                .AddReferences(typeof(SystemJsonTextJoint).Assembly, typeof(Rocket.Surgery.LaunchPad.Foundation.JsonConverterTypeInfoResolver).Assembly)
@@ -403,7 +402,7 @@ public class EndpointJsonMetadataTests() : GeneratorTest()
     [Test]
     public async Task Should_Not_Report_Without_LaunchPad_AspNetCore()
     {
-        var project = Server(Mediator.Keryx, await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx)))
+        var project = Server(await CompileContracts(Contracts.Source))
                      .WithLanguageVersion(Microsoft.CodeAnalysis.CSharp.LanguageVersion.Preview)
                      .WithAnalyzer<EndpointJsonMetadataAnalyzer>()
                      .AddSources(Types, Endpoints("app.MapGet(\"/\", () => new Status(\"ok\"));"));

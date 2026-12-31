@@ -1,7 +1,7 @@
 namespace Repository.Tests.Names;
 
 /// <summary>
-///     What a name is used as. One text can be several: <c>Rocket.Surgery.LaunchPad.AzureServiceBus</c> is a package, its assembly and a namespace.
+///     What a name is used as. One text can be several: <c>Rocket.Surgery.LaunchPad.Events.AzureServiceBus</c> is a package, its assembly and a namespace.
 /// </summary>
 internal enum NameUse
 {

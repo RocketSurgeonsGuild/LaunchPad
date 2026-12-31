@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Reflection;
-using System.Runtime.Loader;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeActions;
@@ -223,22 +222,11 @@ internal static class AnalyzerTestSources
     {
         var (output, errors) = await CompileAfterFix<TFix>(results, titles);
         if (errors.Length > 0) throw new InvalidOperationException(string.Join("\n", errors));
-        using var stream = new MemoryStream();
-        var emitted = output.Emit(stream);
-        if (!emitted.Success) throw new InvalidOperationException(string.Join("\n", emitted.Diagnostics.Select(d => d.ToString())));
-        stream.Position = 0;
-        var context = new AssemblyLoadContext(typeName, isCollectible: true);
-        try
-        {
-            var type = context.LoadFromStream(stream).GetType(typeName, throwOnError: true)!;
-            var name = type.GetProperty("Name", BindingFlags.Public | BindingFlags.Instance)!;
-            var all = (IEnumerable)type.GetProperty("All", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
-            return [.. all.Cast<object>().Select(member => (string)name.GetValue(member)!)];
-        }
-        finally
-        {
-            context.Unload();
-        }
+        using var assemblies = new CompiledAssemblies();
+        var type = assemblies.Load(output).GetType(typeName, throwOnError: true)!;
+        var name = type.GetProperty("Name", BindingFlags.Public | BindingFlags.Instance)!;
+        var all = (IEnumerable)type.GetProperty("All", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
+        return [.. all.Cast<object>().Select(member => (string)name.GetValue(member)!)];
     }
 
     /// <summary>
@@ -380,7 +368,7 @@ internal static class AnalyzerTestSources
             }
            .Select(t => t.Assembly.Location)
            .Distinct(StringComparer.Ordinal)
-           .Select(location => MetadataReference.CreateFromFile(location)),
+           .Select(ReferenceAssemblies.Of),
     ];
 
     private static string ReadAttributes()

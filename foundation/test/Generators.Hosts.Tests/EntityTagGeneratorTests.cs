@@ -54,8 +54,8 @@ public class EntityTagGeneratorTests() : GeneratorTest()
     [Arguments(HostCase.Controller)]
     public async Task Should_Send_And_Read_Entity_Tags(HostCase host)
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts);
-        var builder = host == HostCase.Controller ? Controllers(Mediator.Keryx, contracts) : Server(Mediator.Keryx, contracts);
+        var contracts = await CompileContracts(Contracts);
+        var builder = host == HostCase.Controller ? Controllers(contracts) : Server(contracts);
         var result = await builder.AddReferences(typeof(Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext).Assembly, typeof(Microsoft.OpenApi.OpenApiOperation).Assembly)
                                   .AddSources(
                                        $$"""
@@ -165,8 +165,8 @@ public class EntityTagGeneratorTests() : GeneratorTest()
     [Arguments(HostCase.Controller)]
     public async Task Should_Send_And_Read_Typed_Entity_Tags(HostCase host)
     {
-        var contracts = await CompileContracts(Mediator.Keryx, TypedContracts);
-        var builder = host == HostCase.Controller ? Controllers(Mediator.Keryx, contracts) : Server(Mediator.Keryx, contracts);
+        var contracts = await CompileContracts(TypedContracts);
+        var builder = host == HostCase.Controller ? Controllers(contracts) : Server(contracts);
         var result = await builder.AddReferences(typeof(Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext).Assembly, typeof(Microsoft.OpenApi.OpenApiOperation).Assembly)
                                   .AddSources(
                                        $$"""
@@ -207,8 +207,8 @@ public class EntityTagGeneratorTests() : GeneratorTest()
     [Arguments(HostCase.Controller)]
     public async Task Should_Read_A_List_Of_Entity_Tags(HostCase host)
     {
-        var contracts = await CompileContracts(Mediator.Keryx, TypedContracts + ListedContracts);
-        var builder = host == HostCase.Controller ? Controllers(Mediator.Keryx, contracts) : Server(Mediator.Keryx, contracts);
+        var contracts = await CompileContracts(TypedContracts + ListedContracts);
+        var builder = host == HostCase.Controller ? Controllers(contracts) : Server(contracts);
         var result = await builder.AddReferences(typeof(Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext).Assembly, typeof(Microsoft.OpenApi.OpenApiOperation).Assembly)
                                   .AddSources(
                                        $$"""
@@ -245,7 +245,6 @@ public class EntityTagGeneratorTests() : GeneratorTest()
     public async Task Should_Report_A_List_That_Cannot_Be_Entity_Tags(string ifMatch, string etag, string member)
     {
         var contracts = await CompileContracts(
-            Mediator.Keryx,
             $$"""
             #nullable enable
             using Keryx;
@@ -258,7 +257,7 @@ public class EntityTagGeneratorTests() : GeneratorTest()
             }
             """
         );
-        var result = await Server(Mediator.Keryx, contracts)
+        var result = await Server(contracts)
                           .AddSources("using Rocket.Surgery.LaunchPad.Api; using Sample.Contracts; [Operation<EditRocket.Request>] public static partial class RocketsEndpoints;")
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
@@ -275,13 +274,12 @@ public class EntityTagGeneratorTests() : GeneratorTest()
     public async Task Should_Carry_Typed_Entity_Tags_As_Ordinary_Members(HostCase host)
     {
         var contracts = await CompileContracts(
-            Mediator.Keryx,
             TypedContracts.Replace(
                 "public static class EditCounted ",
                 "public static class EditListed { public sealed record Request(System.Guid Id, [property: IfMatch] System.Collections.Generic.IReadOnlyList<int>? Versions) : IRequest<Counted>; }\n    public static class EditCounted "
             )
         );
-        var builder = host == HostCase.GrpcService ? GrpcServer(Mediator.Keryx, contracts) : GraphQLServer(Mediator.Keryx, contracts);
+        var builder = host == HostCase.GrpcService ? GrpcServer(contracts) : GraphQLServer(contracts);
         var result = await builder.AddSources(
                                        $$"""
                                        using Rocket.Surgery.LaunchPad.Api;
@@ -308,7 +306,6 @@ public class EntityTagGeneratorTests() : GeneratorTest()
     public async Task Should_Not_Require_An_Entity_Tag_Whose_Nullability_Is_Unknown(HostCase host)
     {
         var contracts = await CompileContracts(
-            Mediator.Keryx,
             """
             #nullable disable
             using Keryx;
@@ -323,7 +320,7 @@ public class EntityTagGeneratorTests() : GeneratorTest()
             }
             """
         );
-        var builder = host == HostCase.Controller ? Controllers(Mediator.Keryx, contracts) : Server(Mediator.Keryx, contracts);
+        var builder = host == HostCase.Controller ? Controllers(contracts) : Server(contracts);
         var result = await builder.AddReferences(typeof(Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext).Assembly, typeof(Microsoft.OpenApi.OpenApiOperation).Assembly)
                                   .AddSources(
                                        $$"""
@@ -346,7 +343,6 @@ public class EntityTagGeneratorTests() : GeneratorTest()
     public async Task Should_Report_An_Entity_Tag_Of_A_Type_That_Is_Not_Supported()
     {
         var contracts = await CompileContracts(
-            Mediator.Keryx,
             """
             #nullable enable
             using Keryx;
@@ -366,7 +362,7 @@ public class EntityTagGeneratorTests() : GeneratorTest()
             }
             """
         );
-        var result = await Server(Mediator.Keryx, contracts)
+        var result = await Server(contracts)
                           .AddSources(
                                """
                                using Rocket.Surgery.LaunchPad.Api;

@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Hosting.Tests.Scaffolding;
+using Builds.TestSupport;
 using Repository.Tests.Scaffolding;
 
 namespace Repository.Tests;
@@ -16,9 +16,9 @@ public class ProjectKindTests
 
     [Test]
     [Arguments("grpc/src/Grpc/", "Source", "true", "")]
-    [Arguments("eventing/src/SignalR/", "Source", "true", "")]
+    [Arguments("eventing/src/Events.Producers.SignalR/", "Source", "true", "")]
     [Arguments("grpc/test/Grpc.Tests/", "Test", "false", "OpenSource")]
-    [Arguments("eventing/test/SignalR.Tests/", "Test", "false", "OpenSource")]
+    [Arguments("eventing/test/Events.Producers.SignalR.Tests/", "Test", "false", "OpenSource")]
     [Arguments("sample/Sample.Grpc/", "Sample", "false", "")]
     [Arguments("sample/test/Sample.Grpc.Tests/", "Test", "false", "OpenSource")]
     [Arguments("sample/src/Something/", "Sample", "false", "")]

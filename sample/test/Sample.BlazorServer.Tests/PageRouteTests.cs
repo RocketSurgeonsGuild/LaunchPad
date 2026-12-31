@@ -1,7 +1,6 @@
 using System.Net;
-using Sample.BlazorServer.Tests.Helpers;
 using Sample.Core.Models;
-using Sample.Tests;
+using Sample.Testing;
 
 namespace Sample.BlazorServer.Tests;
 
@@ -9,7 +8,7 @@ namespace Sample.BlazorServer.Tests;
 ///     The pages are prerendered on the server, so a request for a page's address goes through the router, and the application's
 ///     <c>DomainPrimitiveRouteView</c> (a template of LaunchPad.Primitives) gives each page the strong IDs of its route.
 /// </summary>
-public class PageRouteTests : WebAppFixtureTest
+public class PageRouteTests : WebAppFixtureTest<Program>
 {
     [Test]
     public async Task Shows_A_Rocket_And_Links_Its_Launches_To_Their_Forms()

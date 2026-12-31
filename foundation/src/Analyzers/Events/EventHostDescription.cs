@@ -92,7 +92,7 @@ internal static class EventHostDescriptionEmit
     /// <summary>Registers the description, once however often it is called.</summary>
     /// <param name="services">The service collection.</param>
     public static CodeStatement Register(CodeExpression services) =>
-        Statement(Invoke(ApiSyntax.Member($"{Events}.EventServiceCollectionExtensions", "AddEventHost"), services, Id(Field)));
+        Statement(Invoke(ApiSyntax.Member($"{Events}.EventHostServiceCollectionExtensions", "AddEventHost"), services, Id(Field)));
 
     private static CodeExpression Listing(EventListingModel listing, EventListingDescription description) =>
         New(

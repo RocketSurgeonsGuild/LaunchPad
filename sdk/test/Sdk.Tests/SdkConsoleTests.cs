@@ -34,7 +34,7 @@ public class SdkConsoleTests(string targetFramework)
 
         var evaluation = await tree.Evaluate("consoleapp", Cancellation);
         await tree.Build("consoleapp", Cancellation);
-        var output = await tree.Run("consoleapp", Cancellation, "greet --name LaunchPad");
+        var output = await tree.Run("consoleapp", "greet --name LaunchPad", Cancellation);
 
         await evaluation.Hosts.Should().Contain("HostApplication");
         await evaluation.PackageReferences.Should().Contain($"Rocket.Surgery.LaunchPad.Hosting {{LaunchPadVersion}} (SDK)");
