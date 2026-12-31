@@ -47,9 +47,6 @@
         </ItemGroup>
     </Target>
     <ItemGroup>
-        <InternalsVisibleTo Include="Validation.Analyzers.Tests" />
-    </ItemGroup>
-    <ItemGroup>
         <!-- Release tracking of the validation diagnostics (LPAD3xxx). -->
         <AdditionalFiles Include="AnalyzerReleases.Shipped.md" Condition="Exists('AnalyzerReleases.Shipped.md')" />
         <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
