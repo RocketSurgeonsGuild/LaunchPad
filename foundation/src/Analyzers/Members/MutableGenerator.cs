@@ -173,6 +173,7 @@ public sealed class MutableGenerator : IIncrementalGenerator
     }
 }
 
+/// <summary>A property of a view model.</summary>
 /// <summary>
 /// 
 /// </summary>
