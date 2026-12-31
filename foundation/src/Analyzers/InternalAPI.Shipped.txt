@@ -68,10 +68,12 @@ const Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonMetadataCoverage.Req
 const Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.JsonMetadataCoverage.TypeProperty = "type" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerGenerator.PropertyTracking = "Rocket.Surgery.LaunchPad.Foundation.IPropertyTracking`1" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.Check = "Rocket.Surgery.LaunchPad.Authorization.AuthorizationCheck" -> string!
+const Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.EventHostAccess = "Rocket.Surgery.LaunchPad.Authorization.AspNetCore.EventHostAccess" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.Forbidden = "Rocket.Surgery.LaunchPad.Foundation.Forbidden" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.Package = "Rocket.Surgery.LaunchPad.Authorization" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.RequireAccessOf = "Rocket.Surgery.LaunchPad.Authorization.AspNetCore.RequireAccessOfAttribute`1" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.RequireScope = "Rocket.Surgery.LaunchPad.Authorization.RequireScopeAttribute" -> string!
+const Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.Rule = "Rocket.Surgery.LaunchPad.Authorization.AccessRuleAttribute" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.Unauthorized = "Rocket.Surgery.LaunchPad.Foundation.Unauthorized" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationAnalyzer.RequestProperty = "request" -> string!
 const Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationAnalyzer.RulesProperty = "rules" -> string!
@@ -1279,6 +1281,8 @@ Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.<Clone>$() -> Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel!
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Accessibility.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Accessibility.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.AccessRules.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<Rocket.Surgery.LaunchPad.Analyzers.Api.Core.AccessRuleModel!>
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.AccessRules.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.AllowAnonymous.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.AllowAnonymous.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.AuthenticationSchemes.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!>
@@ -1294,6 +1298,11 @@ Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Events.get -> Rocket.Su
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Events.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.FullyQualifiedName.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.FullyQualifiedName.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.HasAccessRules.get -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.HasAccessRules.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.HasEndpoint.get -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.HasEndpointAccess.get -> bool
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.HasEndpointAccess.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.HasInbox.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.HasInbox.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Identifier.get -> string!
@@ -1303,6 +1312,7 @@ Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Namespace.get -> string
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Namespace.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Policies.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!>
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Policies.init -> void
+Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.RequiredScopes.get -> System.Collections.Generic.IEnumerable<System.Collections.Generic.IEnumerable<string!>!>!
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Roles.get -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<string!>
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Roles.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostModel.Route.get -> string!
@@ -2094,6 +2104,8 @@ static readonly Rocket.Surgery.LaunchPad.Analyzers.Api.Core.EquatableArray<T>.Em
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.AnonymousWithRule -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.BehaviorBeforeCheck -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.CheckExcluded -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.EventHostNotGuarded -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.EventHostRuleMissing -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.ForeignAttribute -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.LibraryBehaviorBeforeCheck -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.LibraryForeignAttribute -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
@@ -2500,6 +2512,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.IsForei
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.IsNotification(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.IsOpen(Microsoft.CodeAnalysis.AttributeData! attribute) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.IsRule(Microsoft.CodeAnalysis.AttributeData! attribute) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.IsServiceIdentity(Microsoft.CodeAnalysis.AttributeData! attribute) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.MissingFrom(System.Collections.Immutable.ImmutableArray<Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated> patch, System.Collections.Immutable.ImmutableArray<Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated> full) -> System.Collections.Immutable.ImmutableArray<Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated>
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.Model(Microsoft.CodeAnalysis.AttributeData! rule) -> Rocket.Surgery.LaunchPad.Analyzers.Api.Core.AccessRuleModel!
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.NameProblem(Microsoft.CodeAnalysis.AttributeData! rule) -> string?
@@ -2552,7 +2565,10 @@ static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostPipeline.UnreadableSet
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.DefaultName(Microsoft.CodeAnalysis.ITypeSymbol! type) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.EntityFrameworkAssemblies(Microsoft.CodeAnalysis.Compilation! compilation, Microsoft.CodeAnalysis.INamedTypeSymbol! dbContext) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.IAssemblySymbol!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.EventsContext(Microsoft.CodeAnalysis.INamedTypeSymbol! host, Microsoft.CodeAnalysis.Compilation! compilation, System.Threading.CancellationToken cancellationToken) -> (Microsoft.CodeAnalysis.INamedTypeSymbol! DbContext, string! Tables)?
+static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.HasEndpoint(Rocket.Surgery.LaunchPad.Analyzers.Events.EventTransportKind transport) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.IgnoredAttributes(Microsoft.CodeAnalysis.INamedTypeSymbol! host) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.AttributeData!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.Read(Microsoft.CodeAnalysis.INamedTypeSymbol! host, Microsoft.CodeAnalysis.Compilation! compilation, System.Action<Microsoft.CodeAnalysis.Diagnostic!>? report, System.Threading.CancellationToken cancellationToken, System.Collections.Generic.IReadOnlyDictionary<string!, Rocket.Surgery.LaunchPad.Analyzers.Api.Core.DocumentationEntry!>? documentation = null) -> Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReading?
+static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.TransportOf(Microsoft.CodeAnalysis.INamedTypeSymbol! host) -> Rocket.Surgery.LaunchPad.Analyzers.Events.EventTransportKind
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.Types(Microsoft.CodeAnalysis.INamespaceOrTypeSymbol! container, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.INamedTypeSymbol!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.UnreadableSettings(Microsoft.CodeAnalysis.INamedTypeSymbol! host, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Analyzers.Events.UnreadableSetting!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Events.EventHostReader.WireName(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> string!

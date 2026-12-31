@@ -49,5 +49,6 @@ Rocket.Surgery.LaunchPad.Authorization.AspNetCore.SessionCircuitHandler.SessionC
 static Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement.operator !=(Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement? left, Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement? right) -> bool
 static Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement.operator ==(Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement? left, Rocket.Surgery.LaunchPad.Authorization.AspNetCore.AccessRequirement? right) -> bool
 static Rocket.Surgery.LaunchPad.Authorization.AspNetCore.EndpointGuardCheck.Problem(Microsoft.AspNetCore.Http.Endpoint! endpoint) -> string?
+static Rocket.Surgery.LaunchPad.Authorization.AspNetCore.EndpointGuardCheck.Problem(string? name, System.Collections.Generic.IEnumerable<object!>! metadata) -> string?
 static Rocket.Surgery.LaunchPad.Authorization.AspNetCore.EndpointGuardCheck.Throw(System.Collections.Generic.IReadOnlyCollection<string!>! problems) -> void
 static Rocket.Surgery.LaunchPad.Authorization.AspNetCore.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

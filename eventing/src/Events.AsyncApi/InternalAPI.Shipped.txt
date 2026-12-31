@@ -23,5 +23,6 @@ static Rocket.Surgery.LaunchPad.Events.AsyncApi.BuildTimeDocuments.AreAskedOf(Mi
 static Rocket.Surgery.LaunchPad.Events.AsyncApi.JsonText.Bindings<TBinding>(string? json) -> ByteBard.AsyncAPI.Models.AsyncApiBindings<TBinding>!
 static Rocket.Surgery.LaunchPad.Events.AsyncApi.JsonText.Schema(string! json) -> ByteBard.AsyncAPI.Models.AsyncApiMultiFormatSchema!
 static Rocket.Surgery.LaunchPad.Events.AsyncApi.JsonText.Text(string! value) -> ByteBard.AsyncAPI.Models.Interfaces.IAsyncApiExtension!
+static Rocket.Surgery.LaunchPad.Events.AsyncApi.JsonText.Texts(System.Collections.Generic.IReadOnlyList<string!>! values) -> ByteBard.AsyncAPI.Models.Interfaces.IAsyncApiExtension!
 static Rocket.Surgery.LaunchPad.Events.AsyncApi.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rocket.Surgery.LaunchPad.Events.AsyncApi.UniqueName.Of(string! name, System.Func<string!, bool>! isTaken) -> string!

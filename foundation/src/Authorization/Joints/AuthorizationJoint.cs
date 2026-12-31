@@ -14,8 +14,8 @@ namespace Rocket.Surgery.LaunchPad.Authorization.Joints;
 ///     Implements the <see cref="IServiceJoint" />
 /// </summary>
 /// <remarks>
-///     It registers no <see cref="ICallerProvider" />: without one there is no caller. An application's own <see cref="IIdempotencyScope" /> is
-///     kept, and LaunchPad's default one for ASP.NET Core comes after this joint and finds one registered.
+///     It registers no <see cref="ICallerProvider" />, which <see cref="CallerProviderJoint" /> does where nothing else has. An application's own
+///     <see cref="IIdempotencyScope" /> is kept, and LaunchPad's default one for ASP.NET Core comes after this joint and finds one registered.
 /// </remarks>
 /// <seealso cref="IServiceJoint" />
 [PublicAPI]

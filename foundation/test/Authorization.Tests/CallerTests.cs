@@ -182,15 +182,12 @@ public class CallerTests
         await using var scope = application.Scope(Alice);
         var sender = scope.ServiceProvider.GetRequiredService<ISender>();
         var caller = scope.ServiceProvider.GetRequiredService<ScopeCaller>();
-        var message = new OnPaymentSettled.Message(1);
-        scope.ServiceProvider.GetRequiredService<Deliveries>().Delivered = message;
 
         await sender.Send(new Open.Request());
         await sender.Send(new Open.Request());
-        await sender.Send(message);
         await sender.Send(new NeedsScope.Request());
         await sender.Send(new SaysNothing.Request());
-        await caller.Asked.Should().BeEqualTo(5);
+        await caller.Asked.Should().BeEqualTo(4);
     }
 
     [Test]

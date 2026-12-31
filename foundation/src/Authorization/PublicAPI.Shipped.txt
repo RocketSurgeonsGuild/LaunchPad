@@ -34,6 +34,10 @@ Rocket.Surgery.LaunchPad.Authorization.ICallerProvider.GetCallerAsync(System.Thr
 Rocket.Surgery.LaunchPad.Authorization.Joints.AuthorizationJoint
 Rocket.Surgery.LaunchPad.Authorization.Joints.AuthorizationJoint.AuthorizationJoint() -> void
 Rocket.Surgery.LaunchPad.Authorization.Joints.AuthorizationJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.Authorization.Joints.CallerProviderJoint
+Rocket.Surgery.LaunchPad.Authorization.Joints.CallerProviderJoint.CallerProviderJoint() -> void
+Rocket.Surgery.LaunchPad.Authorization.Joints.CallerProviderJoint.Priority.get -> int
+Rocket.Surgery.LaunchPad.Authorization.Joints.CallerProviderJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
 Rocket.Surgery.LaunchPad.Authorization.RequireAnyScopeAttribute
 Rocket.Surgery.LaunchPad.Authorization.RequireAnyScopeAttribute.GetRequirements() -> System.Collections.Generic.IEnumerable<Microsoft.AspNetCore.Authorization.IAuthorizationRequirement!>!
 Rocket.Surgery.LaunchPad.Authorization.RequireAnyScopeAttribute.RequireAnyScopeAttribute(params string![]! scopes) -> void
@@ -51,6 +55,10 @@ Rocket.Surgery.LaunchPad.Authorization.RequireSignedInAttribute.RequireSignedInA
 Rocket.Surgery.LaunchPad.Authorization.Rivets.Exports
 Rocket.Surgery.LaunchPad.Authorization.RoleScopes
 Rocket.Surgery.LaunchPad.Authorization.RoleScopes.Add(string! role, params string![]! scopes) -> Rocket.Surgery.LaunchPad.Authorization.RoleScopes!
+Rocket.Surgery.LaunchPad.Authorization.RunAsServiceIdentityAttribute
+Rocket.Surgery.LaunchPad.Authorization.RunAsServiceIdentityAttribute.Name.get -> string!
+Rocket.Surgery.LaunchPad.Authorization.RunAsServiceIdentityAttribute.RunAsServiceIdentityAttribute(string! name, params string![]! scopes) -> void
+Rocket.Surgery.LaunchPad.Authorization.RunAsServiceIdentityAttribute.Scopes.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Rocket.Surgery.LaunchPad.Authorization.ServiceIdentity
 Rocket.Surgery.LaunchPad.Authorization.ServiceIdentity.Claims.get -> System.Collections.Generic.IReadOnlyList<System.Security.Claims.Claim!>!
 Rocket.Surgery.LaunchPad.Authorization.ServiceIdentity.Claims.init -> void
