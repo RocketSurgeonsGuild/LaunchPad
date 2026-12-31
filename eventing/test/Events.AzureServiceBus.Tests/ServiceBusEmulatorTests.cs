@@ -210,7 +210,7 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
         }
 
         await found[failing].DeadLetterReason.Should().BeEqualTo("MaxDeliveryCountExceeded");
-        await found[failing].ApplicationProperties["launchpad_retryReason"].Should().BeEqualTo("System.InvalidOperationException: The database is away.");
+        await found[failing].ApplicationProperties["launchpad_retryReason"].Should().BeEqualTo("System.InvalidOperationException");
         await host.Services.GetRequiredService<Handling>().All.Count(handled => handled.Event is RocketLaunched launched && launched.RocketId == failing).Should().BeEqualTo(10);
         await found[rejected].DeadLetterReason.Should().BeEqualTo("No such pad");
         await found[rejected].DeadLetterErrorDescription.Should().BeEqualTo("It was never built.");
@@ -241,14 +241,34 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
         await ids.All(id => id.Split('@') is [_, var enqueued] && DateTime.TryParse(enqueued, CultureInfo.InvariantCulture, out _)).Should().BeTrue();
     }
 
+    // The wait is twice as long as the lock lasts. An instance that lost the lock would get the event again before the wait is over.
+    [Test]
+    public async Task Should_Keep_The_Lock_Of_What_Waits()
+    {
+        await SubscribeWithAShortLock();
+        using var host = await Application.Start(postgreSql, emulator.ConnectionString, emulator.AdministrationConnectionString, options => options.RetryDelay = TimeSpan.FromSeconds(13));
+        var handling = host.Services.GetRequiredService<Handling>();
+        List<(int DeliveryCount, DateTimeOffset Time)> deliveries = [];
+        handling.Answer = (handled, _) =>
+        {
+            if (handled.Event is not RocketLaunched) return Task.FromResult<Outcome>(new Done());
+            deliveries.Add((handled.Message.DeliveryCount, DateTimeOffset.UtcNow));
+            return Task.FromResult<Outcome>(handled.Message.DeliveryCount == 1 ? new Retry() : new Done());
+        };
+
+        await host.Launch(new(Guid.NewGuid(), "39A", LaunchWindow.Primary));
+        await Next(handling, handled => handled is { Event: RocketLaunched, Message.DeliveryCount: 2 });
+        await host.StopAsync(Cancellation);
+
+        await deliveries.Select(delivery => delivery.DeliveryCount).Should().BeEquivalentTo([1, 2]);
+        await ( deliveries[1].Time - deliveries[0].Time ).Should().BeGreaterThan(TimeSpan.FromSeconds(12.5));
+    }
+
     // The handler takes twice as long as the lock lasts, and the application is told to stop in the meantime.
     [Test]
     public async Task Should_Keep_The_Lock_Of_What_It_Handles_While_It_Stops()
     {
-        var administration = new ServiceBusAdministrationClient(emulator.AdministrationConnectionString);
-        if (!await administration.TopicExistsAsync("RocketLaunched", Cancellation)) await administration.CreateTopicAsync("RocketLaunched", Cancellation);
-        if (await administration.SubscriptionExistsAsync("RocketLaunched", "launch-control", Cancellation)) await administration.DeleteSubscriptionAsync("RocketLaunched", "launch-control", Cancellation);
-        await administration.CreateSubscriptionAsync(new CreateSubscriptionOptions("RocketLaunched", "launch-control") { LockDuration = TimeSpan.FromSeconds(6) }, Cancellation);
+        await SubscribeWithAShortLock();
         using var host = await Application.Start(postgreSql, emulator.ConnectionString, emulator.AdministrationConnectionString);
         var handling = host.Services.GetRequiredService<Handling>();
         handling.Answer = async (handled, cancellationToken) =>
@@ -266,6 +286,14 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
         await using var receiver = client.CreateReceiver("RocketLaunched", "launch-control");
         // It is gone, and not only locked: a peek shows what is locked too.
         await ( await receiver.PeekMessageAsync(cancellationToken: Cancellation) is null ).Should().BeTrue();
+    }
+
+    private async Task SubscribeWithAShortLock()
+    {
+        var administration = new ServiceBusAdministrationClient(emulator.AdministrationConnectionString);
+        if (!await administration.TopicExistsAsync("RocketLaunched", Cancellation)) await administration.CreateTopicAsync("RocketLaunched", Cancellation);
+        if (await administration.SubscriptionExistsAsync("RocketLaunched", "launch-control", Cancellation)) await administration.DeleteSubscriptionAsync("RocketLaunched", "launch-control", Cancellation);
+        await administration.CreateSubscriptionAsync(new CreateSubscriptionOptions("RocketLaunched", "launch-control") { LockDuration = TimeSpan.FromSeconds(6) }, Cancellation);
     }
 
     private static async Task<Handled> Next(Handling handling, Func<Handled, bool> expected)

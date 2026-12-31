@@ -5,6 +5,8 @@ using System.Text.Json.Serialization.Metadata;
 using Keryx;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace Rocket.Surgery.LaunchPad.Events;
@@ -39,7 +41,7 @@ public static class EventReceiver
 
         var json = Metadata<TEvent>(services);
         RequireMediator<TEvent>(services);
-        return new EventReceiver<TEvent, TRequest>(services.GetRequiredService<IServiceScopeFactory>(), eventName, json, request);
+        return new EventReceiver<TEvent, TRequest>(services.GetRequiredService<IServiceScopeFactory>(), eventName, json, request, services.GetService<ILogger<IEventReceiver>>() ?? NullLogger<IEventReceiver>.Instance);
     }
 
     private static JsonTypeInfo<TEvent> Metadata<TEvent>(IServiceProvider services) =>
@@ -73,7 +75,13 @@ public static class EventReceiver
     }
 }
 
-internal sealed class EventReceiver<TEvent, TRequest>(IServiceScopeFactory scopes, string eventName, JsonTypeInfo<TEvent> json, Func<TEvent, IncomingEvent, TRequest> request) : IEventReceiver
+internal sealed partial class EventReceiver<TEvent, TRequest>(
+    IServiceScopeFactory scopes,
+    string eventName,
+    JsonTypeInfo<TEvent> json,
+    Func<TEvent, IncomingEvent, TRequest> request,
+    ILogger<IEventReceiver> logger
+) : IEventReceiver
     where TEvent : notnull
     where TRequest : Received<TEvent>
 {
@@ -93,10 +101,12 @@ internal sealed class EventReceiver<TEvent, TRequest>(IServiceScopeFactory scope
         {
             received = JsonSerializer.Deserialize(incoming.Content.Span, json);
         }
-        // The same message can't be read the next time either, whatever reading it threw.
-        catch (Exception e)
+        // The same message can't be read the next time either. Anything else, such as what a converter of the application throws, is no fault of
+        // the message's, and may be over by the next delivery.
+        catch (Exception e) when (e is JsonException || LacksType(e))
         {
-            return new Reject(RejectReasons.Unreadable) { Description = e.Message };
+            LogUnreadable(e, eventName, incoming.Id);
+            return new Reject(RejectReasons.Unreadable) { Description = e.GetType().FullName };
         }
 
         if (received is null) return new Reject(RejectReasons.Unreadable) { Description = "The body of the message is null." };
@@ -108,4 +118,26 @@ internal sealed class EventReceiver<TEvent, TRequest>(IServiceScopeFactory scope
             return await scope.ServiceProvider.GetRequiredService<ISender>().Send(request(received, incoming), cancellationToken).ConfigureAwait(false);
         }
     }
+
+    // System.Text.Json calls a value not supported that doesn't say which derived type it is, or says it too late, although it is the message that
+    // is wrong. What a converter throws has a stack trace, and what System.Text.Json says itself doesn't, as it only puts the path around it.
+    private bool LacksType(Exception exception) => exception is NotSupportedException { InnerException: not { StackTrace: { } } } && HasDerivedTypes(json, []);
+
+    // Whether the event is, or has in it, a type that only its derived types can be read as.
+    private static bool HasDerivedTypes(JsonTypeInfo type, HashSet<Type> seen)
+    {
+        if (!seen.Add(type.Type)) return false;
+        if (type is { Type.IsAbstract: true, PolymorphismOptions: { } }) return true;
+        IEnumerable<Type?> parts =
+        [
+            type.ElementType,
+            .. type.Properties.Select(property => property.PropertyType),
+            .. type.PolymorphismOptions?.DerivedTypes.Select(derived => derived.DerivedType) ?? [],
+            .. type.Kind == JsonTypeInfoKind.Union ? type.UnionCases.Select(c => c.CaseType) : [],
+        ];
+        return parts.Any(part => part is { } && type.Options.TryGetTypeInfo(part, out var info) && HasDerivedTypes(info, seen));
+    }
+
+    [LoggerMessage(LogLevel.Error, "The body of {EventName} ({CloudEventId}) can't be read as the event")]
+    private partial void LogUnreadable(Exception exception, string eventName, string cloudEventId);
 }

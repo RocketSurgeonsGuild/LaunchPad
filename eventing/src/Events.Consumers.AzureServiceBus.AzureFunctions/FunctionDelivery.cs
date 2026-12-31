@@ -13,19 +13,11 @@ namespace Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctio
 /// </remarks>
 internal sealed partial class FunctionDelivery : EventDelivery, IAsyncDisposable
 {
-    // The shortest and the longest lock a subscription can have.
-    private static readonly TimeSpan _shortestLock = TimeSpan.FromSeconds(5);
-    private static readonly TimeSpan _longestLock = TimeSpan.FromMinutes(5);
-    private static readonly TimeSpan _nextTry = TimeSpan.FromSeconds(1);
-
     private readonly ServiceBusMessageActions _actions;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<FunctionDelivery> _logger;
     private readonly CancellationToken _stopping;
-    private readonly CancellationTokenSource _lost = new();
-    private readonly CancellationTokenSource _done = new();
-    private readonly TimeSpan _maxRenewal;
-    private readonly Task _renewing;
+    private readonly MessageLock _lock;
     // Shorter by what the application took to start.
     private TimeSpan? _maxDuration;
     private Exception? _error;
@@ -52,16 +44,15 @@ internal sealed partial class FunctionDelivery : EventDelivery, IAsyncDisposable
     {
         _actions = actions;
         _maxDuration = maxDuration;
-        _maxRenewal = maxRenewal;
         _timeProvider = timeProvider;
         _logger = logger;
         _stopping = stopping;
-        _renewing = RenewAsync();
+        _lock = new(message.LockedUntil, RenewAsync, maxRenewal, timeProvider, OnLost);
     }
 
     public override TimeSpan? MaxDuration => _maxDuration;
 
-    public override CancellationToken Lost => _lost.Token;
+    public override CancellationToken Lost => _lock.Lost;
 
     public override CancellationToken Stopping => _stopping;
 
@@ -104,13 +95,7 @@ internal sealed partial class FunctionDelivery : EventDelivery, IAsyncDisposable
 
     public override Task AbandonAsync(Dictionary<string, object>? properties) => SettleAsync(_actions.AbandonMessageAsync(Message, properties, CancellationToken.None));
 
-    public async ValueTask DisposeAsync()
-    {
-        await _done.CancelAsync().ConfigureAwait(false);
-        await _renewing.ConfigureAwait(false);
-        _done.Dispose();
-        _lost.Dispose();
-    }
+    public ValueTask DisposeAsync() => _lock.DisposeAsync();
 
     private async Task SettleAsync(Task settling)
     {
@@ -126,57 +111,17 @@ internal sealed partial class FunctionDelivery : EventDelivery, IAsyncDisposable
         }
     }
 
-    private async Task RenewAsync()
+    // The host doesn't say when the lock ends then.
+    private async Task<DateTimeOffset?> RenewAsync(CancellationToken cancellationToken)
     {
-        var now = _timeProvider.GetUtcNow();
-        var last = now + _maxRenewal;
-        var left = Message.LockedUntil - now;
-        var duration = TimeSpan.FromTicks(Math.Clamp(left.Ticks, _shortestLock.Ticks, _longestLock.Ticks));
-        var end = now + duration;
-        // A worker that is busy or just started gets the message late, when there may be little left of the lock.
-        var next = left > TimeSpan.Zero ? TimeSpan.FromTicks(Math.Min(left.Ticks, duration.Ticks)) / 2 : TimeSpan.Zero;
-        while (true)
-        {
-            await Task.Delay(next, _timeProvider, _done.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-            if (_done.IsCancellationRequested) return;
+        await _actions.RenewMessageLockAsync(Message, cancellationToken).ConfigureAwait(false);
+        return null;
+    }
 
-            now = _timeProvider.GetUtcNow();
-            if (now >= last)
-            {
-                // Another instance gets the event when the lock ends.
-                if (end > now) await Task.Delay(end - now, _timeProvider, _done.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-                if (_done.IsCancellationRequested) return;
-                LogTooLong(EventId);
-                await _lost.CancelAsync().ConfigureAwait(false);
-                return;
-            }
-
-            try
-            {
-                // Until the lock's end nobody else gets the event, so a handler isn't stopped for a connection that was away for a moment.
-                using var renewal = new CancellationTokenSource(end > now ? end - now : TimeSpan.Zero, _timeProvider);
-                using var either = CancellationTokenSource.CreateLinkedTokenSource(renewal.Token, _done.Token);
-                await _actions.RenewMessageLockAsync(Message, either.Token).WaitAsync(either.Token).ConfigureAwait(false);
-                end = now + duration;
-                next = duration / 2;
-            }
-            catch (Exception) when (_done.IsCancellationRequested)
-            {
-                return;
-            }
-            catch (Exception e)
-            {
-                left = end - _timeProvider.GetUtcNow();
-                if (left <= TimeSpan.Zero)
-                {
-                    LogLost(e, EventId);
-                    await _lost.CancelAsync().ConfigureAwait(false);
-                    return;
-                }
-
-                next = left < _nextTry ? left : _nextTry;
-            }
-        }
+    private void OnLost(Exception? exception)
+    {
+        if (exception is null) LogTooLong(EventId);
+        else LogLost(exception, EventId);
     }
 
     [LoggerMessage(LogLevel.Warning, "The handler of the event {CloudEventId} goes on although its time is over; the event is delivered again")]

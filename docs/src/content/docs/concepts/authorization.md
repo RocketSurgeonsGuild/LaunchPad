@@ -293,7 +293,8 @@ the operation to all of them. Reference it in the application, beside the packag
 - **The user of a WebSocket is the `HttpContext.User` of its connection.** HotChocolate's `DefaultSocketSessionInterceptor` reads it for each
   operation. Derive yours from it, and set that user in `OnConnectAsync` if your clients send their token in the first message. One
   that overrides `OnRequestAsync` and doesn't call its base has no caller, and guarded requests are refused.
-- **A subscription keeps the user it began with**, also after their token expired. Close the connection to end it.
+- **A subscription keeps the user it began with**, also after their token expired. Close the connection to end it. An
+  [event host](../events/#who-receives-an-event) does that itself.
 - **A data loader with a service scope of its own has no caller**, and HotChocolate's `[DataLoader]` methods have one unless they say
   `ServiceScope = DataLoaderServiceScope.OriginalScope`. Set that on one that sends guarded requests.
 - **Take `ISender` as a parameter of the field's method, not in the constructor of its class.** HotChocolate makes a resolver class once, with the

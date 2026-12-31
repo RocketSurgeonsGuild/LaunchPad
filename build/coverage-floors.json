@@ -41,11 +41,11 @@
   },
   "Rocket.Surgery.LaunchPad.Events.Consumers": {
     "lines": 96,
-    "branches": 88
+    "branches": 92
   },
   "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus": {
     "lines": 97,
-    "branches": 76
+    "branches": 81
   },
   "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions": {
     "lines": 86,
@@ -73,7 +73,7 @@
   },
   "Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents": {
     "lines": 93,
-    "branches": 80
+    "branches": 88
   },
   "Rocket.Surgery.LaunchPad.Events.Producers.SignalR": {
     "lines": 95,

@@ -8,7 +8,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
 
 namespace Events.AzureServiceBus.Tests;
@@ -155,7 +157,8 @@ public class InboxHostTests(DatabaseServer server)
     public async Task Should_Say_Why_An_Event_Fails_Whose_Handler_Caught_A_Failed_Statement()
     {
         using var broker = new FakeServiceBus();
-        using var host = await Start(broker);
+        var log = new LogOf<EventDeliveryHandler>();
+        using var host = await Start(broker, services => services.AddSingleton<ILogger<EventDeliveryHandler>>(log));
         var holds = host.Services.GetRequiredService<Holds>();
         host.Services.GetRequiredService<Handling>().Answer = async (handled, cancellationToken) =>
         {
@@ -168,7 +171,8 @@ public class InboxHostTests(DatabaseServer server)
 
         var settled = await broker.Settlement();
         await settled.Outcome.Should().BeEqualTo("abandoned");
-        await settled.Reason!.Should().Contain(server.Failure.Reason);
+        await settled.Reason.Should().BeEqualTo("System.InvalidOperationException");
+        await log.Entries.Any(entry => entry.Exception?.Message.Contains(server.Failure.Reason, StringComparison.Ordinal) is true).Should().BeTrue();
         await ( await broker.Settlement() ).Outcome.Should().BeEqualTo("completed");
         await host.StopAsync(Cancellation);
     }

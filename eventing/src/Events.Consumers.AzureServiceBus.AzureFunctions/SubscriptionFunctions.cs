@@ -62,7 +62,7 @@ internal sealed partial class SubscriptionFunctions(
 
         // Only what the application set itself: the defaults are for an application that is always running.
         var (settings, defaults) = (options.Value, new AzureServiceBusOptions());
-        if (settings.MaxConcurrentEvents != defaults.MaxConcurrentEvents) LogConcurrency();
+        if (settings.MaxConcurrentEvents != defaults.MaxConcurrentEvents || settings.MaxWaitingEvents != defaults.MaxWaitingEvents || settings.CountWaitingEvents) LogConcurrency();
         if (settings.MaxHandlingTime != defaults.MaxHandlingTime && MaxDuration is { } limit && settings.MaxHandlingTime > limit) LogHandlingTime(settings.MaxHandlingTime, limit);
         if (!HasConnection(triggerOptions.Value.Connection)) LogConnection(triggerOptions.Value.Connection);
         if (!StopsReceivingFirst) LogDrain(DrainSetting);
@@ -137,7 +137,7 @@ internal sealed partial class SubscriptionFunctions(
     [LoggerMessage(LogLevel.Warning, "Set the application setting {Setting} to true. Without it Azure Functions goes on receiving for a moment when it stops the application, and an event that waits or is handled then can use up its deliveries and end in the dead-letter queue")]
     private partial void LogDrain(string setting);
 
-    [LoggerMessage(LogLevel.Warning, "AzureServiceBusOptions.MaxConcurrentEvents has no effect in Azure Functions: extensions.serviceBus.maxConcurrentCalls in host.json says how many events an instance handles at a time")]
+    [LoggerMessage(LogLevel.Warning, "AzureServiceBusOptions.MaxConcurrentEvents, MaxWaitingEvents and CountWaitingEvents have no effect in Azure Functions: extensions.serviceBus.maxConcurrentCalls in host.json says how many events an instance handles at a time, those that wait for a retry included")]
     private partial void LogConcurrency();
 
     [LoggerMessage(LogLevel.Warning, "AzureServiceBusOptions.MaxHandlingTime is {MaxHandlingTime}, but a handler gets {Limit} at the most, as functionTimeout in host.json ends the function")]

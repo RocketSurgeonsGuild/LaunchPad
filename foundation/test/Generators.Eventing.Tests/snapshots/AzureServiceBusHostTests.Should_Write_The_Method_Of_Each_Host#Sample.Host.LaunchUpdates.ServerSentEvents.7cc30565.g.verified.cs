@@ -30,7 +30,7 @@ namespace Sample.Host
             ArgumentNullException.ThrowIfNull(services);
             global::Rocket.Surgery.LaunchPad.Events.EventPublisherServiceCollectionExtensions.AddLaunchPadEvents(services);
             global::Rocket.Surgery.LaunchPad.Events.EventHostServiceCollectionExtensions.AddEventHost(services, __Metadata);
-            services.TryAddSingleton<__Clients>();
+            global::Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsEventHost.AddClients<__Clients>(services);
             services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.RocketLaunched>, global::Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.RocketLaunched>>(static provider => new global::Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.RocketLaunched>(provider.GetRequiredService<__Clients>(), "RocketLaunched")));
             return services;
         }

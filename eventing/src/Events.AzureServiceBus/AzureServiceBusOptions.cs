@@ -70,8 +70,8 @@ public sealed class AzureServiceBusOptions
     public bool Receive { get; set; } = true;
 
     /// <summary>
-    ///     How many events of one subscription this instance handles at a time, ten by default. An event that waits to be delivered again
-    ///     counts until its delay is over, so an instance whose handlers all fail stops taking more.
+    ///     How many events of one subscription this instance handles at a time, ten by default. Those that wait to be delivered again have a limit
+    ///     of their own, <see cref="MaxWaitingEvents" />.
     /// </summary>
     public int MaxConcurrentEvents
     {
@@ -82,6 +82,27 @@ public sealed class AzureServiceBusOptions
             field = value;
         }
     } = 10;
+
+    /// <summary>
+    ///     How many events of one subscription can wait on this instance to be delivered again, while it goes on with others, 100 by default. Each
+    ///     stays locked to the instance and in its memory. One more counts towards <see cref="MaxConcurrentEvents" /> while it waits, so an
+    ///     instance whose handlers all fail stops taking events once it has this many and those.
+    /// </summary>
+    public int MaxWaitingEvents
+    {
+        get;
+        set
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
+            field = value;
+        }
+    } = 100;
+
+    /// <summary>
+    ///     Whether every event that waits to be delivered again counts towards <see cref="MaxConcurrentEvents" />, which it doesn't by default. An
+    ///     instance then stops taking events as soon as that many wait, and <see cref="MaxWaitingEvents" /> has no effect.
+    /// </summary>
+    public bool CountWaitingEvents { get; set; }
 
     /// <summary>
     ///     How long a handler may take, five minutes by default. The event stays locked to this instance for as long. After that the handler's
