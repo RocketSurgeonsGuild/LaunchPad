@@ -24,8 +24,8 @@ package a type comes from. There are two exceptions:
   `Rocket.Surgery.LaunchPad.Validation` for validation, and `Rocket.Surgery.LaunchPad.EntityFramework` for the options of a `DbContext` in its
   migrations.
 
-The Azure packages of events don't follow the rule yet: `AzureFunctions.Events` has its joint below `Rocket.Surgery.LaunchPad.AzureFunctions`, and the
-joints of `AzureServiceBus.AzureFunctions` are below `Rocket.Surgery.LaunchPad.AzureServiceBus`.
+One package of events doesn't follow the rule yet: the joints of `AzureServiceBus.AzureFunctions` are below
+`Rocket.Surgery.LaunchPad.AzureServiceBus`.
 
 ## The packages the SDK chooses
 
@@ -63,7 +63,7 @@ the project, or a library it uses, declares an event host.
 | The project has                                                                                                                                                                                        | The SDK adds                                      | Left out by                                                                |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | -------------------------------------------------------------------------- |
 | `Azure.Messaging.ServiceBus`, in an ASP.NET Core application                                                                                                                                           | `Rocket.Surgery.LaunchPad.AzureServiceBus`        | `LaunchPadEnableAzureServiceBus`                                           |
-| `Rocket.Surgery.LaunchPad.AzureServiceBus`, added or referenced, and `Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.SqlServer` or `Microsoft.EntityFrameworkCore.Sqlite`      | `Rocket.Surgery.LaunchPad.EntityFramework.Events` | `LaunchPadEnableEntityFrameworkEvents` or `LaunchPadEnableAzureServiceBus` |
+| `Rocket.Surgery.LaunchPad.AzureServiceBus`, added or referenced, and `Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.SqlServer` or `Microsoft.EntityFrameworkCore.Sqlite`      | `Rocket.Surgery.LaunchPad.Events.EntityFramework` | `LaunchPadEnableEventsEntityFramework` or `LaunchPadEnableAzureServiceBus` |
 | `Rocket.Surgery.LaunchPad.AzureServiceBus`, added or referenced, and `Keryx`                                                                                                                           | `Rocket.Surgery.LaunchPad.Events.Consumers`       | `LaunchPadEnableEventsConsumers` or `LaunchPadEnableAzureServiceBus`       |
 | a reference to `Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents`, `Rocket.Surgery.LaunchPad.Events.Producers.SignalR` or `Rocket.Surgery.LaunchPad.AzureServiceBus`, in any kind of project | `Rocket.Surgery.LaunchPad.Events.AsyncApi`        | `LaunchPadEnableEventsAsyncApi`                                            |
 | `Rocket.Surgery.LaunchPad.AzureServiceBus` added by the first rule, unless `PublishAot` or `IsAotCompatible`                                                                                           | `Rocket.Surgery.LaunchPad.Events.AsyncApi`        | `LaunchPadEnableEventsAsyncApi` or `LaunchPadEnableAzureServiceBus`        |
@@ -71,12 +71,12 @@ the project, or a library it uses, declares an event host.
 - **Reference `Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents` and `Rocket.Surgery.LaunchPad.Events.Producers.SignalR` yourself.** Every ASP.NET Core application has
   server-sent events and SignalR from the shared framework, so no reference tells an application with event hosts from any other. LPAD4002
   says which package is missing.
-- **Reference `Rocket.Surgery.LaunchPad.AzureFunctions.Events` yourself too.** It adds a function to the application and turns the background
+- **Reference `Rocket.Surgery.LaunchPad.Events.AzureFunctions` yourself too.** It adds a function to the application and turns the background
   service of the outbox and the inbox off there, so the SDK never adds it.
 - **Reference `Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions` yourself too**, in an Azure Functions application that
   [receives events](../events/#receiving-in-azure-functions). It adds a function for each of them. With `Keryx` beside it the SDK adds
   `Rocket.Surgery.LaunchPad.Events.Consumers`, and with the provider of Entity Framework Core for PostgreSQL, SQL Server or SQLite the inbox,
-  `Rocket.Surgery.LaunchPad.EntityFramework.Events`.
+  `Rocket.Surgery.LaunchPad.Events.EntityFramework`.
 - **An application that only receives, without a database,** sets `Inbox = false` on its event hosts, as the [inbox](../events/#handled-once) needs a `DbContext`. LPAD4040 and LPAD4041 say so.
 - **A library that has only handlers of received events** references `Rocket.Surgery.LaunchPad.Events.Consumers` itself, as it has no transport.
 - **`Rocket.Surgery.LaunchPad.Events.AsyncApi` needs the ASP.NET Core shared framework**, also in a worker or a library, and in whatever uses that

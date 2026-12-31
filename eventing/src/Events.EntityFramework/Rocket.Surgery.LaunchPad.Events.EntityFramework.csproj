@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <PackageDescription>The outbox and the inbox of LaunchPad's event hosts on Entity Framework Core, tested on PostgreSQL, SQL Server and SQLite: a published event is saved with the application's own changes and sent to the broker once they are committed, and a received event is handled once.</PackageDescription>
+        <PackageTags>$(PackageTags);entityframeworkcore;efcore;events;outbox;inbox;postgresql;sqlserver;sqlite</PackageTags>
+        <LaunchPadJointUsings>false</LaunchPadJointUsings>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\Events\Rocket.Surgery.LaunchPad.Events.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="Events.EntityFramework.Tests" />
+    </ItemGroup>
+</Project>

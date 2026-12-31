@@ -270,8 +270,8 @@ the AOT compatible one. A package whose dependencies aren't usable under native 
 | `Rocket.Surgery.LaunchPad.Events.Producers.SignalR`          | yes        | The event hosts' hubs over JSON. ASP.NET Core's MessagePack protocol for SignalR doesn't support native AOT.                                                                                 |
 | `Rocket.Surgery.LaunchPad.AzureServiceBus`                   | yes        | Sending needs the outbox too, which isn't supported (below). An event host that only receives works with `Inbox = false`.                                                                    |
 | `Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions`    | **no**     | The Service Bus triggers: the Azure Functions worker doesn't support native AOT.                                                                                                             |
-| `Rocket.Surgery.LaunchPad.EntityFramework.Events`            | **no**     | The outbox and the inbox: Entity Framework Core doesn't support native AOT yet (below).                                                                                                      |
-| `Rocket.Surgery.LaunchPad.AzureFunctions.Events`             | **no**     | The timer that sends the outbox, which isn't supported (below).                                                                                                                              |
+| `Rocket.Surgery.LaunchPad.Events.EntityFramework`            | **no**     | The outbox and the inbox: Entity Framework Core doesn't support native AOT yet (below).                                                                                                      |
+| `Rocket.Surgery.LaunchPad.Events.AzureFunctions`             | **no**     | The timer that sends the outbox, which isn't supported (below).                                                                                                                              |
 | `Rocket.Surgery.LaunchPad.StrawberryShake`                   | yes        |                                                                                                                                                                                              |
 | `Rocket.Surgery.LaunchPad.NodaTime`                          | yes        | LaunchPad's own System.Text.Json converters for every NodaTime type; NodaTime.Serialization.SystemTextJson isn't AOT compatible yet.                                                         |
 | `Rocket.Surgery.LaunchPad.Spatial`                           | yes        | Geometries only: GeoJSON features aren't supported under native AOT (below).                                                                                                                 |
@@ -290,7 +290,7 @@ native AOT as under JIT.
 only in an application that uses them; `Rocket.Surgery.LaunchPad.AspNetCore` alone gives Minimal APIs and problem details.
 
 **Entity Framework Core.** Its support for native AOT is experimental: it needs every query compiled ahead of time, and builds no model from
-the application's types at run time. `Rocket.Surgery.LaunchPad.EntityFramework.Events` is built on it, so an application with an event host over
+the application's types at run time. `Rocket.Surgery.LaunchPad.Events.EntityFramework` is built on it, so an application with an event host over
 Azure Service Bus can't be published with `PublishAot`, unless the host only receives and turns its
 [inbox](../../concepts/events/#handled-once) off.
 

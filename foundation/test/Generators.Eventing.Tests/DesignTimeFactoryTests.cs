@@ -7,7 +7,7 @@ using Rocket.Surgery.Extensions.Testing.SourceGenerators;
 using Rocket.Surgery.LaunchPad.Analyzers.EntityFramework;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
 using Rocket.Surgery.LaunchPad.AzureServiceBus;
-using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 
 namespace Generators.Eventing.Tests;
 
@@ -134,7 +134,7 @@ public class DesignTimeFactoryTests() : EventHostTest()
         #nullable enable
         using Microsoft.EntityFrameworkCore;
         using Microsoft.EntityFrameworkCore.Design;
-        using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+        using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 
         """;
 
@@ -143,7 +143,7 @@ public class DesignTimeFactoryTests() : EventHostTest()
         using Microsoft.EntityFrameworkCore;
         using Microsoft.EntityFrameworkCore.Design;
         using Rocket.Surgery.LaunchPad.EntityFramework;
-        using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+        using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 
         {{JointBuilder}}
 

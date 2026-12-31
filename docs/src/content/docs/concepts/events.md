@@ -154,7 +154,7 @@ In an ASP.NET Core application, reference Azure's client library and the provide
 ```
 
 For these the [LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.AzureServiceBus` and
-`Rocket.Surgery.LaunchPad.EntityFramework.Events`. A worker, or a library that has the event host, references
+`Rocket.Surgery.LaunchPad.Events.EntityFramework`. A worker, or a library that has the event host, references
 `Rocket.Surgery.LaunchPad.AzureServiceBus` in place of Azure's library, and the SDK adds the outbox. Without the SDK, reference both packages
 yourself.
 
@@ -265,7 +265,7 @@ its entities, or a Joint of the project that calls `ConfigureDbContext`. It has 
 
 The outbox and the inbox use Entity Framework Core alone, so they need a relational database and no particular one. They are tested on
 **PostgreSQL**, **[SQL Server](#sql-server)** and **[SQLite](#sqlite)**. The SDK adds the package beside the providers of these three; beside
-another one, reference `Rocket.Surgery.LaunchPad.EntityFramework.Events` yourself.
+another one, reference `Rocket.Surgery.LaunchPad.Events.EntityFramework` yourself.
 
 When the application starts, it checks what they count on: a query must neither see what another transaction has not committed yet, nor wait
 for it. It writes a row in a transaction, looks for it from a second connection, and rolls the transaction back. When the database fails this,
@@ -283,7 +283,7 @@ Once you have tried it out, turn the warning off by its log category, which has 
 {
     "Logging": {
         "LogLevel": {
-            "Rocket.Surgery.LaunchPad.EntityFramework.Events.EventsDatabase": "None"
+            "Rocket.Surgery.LaunchPad.Events.EntityFramework.EventsDatabase": "None"
         }
     }
 }
@@ -381,7 +381,7 @@ killed, another one takes over once the lease has ended.
 ### Sending from Azure Functions
 
 An Azure Functions application can send the outbox on a timer, and delete old events from the [inbox](#handled-once): beside the background services of another application, or in their place where no
-application is always running. Reference `Rocket.Surgery.LaunchPad.AzureFunctions.Events` in it, along with the packages and the event hosts
+application is always running. Reference `Rocket.Surgery.LaunchPad.Events.AzureFunctions` in it, along with the packages and the event hosts
 of the application that publishes. The package has the function, `LaunchPadOutbox`; the application only sets its schedule, in the application
 setting `LaunchPadOutboxSchedule`:
 

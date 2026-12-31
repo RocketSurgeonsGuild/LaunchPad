@@ -17,7 +17,7 @@ public class SdkEventPackageTests(string targetFramework)
     private const string AsyncApi = "Rocket.Surgery.LaunchPad.Events.AsyncApi";
     private const string AzureServiceBus = "Rocket.Surgery.LaunchPad.AzureServiceBus";
     private const string AzureFunctions = "Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions";
-    private const string Outbox = "Rocket.Surgery.LaunchPad.EntityFramework.Events";
+    private const string Outbox = "Rocket.Surgery.LaunchPad.Events.EntityFramework";
     private const string Receiving = "Rocket.Surgery.LaunchPad.Events.Consumers";
     private const string ServerSentEvents = "Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents";
     private const string SignalR = "Rocket.Surgery.LaunchPad.Events.Producers.SignalR";
@@ -58,7 +58,7 @@ public class SdkEventPackageTests(string targetFramework)
     [Arguments(HostModel.GenericHost, Keryx)]
     [Arguments(HostModel.AspNetCore, "Microsoft.AspNetCore.SignalR.StackExchangeRedis")]
     [Arguments(HostModel.None, "Rocket.Surgery.LaunchPad.Events")]
-    [Arguments(HostModel.GenericHost, "Rocket.Surgery.LaunchPad.AzureFunctions.Events")]
+    [Arguments(HostModel.GenericHost, "Rocket.Surgery.LaunchPad.Events.AzureFunctions")]
     [Arguments(HostModel.GenericHost, "Microsoft.Azure.Functions.Worker.Extensions.ServiceBus")]
     public async Task Should_Not_Add_An_Event_Package_Without_A_Transport(HostModel host, string? package) =>
         await ( await Added(host, package is null ? [] : [package]) ).Should().BeEmpty();
@@ -148,7 +148,7 @@ public class SdkEventPackageTests(string targetFramework)
     /// </summary>
     [Test]
     [Arguments("LaunchPadEnableEventsAsyncApi", new[] { AzureServiceBus, Outbox, Receiving })]
-    [Arguments("LaunchPadEnableEntityFrameworkEvents", new[] { AzureServiceBus, Receiving, AsyncApi })]
+    [Arguments("LaunchPadEnableEventsEntityFramework", new[] { AzureServiceBus, Receiving, AsyncApi })]
     [Arguments("LaunchPadEnableEventsConsumers", new[] { AzureServiceBus, Outbox, AsyncApi })]
     [Arguments("LaunchPadEnableAzureServiceBus", new string[0])]
     public async Task Should_Leave_A_Package_Out_When_Opted_Out(string property, string[] expected) =>
@@ -355,7 +355,7 @@ public class SdkEventPackageTests(string targetFramework)
         foreach (var package in packages) project.ItemPackageReference(package);
         tree.AddProject("app", host, project);
 
-        string[] events = [AsyncApi, AzureServiceBus, Outbox, Receiving, ServerSentEvents, SignalR, "Rocket.Surgery.LaunchPad.Events", "Rocket.Surgery.LaunchPad.AzureFunctions.Events", AzureFunctions];
+        string[] events = [AsyncApi, AzureServiceBus, Outbox, Receiving, ServerSentEvents, SignalR, "Rocket.Surgery.LaunchPad.Events", "Rocket.Surgery.LaunchPad.Events.AzureFunctions", AzureFunctions];
         var references = ( await tree.Evaluate("app", Cancellation) ).PackageReferences;
         return [.. events.Where(z => references.Contains($"{z} {{LaunchPadVersion}} (SDK)"))];
     }

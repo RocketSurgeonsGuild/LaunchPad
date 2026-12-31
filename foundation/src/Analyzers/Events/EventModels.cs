@@ -120,12 +120,12 @@ internal static class EventNames
     public const string AzureServiceBusOptions = AzureServiceBusNamespace + ".AzureServiceBusOptions";
 
     /// <summary>The package with the outbox a host over a broker needs to send events, and with the inbox of one that receives them.</summary>
-    public const string OutboxPackage = "Rocket.Surgery.LaunchPad.EntityFramework.Events";
+    public const string OutboxPackage = "Rocket.Surgery.LaunchPad.Events.EntityFramework";
 
     /// <summary>The name of that package's assembly, which an assembly that uses it references.</summary>
-    public const string OutboxAssembly = "Rocket.Surgery.LaunchPad.EntityFramework.Events";
+    public const string OutboxAssembly = "Rocket.Surgery.LaunchPad.Events.EntityFramework";
 
-    public const string OutboxNamespace = "Rocket.Surgery.LaunchPad.EntityFramework.Events";
+    public const string OutboxNamespace = "Rocket.Surgery.LaunchPad.Events.EntityFramework";
     public const string OutboxExtensions = OutboxNamespace + ".OutboxServiceCollectionExtensions";
     public const string InboxExtensions = OutboxNamespace + ".InboxServiceCollectionExtensions";
 

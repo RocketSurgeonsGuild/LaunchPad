@@ -158,7 +158,7 @@ public class DesignTimeFactoryFixTests() : GeneratorTest()
     public async Task Should_Report_A_Factory_That_Leaves_Out_The_Outbox_Of_A_Referenced_Event_Host()
     {
         // The code the generator writes for the host uses the package of the outbox.
-        const string library = "public class LaunchContext(DbContextOptions<LaunchContext> options) : DbContext(options); [EventHost(EventTransport.AzureServiceBus)] [Sends<string>] public static partial class LaunchEvents { static partial void Register(); static partial void Register() => typeof(Rocket.Surgery.LaunchPad.EntityFramework.Events.EventsModelBuilderExtensions).ToString(); }";
+        const string library = "public class LaunchContext(DbContextOptions<LaunchContext> options) : DbContext(options); [EventHost(EventTransport.AzureServiceBus)] [Sends<string>] public static partial class LaunchEvents { static partial void Register(); static partial void Register() => typeof(Rocket.Surgery.LaunchPad.Events.EntityFramework.EventsModelBuilderExtensions).ToString(); }";
         var result = await Fixes(new() { Context = "", Library = library });
 
         await result!.Message.Should().Contain("don't have the outbox of LaunchEvents;");

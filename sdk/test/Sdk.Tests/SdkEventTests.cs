@@ -184,7 +184,7 @@ public class SdkEventTests(string targetFramework)
         var application = HostModelShape
                          .Project(HostModel.AspNetCore, targetFramework)
                          .ItemPackageReference("Rocket.Surgery.LaunchPad.AzureServiceBus", packed.Version)
-                         .ItemPackageReference("Rocket.Surgery.LaunchPad.EntityFramework.Events", packed.Version)
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.EntityFramework", packed.Version)
                          .ItemPackageReference("Rocket.Surgery.LaunchPad.Primitives", packed.Version)
                          .ItemPackageReference(design, Repository.PackageVersion(design, targetFramework))
                          .ItemPackageReference(npgsql, Repository.PackageVersion(npgsql, targetFramework));
@@ -241,7 +241,7 @@ public class SdkEventTests(string targetFramework)
                          .Property("RootNamespace", HostModelShape.RootNamespace)
                          .ItemPackageReference(worker, Repository.PackageVersion(worker, targetFramework))
                          .ItemPackageReference("Rocket.Surgery.LaunchPad.AzureServiceBus", packed.Version)
-                         .ItemPackageReference("Rocket.Surgery.LaunchPad.AzureFunctions.Events", packed.Version);
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.AzureFunctions", packed.Version);
         tree.AddProject("app", HostModel.None, application);
         await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "Program.cs"), FunctionsApp, Cancellation);
         await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "host.json"), """{ "version": "2.0" }""", Cancellation);
@@ -427,7 +427,7 @@ public class SdkEventTests(string targetFramework)
         using Microsoft.Extensions.Hosting;
         using Microsoft.Extensions.Logging;
         using Microsoft.Extensions.Options;
-        using Rocket.Surgery.LaunchPad.AzureFunctions.Events;
+        using Rocket.Surgery.LaunchPad.Events.AzureFunctions;
         using Rocket.Surgery.LaunchPad.Events;
         using Throwaway;
 
