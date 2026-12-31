@@ -14,7 +14,7 @@ One rule a value did not meet.
 - Name: `Arguments`
 - Modifiers: `get; init`
 - Returns: `ImmutableArray<KeyValuePair<string, object?>>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3742-merge.Sha.9628c6da2ac4002948f101fed0b3d70a31419f37/foundation/src/Foundation/Validation/ValidationFailure.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3742-merge.Sha.e5783604320422aeda43c28a134365191ac04a5b/foundation/src/Foundation/Validation/ValidationFailure.cs)
 
 The values of the message's placeholders, by name, for a caller that writes the message itself.
 
@@ -29,7 +29,7 @@ public ImmutableArray<KeyValuePair<string, object?>> Arguments { get; init; }
 - Name: `Code`
 - Modifiers: `get; init`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3742-merge.Sha.9628c6da2ac4002948f101fed0b3d70a31419f37/foundation/src/Foundation/Validation/ValidationFailure.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3742-merge.Sha.e5783604320422aeda43c28a134365191ac04a5b/foundation/src/Foundation/Validation/ValidationFailure.cs)
 
 The rule's code, which stays the same whatever the message says: `MaxLength`.
 
@@ -44,7 +44,7 @@ public string Code { get; init; }
 - Name: `Message`
 - Modifiers: `get; init`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3742-merge.Sha.9628c6da2ac4002948f101fed0b3d70a31419f37/foundation/src/Foundation/Validation/ValidationFailure.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3742-merge.Sha.e5783604320422aeda43c28a134365191ac04a5b/foundation/src/Foundation/Validation/ValidationFailure.cs)
 
 The message, with its placeholders filled in.
 
@@ -59,7 +59,7 @@ public string Message { get; init; }
 - Name: `Path`
 - Modifiers: `get; init`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3742-merge.Sha.9628c6da2ac4002948f101fed0b3d70a31419f37/foundation/src/Foundation/Validation/ValidationFailure.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3742-merge.Sha.e5783604320422aeda43c28a134365191ac04a5b/foundation/src/Foundation/Validation/ValidationFailure.cs)
 
 The member the rule is about, from the validated value: `Stages[2].Thrust`. Empty for a rule about the whole value.
 
@@ -74,7 +74,7 @@ public string Path { get; init; }
 - Name: `Severity`
 - Modifiers: `get; init`
 - Returns: [ValidationSeverity](/LaunchPad/pr-preview/pr-3742/api/rocket.surgery.launchpad.foundation/validationseverity.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3742-merge.Sha.9628c6da2ac4002948f101fed0b3d70a31419f37/foundation/src/Foundation/Validation/ValidationFailure.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3742-merge.Sha.e5783604320422aeda43c28a134365191ac04a5b/foundation/src/Foundation/Validation/ValidationFailure.cs)
 
 How serious the failure is.
 

@@ -13,7 +13,7 @@ Only a caller with at least one of the scopes it names may send the request.
 
 - Name: `GetRequirements`
 - Returns: `IEnumerable<IAuthorizationRequirement>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3742-merge.Sha.9628c6da2ac4002948f101fed0b3d70a31419f37/foundation/src/Authorization/RequireAnyScopeAttribute.cs#L24)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3742-merge.Sha.e5783604320422aeda43c28a134365191ac04a5b/foundation/src/Authorization/RequireAnyScopeAttribute.cs#L24)
 
 Returns `Authorization.IAuthorizationRequirement` that should be satisfied for authorization.
 
@@ -38,7 +38,7 @@ public sealed class RequireAnyScopeAttribute
 - Name: `ToString`
 - Modifiers: `override`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3742-merge.Sha.9628c6da2ac4002948f101fed0b3d70a31419f37/foundation/src/Authorization/RequireAnyScopeAttribute.cs#L27)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3742-merge.Sha.e5783604320422aeda43c28a134365191ac04a5b/foundation/src/Authorization/RequireAnyScopeAttribute.cs#L27)
 
 The rule as it is written on the request, which the log and the metrics of a refusal name.
 

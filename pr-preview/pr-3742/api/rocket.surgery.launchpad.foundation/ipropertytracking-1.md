@@ -2,10 +2,10 @@
 
 - Kind: `interface`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3742/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-pr.1686`
+- Version: `2.0.1-pr.1696`
 - Namespace: `Rocket.Surgery.LaunchPad.Foundation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3742-merge.Sha.9628c6da2ac4002948f101fed0b3d70a31419f37/foundation/src/Foundation/IPropertyTracking.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3742-merge.Sha.e5783604320422aeda43c28a134365191ac04a5b/foundation/src/Foundation/IPropertyTracking.cs)
 - Implements: [IPropertyTracking](/LaunchPad/pr-preview/pr-3742/api/rocket.surgery.launchpad.foundation/ipropertytracking.md)
 
 Marker interface used to create a record or class that copies any setable properties for classes and init/setable record properties

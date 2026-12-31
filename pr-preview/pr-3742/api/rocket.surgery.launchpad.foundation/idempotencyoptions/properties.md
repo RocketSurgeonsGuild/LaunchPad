@@ -14,7 +14,7 @@ How long the idempotency behavior keeps a key. Change it with `services.Configur
 - Name: `Expiration`
 - Modifiers: `get; set`
 - Returns: `TimeSpan`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3742-merge.Sha.9628c6da2ac4002948f101fed0b3d70a31419f37/foundation/src/Foundation/Idempotency/IdempotencyOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3742-merge.Sha.e5783604320422aeda43c28a134365191ac04a5b/foundation/src/Foundation/Idempotency/IdempotencyOptions.cs)
 
 How long a stored response is kept: 24 hours unless the application says otherwise.
 
@@ -29,7 +29,7 @@ public TimeSpan Expiration { get; set; }
 - Name: `InUseExpiration`
 - Modifiers: `get; set`
 - Returns: `TimeSpan`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3742-merge.Sha.9628c6da2ac4002948f101fed0b3d70a31419f37/foundation/src/Foundation/Idempotency/IdempotencyOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3742-merge.Sha.e5783604320422aeda43c28a134365191ac04a5b/foundation/src/Foundation/Idempotency/IdempotencyOptions.cs)
 
 How long a key is in use when nobody answers its request, because the process was killed for example: 5 minutes unless the application says otherwise. The same request sent again meanwhile is answered with [Conflict](/LaunchPad/pr-preview/pr-3742/api/rocket.surgery.launchpad.foundation/conflict.md), and runs after it. Make it longer than any handler takes: it isn't renewed, so a handler that is still running when it ends can run a second time beside itself.
 
