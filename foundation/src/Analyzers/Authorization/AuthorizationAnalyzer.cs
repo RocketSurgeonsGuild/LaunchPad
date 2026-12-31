@@ -77,9 +77,9 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
     {
         // An application may say itself who the caller is, or a library for it.
         var others = context.Compilation.SourceModule.ReferencedAssemblySymbols.Where(
-            library => !library.Name.StartsWith("Rocket.Surgery.LaunchPad.", StringComparison.Ordinal) && RequestTypes.References(library, AccessStatements.Package)
+            library => !library.Name.StartsWith("Rocket.Surgery.LaunchPad.", StringComparison.Ordinal) && library.References(AccessStatements.Package)
         );
-        if (others.Prepend(context.Compilation.Assembly).SelectMany(assembly => EventHostReader.Types(assembly.GlobalNamespace, context.CancellationToken)).Any(AccessStatements.SaysWhoTheCallerIs)) return;
+        if (others.Prepend(context.Compilation.Assembly).SelectMany(assembly => AssemblyTypes.Of(assembly, context.CancellationToken)).Any(AccessStatements.SaysWhoTheCallerIs)) return;
         context.ReportDiagnostic(Diagnostic.Create(AuthorizationDiagnostics.AspNetCorePackageMissing, Location.None));
     }
 
