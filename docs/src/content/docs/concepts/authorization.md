@@ -346,8 +346,7 @@ A [generated mutation](../../guides/api-generators/#graphql-mutations) shows the
 
 ```graphql
 type Mutation {
-    launchRocket(request: LaunchRocketRequest!): RocketModel!
-        @requiresScopes(scopes: [["rockets:write"]])
+    launchRocket(request: LaunchRocketRequest!): RocketModel! @requiresScopes(scopes: [["rockets:write"]])
     abortLaunch(request: AbortLaunchRequest!): RocketModel! @authenticated
 }
 ```
