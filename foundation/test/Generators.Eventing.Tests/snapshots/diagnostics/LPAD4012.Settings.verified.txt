@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,5)-(7,116),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4012,
       MessageFormat: {0} sets {1}, but {2},
       Message: LaunchEvents sets Policy, but one of its names is null or blank, which asks for nothing,
       Category: LaunchPad.Events
@@ -16,6 +17,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,5)-(7,116),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4012,
       MessageFormat: {0} sets {1}, but {2},
       Message: LaunchEvents sets Roles, but it is empty; say what the caller has to have, or leave the setting out,
       Category: LaunchPad.Events
@@ -26,6 +28,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,5)-(7,116),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4012,
       MessageFormat: {0} sets {1}, but {2},
       Message: LaunchEvents sets AuthenticationSchemes, but "Badge,Bearer" has a comma, at which ASP.NET Core splits it; list each name on its own,
       Category: LaunchPad.Events

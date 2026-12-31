@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,5)-(7,112),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4010,
       MessageFormat: {0} sets AllowAnonymous together with {1}; keep one of them, as AllowAnonymous turns every other authorization setting off,
       Message: LaunchEvents sets AllowAnonymous together with Policy and Roles; keep one of them, as AllowAnonymous turns every other authorization setting off,
       Category: LaunchPad.Events

@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (23,34)-(23,51),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1026,
       MessageFormat: HandlePatch of {0} is generated, so {1} must be partial,
       Message: HandlePatch of EditRocketHandler is generated, so EditRocket must be partial,
       Category: LaunchPad.Api

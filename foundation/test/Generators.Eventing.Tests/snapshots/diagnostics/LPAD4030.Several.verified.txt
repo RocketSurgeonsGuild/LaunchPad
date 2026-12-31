@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (4,25)-(4,66),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4030,
       MessageFormat: {0} keeps its events in the outbox of a DbContext until they are sent, but {1}; name the one the application saves its changes with: [EventHost(..., DbContext = typeof(...))],
       Message: LaunchEvents keeps its events in the outbox of a DbContext until they are sent, but there are several: Sample.Host.CrewContext, Sample.Host.LaunchContext; name the one the application saves its changes with: [EventHost(..., DbContext = typeof(...))],
       Category: LaunchPad.Events

@@ -34,7 +34,7 @@ public sealed class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGener
     {
         if (!declaration.Modifiers.Any(z => z.IsKind(SyntaxKind.PartialKeyword)))
         {
-            return Readings.Refused<OptionalsModel>(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(declaration.Identifier.GetLocation()), symbol.MetadataName()));
+            return Readings.Refused<OptionalsModel>(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(declaration.Identifier.GetLocation()), symbol.ToDisplayString()));
         }
 
         var isRecord = declaration is RecordDeclarationSyntax;
@@ -48,7 +48,7 @@ public sealed class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGener
                 DiagnosticInfo.Create(
                     GeneratorDiagnostics.ParameterMustBeSameTypeOfObject,
                     LocationInfo.From(declaration.Keyword.GetLocation()),
-                    symbol.MetadataName(),
+                    symbol.ToDisplayString(),
                     targetSymbol.IsRecord ? "record" : "class"
                 )
             );

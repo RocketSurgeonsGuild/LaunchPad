@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (4,25)-(4,89),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4040,
       MessageFormat: {0} records each event it receives in the inbox of a DbContext, so that it is handled once, but {1}; name the one its handlers save their changes with: [EventHost(..., DbContext = typeof(...))], or turn the inbox off with Inbox = false if every handler is safe to run twice for one event,
       Message: LaunchEvents records each event it receives in the inbox of a DbContext, so that it is handled once, but neither this project nor what it references has one; name the one its handlers save their changes with: [EventHost(..., DbContext = typeof(...))], or turn the inbox off with Inbox = false if every handler is safe to run twice for one event,
       Category: LaunchPad.Events

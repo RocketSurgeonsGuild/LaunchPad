@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,5)-(7,38),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4008,
       MessageFormat: {0} and {1} are both mapped to GET {2}; give one of them another Group or RoutePrefix in its [EventHost],
       Message: CrewEvents and LaunchEvents are both mapped to GET /events/launch; give one of them another Group or RoutePrefix in its [EventHost],
       Category: LaunchPad.Events

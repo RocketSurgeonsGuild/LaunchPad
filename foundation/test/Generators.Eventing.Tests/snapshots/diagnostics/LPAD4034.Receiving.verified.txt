@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (4,25)-(4,139),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4034,
       MessageFormat: {0} sets {1}, which does nothing {2}; remove it,
       Message: LaunchEvents sets DbContext, which does nothing on a host that sends no event and has no inbox; remove it,
       Category: LaunchPad.Events

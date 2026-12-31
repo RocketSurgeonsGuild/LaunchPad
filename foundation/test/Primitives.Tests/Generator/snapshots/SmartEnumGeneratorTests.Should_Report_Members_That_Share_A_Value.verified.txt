@@ -38,6 +38,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (12,32)-(12,36),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2105,
       MessageFormat: {0}'s members {1} and {2} have the same value,
       Message: Role's members Admin and Root have the same value,
       Category: LaunchPad.Primitives
@@ -67,6 +68,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (12,32)-(12,36),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2105,
         MessageFormat: {0}'s members {1} and {2} have the same value,
         Message: Role's members Admin and Root have the same value,
         Category: LaunchPad.Primitives

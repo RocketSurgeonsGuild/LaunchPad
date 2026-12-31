@@ -6,8 +6,9 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (13,17)-(13,28),
-      MessageFormat: Type {0} must be made partial.,
-      Message: Type Sample.Core.Operations.Rockets.PatchRocket must be made partial.,
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/members/#lpad0001,
+      MessageFormat: Type {0} must be made partial,
+      Message: Type Sample.Core.Operations.Rockets.PatchRocket must be made partial,
       Category: LaunchPad
     },
     {
@@ -51,8 +52,9 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input1.cs: (13,17)-(13,28),
-        MessageFormat: Type {0} must be made partial.,
-        Message: Type Sample.Core.Operations.Rockets.PatchRocket must be made partial.,
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/members/#lpad0001,
+        MessageFormat: Type {0} must be made partial,
+        Message: Type Sample.Core.Operations.Rockets.PatchRocket must be made partial,
         Category: LaunchPad
       }
     ]

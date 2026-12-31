@@ -6,8 +6,9 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (14,19)-(14,25),
-      MessageFormat: The declaration {0} must be a {1}.,
-      Message: The declaration Sample.Core.Operations.Rockets.PatchGraphRocket must be a class.,
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/members/#lpad0005,
+      MessageFormat: The declaration {0} must be a {1},
+      Message: The declaration Sample.Core.Operations.Rockets.PatchGraphRocket must be a class,
       Category: LaunchPad
     }
   ],
@@ -19,8 +20,9 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input1.cs: (14,19)-(14,25),
-        MessageFormat: The declaration {0} must be a {1}.,
-        Message: The declaration Sample.Core.Operations.Rockets.PatchGraphRocket must be a class.,
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/members/#lpad0005,
+        MessageFormat: The declaration {0} must be a {1},
+        Message: The declaration Sample.Core.Operations.Rockets.PatchGraphRocket must be a class,
         Category: LaunchPad
       }
     ],

@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (8,36)-(8,65),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1008,
       MessageFormat: {0} {1} is declared by both {2} and {3},
       Message: GET rockets/{id:guid} is declared by both GetRocket and FindRocket,
       Category: LaunchPad.Api

@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,5)-(7,54),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4011,
       MessageFormat: [{0}] on {1} has no effect, as ASP.NET Core never sees the class of an event host; {2},
       Message: [EnableCors] on LaunchEvents has no effect, as ASP.NET Core never sees the class of an event host; call RequireCors(...) in ConfigureEndpoint instead,
       Category: LaunchPad.Events
@@ -16,6 +17,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,57)-(7,94),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4011,
       MessageFormat: [{0}] on {1} has no effect, as ASP.NET Core never sees the class of an event host; {2},
       Message: [DisableCors] on LaunchEvents has no effect, as ASP.NET Core never sees the class of an event host; call WithMetadata(new DisableCorsAttribute()) in ConfigureEndpoint instead,
       Category: LaunchPad.Events
@@ -26,6 +28,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,97)-(7,157),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4011,
       MessageFormat: [{0}] on {1} has no effect, as ASP.NET Core never sees the class of an event host; {2},
       Message: [EnableRateLimiting] on LaunchEvents has no effect, as ASP.NET Core never sees the class of an event host; call RequireRateLimiting(...) in ConfigureEndpoint instead,
       Category: LaunchPad.Events
@@ -36,6 +39,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,160)-(7,213),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4011,
       MessageFormat: [{0}] on {1} has no effect, as ASP.NET Core never sees the class of an event host; {2},
       Message: [DisableRateLimiting] on LaunchEvents has no effect, as ASP.NET Core never sees the class of an event host; call DisableRateLimiting() in ConfigureEndpoint instead,
       Category: LaunchPad.Events
@@ -46,6 +50,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,216)-(7,272),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4011,
       MessageFormat: [{0}] on {1} has no effect, as ASP.NET Core never sees the class of an event host; {2},
       Message: [RequireAntiforgeryToken] on LaunchEvents has no effect, as ASP.NET Core never sees the class of an event host; remove it, as a client only receives events,
       Category: LaunchPad.Events

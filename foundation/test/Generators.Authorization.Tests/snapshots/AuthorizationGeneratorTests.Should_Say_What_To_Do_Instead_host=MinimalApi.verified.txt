@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (6,5)-(6,54),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1058,
       MessageFormat: [{0}] on {1} has no effect, as {2}; {3},
       Message: [EnableCors] on RocketsEndpoints has no effect, as RocketsEndpoints is a Minimal API host; call RequireCors(...) on what MapRocketsEndpoints() returns,
       Category: LaunchPad.Api
@@ -16,6 +17,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,1)-(7,38),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1058,
       MessageFormat: [{0}] on {1} has no effect, as {2}; {3},
       Message: [DisableCors] on RocketsEndpoints has no effect, as RocketsEndpoints is a Minimal API host; call WithMetadata(new DisableCorsAttribute()) on what MapRocketsEndpoints() returns,
       Category: LaunchPad.Api
@@ -26,6 +28,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (8,1)-(8,61),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1058,
       MessageFormat: [{0}] on {1} has no effect, as {2}; {3},
       Message: [EnableRateLimiting] on RocketsEndpoints has no effect, as RocketsEndpoints is a Minimal API host; call RequireRateLimiting(...) on what MapRocketsEndpoints() returns,
       Category: LaunchPad.Api
@@ -36,6 +39,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (9,1)-(9,54),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1058,
       MessageFormat: [{0}] on {1} has no effect, as {2}; {3},
       Message: [DisableRateLimiting] on RocketsEndpoints has no effect, as RocketsEndpoints is a Minimal API host; call DisableRateLimiting() on what MapRocketsEndpoints() returns,
       Category: LaunchPad.Api
@@ -46,6 +50,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (10,1)-(10,57),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1058,
       MessageFormat: [{0}] on {1} has no effect, as {2}; {3},
       Message: [RequireAntiforgeryToken] on RocketsEndpoints has no effect, as RocketsEndpoints is a Minimal API host; check the token in an endpoint filter, with IAntiforgery.IsRequestValidAsync(...): call AddEndpointFilter(...) on the group that MapRocketsEndpoints() returns,
       Category: LaunchPad.Api

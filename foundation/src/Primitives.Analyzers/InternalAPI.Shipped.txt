@@ -105,6 +105,7 @@ Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.IsEmpty.get -> bool
 Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.Items.get -> System.Collections.Immutable.ImmutableArray<T>
 Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.Length.get -> int
 Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.this[int index].get -> T
+Rocket.Surgery.LaunchPad.Generation.HelpLinks
 Rocket.Surgery.LaunchPad.Generation.HintNames
 Rocket.Surgery.LaunchPad.Generation.Identifiers
 Rocket.Surgery.LaunchPad.Generation.LocationInfo
@@ -627,6 +628,7 @@ static Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.Empty.get -> Rocket
 static Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.implicit operator Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>(System.Collections.Immutable.ImmutableArray<T> items) -> Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>
 static Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.operator !=(Rocket.Surgery.LaunchPad.Generation.EquatableArray<T> left, Rocket.Surgery.LaunchPad.Generation.EquatableArray<T> right) -> bool
 static Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.operator ==(Rocket.Surgery.LaunchPad.Generation.EquatableArray<T> left, Rocket.Surgery.LaunchPad.Generation.EquatableArray<T> right) -> bool
+static Rocket.Surgery.LaunchPad.Generation.HelpLinks.Of(string! id) -> string!
 static Rocket.Surgery.LaunchPad.Generation.HintNames.Of(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.SyntaxNode? declaration, string! content) -> string!
 static Rocket.Surgery.LaunchPad.Generation.HintNames.Of(string! fullyQualifiedName, string! content, int part = 1, string! about = "") -> string!
 static Rocket.Surgery.LaunchPad.Generation.Identifiers.CamelCase(string! name) -> string!

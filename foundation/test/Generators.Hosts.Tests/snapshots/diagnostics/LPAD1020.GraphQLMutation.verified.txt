@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (8,5)-(8,65),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1020,
       MessageFormat: Input type {0} needs a public parameterless Create() method returning {1},
       Message: Input type Sample.Contracts.Rockets.RocketModel needs a public parameterless Create() method returning Sample.Contracts.Rockets.CreateRocket.Request,
       Category: LaunchPad.Api

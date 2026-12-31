@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (10,1)-(10,57),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1058,
       MessageFormat: [{0}] on {1} has no effect, as {2}; {3},
       Message: [RequireAntiforgeryToken] on RocketsService has no effect, as RocketsService is a gRPC service host; remove it, as another site can only make a browser call a gRPC service where CORS allows it,
       Category: LaunchPad.Api
