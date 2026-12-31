@@ -1,38 +1,38 @@
 {
   "LaunchPadHybridCacheIdempotencyStore": {
-    "lines": 91,
+    "lines": 92,
     "branches": 0
   },
   "LaunchPadIdempotencyBehavior": {
-    "lines": 85,
+    "lines": 87,
     "branches": 66
   },
   "LaunchPadInboxBehavior": {
-    "lines": 60,
+    "lines": 80,
     "branches": 80
   },
   "LaunchPadJointDbContextOptionsBuilder": {
-    "lines": 92,
+    "lines": 93,
     "branches": 80
   },
   "LaunchPadNotificationValidatorBehavior": {
-    "lines": 84,
+    "lines": 88,
     "branches": 71
   },
   "LaunchPadOtlpExporterJoint": {
-    "lines": 66,
+    "lines": 75,
     "branches": 75
   },
   "LaunchPadPrimitives": {
-    "lines": 66,
+    "lines": 80,
     "branches": 83
   },
   "LaunchPadPrimitivesEntityFrameworkJoint": {
     "lines": 97,
-    "branches": 93
+    "branches": 94
   },
   "LaunchPadPrimitivesHotChocolateFilteringJoint": {
-    "lines": 68,
+    "lines": 69,
     "branches": 37
   },
   "LaunchPadPrimitivesHotChocolateJoint": {
@@ -44,7 +44,7 @@
     "branches": 52
   },
   "LaunchPadPrimitivesRouteView": {
-    "lines": 90,
+    "lines": 92,
     "branches": 81
   },
   "LaunchPadSerilogApplicationStateJoint": {
@@ -52,19 +52,19 @@
     "branches": 12
   },
   "LaunchPadSerilogConsoleJoint": {
-    "lines": 50,
+    "lines": 60,
     "branches": 25
   },
   "LaunchPadSerilogDebugJoint": {
-    "lines": 50,
+    "lines": 60,
     "branches": 25
   },
   "LaunchPadSerilogEnrichmentJoint": {
-    "lines": 50,
+    "lines": 60,
     "branches": 50
   },
   "LaunchPadSerilogOpenTelemetryJoint": {
-    "lines": 60,
+    "lines": 71,
     "branches": 66
   },
   "LaunchPadSerilogSpanJoint": {
@@ -72,16 +72,16 @@
     "branches": 0
   },
   "LaunchPadSerilogSystemTextJsonJoint": {
-    "lines": 88,
-    "branches": 88
+    "lines": 90,
+    "branches": 89
   },
   "LaunchPadSerilogTraceJoint": {
-    "lines": 50,
+    "lines": 60,
     "branches": 25
   },
   "LaunchPadValidatorBehavior": {
-    "lines": 87,
-    "branches": 73
+    "lines": 93,
+    "branches": 76
   },
   "Rocket.Surgery.LaunchPad.Analyzers": {
     "lines": 95,
