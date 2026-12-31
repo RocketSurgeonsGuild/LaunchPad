@@ -11,6 +11,10 @@
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
     </ItemGroup>
     <ItemGroup>
+        <!-- makes the tokens a test signs in with -->
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+        <!-- lifts the version JwtBearer brings, which has a known vulnerability (NU1903) -->
+        <PackageReference Include="Microsoft.Bcl.Cryptography" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
         <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" />
         <PackageReference Include="Refit.HttpClientFactory" />

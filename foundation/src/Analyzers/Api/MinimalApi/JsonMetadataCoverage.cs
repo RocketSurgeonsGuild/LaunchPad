@@ -3,6 +3,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
+using Rocket.Surgery.LaunchPad.Mediators;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi;
 
@@ -115,7 +117,7 @@ internal static class JsonMetadataCoverage
     {
         if (operation.HasBody) yield return operation.WireType;
         if (operation.ResponseJsonType is not { } response) yield break;
-        if (operation.Kind == RequestKind.Stream || ( operation.Kind != RequestKind.Void && !operation.ResponseIsUnit )) yield return response;
+        if (operation.Kind == MediatorRequestShape.Stream || ( operation.Kind != MediatorRequestShape.Void && !operation.ResponseIsUnit )) yield return response;
     }
 
     /// <summary>On unless the project sets <c>LaunchPadApiRequireJsonContext=false</c>.</summary>
@@ -152,7 +154,7 @@ internal static class JsonMetadataCoverage
         if (withManifests) roots.AddRange(new[] { compilation.Assembly }.Concat(compilation.SourceModule.ReferencedAssemblySymbols).SelectMany(Listed));
         foreach (var assembly in new[] { compilation.Assembly }.Concat(compilation.SourceModule.ReferencedAssemblySymbols.Where(MayDeclareContexts)))
         {
-            foreach (var type in Types(assembly.GlobalNamespace, cancellationToken))
+            foreach (var type in AssemblyTypes.Of(assembly, cancellationToken))
             {
                 if (DerivesFrom(type, context)) roots.AddRange(Declared(type, serializable));
             }
@@ -200,13 +202,7 @@ internal static class JsonMetadataCoverage
                 }
 
                 foreach (var item in named.AllInterfaces.Where(i => i.MetadataName is "IEnumerable`1" or "IAsyncEnumerable`1" or "IDictionary`2" or "IReadOnlyDictionary`2").SelectMany(i => i.TypeArguments)) yield return item;
-                if (named.GetAttributes().Any(a => a.AttributeClass.Is(UnionResults.UnionAttribute)) || named.AllInterfaces.Any(i => i.Is(UnionResults.UnionInterface)))
-                {
-                    foreach (var constructor in named.InstanceConstructors)
-                    {
-                        if (constructor is { DeclaredAccessibility: Accessibility.Public, Parameters: [var unionCase] }) yield return unionCase.Type;
-                    }
-                }
+                foreach (var unionCase in UnionResults.Cases(named) ?? []) yield return unionCase;
 
                 if (DeserializationConstructor(named) is { } creates)
                 {
@@ -256,25 +252,5 @@ internal static class JsonMetadataCoverage
         assembly.Name is not ( "netstandard" or "mscorlib" or "System.Text.Json" )
      && !assembly.Name.StartsWith("System.", StringComparison.Ordinal)
      && !( assembly.Identity.IsStrongName && assembly.Name.StartsWith("Microsoft.", StringComparison.Ordinal) )
-     && assembly.Modules.Any(module => module.ReferencedAssemblies.Any(reference => reference.Name == "System.Text.Json"));
-
-    private static IEnumerable<INamedTypeSymbol> Types(INamespaceSymbol ns, CancellationToken cancellationToken)
-    {
-        foreach (var type in ns.GetTypeMembers())
-        {
-            foreach (var nested in WithNested(type)) yield return nested;
-        }
-
-        foreach (var child in ns.GetNamespaceMembers())
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            foreach (var type in Types(child, cancellationToken)) yield return type;
-        }
-    }
-
-    private static IEnumerable<INamedTypeSymbol> WithNested(INamedTypeSymbol type)
-    {
-        yield return type;
-        foreach (var nested in type.GetTypeMembers().SelectMany(WithNested)) yield return nested;
-    }
+     && assembly.References("System.Text.Json");
 }

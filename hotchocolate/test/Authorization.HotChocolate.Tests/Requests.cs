@@ -70,6 +70,15 @@ public static partial class Announce
     }
 }
 
+/// <summary>Whether nothing says who sent it, which is not the same as nobody: a request with an idempotency key is refused then.</summary>
+public static partial class IsCallerUnknown
+{
+    [AllowAnonymousRequest]
+    public sealed record Request(string Rocket = "Falcon") : IRequest<Launch>;
+
+    private static Launch Handle(Request request) => new(HandedOnCaller.Current is { IsUnknown: true } ? "unknown" : "known");
+}
+
 /// <summary>Whom the check used, and whom a service asks who asks LaunchPad for the caller.</summary>
 public static class Caller
 {
@@ -88,4 +97,5 @@ public static class Caller
 [Operation<AbortLaunch.Request>]
 [Operation<ScrubLaunch.Request>]
 [Operation<Announce.Request>]
+[Operation<IsCallerUnknown.Request>]
 public sealed partial class LaunchesMutations;

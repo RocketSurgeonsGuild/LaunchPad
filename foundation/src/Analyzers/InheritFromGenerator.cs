@@ -2,8 +2,6 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
-using Rocket.Surgery.LaunchPad.Generation;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers;
@@ -14,62 +12,6 @@ namespace Rocket.Surgery.LaunchPad.Analyzers;
 [Generator]
 public sealed class InheritFromGenerator : IIncrementalGenerator
 {
-    internal static ImmutableHashSet<string> GetExcludedMembers(INamedTypeSymbol targetSymbol, AttributeData attribute) =>
-        InheritFromMembers.Excluded(targetSymbol, attribute);
-
-    internal static ImmutableArray<IPropertySymbol> GetInheritableMemberSymbols(INamedTypeSymbol targetSymbol, HashSet<string> excludedProperties)
-    {
-        return targetSymbol
-              .GetAttributes()
-              .Where(InheritFromMembers.IsInheritFrom)
-              .Select(
-                   attribute => GetInheritingSymbol(attribute) is not { } inheritFromSymbol
-                       ? []
-                       : GetInheritableMemberSymbols(targetSymbol, attribute, inheritFromSymbol, excludedProperties)
-               )
-              .Aggregate(
-                   ImmutableArray.CreateBuilder<IPropertySymbol>(),
-                   (a, b) =>
-                   {
-                       a.AddRange(b);
-                       return a;
-                   }
-               )
-              .ToImmutable();
-    }
-
-    // Which members are copied is decided in GeneratedMembers.cs, which the validation generator reads too.
-    private static bool IsFromOtherAssembly(INamedTypeSymbol targetSymbol, INamedTypeSymbol inheritFromSymbol) =>
-        InheritFromMembers.IsFromOtherAssembly(targetSymbol, inheritFromSymbol);
-
-    private static bool IsCopiedFromMetadata(IPropertySymbol property) => InheritFromMembers.IsCopiedFromMetadata(property);
-
-    private static bool IsCopiedFromMetadata(IFieldSymbol field) => InheritFromMembers.IsCopiedFromMetadata(field);
-
-    private static bool IsCompilerGenerated(ISymbol symbol) => InheritFromMembers.IsCompilerGenerated(symbol);
-
-    private static INamedTypeSymbol? GetInheritingSymbol(AttributeData attribute) => InheritFromMembers.Source(attribute);
-
-    private static ImmutableArray<IPropertySymbol> GetInheritableMemberSymbols(
-        INamedTypeSymbol targetSymbol,
-        AttributeData attribute,
-        INamedTypeSymbol inheritFromSymbol,
-        HashSet<string> excludedProperties
-    )
-    {
-        var excludeMembers = GetExcludedMembers(inheritFromSymbol, attribute);
-        foreach (var excludedProperty in excludeMembers)
-        {
-            excludedProperties.Add(excludedProperty);
-        }
-
-        var properties = inheritFromSymbol.FilterProperties();
-        // only the properties the InheritFrom generator rebuilds from metadata
-        if (IsFromOtherAssembly(targetSymbol, inheritFromSymbol)) properties = properties.Where(IsCopiedFromMetadata);
-
-        return [.. properties.Where(z => !excludeMembers.Contains(z.Name))];
-    }
-
     // A type can get several parts, and only one of them can have the attributes of a generated type.
     private static bool IsFirstPart(INamedTypeSymbol targetSymbol, AttributeData[] attributes) =>
         targetSymbol.GetAttributes().First(InheritFromMembers.IsInheritFrom).ApplicationSyntaxReference is { } first
@@ -86,7 +28,7 @@ public sealed class InheritFromGenerator : IIncrementalGenerator
     {
         if (!declaration.Modifiers.Any(z => z.IsKind(SyntaxKind.PartialKeyword)))
         {
-            diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(declaration.Identifier.GetLocation()), declaration.GetFullMetadataName()));
+            diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(declaration.Identifier.GetLocation()), targetSymbol.MetadataName()));
             return null;
         }
 
@@ -105,11 +47,11 @@ public sealed class InheritFromGenerator : IIncrementalGenerator
 
         foreach (var attribute in attributes)
         {
-            if (GetInheritingSymbol(attribute) is not { } inheritFromSymbol) continue;
+            if (InheritFromMembers.Source(attribute) is not { } inheritFromSymbol) continue;
 
             ImmutableArray<MemberDeclarationSyntax> inheritableMembers;
             TypeSyntax inheritFromTypeSyntax;
-            if (IsFromOtherAssembly(targetSymbol, inheritFromSymbol))
+            if (InheritFromMembers.IsFromOtherAssembly(targetSymbol, inheritFromSymbol))
             {
                 inheritableMembers = GetInheritableMembersFromMetadata(diagnostics, compilation, attribute, targetSymbol, inheritFromSymbol);
                 inheritFromTypeSyntax = ParseTypeName(inheritFromSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
@@ -127,7 +69,7 @@ public sealed class InheritFromGenerator : IIncrementalGenerator
                 if (inheritFromSyntaxIntermediate.GetSyntax() is not TypeDeclarationSyntax inheritFromSyntax) continue;
                 namespaces = namespaces.AddDistinctUsingStatements(inheritFromSyntax.SyntaxTree.GetCompilationUnitRoot().Usings);
 
-                inheritableMembers = GetInheritableMembers(attribute, inheritFromSymbol);
+                inheritableMembers = InheritFromMembers.Declarations(inheritFromSymbol, attribute);
                 inheritFromTypeSyntax = IdentifierName(inheritFromSymbol.Identifier());
                 classToInherit = AddInheritableMembers(
                     classToInherit,
@@ -162,44 +104,20 @@ public sealed class InheritFromGenerator : IIncrementalGenerator
             }
         }
 
-        var cu = CompilationUnit(
-                List<ExternAliasDirectiveSyntax>(),
-                List(namespaces),
-                List<AttributeListSyntax>(),
-                SingletonList<MemberDeclarationSyntax>(
-                    targetSymbol.ContainingNamespace.IsGlobalNamespace
-                        ? classToInherit.ReparentDeclaration(diagnostics, declaration)
-                        : NamespaceDeclaration(ParseName(targetSymbol.ContainingNamespace.ToDisplayString()))
-                           .WithMembers(SingletonList<MemberDeclarationSyntax>(classToInherit.ReparentDeclaration(diagnostics, declaration)))
-                )
-            )
+        GeneratedFileFrame.ReportNotPartial(targetSymbol, diagnostics);
+        MemberDeclarationSyntax member = classToInherit;
+        foreach (var container in ContainingTypes.Declarations(targetSymbol).Reverse()) member = ( (TypeDeclarationSyntax)ParseMemberDeclaration(container + " { }")! ).AddMembers(member);
+        if (!targetSymbol.ContainingNamespace.IsGlobalNamespace)
+        {
+            member = NamespaceDeclaration(ParseName(targetSymbol.ContainingNamespace.ToDisplayString())).WithMembers(SingletonList(member));
+        }
+
+        var cu = CompilationUnit(List<ExternAliasDirectiveSyntax>(), List(namespaces), List<AttributeListSyntax>(), SingletonList(member))
            .AddSharedTrivia();
 
         // A declaration can have both attributes, and each has its own file.
         var content = attributes is [{ AttributeClass.IsGenericType: true }, ..] ? "GenericInheritFrom" : "InheritFrom";
         return new(HintNames.Of(targetSymbol, declaration, content), SyntaxLayout.ToText(cu));
-    }
-
-    private static ImmutableArray<MemberDeclarationSyntax> GetInheritableMembers(
-        AttributeData attribute,
-        INamedTypeSymbol inheritFromSymbol
-    )
-    {
-        var excludeMembers = GetExcludedMembers(inheritFromSymbol, attribute);
-
-        return [.. inheritFromSymbol
-              .DeclaringSyntaxReferences.Select(z => z.GetSyntax())
-              .OfType<TypeDeclarationSyntax>()
-              .SelectMany(
-                   type =>
-                       type
-                          .Members
-                          .Where(z => z is not TypeDeclarationSyntax)
-                          .Where(
-                               z => z is not PropertyDeclarationSyntax propertyDeclarationSyntax
-                                || !excludeMembers.Contains(propertyDeclarationSyntax.Identifier.ToString())
-                           )
-               )];
     }
 
     private static TypeDeclarationSyntax AddInheritableMembers(
@@ -245,21 +163,21 @@ public sealed class InheritFromGenerator : IIncrementalGenerator
         INamedTypeSymbol inheritFromSymbol
     )
     {
-        var excludeMembers = GetExcludedMembers(inheritFromSymbol, attribute);
+        var excludeMembers = InheritFromMembers.Excluded(inheritFromSymbol, attribute);
         var members = ImmutableArray.CreateBuilder<MemberDeclarationSyntax>();
         foreach (var member in inheritFromSymbol.GetMembers())
         {
             if (excludeMembers.Contains(member.Name)) continue;
             switch (member)
             {
-                case IPropertySymbol property when IsCopiedFromMetadata(property):
+                case IPropertySymbol property when InheritFromMembers.IsCopiedFromMetadata(property):
                     members.Add(CreateProperty(compilation, property));
                     continue;
-                case IFieldSymbol field when IsCopiedFromMetadata(field):
+                case IFieldSymbol field when InheritFromMembers.IsCopiedFromMetadata(field):
                     members.Add(CreateField(compilation, field));
                     continue;
                 case IPropertySymbol or IFieldSymbol or IEventSymbol or IMethodSymbol { MethodKind: MethodKind.Ordinary, }:
-                    if (member is not { DeclaredAccessibility: Accessibility.Public, CanBeReferencedByName: true, } || IsCompilerGenerated(member))
+                    if (member is not { DeclaredAccessibility: Accessibility.Public, CanBeReferencedByName: true, } || InheritFromMembers.IsCompilerGenerated(member))
                         continue;
                     diagnostics.Add(
                         DiagnosticInfo.Create(

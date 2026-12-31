@@ -78,7 +78,7 @@ public class IdempotencyKeyTests() : HandleTestHostBase(LogEventLevel.Verbose)
 
     private async Task<CreateLaunchRecord.Request> LaunchRecordRequestAsync(string key)
     {
-        await using var scope = ServiceProvider.CreateAsyncScope();
+        await using var scope = CreateCallerScope();
         var context = scope.ServiceProvider.GetRequiredService<RocketDbContext>();
         var rocket = new ReadyRocket { Type = RocketType.Falcon9, SerialNumber = "12345678901234" };
         context.Add(rocket);
@@ -97,13 +97,13 @@ public class IdempotencyKeyTests() : HandleTestHostBase(LogEventLevel.Verbose)
 
     private async Task<int> CountAsync<T>(Func<RocketDbContext, DbSet<T>> set) where T : class
     {
-        await using var scope = ServiceProvider.CreateAsyncScope();
+        await using var scope = CreateCallerScope();
         return await set(scope.ServiceProvider.GetRequiredService<RocketDbContext>()).CountAsync(TestContext.CancellationToken);
     }
 
     private async Task<TResponse> SendAsync<TResponse>(IRequest<TResponse> request)
     {
-        await using var scope = ServiceProvider.CreateAsyncScope();
+        await using var scope = CreateCallerScope();
         return await scope.ServiceProvider.GetRequiredService<IMediator>().Send(request, TestContext.CancellationToken);
     }
 }

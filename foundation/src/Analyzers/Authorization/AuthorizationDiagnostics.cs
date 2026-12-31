@@ -150,6 +150,17 @@ internal static class AuthorizationDiagnostics
         "The endpoint is all that guards an event host over server-sent events or SignalR, and that package has its endpoint ask the rules when a client connects. The code that maps the endpoint is written where the host is, so a library needs the package itself."
     );
 
+    public static readonly DiagnosticDescriptor AspNetCorePackageMissing = new(
+        "LPAD6011",
+        "Nobody is signed in to a web application",
+        "This web application has Rocket.Surgery.LaunchPad.Authorization and not Rocket.Surgery.LaunchPad.Authorization.AspNetCore, so no user is signed in and a request with an access rule is refused unless a service sends it; add a PackageReference to Rocket.Surgery.LaunchPad.Authorization.AspNetCore",
+        Category,
+        DiagnosticSeverity.Warning,
+        true,
+        "The package for ASP.NET Core says that the user of an HTTP request, a Blazor session or a hub call is the caller of the requests they send. The LaunchPad SDK adds it only where the application references Rocket.Surgery.LaunchPad.Authorization itself. An application that has an ICallerProvider of its own, or a library with one, hears nothing, as only the running application knows whether it is registered.",
+        customTags: WellKnownDiagnosticTags.CompilationEnd
+    );
+
     public static readonly DiagnosticDescriptor EventHostRuleMissing = new(
         "LPAD6012",
         "Event host says nothing about who may connect",

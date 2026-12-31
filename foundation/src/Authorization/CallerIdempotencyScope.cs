@@ -8,12 +8,12 @@ namespace Rocket.Surgery.LaunchPad.Authorization;
 ///     An idempotency key belongs to the caller the check used, and not to whoever is around, whose stored answers that caller could get.
 /// </summary>
 /// <remarks>
-///     A user is <c>user:{issuer}:{id}:{client}</c>, with one such part for each authenticated identity, and a service identity
-///     <c>service:{name}</c>. Each value is escaped, so that none of them can pass for two.
+///     A user is <c>user:{issuer}:{id}:{client}</c>, and the authentication type where the ID has no issuer of its own, with one such part for
+///     each authenticated identity, and a service identity <c>service:{name}</c>. Each value is escaped, so that none of them can pass for two.
 /// </remarks>
 internal sealed class CallerIdempotencyScope : IIdempotencyScope
 {
-    public string? GetScope()
+    public IdempotencyCaller GetCaller()
     {
         var handedOn = HandedOnCaller.Current
          ?? throw new InvalidOperationException(
@@ -21,23 +21,28 @@ internal sealed class CallerIdempotencyScope : IIdempotencyScope
             );
         return handedOn.Caller switch
         {
-            null => null,
-            ServicePrincipal service => $"service:{Uri.EscapeDataString(service.ServiceName)}",
+            null => handedOn.IsUnknown ? IdempotencyCaller.Unknown : IdempotencyCaller.Anonymous,
+            ServicePrincipal service => IdempotencyCaller.Named($"service:{Uri.EscapeDataString(service.ServiceName)}"),
             var user => User(user),
         };
     }
 
     // All of them: a caller with a cookie and a token isn't the one with the same cookie and somebody else's token. So one without an ID isn't
     // left out either, as it may be what tells two callers apart.
-    private static string User(ClaimsPrincipal caller) => string.Join(';', CallerClaims.Authenticated(caller).Select(User));
-
-    private static string User(ClaimsIdentity identity)
+    private static IdempotencyCaller User(ClaimsPrincipal caller)
     {
-        var id = CallerClaims.First(identity, CallerClaims.UserIds)
-         ?? throw new InvalidOperationException(
-                $"The caller is signed in and has no ID, so an idempotency key can't be told from another caller's. Give each authenticated identity of the caller a \"{ClaimTypes.NameIdentifier}\" or \"sub\" claim, or register an {nameof(IIdempotencyScope)} that knows who it is."
-            );
+        string?[] identities = [.. CallerClaims.Authenticated(caller).Select(User)];
+        return identities.Length == 0 ? IdempotencyCaller.Anonymous
+            : Array.TrueForAll(identities, static identity => identity is not null) ? IdempotencyCaller.Named(string.Join(';', identities))
+            : IdempotencyCaller.Unknown;
+    }
+
+    private static string? User(ClaimsIdentity identity)
+    {
+        if (CallerClaims.First(identity, CallerClaims.UserIds) is not { } id) return null;
         var client = CallerClaims.First(identity, CallerClaims.ClientIds)?.Value ?? "";
-        return $"user:{Uri.EscapeDataString(id.Issuer)}:{Uri.EscapeDataString(id.Value)}:{Uri.EscapeDataString(client)}";
+        // A claim made without an issuer has the same one everywhere, so it is an ID only among those of the same scheme.
+        var scheme = id.Issuer == ClaimsIdentity.DefaultIssuer ? $":{Uri.EscapeDataString(identity.AuthenticationType ?? "")}" : "";
+        return $"user:{Uri.EscapeDataString(id.Issuer)}:{Uri.EscapeDataString(id.Value)}:{Uri.EscapeDataString(client)}{scheme}";
     }
 }

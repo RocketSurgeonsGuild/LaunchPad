@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Rocket.Surgery.LaunchPad.Mediators;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 
@@ -25,8 +26,8 @@ internal static class ProtoRpcs
         var (shape, request, response) = Shape(method);
         var fits = shape switch
         {
-            "unary" => operation.Kind is RequestKind.Unary or RequestKind.Void,
-            "server streaming" => operation.Kind == RequestKind.Stream,
+            "unary" => operation.Kind is MediatorRequestShape.Unary or MediatorRequestShape.Void,
+            "server streaming" => operation.Kind == MediatorRequestShape.Stream,
             _ => false,
         };
         if (!fits || request is null || response is null)

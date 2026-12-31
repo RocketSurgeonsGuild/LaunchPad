@@ -12,7 +12,7 @@ public class UpdateRocketTests() : HandleTestHostBase(LogEventLevel.Verbose)
     [Test]
     public async Task Should_Not_Patch_A_Missing_Rocket()
     {
-        await using var scope = ServiceProvider.CreateAsyncScope();
+        await using var scope = CreateCallerScope();
         var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
 
         var result = await mediator.Send(new EditRocket.PatchRequest { Id = RocketId.Create(), }.ResetChanges(), TestContext.CancellationToken);

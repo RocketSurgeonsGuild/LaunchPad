@@ -19,12 +19,13 @@ public class RocketCreateModel : PageModel
     public void OnGet() => Model = new() { IdempotencyKey = Guid.NewGuid().ToString() };
 
     [UsedImplicitly]
-    public async Task<ActionResult> OnPost()
+    public async Task<IActionResult> OnPost()
     {
         if (!ModelState.IsValid) return Page();
 
         if (!( await Mediator.Send(Model.ToImmutable(), HttpContext.RequestAborted) ).Value.TryGetValue<CreateRocket.Response>(out _, out var problem))
         {
+            if (this.Refusal(problem) is { } refusal) return refusal;
             ModelState.AddProblem(problem, nameof(Model));
             // The answer is kept with its key, so the corrected form is a new request. The page would show the posted key without the removal.
             ModelState.Remove($"{nameof(Model)}.{nameof(Model.IdempotencyKey)}");

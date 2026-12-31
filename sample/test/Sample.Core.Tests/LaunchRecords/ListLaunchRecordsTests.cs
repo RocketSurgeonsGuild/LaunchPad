@@ -14,7 +14,7 @@ public class ListLaunchRecordsTests() : HandleTestHostBase(LogEventLevel.Verbose
     public async Task Should_List_LaunchRecords_One_Page_At_A_Time()
     {
         await Seed(10);
-        await using var scope = ServiceProvider.CreateAsyncScope();
+        await using var scope = CreateCallerScope();
         var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
 
         var first = await mediator.Send(new ListLaunchRecords.Request(null, Page: 1, PageSize: 4), TestContext.CancellationToken);
@@ -31,7 +31,7 @@ public class ListLaunchRecordsTests() : HandleTestHostBase(LogEventLevel.Verbose
 
     private async Task Seed(int count)
     {
-        await using var seedScope = ServiceProvider.CreateAsyncScope();
+        await using var seedScope = CreateCallerScope();
         var context = seedScope.ServiceProvider.GetRequiredService<RocketDbContext>();
         var rockets = new RocketFaker().UseSeed(1701).Generate(3);
         context.AddRange(rockets);

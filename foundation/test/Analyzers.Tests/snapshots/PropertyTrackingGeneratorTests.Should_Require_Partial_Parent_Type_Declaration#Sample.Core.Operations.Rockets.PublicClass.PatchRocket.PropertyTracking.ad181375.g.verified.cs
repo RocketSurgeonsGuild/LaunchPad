@@ -5,7 +5,7 @@ using System;
 
 namespace Sample.Core.Operations.Rockets
 {
-    public static class PublicClass
+    static partial class PublicClass
     {
         [System.CodeDom.Compiler.GeneratedCode("Rocket.Surgery.LaunchPad.Analyzers", "version"), System.Runtime.CompilerServices.CompilerGenerated]
         public partial record PatchRocket

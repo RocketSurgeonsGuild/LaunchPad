@@ -14,7 +14,7 @@ public class SmokeTests : WebAppFixtureTest<Program>
     [Test]
     public async Task Should_Create_A_Rocket_And_Read_It()
     {
-        using var http = AlbaHost.Server.CreateClient();
+        using var http = CreateClient();
 
         using var created = await Create(http, "12345678901234");
         await created.StatusCode.Should().BeEqualTo(HttpStatusCode.Created);
@@ -27,7 +27,7 @@ public class SmokeTests : WebAppFixtureTest<Program>
     [Test]
     public async Task Should_Link_The_Pages_Under_The_Route_Of_The_Controller()
     {
-        using var http = AlbaHost.Server.CreateClient();
+        using var http = CreateClient();
         foreach (var number in (string[])["11111111111111", "22222222222222", "33333333333333"]) ( await Create(http, number) ).Dispose();
 
         using var response = await http.GetAsync("/rocket?page=2&pageSize=2", TestContext.CancellationToken);
@@ -42,7 +42,7 @@ public class SmokeTests : WebAppFixtureTest<Program>
     [Test]
     public async Task Should_Say_What_Is_Wrong_With_A_Rejected_Request()
     {
-        using var http = AlbaHost.Server.CreateClient();
+        using var http = CreateClient();
 
         using var response = await Create(http, "short");
 

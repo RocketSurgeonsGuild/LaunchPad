@@ -4,7 +4,7 @@ namespace Sample.Graphql.Tests;
 
 /// <summary>
 ///     The hand-written query fields answer an error case with the code a generated field gives it (the table of
-///     <c>foundation/src/Analyzers/Api/Core/UnionResults.cs</c>), the case name and the case's message.
+///     <c>foundation/src/Analyzers/Mediator/UnionResults.cs</c>), the case name and the case's message.
 /// </summary>
 public class ProblemErrorsTests
 {

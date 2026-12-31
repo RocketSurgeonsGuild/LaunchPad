@@ -6,11 +6,14 @@ namespace Rocket.Surgery.LaunchPad.Foundation;
 ///     authenticated user, and Rocket.Surgery.LaunchPad.Authorization one that names the caller it checked, which comes before it; an application
 ///     registers its own to scope keys otherwise (a tenant, an API client), and it replaces either.
 /// </summary>
-/// <remarks>Without a scope registered, or when it names no caller, a key belongs to its operation alone.</remarks>
+/// <remarks>Without a scope registered, or when it says that there is no caller, a key belongs to its operation alone.</remarks>
 [PublicAPI]
 public interface IIdempotencyScope
 {
-    /// <summary>The caller of the request being handled, or null when there is none (an anonymous request).</summary>
+    /// <summary>
+    ///     The caller of the request being handled: <see cref="IdempotencyCaller.Named" />, <see cref="IdempotencyCaller.Anonymous" /> where there is
+    ///     none, or <see cref="IdempotencyCaller.Unknown" /> where there is one that can't be told from others, whose request then fails.
+    /// </summary>
     /// <returns>The caller.</returns>
-    string? GetScope();
+    IdempotencyCaller GetCaller();
 }

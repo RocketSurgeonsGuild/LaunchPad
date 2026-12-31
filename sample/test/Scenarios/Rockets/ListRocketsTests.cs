@@ -38,7 +38,7 @@ public class ListRocketsTests : WebAppFixtureTest
     {
         await Seed(new RocketFaker().UseSeed(1701).Generate(7));
 
-        using var http = AlbaHost.Server.CreateClient();
+        using var http = CreateClient();
         using var response = await http.GetAsync($"{Rockets}?page=2&pageSize=3", TestContext.CancellationToken);
 
         await response.StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
@@ -69,7 +69,7 @@ public class ListRocketsTests : WebAppFixtureTest
     [Arguments("pageSize=101", "PageSize")]
     public async Task Should_Reject_A_Page_Out_Of_Range(string query, string property)
     {
-        using var http = AlbaHost.Server.CreateClient();
+        using var http = CreateClient();
         using var response = await http.GetAsync($"{Rockets}?{query}", TestContext.CancellationToken);
 
         await response.StatusCode.Should().BeEqualTo(HttpStatusCode.UnprocessableEntity);

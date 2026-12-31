@@ -22,13 +22,24 @@ internal static class IdempotencyKeys
         for (var index = 0; index < key.Length; index++)
         {
             if (char.IsControl(key[index])) return "The idempotency key has a control character in it.";
-            if (!char.IsSurrogate(key[index])) continue;
-            // Half a character: every store would write it as the same replacement character.
-            if (!char.IsSurrogatePair(key, index)) return "The idempotency key is not valid Unicode text.";
+        }
+
+        return IsBroken(key) ? "The idempotency key is not valid Unicode text." : null;
+    }
+
+    /// <summary>Whether a text has half a character in it, which every store would write as the same replacement character.</summary>
+    /// <param name="text">The text.</param>
+    /// <returns>Whether it has.</returns>
+    public static bool IsBroken(string text)
+    {
+        for (var index = 0; index < text.Length; index++)
+        {
+            if (!char.IsSurrogate(text[index])) continue;
+            if (!char.IsSurrogatePair(text, index)) return true;
             index++;
         }
 
-        return null;
+        return false;
     }
 
     /// <summary>

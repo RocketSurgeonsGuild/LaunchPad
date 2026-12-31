@@ -1,11 +1,11 @@
 {
   "Rocket.Surgery.LaunchPad.Analyzers": {
-    "lines": 93,
-    "branches": 84
+    "lines": 94,
+    "branches": 87
   },
   "Rocket.Surgery.LaunchPad.AspNetCore": {
     "lines": 96,
-    "branches": 88
+    "branches": 92
   },
   "Rocket.Surgery.LaunchPad.AspNetCore.Mvc": {
     "lines": 94,

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using Riok.Mapperly.Abstractions;
 using Rocket.Surgery.LaunchPad.Api;
+using Rocket.Surgery.LaunchPad.Authorization;
 using Rocket.Surgery.LaunchPad.Foundation;
 using Rocket.Surgery.LaunchPad.Validation.Rules;
 using Sample.Core.Domain;
@@ -33,6 +34,7 @@ public static partial class EditLaunchRecord
     ///     The launch record update request
     /// </summary>
     [Validate]
+    [RequireScope(Scopes.WriteLaunchRecords)]
     public readonly partial record struct Request : IRequest<Result>
     {
         /// <summary>
@@ -98,6 +100,7 @@ public static partial class EditLaunchRecord
     /// </summary>
     /// <param name="Id">The rocket id</param>
     // A struct has a parameterless constructor too, so JsonRequired keeps the id required, as a class's constructor did
+    [RequireScope(Scopes.WriteLaunchRecords)]
     public readonly partial record struct PatchRequest([property: JsonRequired] LaunchRecordId Id) : IRequest<Result>, IPropertyTracking<Request>
     {
         /// <summary>
@@ -112,7 +115,7 @@ public static partial class EditLaunchRecord
     ///     What the operation answers: the updated launch record, not found, or precondition failed when the record changed since the caller
     ///     read it.
     /// </summary>
-    public readonly union Result(LaunchRecordModel, NotFound, PreconditionFailed, UnprocessableEntity);
+    public readonly union Result(LaunchRecordModel, NotFound, PreconditionFailed, UnprocessableEntity, Unauthorized, Forbidden);
 
     public sealed partial class EditLaunchRecordHandler(RocketDbContext dbContext)
     {

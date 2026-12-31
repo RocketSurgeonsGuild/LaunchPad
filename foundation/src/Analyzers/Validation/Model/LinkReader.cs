@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
-using Rocket.Surgery.LaunchPad.Generation;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
 
@@ -12,14 +11,14 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
 internal static class LinkReader
 {
     /// <summary>The links of a type this compilation declares, and where each of its <c>[InheritFrom]</c> is.</summary>
-    public static (LinkModel Links, EquatableArray<LocationModel> InheritLocations) Read(INamedTypeSymbol type, Compilation compilation)
+    public static (LinkModel Links, EquatableArray<LocationInfo> InheritLocations) Read(INamedTypeSymbol type, Compilation compilation)
     {
         var validators = ReferencedValidators.For(compilation);
         var isA = ImmutableArray.CreateBuilder<SourceLinkModel>();
         AddIsA(isA, type, validators);
 
         var inherits = ImmutableArray.CreateBuilder<InheritLinkModel>();
-        var locations = ImmutableArray.CreateBuilder<LocationModel>();
+        var locations = ImmutableArray.CreateBuilder<LocationInfo>();
         MutableLinkModel? mutable = null;
         foreach (var attribute in type.GetAttributes())
         {
@@ -34,7 +33,7 @@ internal static class LinkReader
                         copied
                     )
                 );
-                locations.Add(LocationModel.Create(attribute.ApplicationSyntaxReference?.GetSyntax().GetLocation()));
+                locations.Add(LocationInfo.OrNone(attribute.ApplicationSyntaxReference?.GetSyntax().GetLocation()));
             }
             else if (mutable is null && MutableMembers.IsMutable(attribute) && MutableMembers.Target(attribute) is { } target)
             {
@@ -48,7 +47,7 @@ internal static class LinkReader
                     TargetReader.IsPublic(target),
                     validators.Reaches(target, null),
                     sources.ToImmutable(),
-                    CopiedOf(MutableMembers.ViewModelProperties(target, compilation))
+                    CopiedOf(MutableMembers.Of(target, compilation).Properties.Select(static z => z.Property))
                 );
             }
         }
@@ -98,9 +97,7 @@ internal static class LinkReader
 
     public static string Key(ITypeSymbol type) => type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-    private static EquatableArray<CopiedMemberModel> CopiedOf(ImmutableArray<ISymbol> members) => members.Select(Copied).ToEquatableArray();
-
-    private static EquatableArray<CopiedMemberModel> CopiedOf(List<IPropertySymbol> members) => members.Select(Copied).ToEquatableArray();
+    private static EquatableArray<CopiedMemberModel> CopiedOf(IEnumerable<ISymbol> members) => members.Select(Copied).ToEquatableArray();
 
     private static CopiedMemberModel Copied(ISymbol member) => new(member.Name, ValidationSymbols.TypeOf(member).ToDisplayString(ValidationSymbols.Annotated));
 
@@ -163,7 +160,7 @@ internal sealed class ReferencedValidators
     }
 
     private static bool ReferencesRuntime(IAssemblySymbol assembly) =>
-        assembly.Modules.Any(static module => module.ReferencedAssemblies.Any(static z => z.Name == ValidationSymbols.RuntimeAssembly));
+        assembly.References(ValidationSymbols.RuntimeAssembly);
 
     // The validators referenced assemblies have for a type: the one of the assembly that declares it, then those others contributed.
     private IEnumerable<INamedTypeSymbol> ValidatorsOf(INamedTypeSymbol type)

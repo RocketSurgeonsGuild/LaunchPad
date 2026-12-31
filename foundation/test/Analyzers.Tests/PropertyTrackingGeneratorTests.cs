@@ -1,5 +1,6 @@
 using DryIoc.ImTools;
 using Keryx;
+using Rocket.Surgery.Extensions.Testing.SourceGenerators;
 using Rocket.Surgery.LaunchPad.Analyzers;
 using Rocket.Surgery.LaunchPad.Foundation;
 
@@ -73,7 +74,7 @@ public class PropertyTrackingGeneratorTests() : GeneratorTest()
 
                                """
                            )
-                          .CompileAsync(TestContext.CancellationToken, CompilerDiagnostics.InGeneratedFile("CS0101"));
+                          .CompileAsync(TestContext.CancellationToken, "CS0260");
         await result.TryGetResult<PropertyTrackingGenerator>(out var output).Should().BeTrue();
         var diagnostic = await output!.Diagnostics.Should().HaveSingleItem();
         await diagnostic.Id.Should().BeEqualTo("LPAD0001");
@@ -353,6 +354,83 @@ public partial class PatchRequest : IPropertyTracking<Request>, IRequest<RocketM
                            )
                           .CompileAsync(TestContext.CancellationToken);
         await Verify(result);
+    }
+
+    // The generated code reads and writes each property from the outside, so it takes only those it can.
+    [Test]
+    public async Task Should_Track_What_The_Base_Class_Of_Another_Assembly_Makes_Public()
+    {
+        var contracts = await CompileReferencedAssembly(
+            "Sample.Contracts",
+            [typeof(ExcludeFromGenerationAttribute)],
+            """
+            namespace Sample.Contracts;
+
+            public record Base
+            {
+                public string? Name { get; set; }
+                protected string? Secret { get; set; }
+            }
+            """,
+            TestContext.CancellationToken
+        );
+
+        var written = await Track(
+            Builder.AddCompilationReferences(contracts),
+            """
+            [InheritFrom(typeof(Sample.Contracts.Base))]
+            public partial record Request : Sample.Contracts.Base, IRequest<RocketModel>;
+            """
+        );
+
+        await written.Should().Contain(" Name ");
+        await written.Should().NotContain("Secret");
+    }
+
+    // The parameters of a positional record are not copied, so there is nothing to track.
+    [Test]
+    public async Task Should_Not_Track_The_Parameters_Of_A_Positional_Record_That_Is_Inherited_From()
+    {
+        var written = await Track(
+            Builder,
+            """
+            public record Model(string Positional) { public string? Name { get; set; } }
+
+            [InheritFrom(typeof(Model))]
+            public partial record Request : IRequest<RocketModel>;
+            """
+        );
+
+        await written.Should().Contain(" Name ");
+        await written.Should().NotContain("Positional");
+    }
+
+    // nameof(Model.@class) is "class".
+    [Test]
+    public async Task Should_Not_Track_What_InheritFrom_Leaves_Out()
+    {
+        var written = await Track(
+            Builder,
+            """
+            public record Model { public string? Name { get; set; } public string? @class { get; set; } }
+
+            [InheritFrom(typeof(Model), Exclude = new[] { nameof(Model.@class) })]
+            public partial record Request : IRequest<RocketModel>;
+            """
+        );
+
+        await written.Should().Contain(" Name ");
+        await written.Should().NotContain("@class ");
+        await written.Should().NotContain(" class ");
+    }
+
+    private async Task<string> Track(GeneratorTestContextBuilder builder, string source)
+    {
+        var result = await builder
+                          .WithGenerator<InheritFromGenerator>()
+                          .AddSources($"#nullable enable\n{source}\npublic partial record PatchRequest : IPropertyTracking<Request>, IRequest<RocketModel>;")
+                          .CompileAsync(TestContext.CancellationToken);
+        return string.Join("\n", result.Results[typeof(PropertyTrackingGenerator)].SyntaxTrees);
     }
 
     [Test]

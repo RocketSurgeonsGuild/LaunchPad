@@ -7,7 +7,7 @@ using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 namespace Sample
 {
-    partial class Rules
+    static partial class Rules
     {
         /// <summary>
         ///     The rules Validate declares for <see cref="Sample.IPriced.Price" />.

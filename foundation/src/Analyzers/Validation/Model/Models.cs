@@ -1,6 +1,3 @@
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.Text;
-
 namespace Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
 
 /// <summary>A type that is validated, as the generated code names it and its validator.</summary>
@@ -34,7 +31,7 @@ internal sealed record ValidatedTypeModel(TargetModel Target, EquatableArray<Mem
 /// <param name="Model">The model, which holds no position: files are written from it.</param>
 /// <param name="Diagnostics">What is wrong with the type's rules.</param>
 /// <param name="InheritLocations">Where each <c>[InheritFrom]</c> of the model's links is, in their order.</param>
-internal sealed record ValidatedTypeResult(ValidatedTypeModel? Model, EquatableArray<DiagnosticModel> Diagnostics, EquatableArray<LocationModel> InheritLocations);
+internal sealed record ValidatedTypeResult(ValidatedTypeModel? Model, EquatableArray<DiagnosticInfo> Diagnostics, EquatableArray<LocationInfo> InheritLocations);
 
 /// <summary>A member with rules, or one validated with a validator of its own.</summary>
 internal sealed record MemberModel(
@@ -115,7 +112,7 @@ internal sealed record ContributorModel(
 /// <param name="Diagnostics">What is wrong with the method.</param>
 /// <param name="Order">Where the method is, as text that sorts: the rules of a type's functions run in the order they are written in.</param>
 /// <param name="IncludeLocations">Where each <c>Include</c> of the model is, in their order.</param>
-internal sealed record ContributorResult(ContributorModel? Model, EquatableArray<DiagnosticModel> Diagnostics, string Order, EquatableArray<LocationModel> IncludeLocations);
+internal sealed record ContributorResult(ContributorModel? Model, EquatableArray<DiagnosticInfo> Diagnostics, string Order, EquatableArray<LocationInfo> IncludeLocations);
 
 /// <summary>A parameter of a <c>Validate</c> function after the builder: a service, or the cancellation token.</summary>
 internal sealed record DependencyModel(string Type, string Name, bool IsCancellationToken, bool IsPublic);
@@ -141,17 +138,6 @@ internal sealed record ContributedMemberModel(
     NestedModel? Nested,
     string Finds
 );
-
-/// <summary>Where something is declared, without its syntax tree: what a diagnostic reported after the models are merged points at.</summary>
-internal sealed record LocationModel(string? Path, TextSpan Span, LinePositionSpan LineSpan)
-{
-    public static LocationModel None { get; } = new(null, default, default);
-
-    public static LocationModel Create(Location? location) =>
-        location?.SourceTree is null ? None : new(location.SourceTree.FilePath, location.SourceSpan, location.GetLineSpan().Span);
-
-    public Location ToLocation() => Path is null ? Location.None : Location.Create(Path, Span, LineSpan);
-}
 
 /// <summary>
 ///     Where else the rules of a type come from: the types it is (its base classes and interfaces), the types whose members
@@ -255,20 +241,4 @@ internal sealed record UncarriedRule(string Owner, int Index, EquatableArray<str
 internal sealed record ValidatorFiles(EquatableArray<GeneratedFile> Files, EquatableArray<UncarriedRule> Uncarried)
 {
     public static ValidatorFiles None { get; } = new(EquatableArray<GeneratedFile>.Empty, EquatableArray<UncarriedRule>.Empty);
-}
-
-/// <summary>A diagnostic without its symbols: the descriptor's id, where it is, and its arguments.</summary>
-internal sealed record DiagnosticModel(string Id, string? Path, TextSpan Span, LinePositionSpan LineSpan, EquatableArray<string> Arguments)
-{
-    public static DiagnosticModel Create(DiagnosticDescriptor descriptor, Location? location, params string[] arguments) => new(
-        descriptor.Id,
-        location?.SourceTree?.FilePath,
-        location?.SourceSpan ?? default,
-        location?.GetLineSpan().Span ?? default,
-        arguments.ToEquatableArray()
-    );
-
-    public Diagnostic? ToDiagnostic() => Diagnostics.Find(Id) is { } descriptor
-        ? Diagnostic.Create(descriptor, Path is null ? Location.None : Location.Create(Path, Span, LineSpan), [.. Arguments.Items])
-        : null;
 }

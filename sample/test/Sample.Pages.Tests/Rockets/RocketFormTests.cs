@@ -11,7 +11,7 @@ public partial class RocketFormTests : WebAppFixtureTest<Program>
     [Test]
     public async Task Should_Create_The_Rocket_The_Form_Is_Filled_With()
     {
-        using var http = AlbaHost.Server.CreateClient();
+        using var http = CreateClient();
         var form = await Open(http, "/Rockets/Create");
 
         using var answer = await Submit(http, form, "12345678901234");
@@ -30,7 +30,7 @@ public partial class RocketFormTests : WebAppFixtureTest<Program>
     [Test]
     public async Task Should_Show_What_Is_Wrong_With_A_Field()
     {
-        using var http = AlbaHost.Server.CreateClient();
+        using var http = CreateClient();
 
         using var answer = await Submit(http, await Open(http, "/Rockets/Create"), "short");
 
@@ -43,7 +43,7 @@ public partial class RocketFormTests : WebAppFixtureTest<Program>
     public async Task Should_Create_The_Rocket_Once_Its_Form_Is_Corrected()
     {
         await SampleData.CreateRocket(ServiceProvider, "12345678901234", TestContext.CancellationToken);
-        using var http = AlbaHost.Server.CreateClient();
+        using var http = CreateClient();
         var form = await Open(http, "/Rockets/Create");
 
         using var taken = await Submit(http, form, "12345678901234");
@@ -60,7 +60,7 @@ public partial class RocketFormTests : WebAppFixtureTest<Program>
     public async Task Should_Save_The_Rocket_The_Form_Is_Changed_To()
     {
         var id = await SampleData.CreateRocket(ServiceProvider, "12345678901234", TestContext.CancellationToken);
-        using var http = AlbaHost.Server.CreateClient();
+        using var http = CreateClient();
 
         using var answer = await Submit(http, await Open(http, $"/Rockets/Edit/{id}"), "43210987654321");
         var list = await List(http);
@@ -74,7 +74,7 @@ public partial class RocketFormTests : WebAppFixtureTest<Program>
     public async Task Should_Not_Save_Over_A_Rocket_That_Was_Changed_Since()
     {
         var id = await SampleData.CreateRocket(ServiceProvider, "12345678901234", TestContext.CancellationToken);
-        using var http = AlbaHost.Server.CreateClient();
+        using var http = CreateClient();
         var form = await Open(http, $"/Rockets/Edit/{id}");
 
         using var first = await Submit(http, form, "43210987654321");

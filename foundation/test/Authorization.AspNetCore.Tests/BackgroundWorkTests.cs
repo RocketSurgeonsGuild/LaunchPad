@@ -1,3 +1,5 @@
+using System.Net;
+
 using Idempotency.Tests;
 
 using Keryx;
@@ -71,10 +73,17 @@ public class BackgroundWorkTests
         await hers.Should().StartWith("alice ");
         await ( await Get("/save", bob) ).Should().StartWith("bob ");
         await ( await Get("/save", alice) ).Should().BeEqualTo(hers);
-        var elsewhere = await Get("/elsewhere", alice);
-        await elsewhere.Should().StartWith("nobody ");
-        await ( await Get("/elsewhere", bob) ).Should().BeEqualTo(elsewhere);
-        await ( await Get("/save", null) ).Should().BeEqualTo(elsewhere);
+        var nobodys = await Get("/save", null);
+        await nobodys.Should().StartWith("nobody ");
+        await ( await Get("/save", null) ).Should().BeEqualTo(nobodys);
+
+        // Nothing says who the caller of the other scope is, so it is neither the user's nor nobody's.
+        foreach (var user in new[] { alice, bob, null })
+        {
+            using var response = await app.Client(user).GetAsync("/elsewhere", Application.Cancellation);
+            await response.StatusCode.Should().BeEqualTo(HttpStatusCode.InternalServerError);
+        }
+
         await store.Entries.Count.Should().BeEqualTo(3);
 
         Task<string> Get(string path, string? user) => app.Client(user).GetStringAsync(path, Application.Cancellation);

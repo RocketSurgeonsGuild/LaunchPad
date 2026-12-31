@@ -110,13 +110,13 @@ public class LaunchRecordEntityTagTests() : HandleTestHostBase(LogEventLevel.Ver
 
     private async Task<TResponse> SendAsync<TResponse>(IRequest<TResponse> request)
     {
-        await using var scope = ServiceProvider.CreateAsyncScope();
+        await using var scope = CreateCallerScope();
         return await scope.ServiceProvider.GetRequiredService<IMediator>().Send(request, TestContext.CancellationToken);
     }
 
     private async Task<LaunchRecord> SeedLaunchRecordAsync()
     {
-        await using var scope = ServiceProvider.CreateAsyncScope();
+        await using var scope = CreateCallerScope();
         var context = scope.ServiceProvider.GetRequiredService<RocketDbContext>();
         var rocket = new RocketFaker().UseSeed(1701).Generate();
         var record = new LaunchRecordFaker([rocket]).UseSeed(1702).Generate();

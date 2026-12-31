@@ -27,6 +27,7 @@ public class RocketEditModel : RocketViewModel
 
         if (!( await Mediator.Send(Model.ToImmutable() with { Id = Id, }, HttpContext.RequestAborted) ).Value.TryGetValue<Core.Models.RocketModel>(out _, out var problem))
         {
+            if (this.Refusal(problem) is { } refusal) return refusal;
             if (problem is NotFoundProblem) return NotFound();
             ModelState.AddProblem(problem, nameof(Model));
             return await base.OnGet();
