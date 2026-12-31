@@ -1,6 +1,6 @@
 using Rocket.Surgery.LaunchPad.Events;
 
-namespace Extensions.Tests;
+namespace Events.Tests;
 
 /// <summary>A duration no outbox or inbox can work with fails where it is set, and says what it may be.</summary>
 public class EventOptionsTests

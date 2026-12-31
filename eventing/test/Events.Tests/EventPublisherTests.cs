@@ -5,7 +5,7 @@ using Microsoft.Extensions.Time.Testing;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Tests;
 
-namespace Extensions.Tests;
+namespace Events.Tests;
 
 /// <summary>
 ///     Publishing an event gives it to every event host that lists it, once, with one ID and time.

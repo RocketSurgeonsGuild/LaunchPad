@@ -68,8 +68,8 @@
     <Project Path="eventing/src/AzureServiceBus/Rocket.Surgery.LaunchPad.AzureServiceBus.csproj" />
     <Project Path="eventing/src/AzureServiceBus.AzureFunctions/Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions.csproj" />
     <Project Path="eventing/src/EntityFramework.Events/Rocket.Surgery.LaunchPad.EntityFramework.Events.csproj" />
-    <Project Path="eventing/src/Foundation.Events.Receiving/Rocket.Surgery.LaunchPad.Foundation.Events.Receiving.csproj" />
-    <Project Path="eventing/src/Foundation.Events/Rocket.Surgery.LaunchPad.Foundation.Events.csproj" />
+    <Project Path="eventing/src/Events/Rocket.Surgery.LaunchPad.Events.csproj" />
+    <Project Path="eventing/src/Events.Consumers/Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
     <Project Path="eventing/src/ServerSentEvents/Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
     <Project Path="eventing/src/SignalR/Rocket.Surgery.LaunchPad.SignalR.csproj" />
   </Folder>
@@ -83,6 +83,8 @@
     <Project Path="eventing/test/AzureServiceBus.AzureFunctions.Tests/AzureServiceBus.AzureFunctions.Tests.csproj" />
     <Project Path="eventing/test/EntityFramework.Events.Tests.Sender/EntityFramework.Events.Tests.Sender.csproj" />
     <Project Path="eventing/test/EntityFramework.Events.Tests/EntityFramework.Events.Tests.csproj" />
+    <Project Path="eventing/test/Events.Consumers.Tests/Events.Consumers.Tests.csproj" />
+    <Project Path="eventing/test/Events.Tests/Events.Tests.csproj" />
     <Project Path="eventing/test/ServerSentEvents.Tests.Contracts/ServerSentEvents.Tests.Contracts.csproj" />
     <Project Path="eventing/test/ServerSentEvents.Tests/ServerSentEvents.Tests.csproj" />
     <Project Path="eventing/test/SignalR.Tests/SignalR.Tests.csproj" />

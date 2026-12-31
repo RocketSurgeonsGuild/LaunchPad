@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Tests;
 
-namespace Extensions.Tests;
+namespace Events.Tests;
 
 /// <summary>
 ///     An outbox that is no table: a document database, whose documents hold their own events. It is saved with one write of the document, so

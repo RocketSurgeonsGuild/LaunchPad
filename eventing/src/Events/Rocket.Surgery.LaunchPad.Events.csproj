@@ -16,5 +16,6 @@
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="EntityFramework.Events.Tests" />
+        <InternalsVisibleTo Include="Events.Tests" />
     </ItemGroup>
 </Project>

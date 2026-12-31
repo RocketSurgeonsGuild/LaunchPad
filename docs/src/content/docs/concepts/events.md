@@ -65,7 +65,7 @@ An application may declare as many event hosts as it has groups of clients.
 ## Publishing
 
 Inject `IEventPublisher`, which the package of any transport brings. A library that publishes and has no event host references
-`Rocket.Surgery.LaunchPad.Foundation.Events` itself:
+`Rocket.Surgery.LaunchPad.Events` itself:
 
 ```csharp
 public static partial class LaunchRocket
@@ -409,7 +409,7 @@ Any other timer can do the same: inject `IEnumerable<IOutboxSender>` and call `S
 
 ### An outbox of your own
 
-The outbox on Entity Framework Core is one implementation of what `Rocket.Surgery.LaunchPad.Foundation.Events` describes. Another database
+The outbox on Entity Framework Core is one implementation of what `Rocket.Surgery.LaunchPad.Events` describes. Another database
 can have one, such as a document database whose documents hold their own events:
 
 - an `IEventOutbox<TEvent>` adds the event, made with `OutboxMessage.Create`, to what the application saves, and keeps the `EventCommit` it
@@ -463,7 +463,7 @@ public static partial class PaymentEvents;
 ```
 
 Reference [Keryx](https://github.com/RocketSurgeonsGuild/Keryx) beside [the package that sends](#azure-service-bus), and the
-[LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.Foundation.Events.Receiving`. Without the SDK, reference both packages of
+[LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.Events.Consumers`. Without the SDK, reference both packages of
 LaunchPad and Keryx yourself. The `DbContext` is the one the handlers save their changes with, whose [inbox](#handled-once) has each event handled once.
 It can be left out when the application has only one. The identity needs the role **Azure Service Bus Data Receiver**.
 

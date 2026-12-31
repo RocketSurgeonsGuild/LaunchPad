@@ -1,7 +1,7 @@
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Foundation;
 
-namespace Extensions.Tests;
+namespace Events.Consumers.Tests;
 
 public class ReceivedEventRejectionTests
 {

@@ -57,38 +57,6 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         await sender.SentJson.Should().BeEquivalentTo(["""{"pad":"40"}""", """{"pad":"39A"}"""], CollectionOrdering.Matching);
     }
 
-    [Test]
-    public async Task Should_Send_What_Fits_And_Then_The_Rest()
-    {
-        var sender = new FakeSender(events => new(Math.Min(events.Count, 3)));
-        using var host = Build(sender, options => options.BatchSize = 7);
-        for (var i = 0; i < 20; i++) await host.Launch($"{i}", Cancellation);
-
-        await host.StartAsync(Cancellation);
-        await HostExtensions.Until(async () => await Waiting(host) == 0, Cancellation);
-        await host.StopAsync(Cancellation);
-
-        await sender.SentJson.Should().BeEquivalentTo(Enumerable.Range(0, 20).Select(i => $$"""{"pad":"{{i}}"}"""), CollectionOrdering.Matching);
-    }
-
-    // However long the broker is away, the events are none the worse for it.
-    [Test]
-    public async Task Should_Keep_Every_Event_While_The_Broker_Is_Away()
-    {
-        var failures = 0;
-        var sender = new FakeSender(events => Interlocked.Increment(ref failures) <= 12 ? throw new TimeoutException("the broker is away") : new(events.Count));
-        using var host = Build(sender);
-        for (var i = 0; i < 5; i++) await host.Launch($"{i}", Cancellation);
-
-        await host.StartAsync(Cancellation);
-        await HostExtensions.Until(async () => await Waiting(host) == 0, Cancellation);
-        await host.StopAsync(Cancellation);
-
-        await sender.Sent.Select(e => e.Id).Distinct().Count().Should().BeEqualTo(5);
-        await sender.Sent.Count.Should().BeEqualTo(5);
-        await Logs.Of(LogLevel.Error).Should().BeEmpty();
-    }
-
     // A topic that is missing says nothing about the events of another topic.
     [Test]
     public async Task Should_Send_Other_Events_While_One_Can_Not_Be_Sent()
@@ -131,27 +99,6 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         await refused.RefusedAt.HasValue.Should().BeTrue();
         await Logs.Of(LogLevel.Error).Count().Should().BeEqualTo(1);
         await host.StopAsync(Cancellation);
-    }
-
-    // As while a new version of the application replaces the old one, which still holds the lease.
-    [Test]
-    public async Task Should_Leave_An_Event_It_Does_Not_Know()
-    {
-        var sender = new FakeSender();
-        using var newer = Build(new FakeSender(), services: services => services.AddOutboxEvent<LaunchContext, Launched>("Tests.NewEvents", nameof(Launched), _ => new FakeSender()));
-        using var older = Build(sender);
-        await newer.Launch("39A", Cancellation);
-
-        await older.StartAsync(Cancellation);
-        await HostExtensions.Until(async () => await Waiting(older) == 1, Cancellation);
-        await HostExtensions.Until(() => Logs.Of(LogLevel.Warning).Any(), Cancellation);
-        await older.StopAsync(Cancellation);
-
-        await sender.Sent.Count.Should().BeEqualTo(1);
-        await Logs.Of(LogLevel.Warning).First().Should().Contain("Tests.NewEvents");
-        await newer.StartAsync(Cancellation);
-        await HostExtensions.Until(async () => await Waiting(newer) == 0, Cancellation);
-        await newer.StopAsync(Cancellation);
     }
 
     // What the broker has taken isn't sent again only because the database could not be told.
@@ -284,33 +231,6 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         await problems().Should().BeEmpty();
     }
 
-    [Test]
-    public async Task Should_Finish_What_It_Is_Sending_When_It_Stops()
-    {
-        var (started, finish) = (new TaskCompletionSource(), new TaskCompletionSource());
-        var sender = new FakeSender(
-            async events =>
-            {
-                started.SetResult();
-                await finish.Task;
-                return events.Count;
-            }
-        );
-        using var host = Build(sender);
-        await host.Launch("39A", Cancellation);
-        await host.StartAsync(Cancellation);
-        await started.Task.WaitAsync(Cancellation);
-
-        var stopped = host.StopAsync(Cancellation);
-        await Task.Delay(100, Cancellation);
-        await stopped.IsCompleted.Should().BeFalse();
-        finish.SetResult();
-        await stopped;
-
-        using var other = Build(new FakeSender());
-        await ( await Waiting(other) ).Should().BeEqualTo(0);
-    }
-
     // As an application configures a real database.
     [Test]
     public async Task Should_Work_With_A_Pooled_Context_That_Retries()
@@ -329,17 +249,6 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         await host.StopAsync(Cancellation);
 
         await sender.Sent.Count.Should().BeEqualTo(5);
-    }
-
-    // The transport's own timeouts have to fit, or another instance sends while this one still does.
-    [Test]
-    public async Task Should_Not_Start_When_A_Send_Can_Outlast_The_Lease()
-    {
-        using var host = Build(new FakeSender { MaxSendDuration = TimeSpan.FromSeconds(126) }, options => options.LeaseDuration = TimeSpan.FromSeconds(20));
-
-        var thrown = await Assert.That(async () => await host.StartAsync(Cancellation)).Throws<InvalidOperationException>();
-
-        await thrown!.Message.Should().Contain("00:02:06").And.Contain("00:00:20");
     }
 
     // Many applications give every string a length. What the broker says about an event, and the trace state of whoever called, can be longer.

@@ -6,7 +6,7 @@
             that package, added or referenced itself, and references one of the providers they are tested with:
             Npgsql.EntityFrameworkCore.PostgreSQL, Microsoft.EntityFrameworkCore.SqlServer or Microsoft.EntityFrameworkCore.Sqlite. A reference
             to Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions counts too, as what it receives has an inbox.
-          - Rocket.Surgery.LaunchPad.Foundation.Events.Receiving, with which an event host over Azure Service Bus receives, when it has
+          - Rocket.Surgery.LaunchPad.Events.Consumers, with which an event host over Azure Service Bus receives, when it has
             Rocket.Surgery.LaunchPad.AzureServiceBus, added or referenced itself, and references Keryx, which handles what is received. It has
             no joints: without an event host that receives it does nothing. A reference to
             Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions counts too, which is there to receive and nothing else.
@@ -27,12 +27,12 @@
             receiver.
 
         LaunchPadEnableAzureServiceBus set to false opts a project out of Azure Service Bus, the outbox, receiving and the documents it brings included.
-        LaunchPadEnableEntityFrameworkEvents, LaunchPadEnableEventsReceiving and LaunchPadEnableAsyncApi set to false leave out one package each.
+        LaunchPadEnableEntityFrameworkEvents, LaunchPadEnableEventsConsumers and LaunchPadEnableAsyncApi set to false leave out one package each.
     -->
     <PropertyGroup>
         <LaunchPadEnableAzureServiceBus Condition="'$(LaunchPadEnableAzureServiceBus)' == ''">true</LaunchPadEnableAzureServiceBus>
         <LaunchPadEnableEntityFrameworkEvents Condition="'$(LaunchPadEnableEntityFrameworkEvents)' == ''">true</LaunchPadEnableEntityFrameworkEvents>
-        <LaunchPadEnableEventsReceiving Condition="'$(LaunchPadEnableEventsReceiving)' == ''">true</LaunchPadEnableEventsReceiving>
+        <LaunchPadEnableEventsConsumers Condition="'$(LaunchPadEnableEventsConsumers)' == ''">true</LaunchPadEnableEventsConsumers>
         <LaunchPadEnableAsyncApi Condition="'$(LaunchPadEnableAsyncApi)' == ''">true</LaunchPadEnableAsyncApi>
     </PropertyGroup>
 
@@ -77,9 +77,9 @@
                      or @(PackageReference->AnyHaveMetadataValue('Identity', 'Microsoft.EntityFrameworkCore.Sqlite')) == 'true')"
         />
         <DovetailSdkImplicitPackageReference
-            Include="Rocket.Surgery.LaunchPad.Foundation.Events.Receiving"
+            Include="Rocket.Surgery.LaunchPad.Events.Consumers"
             Version="$(LaunchPadVersion)"
-            Condition="'$(LaunchPadEnableEventsReceiving)' != 'false'
+            Condition="'$(LaunchPadEnableEventsConsumers)' != 'false'
                    and (@(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true'
                      or @(_LaunchPadEventTransport->AnyHaveMetadataValue('Identity', 'AzureServiceBus')) == 'true'
                      or ('$(LaunchPadEnableAzureServiceBus)' != 'false'

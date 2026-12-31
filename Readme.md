@@ -87,8 +87,8 @@ lists what the SDK adds for each technology.
 | Rocket.Surgery.LaunchPad.AzureServiceBus | not published yet | Event hosts over Azure Service Bus: a published event is a CloudEvents message on the event's own topic, and a received one is handled through Keryx |
 | Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions | not published yet | Receives the events of event hosts over Azure Service Bus in an Azure Functions application, with a trigger for each |
 | Rocket.Surgery.LaunchPad.EntityFramework.Events | not published yet | The outbox and inbox of event hosts, in an EF Core `DbContext` on PostgreSQL, SQL Server or SQLite: events are saved with its own changes and sent once they are committed, and a received event is handled once |
-| Rocket.Surgery.LaunchPad.Foundation.Events | not published yet | What event hosts are built on: the event publisher, what a transport and an outbox implement, and the sender that takes committed events from an outbox to a broker |
-| Rocket.Surgery.LaunchPad.Foundation.Events.Receiving | not published yet | `Received<TEvent>`, the Keryx request an application handles a received event with |
+| Rocket.Surgery.LaunchPad.Events | not published yet | What event hosts are built on: the event publisher, what a transport and an outbox implement, and the sender that takes committed events from an outbox to a broker |
+| Rocket.Surgery.LaunchPad.Events.Consumers | not published yet | `Received<TEvent>`, the Keryx request an application handles a received event with |
 | Rocket.Surgery.LaunchPad.ServerSentEvents | not published yet | Event hosts over server-sent events: a published event is pushed as JSON to the connected clients that pass the host's authorization |
 | Rocket.Surgery.LaunchPad.SignalR | not published yet | Event hosts over SignalR: a published event calls the method of its name on the connected clients that pass the host's authorization |
 

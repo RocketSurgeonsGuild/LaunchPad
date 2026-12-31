@@ -11,6 +11,9 @@ override Rocket.Surgery.LaunchPad.Events.OutboxRegistration.Equals(object? obj) 
 override Rocket.Surgery.LaunchPad.Events.OutboxRegistration.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Events.OutboxRegistration.ToString() -> string!
 Rocket.Surgery.LaunchPad.Durations.DurationRange
+Rocket.Surgery.LaunchPad.Events.AssemblyInfo
+Rocket.Surgery.LaunchPad.Events.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.Events.AssemblyInfo.Strings
 Rocket.Surgery.LaunchPad.Events.EventCommit.EventCommit(Rocket.Surgery.LaunchPad.Events.EventPushes! pushes) -> void
 Rocket.Surgery.LaunchPad.Events.EventPublisher
 Rocket.Surgery.LaunchPad.Events.EventPublisher.EventPublisher(System.IServiceProvider! services, System.TimeProvider! timeProvider, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.Events.EventPublisher!>! logger) -> void
@@ -75,9 +78,6 @@ Rocket.Surgery.LaunchPad.Events.OutboxSender.ReleaseAsync() -> System.Threading.
 Rocket.Surgery.LaunchPad.Events.OutboxSender.SendAllAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.Events.OutboxSender.SendBatchAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.TimeSpan>!
 Rocket.Surgery.LaunchPad.Events.OutboxSender.VerifyAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Rocket.Surgery.LaunchPad.Foundation.Events.AssemblyInfo
-Rocket.Surgery.LaunchPad.Foundation.Events.AssemblyInfo.AssemblyInfo() -> void
-Rocket.Surgery.LaunchPad.Foundation.Events.AssemblyInfo.Strings
 static readonly Rocket.Surgery.LaunchPad.Events.EventPublisher.PushTimeout -> System.TimeSpan
 static Rocket.Surgery.LaunchPad.Durations.DurationRange.Check(System.TimeSpan value, System.TimeSpan minimum, System.TimeSpan maximum, string! name) -> System.TimeSpan
 static Rocket.Surgery.LaunchPad.Events.DocumentBuild.IsTool(System.Reflection.AssemblyName? program) -> bool
