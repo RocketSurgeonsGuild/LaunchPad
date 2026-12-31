@@ -3,3 +3,5 @@
 	# No list of risk hotspots: it ranks methods by their "cyclomatic complexity", and what the coverage tool writes as that is the number of
 	# branch outcomes.
 	riskhotspotassemblyfilter = "-*"
+	# The packages only. The tests and samples are measured for the templates written into them, which build/Coverage.cs adds up by itself.
+	assemblyfilter = "+Rocket.Surgery.LaunchPad.*"

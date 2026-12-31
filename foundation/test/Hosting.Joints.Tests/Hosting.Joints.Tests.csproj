@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!--
+        Joints of LaunchPad.Hosting, which are templates: they are written into this project and run here, so coverage has their lines
+        (eng/MeasuredTemplates.targets). Hosting.Tests proves with applications of its own which application gets which joint.
+    -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <UseDovetail>true</UseDovetail>
+        <LaunchPadDovetailHosts>HostApplication</LaunchPadDovetailHosts>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Joinery.Dovetail.Hosting" />
+        <PackageReference Include="Joinery.Dovetail.OpenTelemetry" />
+        <PackageReference Include="Joinery.Dovetail.Serilog" />
+        <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+        <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+        <PackageReference Include="Serilog.Sinks.OpenTelemetry" />
+        <ProjectReference Include="..\..\src\Hosting\Rocket.Surgery.LaunchPad.Hosting.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <Compile Include="$(SharedTests)JointContext.cs" LinkBase="Shared" />
+        <Using Include="Rocket.Surgery.LaunchPad.Testing" />
+    </ItemGroup>
+</Project>

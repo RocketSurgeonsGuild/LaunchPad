@@ -1,4 +1,88 @@
 {
+  "LaunchPadHybridCacheIdempotencyStore": {
+    "lines": 92,
+    "branches": 0
+  },
+  "LaunchPadIdempotencyBehavior": {
+    "lines": 87,
+    "branches": 66
+  },
+  "LaunchPadInboxBehavior": {
+    "lines": 80,
+    "branches": 70
+  },
+  "LaunchPadJointDbContextOptionsBuilder": {
+    "lines": 93,
+    "branches": 80
+  },
+  "LaunchPadNotificationValidatorBehavior": {
+    "lines": 88,
+    "branches": 71
+  },
+  "LaunchPadOtlpExporterJoint": {
+    "lines": 75,
+    "branches": 75
+  },
+  "LaunchPadPrimitives": {
+    "lines": 80,
+    "branches": 83
+  },
+  "LaunchPadPrimitivesEntityFrameworkJoint": {
+    "lines": 97,
+    "branches": 94
+  },
+  "LaunchPadPrimitivesHotChocolateFilteringJoint": {
+    "lines": 69,
+    "branches": 37
+  },
+  "LaunchPadPrimitivesHotChocolateJoint": {
+    "lines": 35,
+    "branches": 29
+  },
+  "LaunchPadPrimitivesOpenApiJoint": {
+    "lines": 68,
+    "branches": 52
+  },
+  "LaunchPadPrimitivesRouteView": {
+    "lines": 92,
+    "branches": 56
+  },
+  "LaunchPadSerilogApplicationStateJoint": {
+    "lines": 40,
+    "branches": 25
+  },
+  "LaunchPadSerilogConsoleJoint": {
+    "lines": 60,
+    "branches": 25
+  },
+  "LaunchPadSerilogDebugJoint": {
+    "lines": 60,
+    "branches": 25
+  },
+  "LaunchPadSerilogEnrichmentJoint": {
+    "lines": 60,
+    "branches": 50
+  },
+  "LaunchPadSerilogOpenTelemetryJoint": {
+    "lines": 71,
+    "branches": 66
+  },
+  "LaunchPadSerilogSpanJoint": {
+    "lines": 77,
+    "branches": 0
+  },
+  "LaunchPadSerilogSystemTextJsonJoint": {
+    "lines": 90,
+    "branches": 89
+  },
+  "LaunchPadSerilogTraceJoint": {
+    "lines": 60,
+    "branches": 25
+  },
+  "LaunchPadValidatorBehavior": {
+    "lines": 91,
+    "branches": 73
+  },
   "Rocket.Surgery.LaunchPad.Analyzers": {
     "lines": 95,
     "branches": 88

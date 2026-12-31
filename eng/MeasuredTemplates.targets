@@ -1,0 +1,78 @@
+<Project>
+    <!--
+        The templates that coverage is measured of (build/coverage-floors.json has a floor for each, by its name). LaunchPad writes a template into
+        an application with [GeneratedCode] and [ExcludeFromCodeCoverage], so an application's report leaves it out. For the tests, the
+        applications they run and the samples, this file takes both attributes out of what is written, and a line of it is reported as the line of
+        the template it is from. Nothing of it is in a package.
+
+        A template that decides something is listed here. MeasuredTemplateTests (foundation/test/Repository.Tests) finds one that isn't, and has the
+        few that no test can run.
+    -->
+    <ItemGroup>
+        <LaunchPadMeasuredTemplate Include="LaunchPadHybridCacheIdempotencyStore" />
+        <LaunchPadMeasuredTemplate Include="LaunchPadIdempotencyBehavior" />
+        <LaunchPadMeasuredTemplate Include="LaunchPadInboxBehavior" />
+        <LaunchPadMeasuredTemplate Include="LaunchPadJointDbContextOptionsBuilder" />
+        <LaunchPadMeasuredTemplate Include="LaunchPadNotificationValidatorBehavior" />
+        <LaunchPadMeasuredTemplate Include="LaunchPadValidatorBehavior" />
+        <LaunchPadMeasuredTemplate Include="LaunchPadOtlpExporterJoint" />
+        <LaunchPadMeasuredTemplate Include="LaunchPadSerilogApplicationStateJoint" />
+        <LaunchPadMeasuredTemplate Include="LaunchPadSerilogConsoleJoint" />
+        <LaunchPadMeasuredTemplate Include="LaunchPadSerilogDebugJoint" />
+        <LaunchPadMeasuredTemplate Include="LaunchPadSerilogEnrichmentJoint" />
+        <LaunchPadMeasuredTemplate Include="LaunchPadSerilogOpenTelemetryJoint" />
+        <LaunchPadMeasuredTemplate Include="LaunchPadSerilogSpanJoint" />
+        <LaunchPadMeasuredTemplate Include="LaunchPadSerilogSystemTextJsonJoint" />
+        <LaunchPadMeasuredTemplate Include="LaunchPadSerilogTraceJoint" />
+        <LaunchPadMeasuredTemplate Include="LaunchPadPrimitives" />
+        <LaunchPadMeasuredTemplate Include="LaunchPadPrimitivesEntityFrameworkJoint" />
+        <LaunchPadMeasuredTemplate Include="LaunchPadPrimitivesHotChocolateFilteringJoint" />
+        <LaunchPadMeasuredTemplate Include="LaunchPadPrimitivesHotChocolateJoint" />
+        <LaunchPadMeasuredTemplate Include="LaunchPadPrimitivesOpenApiJoint" />
+        <LaunchPadMeasuredTemplate Include="LaunchPadPrimitivesRouteView" />
+    </ItemGroup>
+    <Target Name="LaunchPadFindMeasuredTemplates" AfterTargets="DovetailResolveTemplates" BeforeTargets="DovetailGenerateTemplates">
+        <ItemGroup>
+            <_LaunchPadUnmeasuredTemplate Include="@(DovetailEmittedTemplate)" Exclude="@(LaunchPadMeasuredTemplate)" />
+            <_LaunchPadWrittenTemplate Include="@(DovetailEmittedTemplate)" Exclude="@(_LaunchPadUnmeasuredTemplate)" />
+        </ItemGroup>
+    </Target>
+    <!-- Dovetail writes the copy instead of the template. Once for each template, which is what Outputs does. -->
+    <Target
+        Name="LaunchPadMeasureTemplates"
+        AfterTargets="LaunchPadFindMeasuredTemplates"
+        BeforeTargets="DovetailGenerateTemplates"
+        Condition="'@(_LaunchPadWrittenTemplate)' != ''"
+        Outputs="%(_LaunchPadWrittenTemplate.Identity)"
+    >
+        <PropertyGroup>
+            <_LaunchPadTemplateName>%(_LaunchPadWrittenTemplate.Identity)</_LaunchPadTemplateName>
+            <_LaunchPadTemplateFile>$([MSBuild]::NormalizePath('%(_LaunchPadWrittenTemplate.File)'))</_LaunchPadTemplateFile>
+            <_LaunchPadTemplateCopy>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'measured', '$(_LaunchPadTemplateName).cs.template'))</_LaunchPadTemplateCopy>
+            <_LaunchPadTemplateText>$([System.IO.File]::ReadAllText('$(_LaunchPadTemplateFile)').Replace('global::System.CodeDom.Compiler.GeneratedCode("LaunchPad", "generated"), ', '').Replace(', global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]', ']'))</_LaunchPadTemplateText>
+        </PropertyGroup>
+        <Error
+            Condition="$(_LaunchPadTemplateText.Contains('ExcludeFromCodeCoverage')) or $(_LaunchPadTemplateText.Contains('CodeDom.Compiler.GeneratedCode'))"
+            Code="LPADREPO0002"
+            Text="The attributes of $(_LaunchPadTemplateName) aren't written as in the other templates, so its coverage can't be measured (eng/MeasuredTemplates.targets)."
+        />
+        <!-- WriteLinesToFile takes its text for paths and, but on Windows, turns each backslash. -->
+        <Error
+            Condition="$(_LaunchPadTemplateText.Contains('\'))"
+            Code="LPADREPO0003"
+            Text="$(_LaunchPadTemplateName) has a backslash, which the copy that is measured would have as a slash (eng/MeasuredTemplates.targets)."
+        />
+        <WriteLinesToFile
+            File="$(_LaunchPadTemplateCopy)"
+            Lines="#line 1 &quot;$(_LaunchPadTemplateFile)&quot;;$([MSBuild]::Escape('$(_LaunchPadTemplateText)'))"
+            Overwrite="true"
+            WriteOnlyWhenDifferent="true"
+        />
+        <ItemGroup>
+            <DovetailEmittedTemplate Condition="'%(Identity)' == '$(_LaunchPadTemplateName)'">
+                <File>$(_LaunchPadTemplateCopy)</File>
+            </DovetailEmittedTemplate>
+            <FileWrites Include="$(_LaunchPadTemplateCopy)" />
+        </ItemGroup>
+    </Target>
+</Project>

@@ -56,7 +56,8 @@ it leaves out of `foundation.slnf`. `foundation/test/Repository.Tests` fails whe
 A test project is named after the package it tests: the package's ID without `Rocket.Surgery.LaunchPad.`, and `.Tests`. `Spatial.Tests` tests
 `Rocket.Surgery.LaunchPad.Spatial`, all of it, its Serilog and JSON support included. A test project that covers several packages is named after
 the feature they share: `RequestLogging.Tests` tests the request log, which is in `AspNetCore` and `AspNetCore.Mvc`. So you find a package's tests by
-its name. Three packages have theirs elsewhere: the analyzers of Primitives in `Primitives.Tests`, the MSBuild task of Foundation in `Analyzers.Tests`
+its name. The joints of `Hosting` that decide something are run in `Hosting.Joints.Tests`, as `Hosting.Tests` builds applications
+of its own, which add nothing to the coverage. Three packages have theirs elsewhere: the analyzers of Primitives in `Primitives.Tests`, the MSBuild task of Foundation in `Analyzers.Tests`
 and every SDK in `Sdk.Tests`.
 
 It is in the `test` folder of the area its package is in, its folder has the same name, and so has its namespace.
@@ -171,16 +172,16 @@ Rocket.Surgery.LaunchPad.AspNetCore.Mvc -> Rocket.Surgery.LaunchPad.AspNetCore -
 
 ## Coverage
 
-CI measures what the tests of the `pipeline` job cover of each package and compares it with that package's floor in
+CI measures what the tests of the `pipeline` job cover of each package, and of each template that decides something, and compares it with its floor in
 [`build/coverage-floors.json`](build/coverage-floors.json): the least percentage of its lines and of its branches. The job fails and names the package
-when
+or the template when
 
 - it covers less than its floor. Add a test for what is no longer covered.
 - it has no floor, as a new package doesn't.
 - its floor is out of date, as more is covered now. Only a pull request fails for this: two that each cover a little more can bring it about together,
   and then `main` only warns and the next pull request raises the floor.
-- a floor belongs to no package, as after a rename. Rename the floor with the package. `foundation/test/Repository.Tests` finds this one as well.
-- it isn't in the report at all, as no test project references it.
+- a floor belongs to no package or template, as after a rename. Rename the floor with it. `foundation/test/Repository.Tests` finds this one as well.
+- it isn't in the report at all, as no test loads it, or no test runs a line of it.
 
 Where a floor is missing or out of date the error ends with what the file has to say, and the `coverage` artifact of the run has it as
 `coverage-floors.json`. It never lowers a floor. Lowering one, or removing that of a package that is gone, is an edit of the file by hand, which a
@@ -193,8 +194,14 @@ lines.
 
 [`foundation/test/coverage.runsettings`](foundation/test/coverage.runsettings) says what is measured: every assembly named `Rocket.Surgery.LaunchPad.*`, async methods,
 iterators, local functions and lambdas included, and nothing a generator writes. The suites that build applications of their own (`Sdk.Tests`,
-`Hosting.Tests` and `Sample.AppHost.Tests`) add nothing to it, and neither do the native AOT tests. What LaunchPad writes into a project from a
-template isn't measured either, as an application's own report leaves it out: keep logic in a package's compiled code and have the template call it.
+`Hosting.Tests` and `Sample.AppHost.Tests`) add nothing to it, and neither do the native AOT tests.
+
+What LaunchPad writes into an application from a template is left out of the application's own report, so keep logic in a package's compiled code and
+have the template call it. A template that needs a library its package doesn't reference can't always do that. One that decides something is listed
+in [`eng/MeasuredTemplates.targets`](eng/MeasuredTemplates.targets), which has it measured in the tests and samples it is written into, and has a floor by its own name, such as
+`LaunchPadPrimitivesOpenApiJoint`. `MeasuredTemplateTests` in `foundation/test/Repository.Tests` fails for one that isn't listed. What different projects
+cover of a line of a template counts together, but the outcomes of a branch don't: the project that covers most of them counts. The published report has
+the packages only (`.netconfig`). For the templates, the summary of the run lists the lines and branches that no test reaches.
 
 ## Stress tests
 

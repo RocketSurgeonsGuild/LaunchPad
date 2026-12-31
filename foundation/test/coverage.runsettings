@@ -5,6 +5,8 @@
       <DataCollector friendlyName="Code Coverage">
         <Configuration>
           <Format>Cobertura</Format>
+          <!-- For the templates written into it. Nothing else of a test assembly has a floor or is in the published report (.netconfig). -->
+          <IncludeTestAssembly>True</IncludeTestAssembly>
           <CodeCoverage>
             <!--
                 Static instrumentation covers everything. The dynamic one is a profiler that slows down every test process. Linux and macOS
@@ -14,7 +16,8 @@
             <EnableDynamicManagedInstrumentation>False</EnableDynamicManagedInstrumentation>
             <!--
                 Not CompilerGeneratedAttribute: the compiler puts it on what it makes of async methods, iterators, local functions and lambdas, and
-                the report would leave them all out. ExcludeFromCodeCoverageAttribute is on every template LaunchPad writes into a project.
+                the report would leave them all out. ExcludeFromCodeCoverageAttribute is on every template LaunchPad writes into a project, and
+                eng/MeasuredTemplates.targets takes it off those that are measured.
             -->
             <Attributes>
               <Exclude>
@@ -22,16 +25,24 @@
                 <Attribute>^System\.Diagnostics\.CodeAnalysis\.ExcludeFromCodeCoverageAttribute$</Attribute>
               </Exclude>
             </Attributes>
-            <!-- What generators and the build write. -->
+            <!--
+                What generators and the build write, and what is written in the tests and the samples. A template in one of their assemblies has the
+                path of the template.
+            -->
             <Sources>
               <Exclude>
                 <Source>.*[\\/]obj[\\/].*</Source>
+                <Source>.*[\\/](eventing|foundation|grpc|hotchocolate|openapi|sdk)[\\/]test[\\/].*</Source>
+                <Source>.*[\\/]sample[\\/](Sample\.|Shared[\\/]|test[\\/]).*</Source>
               </Exclude>
             </Sources>
             <ModulePaths>
               <Include>
-                <!-- Every LaunchPad package, by the name of its assembly: a new one is covered without being listed, and samples and tests are not. -->
+                <!-- Every LaunchPad package, by the name of its assembly: a new one is covered without being listed. -->
                 <ModulePath>.*[\\/]Rocket\.Surgery\.LaunchPad\.[^\\/]*\.dll$</ModulePath>
+                <!-- The tests, the applications they run and the samples, for the templates in them. -->
+                <ModulePath>.*[\\/][^\\/]*\.Tests\.dll$</ModulePath>
+                <ModulePath>.*[\\/](Api\.Functional|Sample)\.[^\\/]*\.dll$</ModulePath>
               </Include>
             </ModulePaths>
           </CodeCoverage>
