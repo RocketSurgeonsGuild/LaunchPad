@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Validation.AspNetCore](/LaunchPad/pr-preview/pr-3741/api/rocket.surgery.launchpad.validation.aspnetcore.md)
-- Version: `2.0.1-pr.1784`
+- Version: `2.0.1-pr.1789`
 - Namespace: `Rocket.Surgery.LaunchPad.Validation.AspNetCore`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3741-merge.Sha.8c3b9748e0b07dcc6e84121791d58b9e6141b453/foundation/src/Validation.AspNetCore/ValidationFailedProblemDetails.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3741-merge.Sha.f6a0ddecaee78f6f48d5d3d98c410a19e34795f8/foundation/src/Validation.AspNetCore/ValidationFailedProblemDetails.cs)
 - Inherits: `ProblemDetails`
 
 The problem details for a request LaunchPad's validators rejected: the errors grouped by the path of the member they are about. The warnings and information that came with them are `Validation.ValidationNotices`, which travel in a header of the response.

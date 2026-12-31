@@ -14,7 +14,7 @@ The span of each delivery of an event to an application that handles it. It belo
 
 - Name: `SetOutcome(Activity, Outcome)`
 - Modifiers: `static`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3741-merge.Sha.8c3b9748e0b07dcc6e84121791d58b9e6141b453/eventing/src/Events.Consumers/ReceivingInstrumentation.cs#L72-L84)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3741-merge.Sha.f6a0ddecaee78f6f48d5d3d98c410a19e34795f8/eventing/src/Events.Consumers/ReceivingInstrumentation.cs#L72-L84)
 
 Records on the span of a delivery what became of the event. Anything but [Done](/LaunchPad/pr-preview/pr-3741/api/rocket.surgery.launchpad.events.consumers/done.md) marks the span as failed.
 
@@ -44,7 +44,7 @@ public static class ReceivingInstrumentation
 
 - Name: `SetRepeated(Activity?)`
 - Modifiers: `static`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3741-merge.Sha.8c3b9748e0b07dcc6e84121791d58b9e6141b453/eventing/src/Events.Consumers/ReceivingInstrumentation.cs#L93-L99)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3741-merge.Sha.f6a0ddecaee78f6f48d5d3d98c410a19e34795f8/eventing/src/Events.Consumers/ReceivingInstrumentation.cs#L93-L99)
 
 Records on the span of a delivery that the event was handled before, so an inbox skipped it ( `launchpad.event.repeated`). The answer, [Done](/LaunchPad/pr-preview/pr-3741/api/rocket.surgery.launchpad.events.consumers/done.md), doesn't tell it from an event that was handled now.
 
@@ -72,7 +72,7 @@ public static class ReceivingInstrumentation
 - Name: `StartProcess(string, string, string, string, IncomingEvent)`
 - Modifiers: `static`
 - Returns: `Activity`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3741-merge.Sha.8c3b9748e0b07dcc6e84121791d58b9e6141b453/eventing/src/Events.Consumers/ReceivingInstrumentation.cs#L31-L62)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3741-merge.Sha.f6a0ddecaee78f6f48d5d3d98c410a19e34795f8/eventing/src/Events.Consumers/ReceivingInstrumentation.cs#L31-L62)
 
 Starts the span of handling one delivery of an event, in the trace the event was published in. A transport calls it, and runs the handler while the span is current, so what the handler does is in that trace too.
 

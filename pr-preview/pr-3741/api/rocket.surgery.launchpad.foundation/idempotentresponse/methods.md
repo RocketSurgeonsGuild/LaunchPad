@@ -15,7 +15,7 @@ A stored response: the name of its case and the case's value, written and read t
 - Name: `Open(ReadOnlyMemory<byte>)`
 - Modifiers: `static`
 - Returns: [IdempotentResponse](/LaunchPad/pr-preview/pr-3741/api/rocket.surgery.launchpad.foundation/idempotentresponse.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3741-merge.Sha.8c3b9748e0b07dcc6e84121791d58b9e6141b453/foundation/src/Foundation/Idempotency/IdempotentResponse.cs#L71-L84)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3741-merge.Sha.f6a0ddecaee78f6f48d5d3d98c410a19e34795f8/foundation/src/Foundation/Idempotency/IdempotentResponse.cs#L71-L84)
 
 Opens a stored entry.
 
@@ -46,7 +46,7 @@ public struct IdempotentResponse
 
 - Name: `Read(JsonSerializerOptions)`
 - Returns: `T`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3741-merge.Sha.8c3b9748e0b07dcc6e84121791d58b9e6141b453/foundation/src/Foundation/Idempotency/IdempotentResponse.cs#L92-L93)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3741-merge.Sha.f6a0ddecaee78f6f48d5d3d98c410a19e34795f8/foundation/src/Foundation/Idempotency/IdempotentResponse.cs#L92-L93)
 
 Reads the case's value.
 
@@ -78,7 +78,7 @@ public struct IdempotentResponse
 - Name: `Write(string, T, JsonSerializerOptions)`
 - Modifiers: `static`
 - Returns: `byte[]`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3741-merge.Sha.8c3b9748e0b07dcc6e84121791d58b9e6141b453/foundation/src/Foundation/Idempotency/IdempotentResponse.cs#L33-L44)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3741-merge.Sha.f6a0ddecaee78f6f48d5d3d98c410a19e34795f8/foundation/src/Foundation/Idempotency/IdempotentResponse.cs#L33-L44)
 
 Writes a response of a case.
 
@@ -115,7 +115,7 @@ public struct IdempotentResponse
 - Name: `Write(string)`
 - Modifiers: `static`
 - Returns: `byte[]`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3741-merge.Sha.8c3b9748e0b07dcc6e84121791d58b9e6141b453/foundation/src/Foundation/Idempotency/IdempotentResponse.cs#L52-L61)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3741-merge.Sha.f6a0ddecaee78f6f48d5d3d98c410a19e34795f8/foundation/src/Foundation/Idempotency/IdempotentResponse.cs#L52-L61)
 
 Writes a response of a case that has no value: `NoContent`, or a null response.
 
