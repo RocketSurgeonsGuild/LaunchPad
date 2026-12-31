@@ -12,7 +12,7 @@ The time [ValidationLimits.Begin](/LaunchPad/api/rocket.surgery.launchpad.founda
 ## Dispose
 
 - Name: `Dispose`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.2b52b3069afe672e43bc9aa68ec1b18f52999bdf/foundation/src/Foundation/Validation/ValidationLimits.cs#L211)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.ae30436d5c5fae118a52ff70eb30877f431860ff/foundation/src/Foundation/Validation/ValidationLimits.cs#L211)
 
 Performs application-defined tasks associated with freeing, releasing, or resetting unmanaged resources.
 

@@ -15,7 +15,7 @@ What the idempotency behavior keeps in the [IIdempotencyStore](/LaunchPad/api/ro
 - Name: `Answered(string, ReadOnlyMemory<byte>)`
 - Modifiers: `static`
 - Returns: `byte[]`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.2b52b3069afe672e43bc9aa68ec1b18f52999bdf/foundation/src/Foundation/Idempotency/IdempotencyEntry.cs#L39)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.ae30436d5c5fae118a52ff70eb30877f431860ff/foundation/src/Foundation/Idempotency/IdempotencyEntry.cs#L39)
 
 The entry of a key whose first request was answered.
 
@@ -50,7 +50,7 @@ public struct IdempotencyEntry
 - Name: `HashOf(T, string, JsonSerializerOptions)`
 - Modifiers: `static`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.2b52b3069afe672e43bc9aa68ec1b18f52999bdf/foundation/src/Foundation/Idempotency/IdempotencyEntry.cs#L77-L101)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.ae30436d5c5fae118a52ff70eb30877f431860ff/foundation/src/Foundation/Idempotency/IdempotencyEntry.cs#L77-L101)
 
 A hash of a request's JSON, written through the application's JSON options, without the property of its key: SHA-256 of the remaining JSON, as base 64.
 
@@ -88,7 +88,7 @@ public struct IdempotencyEntry
 - Name: `Open(ReadOnlyMemory<byte>)`
 - Modifiers: `static`
 - Returns: [IdempotencyEntry](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotencyentry.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.2b52b3069afe672e43bc9aa68ec1b18f52999bdf/foundation/src/Foundation/Idempotency/IdempotencyEntry.cs#L48-L64)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.ae30436d5c5fae118a52ff70eb30877f431860ff/foundation/src/Foundation/Idempotency/IdempotencyEntry.cs#L48-L64)
 
 Opens a stored entry.
 
@@ -120,7 +120,7 @@ public struct IdempotencyEntry
 - Name: `Running(string)`
 - Modifiers: `static`
 - Returns: `byte[]`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.2b52b3069afe672e43bc9aa68ec1b18f52999bdf/foundation/src/Foundation/Idempotency/IdempotencyEntry.cs#L33)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.ae30436d5c5fae118a52ff70eb30877f431860ff/foundation/src/Foundation/Idempotency/IdempotencyEntry.cs#L33)
 
 The entry of a key whose request is still running. No two are the same, so that a request knows its own entry from that of the same request sent again.
 

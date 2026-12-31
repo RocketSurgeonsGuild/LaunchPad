@@ -12,7 +12,7 @@ How long the idempotency behavior keeps a key. Change it with `services.Configur
 ## IdempotencyOptions
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.2b52b3069afe672e43bc9aa68ec1b18f52999bdf/foundation/src/Foundation/Idempotency/IdempotencyOptions.cs#L15-L22)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.ae30436d5c5fae118a52ff70eb30877f431860ff/foundation/src/Foundation/Idempotency/IdempotencyOptions.cs#L15-L22)
 
 ```csharp
 public sealed class IdempotencyOptions

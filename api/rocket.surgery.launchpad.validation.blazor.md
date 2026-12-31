@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Validation.Blazor
 
 - Package: `Rocket.Surgery.LaunchPad.Validation.Blazor`
-- Version: `2.0.1-beta.735`
+- Version: `2.0.1-beta.738`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.2b52b3069afe672e43bc9aa68ec1b18f52999bdf/foundation/src/Validation.Blazor)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.ae30436d5c5fae118a52ff70eb30877f431860ff/foundation/src/Validation.Blazor)
 - NuGet: [Rocket.Surgery.LaunchPad.Validation.Blazor](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Validation.Blazor)
 
 ## Namespaces
