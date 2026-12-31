@@ -13,7 +13,7 @@ Describes the rules of a type's members in its OpenAPI schema: required members,
 ## ValidationOpenApiSchemaTransformer(IEnumerable<ValidationManifest>)
 
 - Name: `Constructor(IEnumerable<ValidationManifest>)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.195d34d994e3beef3a1e214a8d2b22e2baac1259/openapi/src/OpenApi/ValidationOpenApiSchemaTransformer.cs#L26-L28)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cdd2f3dc58ad9b929a6cd8b84fecd14d7993708f/openapi/src/OpenApi/ValidationOpenApiSchemaTransformer.cs#L26-L28)
 
 Describes the rules of a type's members in its OpenAPI schema: required members, lengths, ranges, patterns, e-mail addresses and URLs. It also marks the members of the problem details LaunchPad writes as required: the type and title, and the errors of a validation problem.
 

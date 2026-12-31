@@ -2,10 +2,10 @@
 
 - Kind: `struct`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-beta.743`
+- Version: `2.0.1-beta.744`
 - Namespace: `Rocket.Surgery.LaunchPad.Foundation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.195d34d994e3beef3a1e214a8d2b22e2baac1259/foundation/src/Foundation/Idempotency/IdempotencyCaller.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cdd2f3dc58ad9b929a6cd8b84fecd14d7993708f/foundation/src/Foundation/Idempotency/IdempotencyCaller.cs)
 - Implements: `IEquatable<IdempotencyCaller>`
 
 Whose idempotency key it is, as an [IIdempotencyScope](/LaunchPad/api/rocket.surgery.launchpad.foundation/iidempotencyscope.md) answers it: a caller with a name of its own, nobody ( [IdempotencyCaller.Anonymous](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotencycaller/properties.md#anonymous)), or a caller that can't be told from another ( [IdempotencyCaller.Unknown](/LaunchPad/api/rocket.surgery.launchpad.foundation/idempotencycaller/properties.md#unknown)), whose request fails.

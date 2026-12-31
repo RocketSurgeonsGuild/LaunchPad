@@ -2962,7 +2962,7 @@ LaunchPad reports what it can’t generate, and what would go wrong when the app
 | IDs                       | About                                                                |
 | ------------------------- | -------------------------------------------------------------------- |
 | LPAD0001 to LPAD0009      | [Copied and tracked members](members/)                               |
-| LPAD1001 to LPAD1061      | [Operations](operations/): hosts, requests, responses and their JSON |
+| LPAD1001 to LPAD1065      | [Operations](operations/): hosts, requests, responses and their JSON |
 | LPAD2001 to LPAD2105      | [Domain primitives](domain-primitives/)                              |
 | LPAD3001 to LPAD3113      | [Validation](validation/)                                            |
 | LPAD4001 to LPAD4041      | [Events](events/)                                                    |
@@ -3634,7 +3634,7 @@ The generators that write members into your types report these: `[InheritFrom]`,
 
 # Operations
 
-> What LPAD1001 to LPAD1061 mean, which are about operation hosts, requests, responses and the JSON they are read and written as.
+> What LPAD1001 to LPAD1065 mean, which are about operation hosts, requests, responses and the JSON they are read and written as.
 
 The [API generators](../../guides/api-generators/) and their analyzers report these about operation hosts, the requests they list and what those answer. Turning an error off doesn’t repair what it is about: most of these operations are left out of the generated server, and stay out. Two operations with one route (LPAD1008) are both generated, and clash when the application runs.
 
@@ -3684,9 +3684,9 @@ LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated cl
 
 [Section titled “LPAD1006”](#lpad1006)
 
-**Error.** The server can’t build the request: a member is neither a parameter of its constructor nor settable.
+**Error.** The server can’t build the request, because it can’t set one of its members. A member that comes from the route or a header is set after the body was read, and one marked `[ApiIgnore]` or `[ApiService]` after the request was, on every transport. The message says what is in the way of a marked member: it has no public getter or setter, another member of the same name hides it, it is `[Obsolete]` as an error, or it only returns an object that a serializer can add to.
 
-**To fix it:** add a `set` accessor or make the type a record. Where the request has no body, an `init` accessor or a constructor parameter is enough.
+**To fix it:** give the member a public `set` accessor, or make the type a record and give it an `init` accessor. Where the request has no body, an `init` accessor or a constructor parameter is enough for a member that comes from the call. A collection that is computed, or returns a field (`=> _names`), can also be marked `[JsonIgnore]`, which keeps System.Text.Json from adding to it. An `[ApiIgnore]` member that nothing can set doesn’t need the attribute where the request has a body, nor over gRPC and GraphQL.
 
 ## LPAD1007
 
@@ -4007,6 +4007,49 @@ LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated cl
 **Warning.** A library has a Minimal API or controller host and doesn’t reference OpenAPI, so no document describes the operations of that host. LaunchPad writes the descriptions into the project of the host. A test project is not reported.
 
 **To fix it:** reference `Rocket.Surgery.LaunchPad.OpenApi` in the library. If no document should have them, set `LaunchPadEnableOpenApi` to `false` there. See [OpenAPI documents](../../guides/api-generators/#openapi-documents).
+
+## LPAD1062
+
+[Section titled “LPAD1062”](#lpad1062)
+
+**Error.** A member of a type inside the request is marked `[ApiIgnore]` or `[ApiService]`. The server fills the members of the request itself (and of its `Input`), and none further inside.
+
+**To fix it:** move the member to the request, or use a type without it there. If the type is also a request of its own, declare another one for the members both have. See [members the server fills](../../guides/api-generators/#members-the-server-fills).
+
+## LPAD1063
+
+[Section titled “LPAD1063”](#lpad1063)
+
+**Error.** A property marked `[ApiIgnore]` or `[ApiService]` isn’t public, or has no public getter. A server is generated in another project as often as not, so it can only fill a member everybody can use.
+
+**To fix it:** make the property public, with a public getter, or remove the attribute.
+
+## LPAD1064
+
+[Section titled “LPAD1064”](#lpad1064)
+
+**Error.** The server can’t tell what the default of a member marked `[ApiIgnore]` is. The message says why:
+
+* The member is `required`, so whoever makes the request has to say what it is, whether it has an initializer or not.
+* The request has derived types that a caller can send in its place (`[JsonDerivedType]`), each of which may give the member another default.
+* The server can’t make a request of its own to ask for the default: the type is abstract, or none of its public constructors has parameters that are all members with a public getter.
+
+**To fix it:** take `required` away, or mark the constructor that sets the member `[SetsRequiredMembers]`. List an operation for each of the derived types, or give the type such a constructor. See [members the server fills](../../guides/api-generators/#members-the-server-fills).
+
+## LPAD1065
+
+[Section titled “LPAD1065”](#lpad1065)
+
+**Error.** A serializer can set a member marked `[ApiIgnore]` or `[ApiService]`, or one of the request that has such a member inside, through something that isn’t public:
+
+* a `private set` or `internal init` beside a getter with code of its own,
+* a constructor with a parameter of the member’s name, which Hot Chocolate uses without being told to, for a member that is computed or returns a field,
+* a property or field marked `[JsonInclude]`, `[DataMember]` or `[ProtoMember]`, or named by an attribute of protobuf-net on the type,
+* any of these in a base class, whose type argument has the marked member.
+
+Other projects don’t see what isn’t public, so a server that is generated in one can neither fill the member nor report it. This is reported in the project that declares the type, whatever transport serves the request.
+
+**To fix it:** make the accessor, constructor or member public, or remove it. The server then fills the member, or reports what is in the way. A constructor that only your code uses can also give its parameter another name than the member’s. For a base class of another project, take the marked member out of its type argument. See [members the server fills](../../guides/api-generators/#members-the-server-fills).
 
 # Validation diagnostics
 
@@ -4795,6 +4838,38 @@ builder.Services.AddGraphQLServer().AddQueryType().AddMutationType().AddRocketMu
 * Route, query and header values must be parsable: primitives, enums, `Guid`, date and time types, or anything with `IParsable<T>` or a static `TryParse` (LPAD1007). [Domain primitives](../../concepts/domain-primitives/) of one value, strong IDs among them, and smart enums implement `IParsable<T>`, so they bind. A type may implement the interface explicitly, as `bool` and `char` do.
 * `[ApiQuery]`, `[ApiHeader]`, `[IfMatch]` (see [optimistic concurrency](#optimistic-concurrency)), `[ApiBody]`, `[ApiService]` and `[ApiIgnore]` on a member override the defaults; ASP.NET Core’s `[FromRoute]` and friends are honoured too. The `Name` of the attribute that binds a member is its name on the wire, whatever name another attribute, such as `[Display]`, gives it.
 * gRPC and GraphQL carry the request as one value, so `[ApiRoute]`, `[ApiQuery]`, `[ApiHeader]`, `[ApiBody]` and ASP.NET Core’s `[FromRoute]` and friends have no effect there, and one request can be served over HTTP and over them. A member with `[IfMatch]` or `[IdempotencyKey]` is sent like any other, and means the same to the handler.
+
+### Members the server fills
+
+[Section titled “Members the server fills”](#members-the-server-fills)
+
+A handler can count on two kinds of member, whatever a call carries and whatever the transport:
+
+* A member marked `[ApiIgnore]` always has its default: that of its initializer or of its parameter, or the default of its type where it has neither.
+* A member marked `[ApiService]` is always the application’s service. Where the member is nullable, it is null if the application has none.
+
+```csharp
+public sealed record Request(string Name, [property: ApiIgnore] string Source = "api") : IRequest<RocketModel>
+{
+    [ApiService, JsonIgnore, GraphQLIgnore] public TimeProvider Clock { get; init; } = TimeProvider.System;
+}
+```
+
+* The server sets them after it read the request and, with an `Input`, again after `Create()` made the request. A value `Create()` gives such a member is replaced too: for a member the input decides, leave the attribute out.
+* To know a default, the server makes a second request with the caller’s other values and the application’s services, so an initializer may use a parameter of either kind. Over code-first gRPC it has to take a null for a value the message leaves out: this runs before the request is validated.
+* A `required` member has no default, unless the constructor that sets it is marked `[SetsRequiredMembers]`.
+* Only the marked members are set again. Write a member that is worked out from one as `=> Source.Length`, which reads the value it has now, and not with an initializer, which ran before.
+* A member that is computed is what its getter makes of the others: marked or not, `=> Name.Trim()` has what the caller sent as the name, and so has one that returns a field a serializer sets.
+* The default is made anew for each request where the initializer makes it (`= new()`). An object all requests share is no default for a member of a code-first gRPC message, as protobuf-net reads a message into the object that is there, and neither is one where `[JsonObjectCreationHandling]` or the JSON options say `Populate`.
+* It counts for members of a base class, and for those LaunchPad’s generators write: what `[InheritFrom]` and `[Mutable]` copy has the attribute too. A patch request that tracks the changes of a request (`IPropertyTracking<T>`) never has a change of such a member. The full request that `HandlePatch` sends has what `GetRequest` gave it.
+* The attributes count on the request’s own property, not on that of an interface it implements.
+* A member the server can’t set is LPAD1006, one whose default it can’t know is LPAD1064, one of a type inside the request is LPAD1062, and one that isn’t public is LPAD1063. One a serializer sets through something that isn’t public is LPAD1065.
+* Where a generator that isn’t LaunchPad’s writes members of a request, declare the request in a library: the generator of a server doesn’t see what another one adds to its own project.
+* The contracts still list the members: they are in the schema of a body, in a `.proto` and in a GraphQL input. A value that is sent for one has no effect, but the format still has to be able to read it. To leave one out of a contract too, use what its format has for that, as `Clock` above does with `[JsonIgnore]` and Hot Chocolate’s `[GraphQLIgnore]`: a schema can’t describe most services.
+
+### What the server answers
+
+[Section titled “What the server answers”](#what-the-server-answers)
 
 | Response              | Server answers                                                                       |
 | --------------------- | ------------------------------------------------------------------------------------ |
@@ -5695,7 +5770,7 @@ LaunchPad’s nested `X.Request` types share a simple name, so each `[JsonSerial
 
 [Section titled “Diagnostics”](#diagnostics)
 
-[Operations](../../diagnostics/operations/) has every diagnostic from LPAD1001 to LPAD1061, with what is wrong and how to fix it.
+[Operations](../../diagnostics/operations/) has every diagnostic from LPAD1001 to LPAD1065, with what is wrong and how to fix it.
 
 ## Limitations
 
@@ -7871,6 +7946,19 @@ The package of the same ID published as `2.0.1-beta` held something else; see th
 [Section titled “A GraphQL input gives a value that is sent as null its default”](#a-graphql-input-gives-a-value-that-is-sent-as-null-its-default)
 
 The members of an `IOptionalTracking<T>` input are nullable, so a client can send null for one that can’t be null. An enum then ended in a `NullReferenceException` in `ApplyChanges`, or was ignored where the tracking type is a struct. It gets its default now, as a number always did.
+
+## The server fills `[ApiIgnore]` and `[ApiService]` members
+
+[Section titled “The server fills \[ApiIgnore\] and \[ApiService\] members”](#the-server-fills-apiignore-and-apiservice-members)
+
+A member marked `[ApiIgnore]` always has its default in the handler, and one marked `[ApiService]` is always the application’s service, on every transport. [Members the server fills](../api-generators/#members-the-server-fills) has the rules. What to look at in your requests:
+
+* A member that carries something from the caller, or that an input’s `Create()` sets, can’t have either attribute. Remove it there.
+* A member with one of them is public (LPAD1063), and has a `set` accessor, or an `init` accessor on a record. It is LPAD1006 otherwise, over gRPC and GraphQL too. A member that is computed (`=> ...`) needs neither the accessor nor the attribute.
+* An `[ApiIgnore]` member isn’t `required`, unless the constructor that sets it is marked `[SetsRequiredMembers]` (LPAD1064).
+* An `[ApiIgnore]` collection with a getter only gets an accessor too (LPAD1006). `[JsonIgnore]` is enough for one that is computed.
+* A member with one of them that has a getter with code of its own has no accessor that isn’t public, and no constructor that isn’t public has a parameter of its name (LPAD1065).
+* A member of a type inside the request can’t have them (LPAD1062). Move it to the request.
 
 ## Types that are gone
 

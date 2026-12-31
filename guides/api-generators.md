@@ -569,6 +569,47 @@ builder.Services.AddGraphQLServer().AddQueryType().AddMutationType().AddRocketMu
   and friends have no effect there, and one request can be served over HTTP and over them. A member with `[IfMatch]` or `[IdempotencyKey]`
   is sent like any other, and means the same to the handler.
 
+### Members the server fills
+
+A handler can count on two kinds of member, whatever a call carries and whatever the transport:
+
+- A member marked `[ApiIgnore]` always has its default: that of its initializer or of its parameter, or the default of its type where it has
+  neither.
+- A member marked `[ApiService]` is always the application's service. Where the member is nullable, it is null if the application has none.
+
+```csharp
+public sealed record Request(string Name, [property: ApiIgnore] string Source = "api") : IRequest<RocketModel>
+{
+    [ApiService, JsonIgnore, GraphQLIgnore] public TimeProvider Clock { get; init; } = TimeProvider.System;
+}
+```
+
+- The server sets them after it read the request and, with an `Input`, again after `Create()` made the request. A value `Create()` gives such a
+  member is replaced too: for a member the input decides, leave the attribute out.
+- To know a default, the server makes a second request with the caller's other values and the application's services, so an initializer may use a
+  parameter of either kind. Over code-first gRPC it has to take a null for a value the message leaves out: this runs before the request is
+  validated.
+- A `required` member has no default, unless the constructor that sets it is marked `[SetsRequiredMembers]`.
+- Only the marked members are set again. Write a member that is worked out from one as `=> Source.Length`, which reads the value it has now, and
+  not with an initializer, which ran before.
+- A member that is computed is what its getter makes of the others: marked or not, `=> Name.Trim()` has what the caller sent as the name, and so
+  has one that returns a field a serializer sets.
+- The default is made anew for each request where the initializer makes it (`= new()`). An object all requests share is no default for a member of a
+  code-first gRPC message, as protobuf-net reads a message into the object that is there, and neither is one where
+  `[JsonObjectCreationHandling]` or the JSON options say `Populate`.
+- It counts for members of a base class, and for those LaunchPad's generators write: what `[InheritFrom]` and `[Mutable]` copy has the attribute
+  too. A patch request that tracks the changes of a request (`IPropertyTracking<T>`) never has a change of such a member. The full request that `HandlePatch` sends has what `GetRequest` gave it.
+- The attributes count on the request's own property, not on that of an interface it implements.
+- A member the server can't set is LPAD1006, one whose default it can't know is LPAD1064, one of a type inside the request is LPAD1062, and one
+  that isn't public is LPAD1063. One a serializer sets through something that isn't public is LPAD1065.
+- Where a generator that isn't LaunchPad's writes members of a request, declare the request in a library: the generator of a server doesn't see
+  what another one adds to its own project.
+- The contracts still list the members: they are in the schema of a body, in a `.proto` and in a GraphQL input. A value that is sent for one
+  has no effect, but the format still has to be able to read it. To leave one out of a contract too, use what its format has for that, as
+  `Clock` above does with `[JsonIgnore]` and Hot Chocolate's `[GraphQLIgnore]`: a schema can't describe most services.
+
+### What the server answers
+
 | Response              | Server answers                                                                       |
 | --------------------- | ------------------------------------------------------------------------------------ |
 | `T`                   | 200 (201 for creates, 202 for `[Starts<T>]`) with JSON                               |
@@ -1723,7 +1764,7 @@ filters don't apply. `foundation/test/Api/Aot` publishes such a server with `Pub
 
 ## Diagnostics
 
-[Operations](../../diagnostics/operations/) has every diagnostic from LPAD1001 to LPAD1061, with what is wrong and how to fix it.
+[Operations](../../diagnostics/operations/) has every diagnostic from LPAD1001 to LPAD1065, with what is wrong and how to fix it.
 
 ## Limitations
 

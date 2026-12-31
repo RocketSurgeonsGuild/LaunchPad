@@ -12,7 +12,7 @@ How the events of committed changes are pushed to connected clients, which happe
 ## EventPushOptions
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.195d34d994e3beef3a1e214a8d2b22e2baac1259/eventing/src/Events.Producers/EventPushOptions.cs#L23-L29)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cdd2f3dc58ad9b929a6cd8b84fecd14d7993708f/eventing/src/Events.Producers/EventPushOptions.cs#L23-L29)
 
 ```csharp
 public sealed class EventPushOptions
