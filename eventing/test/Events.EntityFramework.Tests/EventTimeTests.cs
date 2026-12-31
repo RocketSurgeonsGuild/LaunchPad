@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Events.EntityFramework.Tests.Sender;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -40,30 +39,31 @@ public class EventTimeTests(TestDatabase database) : OutboxTest(database)
             _ => Check<OwnModel>(),
         };
 
-    // Another sender may not get it a moment before its holder stops counting on it.
+    // Another sender may not get it a moment before its holder stops counting on it, whatever the application's precision does to the time.
     [Test]
     public async Task Should_Not_Give_A_Lease_Away_Before_It_Ends()
     {
         using var host = Build<Precision>(new FakeSender());
         await CreateTables<Precision>(host);
-        var store = Store<Precision>(host);
-        // The first use compiles the queries.
-        await store.TakeLeaseAsync(Guid.Empty, TimeSpan.FromMinutes(1), Cancellation);
-        await store.ReleaseLeaseAsync(Guid.Empty, Cancellation);
-        var duration = TimeSpan.FromSeconds(1.5);
+        var (store, first, second) = (Store<Precision>(host), Guid.NewGuid(), Guid.NewGuid());
+        await using var scope = host.Services.CreateAsyncScope();
+        var leases = scope.ServiceProvider.GetRequiredService<TimedContext<Precision>>().Set<OutboxLease>();
+        await store.TakeLeaseAsync(first, TimeSpan.FromMinutes(1), Cancellation);
 
-        for (var round = 0; round < 4; round++)
+        for (var round = 0; round < 8; round++)
         {
-            var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
-            var started = Stopwatch.GetTimestamp();
-            await ( await store.TakeLeaseAsync(first, duration, Cancellation) ).Should().BeTrue();
-            while (!await store.TakeLeaseAsync(second, TimeSpan.FromMinutes(1), Cancellation)) await Task.Delay(5, Cancellation);
+            var before = await leases.Select(_ => DateTime.UtcNow).SingleAsync(Cancellation);
+            await ( await store.TakeLeaseAsync(first, TimeSpan.FromSeconds(90), Cancellation) ).Should().BeTrue();
 
-            await Stopwatch.GetElapsedTime(started).Should().BeGreaterThanOrEqualTo(duration);
-            await store.ReleaseLeaseAsync(second, Cancellation);
+            var ends = await leases.Select(lease => lease.ExpiresAt).SingleAsync(Cancellation);
+            await ( ends - before ).Should().BeGreaterThanOrEqualTo(TimeSpan.FromSeconds(90));
+            await ( await store.TakeLeaseAsync(second, TimeSpan.FromMinutes(1), Cancellation) ).Should().BeFalse();
             // At another part of a second.
-            await Task.Delay(130 * round, Cancellation);
+            await Task.Delay(130, Cancellation);
         }
+
+        await leases.ExecuteUpdateAsync(set => set.SetProperty(lease => lease.ExpiresAt, _ => DateTime.UtcNow.AddSeconds(-1)), Cancellation);
+        await ( await store.TakeLeaseAsync(second, TimeSpan.FromMinutes(1), Cancellation) ).Should().BeTrue();
     }
 
     private async Task Check<TRule>()

@@ -19,8 +19,8 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Put_The_Settings_On_The_Methods_Of_A_Service()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, MatrixContracts.For(Mediator.Keryx, dataContracts: true), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
-        var result = await GrpcServer(Mediator.Keryx, contracts).AddSources(Host(Settings, "public partial class RocketsService;")).Build().GenerateAsync(TestContext.CancellationToken);
+        var contracts = await CompileContracts(MatrixContracts.For(dataContracts: true), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
+        var result = await GrpcServer(contracts).AddSources(Host(Settings, "public partial class RocketsService;")).Build().GenerateAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
@@ -28,8 +28,8 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Put_The_Settings_On_The_Rpcs_Of_A_Proto_First_Service()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
-        var result = await ProtoGrpcServer(Mediator.Keryx, contracts)
+        var contracts = await CompileContracts(Contracts.Source);
+        var result = await ProtoGrpcServer(contracts)
                           .AddSources(ProtoFirst.RocketsProto, ProtoFirst.RocketsMappings, ProtoFirst.Host(Settings))
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
@@ -41,8 +41,8 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Leave_Out_A_Contradicting_Rpc()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
-        var result = await ProtoGrpcServer(Mediator.Keryx, contracts)
+        var contracts = await CompileContracts(Contracts.Source);
+        var result = await ProtoGrpcServer(contracts)
                           .AddSources(ProtoFirst.RocketsProto, ProtoFirst.RocketsMappings, ProtoFirst.Host("[Operation<GetRocket.Request>(AllowAnonymous = true, AuthenticationSchemes = [\"Badge\"])]"))
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
@@ -59,8 +59,8 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
         const string attribute = """
             public sealed class CrewOnlyAttribute() : Microsoft.AspNetCore.Authorization.AuthorizeAttribute("crew");
             """;
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
-        var builder = host == "MinimalApi" ? Server(Mediator.Keryx, contracts) : GraphQLServer(Mediator.Keryx, contracts);
+        var contracts = await CompileContracts(Contracts.Source);
+        var builder = host == "MinimalApi" ? Server(contracts) : GraphQLServer(contracts);
         var source = host == "MinimalApi"
             ? Host("[CrewOnly] [Operation<CreateRocket.Request>]", $"public static partial class RocketsEndpoints; {attribute}")
             : Host("[Operation<CreateRocket.Request>]", $"public partial class RocketsMutations : CrewHost; [CrewOnly] public abstract class CrewHost; {attribute}");
@@ -316,8 +316,8 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
     [Arguments("", "public static partial class GuardedEndpoints;")]
     public async Task Should_Report_An_Attribute_Another_Generator_Writes(string attribute, string declaration)
     {
-        var contracts = await CompileContracts(Mediator.Keryx, MatrixContracts.For(Mediator.Keryx, dataContracts: true), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
-        var result = await Server(Mediator.Keryx, contracts)
+        var contracts = await CompileContracts(MatrixContracts.For(dataContracts: true), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
+        var result = await Server(contracts)
                           .WithGenerator<CrewAttributesGenerator>()
                           .AddSources(Host($"{attribute} [Operation<CreateRocket.Request>]", declaration))
                           .Build()
@@ -330,8 +330,8 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Report_An_Attribute_Once()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, MatrixContracts.For(Mediator.Keryx, dataContracts: true), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
-        var result = await Server(Mediator.Keryx, contracts)
+        var contracts = await CompileContracts(MatrixContracts.For(dataContracts: true), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
+        var result = await Server(contracts)
                           .AddSources(Host("[Microsoft.AspNetCore.Authorization.Authorize] [Operation<CreateRocket.Request>]", "public static partial class RocketsEndpoints;"))
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
@@ -400,12 +400,12 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
             [Microsoft.AspNetCore.Antiforgery.RequireAntiforgeryToken]
             [Operation<CreateRocket.Request>]
             """;
-        var contracts = await CompileContracts(Mediator.Keryx, MatrixContracts.For(Mediator.Keryx, dataContracts: true), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
+        var contracts = await CompileContracts(MatrixContracts.For(dataContracts: true), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
         var builder = host switch
         {
-            "MinimalApi" => Server(Mediator.Keryx, contracts),
-            "GrpcService" => GrpcServer(Mediator.Keryx, contracts),
-            _ => GraphQLServer(Mediator.Keryx, contracts),
+            "MinimalApi" => Server(contracts),
+            "GrpcService" => GrpcServer(contracts),
+            _ => GraphQLServer(contracts),
         };
         var result = await builder.AddSources(Host(attributes, declaration)).Build().GenerateAsync(TestContext.CancellationToken);
 
@@ -516,8 +516,8 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Report_An_Address_Another_Generator_Writes()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, MatrixContracts.For(Mediator.Keryx, dataContracts: true), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
-        var result = await Server(Mediator.Keryx, contracts)
+        var contracts = await CompileContracts(MatrixContracts.For(dataContracts: true), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
+        var result = await Server(contracts)
                           .WithGenerator<AddressesGenerator>()
                           .AddSources(Host("[OperationHost(Group = Addresses.Group)] [Operation<CreateRocket.Request>]", "public static partial class RocketsEndpoints;"))
                           .Build()
@@ -595,8 +595,8 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
     [Arguments("", "", "api/rockets")]
     public async Task Should_Keep_The_Route_Of_A_Base_Controller(string attribute, string inherited, string? expected)
     {
-        var contracts = await CompileContracts(Mediator.Keryx, MatrixContracts.For(Mediator.Keryx, dataContracts: true), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
-        var result = await Controllers(Mediator.Keryx, contracts)
+        var contracts = await CompileContracts(MatrixContracts.For(dataContracts: true), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
+        var result = await Controllers(contracts)
                           .AddSources(Host($"{attribute} [Operation<CreateRocket.Request>]", $"public partial class RocketsController : AdminController; public abstract class AdminController : BaseController; {inherited} public abstract class BaseController : Microsoft.AspNetCore.Mvc.ControllerBase;"))
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
@@ -677,14 +677,14 @@ public class AuthorizationGeneratorTests() : GeneratorTest()
     private async Task<string> Generated(string host, string attribute, string settings, string? expected, string? declared = null, string types = "", params string[] compiler)
     {
         if ($"{attribute} {settings} {declared} {types}".Contains("Missing.", StringComparison.Ordinal)) compiler = [.. compiler, "CS0103"];
-        var contracts = await CompileContracts(Mediator.Keryx, MatrixContracts.For(Mediator.Keryx, dataContracts: true), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
+        var contracts = await CompileContracts(MatrixContracts.For(dataContracts: true), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
         var (builder, declaration) = host switch
         {
-            "MinimalApi" => (Server(Mediator.Keryx, contracts), "public static partial class RocketsEndpoints;"),
-            "Controller" => (Controllers(Mediator.Keryx, contracts), "public partial class RocketsController;"),
-            "GrpcService" => (GrpcServer(Mediator.Keryx, contracts), "public partial class RocketsService;"),
-            "GrpcProtoService" => (ProtoGrpcServer(Mediator.Keryx, contracts).AddSources(ProtoFirst.RocketsProto, ProtoFirst.RocketsMappings), "public partial class RocketsService : Sample.Protos.Rockets.RocketsBase;"),
-            _ => (GraphQLServer(Mediator.Keryx, contracts), "public partial class RocketsMutations;"),
+            "MinimalApi" => (Server(contracts), "public static partial class RocketsEndpoints;"),
+            "Controller" => (Controllers(contracts), "public partial class RocketsController;"),
+            "GrpcService" => (GrpcServer(contracts), "public partial class RocketsService;"),
+            "GrpcProtoService" => (ProtoGrpcServer(contracts).AddSources(ProtoFirst.RocketsProto, ProtoFirst.RocketsMappings), "public partial class RocketsService : Sample.Protos.Rockets.RocketsBase;"),
+            _ => (GraphQLServer(contracts), "public partial class RocketsMutations;"),
         };
         var result = await builder.AddSources(Host($"{attribute} [Operation<CreateRocket.Request>({settings})] [Operation<DeleteRocket.Request>]", $"{declared ?? declaration} {types}")).ExpectCompilerDiagnostics(compiler).Build().GenerateAsync(TestContext.CancellationToken);
         await result.Results.Values.SelectMany(r => r.Diagnostics).Where(d => d.Id.StartsWith("LPAD105", StringComparison.Ordinal)).Select(d => d.Id).Should().BeEquivalentTo(expected is null ? [] : new[] { expected });

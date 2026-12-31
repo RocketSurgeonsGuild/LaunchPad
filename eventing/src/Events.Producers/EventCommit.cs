@@ -45,8 +45,10 @@ public sealed class EventCommit
     public static async ValueTask AllCommittedAsync(IEnumerable<EventCommit> commits)
     {
         ArgumentNullException.ThrowIfNull(commits);
-        using var limit = new CancellationTokenSource(EventPublisher.PushTimeout);
-        foreach (var commit in commits) await commit.PushAsync(limit.Token).ConfigureAwait(false);
+        EventCommit[] all = [.. commits];
+        if (all is []) return;
+        using var limit = new CancellationTokenSource(EventPublisher.PushTimeout, all[0]._pushes.TimeProvider);
+        foreach (var commit in all) await commit.PushAsync(limit.Token).ConfigureAwait(false);
     }
 
     private ValueTask PushAsync(CancellationToken giveUp) =>
@@ -56,13 +58,16 @@ public sealed class EventCommit
 /// <summary>
 ///     The pushes of one publish, and how many commits they still wait for. The publish itself counts as one until it is over.
 /// </summary>
-internal sealed class EventPushes(Type eventType, string eventId, Func<CancellationToken, ValueTask> push)
+internal sealed class EventPushes(Type eventType, string eventId, TimeProvider timeProvider, Func<CancellationToken, ValueTask> push)
 {
     private int _waitingFor = 1;
 
     public Type EventType => eventType;
 
     public string EventId => eventId;
+
+    /// <summary>The clock the pushes are given up by.</summary>
+    public TimeProvider TimeProvider => timeProvider;
 
     public EventCommit WaitForCommit()
     {

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <!--
+            What the tests that start builds have in common (Hosting.Tests, Sdk.Tests and Repository.Tests): a library, not a test project. They pack
+            LaunchPad and build applications against the packages, so it references nothing of LaunchPad.
+        -->
+        <IsTestProject>false</IsTestProject>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="TUnit.Core" />
+    </ItemGroup>
+</Project>

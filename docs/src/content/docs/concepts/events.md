@@ -123,6 +123,9 @@ published in.
 - **The save or commit waits for the pushes**, and a transaction of your own keeps its database connection meanwhile. That is short, as a push
   doesn't wait for clients, only for a SignalR [backplane](#several-instances). After 10 seconds for all
   the events of a commit, what isn't pushed is given up and logged. The events are pushed in the order they were published.
+- **An event that is pushed at once has the same 10 seconds** on each event host. After them the publish fails with a `TimeoutException` that
+  names what pushed it, as it fails for any other push that does. The other event hosts still get the event. A push that was given up and
+  fails later is logged as an error.
 - **A retry pushes once.** When an execution strategy runs a transaction again, only the attempt that commits counts.
 - **A commit that PostgreSQL turns into a rollback pushes nothing.** It does that after a statement in the transaction failed, without an
   error. So before a transaction with waiting events is committed, LaunchPad runs a `SELECT 1` in it, which fails in such a transaction.
@@ -270,15 +273,15 @@ another one, reference `Rocket.Surgery.LaunchPad.Events.Producers.EntityFramewor
 
 When the application starts, it checks what they count on: a query must neither see what another transaction has not committed yet, nor wait
 for it. It writes a row in a transaction, looks for it from a second connection, and rolls the transaction back. When the database fails this,
-the application stops with a message that says what is wrong. When the database can't be reached at that moment, the application starts, and
-nothing is sent or received until the check has passed.
+the application stops with a message that says what is wrong. When the database can't be reached at that moment, the application starts, logs
+a warning that says why, and nothing is sent or received until the check has passed.
 
 That check is all LaunchPad knows of a database it isn't tested on. When it passes with the provider of another database than these three, the
 application starts and logs one warning for each `DbContext`, with the provider's name. Try out there what your application counts on, above all that two copies of
 an event that arrive at once are handled once. `EventsDatabaseOptions.CheckIsolation = false` turns the check off, for a database that is
 known to pass and can't be checked this way, for example because the application may have only one connection.
 
-Once you have tried it out, turn the warning off by its log category, which has nothing else in it:
+Once you have tried it out, turn the warning off by its log category. The only other warning in it is that the check could not be done when the application started:
 
 ```json title="appsettings.json"
 {
@@ -351,7 +354,8 @@ time**, and the inbox's transaction is that writer for as long as a handler runs
 ### Who sends
 
 Every instance of the application has a background service for the outbox. One of them sends at a time, the one that holds its **lease**, a
-row that says by the database's clock until when it does. It renews the lease while it runs, and gives it up when it stops. When it is
+row that says by the database's clock until when it does. It renews the lease while it runs, and gives it up when it stops. An
+application that stops finishes the send that is on its way and starts no other: what is left of the batch waits for the next instance. When it is
 killed, another one takes over once the lease has ended.
 
 - **A broker that can't be reached costs no event.** The events stay in the table, and are tried again after one second, then two, up to
@@ -403,7 +407,7 @@ setting `LaunchPadOutboxSchedule`:
   `OutboxOptions.SendInBackground` and `InboxOptions.CleanInBackground` to `true` to have both, on a plan that is always on.
 - **An event waits for the next run** when it can't be sent. A run fails only when the database can't be reached or used.
 - **A run that Azure Functions ends**, because it takes longer than the application's `functionTimeout`, loses no event. The lease ends by itself,
-  and a later run goes on.
+  and a later run goes on. When it can still say that it stops, the run ends after the send that is on its way and gives the lease up.
 
 Any other timer can do the same: inject `IEnumerable<IOutboxSender>` and call `SendAllAsync` on each, and
 `IEnumerable<IInboxCleaner>` and call `CleanAsync` on each.
@@ -421,7 +425,8 @@ database can have one, such as a document database whose documents hold their ow
   to say which document they are in;
 - `services.TryAddOutbox(...)` registers the store and `services.TryAddOutboxRoute(...)` who sends each event.
 
-The lease, the retries and the background service are LaunchPad's for all of them. The generated event hosts over Azure Service Bus use the
+The lease, the retries and the background service are LaunchPad's for all of them. They take the time from the application's `TimeProvider`, so a
+test can move it. An `IOutboxStore` decides by its database's clock when a lease ends, so that no instance's clock matters. The generated event hosts over Azure Service Bus use the
 one on Entity Framework Core.
 
 ### Topics

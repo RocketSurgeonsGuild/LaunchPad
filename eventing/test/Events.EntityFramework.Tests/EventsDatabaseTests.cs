@@ -1,7 +1,5 @@
 using System.Data.Common;
-
 using Events.EntityFramework.Tests.Sender;
-
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -10,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-
+using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
 using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
@@ -134,6 +132,21 @@ public class EventsDatabaseTests(TestDatabase database) : OutboxTest(database)
 
         await host.StartAsync(Cancellation);
         await host.StopAsync(Cancellation);
+    }
+
+    // It starts all the same, and somebody has to be able to see why events wait.
+    [Test]
+    public async Task Should_Say_That_The_Check_Is_Still_To_Be_Done()
+    {
+        using var host = Build(new FakeSender(), options => options.SendInBackground = false, services => services.AddInboxEvent<LaunchContext, Launched>("crew", nameof(Launched)));
+        await host.WithContext(context => context.Database.ExecuteSqlRawAsync("DROP TABLE \"LaunchPadOutboxLease\"", Cancellation));
+
+        await host.StartAsync(Cancellation);
+        await host.StopAsync(Cancellation);
+
+        // Once for the outbox and the inbox.
+        await Logs.Of(LogLevel.Warning).Single(warning => warning.Contains("It is checked before they first use it", StringComparison.Ordinal)).Should().Contain($"{typeof(LaunchContext)}").And.Contain("no such table");
+        await Assert.That(() => host.Services.GetServices<IInboxCleaner>().Single().CleanAsync(Cancellation)).Throws<Exception>().WithMessageContaining("no such table");
     }
 
     // Everyone who needs it waits for the same check, and it leaves no row.

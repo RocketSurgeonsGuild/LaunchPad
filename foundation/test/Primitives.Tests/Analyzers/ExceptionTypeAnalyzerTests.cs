@@ -113,14 +113,10 @@ public class ExceptionTypeAnalyzerTests
         var compilation = CSharpCompilation.Create(
             assemblyName,
             [CSharpSyntaxTree.ParseText("namespace Shared { public class DuplicateException : System.Exception { public DuplicateException(string message) : base(message) { } } }")],
-            [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)],
+            [ReferenceAssemblies.Of(typeof(object).Assembly.Location)],
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
         );
-        using var image = new MemoryStream();
-        var emitted = compilation.Emit(image);
-        return !emitted.Success
-            ? throw new InvalidOperationException(string.Join("\n", emitted.Diagnostics.Select(d => d.ToString())))
-            : MetadataReference.CreateFromImage(image.ToArray());
+        return compilation.ToAssemblyReference();
     }
 
     // The setting can come from a Directory.Build.props shared by projects that declare no domain primitive.

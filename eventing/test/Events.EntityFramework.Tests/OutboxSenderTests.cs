@@ -150,7 +150,7 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
             return 0;
         })));
         await host.StartAsync(Cancellation);
-        await HostExtensions.Until(async () => await Waiting(counter) == 0, Cancellation).WaitAsync(TimeSpan.FromSeconds(10), Cancellation);
+        await HostExtensions.Until(async () => await Waiting(counter) == 0, Cancellation);
         await sender.Sent.Count.Should().BeEqualTo(60);
 
         await transaction.CommitAsync(Cancellation);
@@ -294,8 +294,8 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
     public async Task Should_Send_Every_Committed_Event_When_The_Sender_Is_Killed()
     {
         const int hangAfter = 4;
-        // The second has to wait for it to end. It leaves a slow machine five seconds for a query, as a sender needs half of it to begin.
-        var lease = TimeSpan.FromSeconds(10);
+        // Longer than the test, which ends it when the first is gone.
+        var lease = TimeSpan.FromMinutes(5);
         using var publisher = Build(new FakeSender());
         var committed = new List<string>();
         for (var i = 0; i < 100; i++)
@@ -324,13 +324,12 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
 
         await first.Send();
         await first.Until(async () => await Received() >= hangAfter * RecordingSender.EventsPerSend, Cancellation);
-        var holder = await Holder();
         await second.Send();
-        // While the first holds the lease, the second sends nothing. On a slow machine the lease can have ended by now.
+        // While the first holds the lease, the second sends nothing.
         await Task.Delay(500, Cancellation);
-        var received = await Received();
-        if (await Holder() == holder) await received.Should().BeEqualTo(hangAfter * RecordingSender.EventsPerSend);
+        await ( await Received() ).Should().BeEqualTo(hangAfter * RecordingSender.EventsPerSend);
         await first.Kill();
+        await publisher.WithContext(context => context.Set<OutboxLease>().ExecuteUpdateAsync(set => set.SetProperty(held => held.ExpiresAt, _ => DateTime.UtcNow.AddSeconds(-1)), Cancellation));
         await second.Until(async () => await Waiting(publisher) == 0, Cancellation);
         await second.Kill();
 
@@ -342,8 +341,6 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         await all.Select(r => r.Process).Distinct().Count().Should().BeEqualTo(2);
 
         async Task<int> Received() => await publisher.WithContext(context => context.Received.CountAsync(Cancellation));
-
-        async Task<Guid?> Holder() => await publisher.WithContext(context => context.Set<OutboxLease>().Select(lease => (Guid?)lease.Holder).SingleAsync(Cancellation));
     }
 
     private sealed class ShortContext(DbContextOptions<ShortContext> options) : DbContext(options)

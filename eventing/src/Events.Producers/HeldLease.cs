@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 namespace Rocket.Surgery.LaunchPad.Events;
 
 /// <summary>Whether a sender can send with the lease.</summary>
@@ -18,13 +16,13 @@ internal enum LeaseAnswer
 /// <summary>
 ///     The lease of an outbox as one sender knows it, without asking the database each time.
 /// </summary>
-internal sealed class HeldLease(IOutboxStore store, TimeSpan duration)
+internal sealed class HeldLease(IOutboxStore store, TimeSpan duration, TimeProvider timeProvider)
 {
     private static readonly TimeSpan _longestDoubt = TimeSpan.FromSeconds(5);
 
     private readonly Guid _holder = Guid.NewGuid();
 
-    // When this sender last took the lease, by this process' monotonic clock. It is from before the database was asked, so the lease never ends
+    // When this sender last took the lease, by the timestamps of its TimeProvider, which only go forward. It is from before the database was asked, so the lease never ends
     // later here than it does there.
     private long _start;
     private bool _held;
@@ -35,7 +33,7 @@ internal sealed class HeldLease(IOutboxStore store, TimeSpan duration)
     /// <summary>Whether nobody knows if this sender has the lease, as the store didn't answer when it was asked for it.</summary>
     public bool IsInDoubt => _mayBeHeld && !_held;
 
-    private TimeSpan Remaining => _held ? duration - Stopwatch.GetElapsedTime(_start) : TimeSpan.Zero;
+    private TimeSpan Remaining => _held ? duration - timeProvider.GetElapsedTime(_start) : TimeSpan.Zero;
 
     /// <summary>Makes sure this sender holds the lease for at least <paramref name="needed" />, or says why it doesn't.</summary>
     public async Task<LeaseAnswer> HoldAsync(TimeSpan needed, CancellationToken cancellationToken)
@@ -59,7 +57,7 @@ internal sealed class HeldLease(IOutboxStore store, TimeSpan duration)
 
     private async Task<bool> TakeAsync(CancellationToken cancellationToken)
     {
-        var start = Stopwatch.GetTimestamp();
+        var start = timeProvider.GetTimestamp();
         _mayBeHeld = true;
         _held = await store.TakeLeaseAsync(_holder, duration, cancellationToken).ConfigureAwait(false);
         (_start, _mayBeHeld) = (start, _held);
@@ -70,9 +68,9 @@ internal sealed class HeldLease(IOutboxStore store, TimeSpan duration)
     public async Task ReleaseAsync(CancellationToken cancellationToken)
     {
         if (!_mayBeHeld) return;
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         // The store that didn't answer then may not answer now, and an application that stops doesn't wait for a lease it probably hasn't got.
-        if (!_held) limit.CancelAfter(_longestDoubt);
+        using var doubt = new CancellationTokenSource(_held ? Timeout.InfiniteTimeSpan : _longestDoubt, timeProvider);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(doubt.Token, cancellationToken);
         (_held, _mayBeHeld) = (false, false);
         await store.ReleaseLeaseAsync(_holder, limit.Token).ConfigureAwait(false);
     }

@@ -89,7 +89,7 @@ public class HostingTemplateTests
     {
         var package = await PackedHosting.Pack();
         using var tree = ThrowawayTree.OutsideTheRepository(package);
-        tree.AddProject("library", Application(package, HostModel.None).AddPackage(AppProject.HealthChecks));
+        tree.AddProject("library", Application(package, HostModel.None).AddPackage(HostPrograms.HealthChecks));
 
         await tree.Build("library", Cancellation);
 
@@ -145,8 +145,8 @@ public class HostingTemplateTests
     {
         using var tree = ThrowawayTree.InsideTheRepository();
         tree.AddProject("library", AppProject.Central(HostModel.None).AddProjectReference(ThrowawayTree.HostingProject));
-        tree.AddProject("direct", AppProject.Central(HostModel.GenericHost).AddPackage(AppProject.HealthChecks).AddProjectReference(ThrowawayTree.HostingProject));
-        tree.AddProject("transitive", AppProject.Central(HostModel.GenericHost).AddPackage(AppProject.HealthChecks).AddProjectReference("../library/library.csproj"));
+        tree.AddProject("direct", AppProject.Central(HostModel.GenericHost).AddPackage(HostPrograms.HealthChecks).AddProjectReference(ThrowawayTree.HostingProject));
+        tree.AddProject("transitive", AppProject.Central(HostModel.GenericHost).AddPackage(HostPrograms.HealthChecks).AddProjectReference("../library/library.csproj"));
 
         await tree.Build("direct", Cancellation);
         await tree.Build("transitive", Cancellation);
@@ -173,7 +173,7 @@ public class HostingTemplateTests
         if (referencePackage) application.AddPackage(package.PackageId, package.Version);
 
         // ASP.NET Core has health checks in its framework, and a library has no use for them
-        if (healthChecks && host is HostModel.GenericHost or HostModel.WebAssembly) application.AddPackage(AppProject.HealthChecks);
+        if (healthChecks && host is HostModel.GenericHost or HostModel.WebAssembly) application.AddPackage(HostPrograms.HealthChecks);
         return application;
     }
 }

@@ -17,8 +17,7 @@
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="$(SampleSource)Sample.Graphql/Sample.Graphql.csproj" />
-        <ProjectReference
-            Include="$(FoundationTests)TestSupport/TestSupport.csproj" />
+        <ProjectReference Include="../Sample.Testing/Sample.Testing.csproj" />
         <ProjectReference
             Include="$(HotChocolateSource)StrawberryShake.Spatial/Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.csproj" />
         <ProjectReference
@@ -38,4 +37,7 @@
                 Condition="Exists('snapshots/FoundationTests.GraphqlSchema.verified.txt')"
         />
     </Target>
+    <ItemGroup>
+        <Compile Include="$(SharedTests)SnapshotDefaults.cs" LinkBase="Shared" />
+    </ItemGroup>
 </Project>

@@ -187,6 +187,72 @@ public class EventPublisherTests
         await logs.Of(LogLevel.Error).Should().HaveSingleItem();
     }
 
+    // Whoever published it waits, and is told which host it was. The other hosts have had it by then.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Give_Up_On_A_Push_That_Takes_Too_Long_Outside_A_Transaction(bool looksAtItsToken)
+    {
+        var time = new FakeTimeProvider(_now);
+        var (hanging, second) = (new Pusher { Hangs = looksAtItsToken ? token => Task.Delay(Timeout.Infinite, token) : _ => new TaskCompletionSource().Task }, new Pusher());
+        await using var services = Services([], [hanging, second], collection => collection.AddSingleton<TimeProvider>(time));
+
+        var published = Publish(services, new Launched("39A"));
+        await published.IsCompleted.Should().BeFalse();
+        time.Advance(TimeSpan.FromSeconds(10));
+
+        var thrown = await Assert.That(() => published.WaitAsync(TimeSpan.FromSeconds(10), Cancellation)).Throws<TimeoutException>();
+        await thrown!.Message.Should().Contain($"{typeof(Pusher)}").And.Contain($"{typeof(Launched)}").And.Contain("10 seconds");
+        await second.Pushed.Count.Should().BeEqualTo(1);
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Stop_Waiting_For_A_Push_When_The_Caller_Does(bool looksAtItsToken)
+    {
+        using var request = new CancellationTokenSource();
+        var hanging = new Pusher { Hangs = looksAtItsToken ? token => Task.Delay(Timeout.Infinite, token) : _ => new TaskCompletionSource().Task };
+        await using var services = Services([], [hanging]);
+
+        var published = Publish(services, new Launched("39A"), request.Token);
+        await request.CancelAsync();
+
+        await Assert.That(() => published.WaitAsync(TimeSpan.FromSeconds(10), Cancellation)).Throws<OperationCanceledException>();
+    }
+
+    // Nobody waits for it any more, but it says what went wrong. One that only ends because it was given up says nothing new.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Log_A_Push_That_Fails_After_It_Was_Given_Up(bool afterACommit)
+    {
+        var (logs, time, failure, push) = (new TestLogs(), new FakeTimeProvider(_now), new InvalidOperationException("the backplane is gone"), new TaskCompletionSource());
+        var outbox = new Outbox { CommitsAtOnce = true };
+        await using var services = Services(
+            afterACommit ? [outbox] : [],
+            [new Pusher { Hangs = _ => push.Task }, new Pusher { Hangs = token => Task.Delay(Timeout.Infinite, token) }],
+            collection => collection.AddSingleton<TimeProvider>(time).AddLogging(logging => logging.AddProvider(logs))
+        );
+        var published = Publish(services, new Launched("39A"));
+        // The second is pushed once the first was given up, and has its own ten seconds.
+        await SpinUntil(
+            () =>
+            {
+                time.Advance(TimeSpan.FromSeconds(1));
+                return published.IsCompleted;
+            }
+        );
+        var before = logs.Of(LogLevel.Error).Count();
+
+        push.SetException(failure);
+
+        await SpinUntil(() => logs.Of(LogLevel.Error).Count() > before);
+        await logs.Failures.Last().Should().BeSameReferenceAs(failure);
+        await logs.Of(LogLevel.Error).Last().Should().Contain($"{typeof(Pusher)}");
+        await logs.Of(LogLevel.Error).Count().Should().BeEqualTo(before + 1);
+    }
+
     // Nothing will say whether what the event is about was saved.
     [Test]
     public async Task Should_Throw_And_Not_Push_When_An_Outbox_Can_Not_Keep_An_Event()
@@ -245,6 +311,13 @@ public class EventPublisherTests
         await using var services = Services();
 
         await Assert.That(async () => await Publish<Launched>(services, null!)).Throws<ArgumentNullException>();
+    }
+
+    private static async Task SpinUntil(Func<bool> condition)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
+        limit.CancelAfter(TimeSpan.FromSeconds(30));
+        while (!condition()) await Task.Delay(1, limit.Token);
     }
 
     private static ServiceProvider Services(params Pusher[] pushers) => Services([], pushers);
