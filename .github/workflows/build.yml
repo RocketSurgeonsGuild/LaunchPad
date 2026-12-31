@@ -288,11 +288,40 @@ jobs:
                   PR_URL: ${{ github.event.pull_request.html_url }}
               run: echo "state=$(gh pr view "$PR_URL" --json state --jq .state)" >> "$GITHUB_OUTPUT"
             - name: 🚀 Deploy pull request preview
+              id: preview
               if: github.event_name == 'pull_request' && steps.pr.outputs.state == 'OPEN'
               uses: rossjrw/pr-preview-action@v1
               with:
                   source-dir: site
                   action: deploy
+                  # The link is an artifact of the pull request (below), not a comment.
+                  comment: false
+            # An artifact is one Markdown or HTML document, so the site itself stays on gh-pages and the artifact links to it.
+            - name: 📝 Write the preview's links
+              id: links
+              if: steps.preview.outcome == 'success'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  PREVIEW_URL: ${{ steps.preview.outputs.preview-url }}
+                  PULL_REQUEST: ${{ github.event.pull_request.number }}
+              run: |
+                  gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PULL_REQUEST/files?per_page=100" | jq --slurp --raw-output '
+                      (env.PREVIEW_URL | sub("/*$"; "/")) as $site
+                      | "# Docs preview", "", "[Open the preview](\($site)). GitHub Pages can take a minute to show a new build.", "",
+                      (add | map(select(.status != "removed") | .filename
+                          | capture("^docs/src/content/docs/(?<page>.+)\\.mdx?$").page
+                          | sub("(^|/)index$"; "") | ascii_downcase)
+                      | if length > 0 then "## Changed pages", "", (.[] | "- [/\(.)](\($site)\(if . == "" then "" else . + "/" end))") else "No page of the docs changed." end)
+                  ' > docs-preview.md
+                  cat docs-preview.md
+            - name: 🚀 Publish the preview's links
+              if: steps.links.outcome == 'success'
+              uses: ./.github/actions/pull-request-artifact
+              with:
+                  pull-request: ${{ github.event.pull_request.number }}
+                  name: Docs Preview
+                  path: docs-preview.md
+                  commit: ${{ github.event.pull_request.head.sha }}
             # Without .nojekyll at the root, Pages runs Jekyll, which drops _astro/. Only the root gets one: the deploy action
             # never deletes .nojekyll, so a copy in each preview would outlive the preview.
             - name: Add .nojekyll
