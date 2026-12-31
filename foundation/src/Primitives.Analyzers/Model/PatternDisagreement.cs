@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
 using Rocket.Surgery.LaunchPad.Patterns;
@@ -17,9 +18,11 @@ internal static class PatternDisagreement
 {
     private const int MaximumValues = 4000;
     private const int MaximumRepeats = 100;
-    // The first match can take this long on a busy machine, so one that does is left out; an expression that always does is given up.
-    private const int MaximumTimeouts = 3;
+    // The first match can take this long on a busy machine, so a value whose match does is left out.
     private static readonly TimeSpan Timeout = TimeSpan.FromMilliseconds(250);
+
+    // An expression that is slow for every value would take minutes, in an editor too.
+    private static readonly TimeSpan MaximumTime = TimeSpan.FromSeconds(2);
 
     // A line feed, a carriage return, a line separator, U+0085 (white space in .NET only), U+FEFF (in ECMA-262 only), a digit and a letter
     // that aren't ASCII, and a character outside the Basic Multilingual Plane.
@@ -50,28 +53,37 @@ internal static class PatternDisagreement
         }
 
         var isMatched = false;
-        var timeouts = 0;
+        var isCutShort = false;
+        var time = Stopwatch.StartNew();
         var tried = new HashSet<string>(StringComparer.Ordinal);
         foreach (var value in Values(root))
         {
-            if (tried.Count >= MaximumValues || timeouts >= MaximumTimeouts) break;
-            if (!tried.Add(value) || !isPossible(value)) continue;
+            if (tried.Count >= MaximumValues) break;
+            if (time.Elapsed > MaximumTime)
+            {
+                isCutShort = true;
+                break;
+            }
+
+            if (!tried.Add(value)) continue;
             try
             {
+                // A normalization is an expression with a timeout too.
+                if (!isPossible(value)) continue;
                 var isAccepted = written.IsMatch(value);
                 if (isAccepted != meant.IsMatch(value)) return new(value, isAccepted);
                 isMatched |= isAccepted;
             }
             catch (RegexMatchTimeoutException)
             {
-                timeouts++;
+                isCutShort = true;
             }
         }
 
         // A value that matches was made, and none disagrees. Without one (a lookahead asks for something these values don't have) nothing is
-        // known but that the two are written with parts that mean different things. Where a match took too long that isn't known either, as
-        // the value may have been one that matches: a false report is worse than a missed one.
-        return isMatched || timeouts > 0 ? null : new Result(null, false);
+        // known but that the two are written with parts that mean different things. Where it took too long that isn't known either, as a
+        // value that was left out may have been one that matches: a false report is worse than a missed one.
+        return isMatched || isCutShort ? null : new Result(null, false);
     }
 
     private static IEnumerable<string> Values(PatternNode root)
