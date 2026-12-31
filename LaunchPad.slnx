@@ -120,7 +120,7 @@
     <Project Path="foundation/test/AspNetCore.Tests.Library/AspNetCore.Tests.Library.csproj" />
     <Project Path="foundation/test/AspNetCore.Tests/AspNetCore.Tests.csproj" />
     <Project Path="foundation/test/Builds.TestSupport/Builds.TestSupport.csproj" />
-    <Project Path="foundation/test/Extensions.Tests/Extensions.Tests.csproj" />
+    <Project Path="foundation/test/Foundation.Tests/Foundation.Tests.csproj" />
     <Project Path="foundation/test/Generators.Authorization.Tests/Generators.Authorization.Tests.csproj" />
     <Project Path="foundation/test/Generators.Core.Tests/Generators.Core.Tests.csproj" />
     <Project Path="foundation/test/Generators.Eventing.Tests/Generators.Eventing.Tests.csproj" />
@@ -140,10 +140,9 @@
     <Project Path="foundation/test/Authorization.AspNetCore.Tests/Authorization.AspNetCore.Tests.csproj" />
     <Project Path="foundation/test/Authorization.Tests.Unchecked/Authorization.Tests.Unchecked.csproj" />
     <Project Path="foundation/test/Authorization.Tests/Authorization.Tests.csproj" />
-    <Project Path="foundation/test/NodaTime.Serilog.Tests/NodaTime.Serilog.Tests.csproj" />
     <Project Path="foundation/test/Repository.Tests/Repository.Tests.csproj" />
-    <Project Path="foundation/test/Serilog.AspNetCore.Tests/Serilog.AspNetCore.Tests.csproj" />
-    <Project Path="foundation/test/Spatial.Serilog.Tests/Spatial.Serilog.Tests.csproj" />
+    <Project Path="foundation/test/RequestLogging.Tests/RequestLogging.Tests.csproj" />
+    <Project Path="foundation/test/Spatial.Tests/Spatial.Tests.csproj" />
     <Project Path="foundation/test/Validation.Analyzers.Tests/Validation.Analyzers.Tests.csproj" />
     <Project Path="foundation/test/Validation.AspNetCore.Tests/Validation.AspNetCore.Tests.csproj" />
     <Project Path="foundation/test/Validation.Blazor.Tests/Validation.Blazor.Tests.csproj" />
@@ -195,13 +194,16 @@
     <Project Path="hotchocolate/src/NodaTime.HotChocolate/Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.csproj" />
     <Project Path="hotchocolate/src/NodaTime.StrawberryShake/Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.csproj" />
     <Project Path="hotchocolate/src/Validation.HotChocolate/Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj" />
-    <Project Path="hotchocolate/src/StrawberryShake.Spatial/Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.csproj" />
+    <Project Path="hotchocolate/src/Spatial.StrawberryShake/Rocket.Surgery.LaunchPad.Spatial.StrawberryShake.csproj" />
     <Project Path="hotchocolate/src/StrawberryShake/Rocket.Surgery.LaunchPad.StrawberryShake.csproj" />
   </Folder>
   <Folder Name="/hotchocolate/test/">
-    <Project Path="hotchocolate/test/Graphql.Tests/Graphql.Tests.csproj" />
-    <Project Path="hotchocolate/test/NodaTime.Graphql.Tests/NodaTime.Graphql.Tests.csproj" />
     <Project Path="hotchocolate/test/Authorization.HotChocolate.Tests/Authorization.HotChocolate.Tests.csproj" />
+    <Project Path="hotchocolate/test/HotChocolate.Tests/HotChocolate.Tests.csproj" />
+    <Project Path="hotchocolate/test/NodaTime.HotChocolate.Tests/NodaTime.HotChocolate.Tests.csproj" />
+    <Project Path="hotchocolate/test/NodaTime.StrawberryShake.Tests/NodaTime.StrawberryShake.Tests.csproj" />
+    <Project Path="hotchocolate/test/Spatial.StrawberryShake.Tests/Spatial.StrawberryShake.Tests.csproj" />
+    <Project Path="hotchocolate/test/StrawberryShake.Tests/StrawberryShake.Tests.csproj" />
     <Project Path="hotchocolate/test/Validation.HotChocolate.Tests/Validation.HotChocolate.Tests.csproj" />
   </Folder>
   <Folder Name="/openapi/" />

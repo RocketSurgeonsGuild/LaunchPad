@@ -1,10 +1,13 @@
+using System.Net.WebSockets;
 using System.Security.Claims;
+using System.Text;
 using Joinery.Dovetail;
 using Joinery.Dovetail.Attributes;
 using Joinery.Dovetail.Joints;
 using Keryx;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rocket.Surgery.LaunchPad.Authorization;
@@ -42,34 +45,26 @@ public class HttpCallerTests
     [Test]
     public async Task Should_End_A_Caller_With_The_Request()
     {
+        var kept = new TaskCompletionSource<ISender>(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var app = await Application.Start(
             app => app.MapGet(
                 "/who",
-                (IServiceProvider services, KeptSenders kept) =>
+                async (ISender sender) =>
                 {
-                    kept.Keep("request", services);
-                    return Who(services);
+                    var who = ( await sender.Send(new WhoAmI.Request()) ).Text();
+                    kept.TrySetResult(sender);
+                    return who;
                 }
-            )
+            ),
+            // It goes on answering alice, as the user of the ended request isn't around here.
+            builder => builder.Services.AddScoped<ICallerProvider, AlwaysAlice>()
         );
         await ( await app.Client(Application.Alice).GetStringAsync("/who", Application.Cancellation) ).Should().BeEqualTo("alice");
-        // The first message made the sender, which works without its scope.
-        var sender = await app.Services.GetRequiredService<KeptSenders>().Get("request");
-        // The client can have the answer before the server is done with the request.
-        await Assert.That(Ended).Eventually(ended => ended.IsTrue(), TimeSpan.FromSeconds(30));
 
-        bool Ended()
-        {
-            try
-            {
-                sender.GetService<ISender>();
-                return false;
-            }
-            catch (ObjectDisposedException)
-            {
-                return true;
-            }
-        }
+        // The first message made the sender, which works without its scope: only the end of the caller stands between it and alice's rights.
+        var sender = await kept.Task;
+        // The client can have the answer before the server is done with the request.
+        await Assert.That(async () => ( await sender.Send(new WhoAmI.Request(), Application.Cancellation) ).Text()).Eventually(who => who.IsEqualTo("Unauthorized"), TimeSpan.FromSeconds(30));
     }
 
     [Test]
@@ -102,14 +97,11 @@ public class HttpCallerTests
     public async Task Should_End_A_Caller_That_Was_Handed_On_With_The_Request_It_Is_Of()
     {
         AsyncServiceScope? background = null;
-        ISender? request = null;
         await using var app = await Application.Start(
             app => app.MapGet(
                 "/who",
-                async (ISender sender, IServiceProvider services, IServiceScopeFactory scopes) =>
+                async (IServiceProvider services, IServiceScopeFactory scopes) =>
                 {
-                    request = sender;
-                    await sender.Send(new WhoAmI.Request());
                     background = scopes.CreateAsyncScopeWithCallerOf(services);
                     return await Who(background.Value.ServiceProvider);
                 }
@@ -118,7 +110,6 @@ public class HttpCallerTests
         await ( await app.Client(Application.Alice).GetStringAsync("/who", Application.Cancellation) ).Should().BeEqualTo("alice");
         await using var left = background!.Value;
         await ( await Refused(() => Who(left.ServiceProvider)) ).Should().BeEqualTo("Unauthorized");
-        await ( await Refused(async () => ( await request!.Send(new WhoAmI.Request()) ).Text()) ).Should().BeEqualTo("Unauthorized");
     }
 
     [Test]
@@ -159,6 +150,51 @@ public class HttpCallerTests
         await ( await other.ServiceProvider.GetRequiredService<ICallerProvider>().GetCallerAsync(Application.Cancellation) ).Should().BeNull();
     }
 
+    // What runs on the connection may sign its user in itself. So a request that nobody signed in for doesn't say there that nobody is.
+    [Test]
+    [Arguments(Application.Alice, "alice", "alice")]
+    [Arguments(null, "nobody", "unknown")]
+    public async Task Should_Know_On_A_WebSocket_Only_A_User_Who_Is_Signed_In(string? user, string request, string connection)
+    {
+        await using var app = await Application.Start(
+            app => app.Map(
+                "/caller",
+                async (HttpContext http, ICallerProvider provider) =>
+                {
+                    var caller = await provider.GetCallerAsync(http.RequestAborted) is { } known ? known.Identity?.Name ?? "nobody" : "unknown";
+                    if (!http.WebSockets.IsWebSocketRequest)
+                    {
+                        await http.Response.WriteAsync(caller, http.RequestAborted);
+                        return;
+                    }
+
+                    using var socket = await http.WebSockets.AcceptWebSocketAsync();
+                    await socket.SendAsync(Encoding.UTF8.GetBytes(caller), WebSocketMessageType.Text, true, http.RequestAborted);
+                }
+            )
+        );
+        var server = app.GetTestServer();
+        var sockets = server.CreateWebSocketClient();
+        if (user is { }) sockets.ConfigureRequest = opening => opening.Headers["X-User"] = user;
+        using var client = await sockets.ConnectAsync(new Uri(server.BaseAddress, "/caller"), Application.Cancellation);
+        var buffer = new byte[64];
+        var message = await client.ReceiveAsync(buffer, Application.Cancellation);
+
+        await Encoding.UTF8.GetString(buffer, 0, message.Count).Should().BeEqualTo(connection);
+        await ( await app.Client(user).GetStringAsync("/caller", Application.Cancellation) ).Should().BeEqualTo(request);
+    }
+
+    // As code that makes one by hand to call something that asks for it.
+    [Test]
+    public async Task Should_Not_Take_The_User_Of_A_Request_Without_Services()
+    {
+        await using var app = await Application.Start(_ => { });
+        await using var scope = app.Services.CreateAsyncScope();
+        app.Services.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext { User = new(new ClaimsIdentity([new(ClaimTypes.Name, "alice")], "Test")) };
+
+        await ( await scope.ServiceProvider.GetRequiredService<ICallerProvider>().GetCallerAsync(Application.Cancellation) ).Should().BeNull();
+    }
+
     [Test]
     public async Task Should_Hand_On_Nobody_Where_There_Is_No_Caller()
     {
@@ -188,6 +224,12 @@ public class HttpCallerTests
     }
 
     // The scope of an HTTP request is disposed after the client has its answer.
+    private sealed class AlwaysAlice : ICallerProvider
+    {
+        public ValueTask<ClaimsPrincipal?> GetCallerAsync(CancellationToken cancellationToken) =>
+            new(new ClaimsPrincipal(new ClaimsIdentity([new(ClaimTypes.Name, "alice")], Application.Scheme)));
+    }
+
     internal static async Task<string> Refused(Func<Task<string>> send)
     {
         var until = DateTimeOffset.UtcNow.AddSeconds(20);

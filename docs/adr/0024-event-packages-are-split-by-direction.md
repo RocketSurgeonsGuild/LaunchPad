@@ -29,6 +29,8 @@ A reference also becomes readable. `Events.Producers.AzureServiceBus` in a proje
 - **The namespace of a package is its ID, except for the three without a technology.** They share `Rocket.Surgery.LaunchPad.Events`, where the attributes of an event host are too, so application code doesn't change when a type moves between them.
 - **An application references the packages of its transports**, and gets the others through them. A library that publishes events and has no event host references `Events.Producers`.
 
+`PackageRules` in `foundation/test/Repository.Tests` has what each package may bring, and `PackageArchitectureTests` fails for a reference or a namespace that breaks one.
+
 ## Considered options
 
 - **One package for all events.** Every application would get Keryx and all that sending or receiving needs.

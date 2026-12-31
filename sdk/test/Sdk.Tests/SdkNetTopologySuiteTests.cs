@@ -33,7 +33,7 @@ public class SdkNetTopologySuiteTests(string targetFramework)
     ///     package gets the spatial serializers for its GraphQL clients.
     /// </summary>
     [Test]
-    public async Task Should_Add_StrawberryShake_Spatial_To_A_Project_That_References_StrawberryShake()
+    public async Task Should_Add_Spatial_StrawberryShake_To_A_Project_That_References_StrawberryShake()
     {
         using var tree = new SdkTree(await PackedSdk.Pack(), targetFramework);
         tree.AddProject("app", HostModel.GenericHost, WithNetTopologySuiteAndStrawberryShake(App(HostModel.GenericHost)));
@@ -49,6 +49,19 @@ public class SdkNetTopologySuiteTests(string targetFramework)
     {
         using var tree = new SdkTree(await PackedSdk.Pack(), targetFramework);
         tree.AddProject("app", HostModel.GenericHost, WithNetTopologySuiteAndStrawberryShake(App(HostModel.GenericHost)).Property("LaunchPadEnableNetTopologySuite", "false"));
+
+        await Verify(await tree.Evaluate("app", Cancellation));
+    }
+
+    /// <summary>
+    ///     <c>LaunchPadEnableStrawberryShake</c> set to <c>false</c> keeps the serializers for GraphQL clients out, and nothing else of the
+    ///     spatial packages.
+    /// </summary>
+    [Test]
+    public async Task Should_Add_Only_Spatial_When_StrawberryShake_Is_Opted_Out()
+    {
+        using var tree = new SdkTree(await PackedSdk.Pack(), targetFramework);
+        tree.AddProject("app", HostModel.GenericHost, WithNetTopologySuiteAndStrawberryShake(App(HostModel.GenericHost)).Property("LaunchPadEnableStrawberryShake", "false"));
 
         await Verify(await tree.Evaluate("app", Cancellation));
     }
