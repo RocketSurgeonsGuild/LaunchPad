@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Validation;
 
@@ -73,7 +74,7 @@ public sealed class ValidationResultGenerator : IIncrementalGenerator
         var declaration = (TypeDeclarationSyntax)context.Node;
         return context.SemanticModel.GetDeclaredSymbol(declaration) is INamedTypeSymbol request
          && ValidatedResponses.IsRead(request, declaration)
-         && ValidatedResponses.Of(request) is { } response
+         && Requests.AnsweredOnce(request) is { } response
          && ValidatedResponses.Carrier(response) is { } union
                 ? new(response.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified(), union.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified())
                 : null;

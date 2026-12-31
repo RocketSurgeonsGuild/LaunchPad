@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Authorization;
 
@@ -296,7 +297,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
                 report(Diagnostic.Create(AuthorizationDiagnostics.TooManyAlternatives, At(request), Name(request), ScopeAlternatives.Most));
             }
 
-            if (!rules.IsEmpty && RefusalCases.ResponseOf(request) is { } response && RefusalCases.Read(response) is not { Unauthorized: { }, Forbidden: { } })
+            if (!rules.IsEmpty && Requests.AnsweredOnce(request) is { } response && RefusalCases.Read(response) is not { Unauthorized: { }, Forbidden: { } })
             {
                 var answer = RefusalCases.Read(response) is { } ? "add the cases Unauthorized and Forbidden to it" : "answer with a union that has the cases Unauthorized and Forbidden";
                 report(

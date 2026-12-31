@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 using Rocket.Surgery.LaunchPad.Mediators;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Patch;
@@ -98,7 +99,7 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
             }
 
             // The response the patched request is sent for: the full request's, read from its request interface.
-            var response = Response(request);
+            var response = Requests.AnsweredOnce(request);
             if (response is null)
             {
                 diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.PatchHandlerNotSupported, location, type.Name, patch.Name, request.ToDisplayString(), KeryxMediator.Name));
@@ -209,24 +210,6 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
 
     private static bool IsGetRequest(MemberDeclarationSyntax member) =>
         member is MethodDeclarationSyntax { Identifier.Text: GetRequestMethod } method && method.Modifiers.Any(SyntaxKind.PartialKeyword);
-
-    // The response of a unary request: the type argument of the request interface it implements.
-    private static ITypeSymbol? Response(INamedTypeSymbol request)
-    {
-        foreach (var kind in KeryxMediator.Requests)
-        {
-            if (kind.Shape == MediatorRequestShape.Stream) continue;
-            foreach (var implemented in request.AllInterfaces)
-            {
-                if (implemented.Is(kind.MetadataName) && implemented.TypeArguments.Length > kind.ResponseTypeArgumentIndex)
-                {
-                    return implemented.TypeArguments[kind.ResponseTypeArgumentIndex];
-                }
-            }
-        }
-
-        return null;
-    }
 
     // A lookup, not a switch over the enum: every member a method can declare, and private for the rest.
     private static readonly Dictionary<Accessibility, string> AccessibilityKeywords = new()

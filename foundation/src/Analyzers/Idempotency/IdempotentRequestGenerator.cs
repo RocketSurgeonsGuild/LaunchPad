@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 using Rocket.Surgery.LaunchPad.Mediators;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Idempotency;
@@ -157,21 +158,7 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
     }
 
     // The response of a request that is answered once with a value. A stream or a request with no response has nothing to replay.
-    private static ITypeSymbol? ResponseOf(INamedTypeSymbol request)
-    {
-        foreach (var implemented in request.AllInterfaces)
-        {
-            foreach (var kind in KeryxMediator.Requests)
-            {
-                if (!implemented.Is(kind.MetadataName) || implemented.TypeArguments.Length <= kind.ResponseTypeArgumentIndex) continue;
-                if (kind.Shape is not MediatorRequestShape.Unary) return null;
-                var response = implemented.TypeArguments[kind.ResponseTypeArgumentIndex];
-                return UnionResults.IsUnit(response) ? null : response;
-            }
-        }
-
-        return null;
-    }
+    private static ITypeSymbol? ResponseOf(INamedTypeSymbol request) => Requests.AnsweredOnce(request) is { } response && !UnionResults.IsUnit(response) ? response : null;
 
     private static bool CanBeNull(ITypeSymbol response) =>
         response.IsReferenceType || response.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;

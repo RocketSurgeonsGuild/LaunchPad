@@ -1,3 +1,5 @@
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
+using Rocket.Surgery.LaunchPad.Mediators;
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 
 /// <summary>Who an operation is for, as <c>ApiAudience</c> says on <c>[Operation&lt;T&gt;]</c>, in the same order.</summary>
@@ -6,22 +8,6 @@ internal enum OperationAudience
     Internal = 0,
     Private = 1,
     Public = 2,
-}
-
-internal enum RequestKind
-{
-    Infer = 0,
-    Unary = 1,
-    Void = 2,
-    Stream = 3,
-}
-
-/// <summary>The page shape of a response: none, Foundation's <c>CursorPage&lt;T&gt;</c> or its <c>OffsetPage&lt;T&gt;</c>.</summary>
-internal enum PageKind
-{
-    None,
-    Cursor,
-    Offset,
 }
 
 internal enum BindingSource
@@ -155,7 +141,7 @@ internal sealed record OperationModel(
     string RequestDisplayName,
     bool RequestSupportsWith,
     string? InputType,
-    RequestKind Kind,
+    MediatorRequestShape Kind,
     string? ResponseType,
     string? ResponseTypeNotNull,
     bool ResponseNullable,

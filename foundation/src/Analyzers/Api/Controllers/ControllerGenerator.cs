@@ -2,6 +2,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Code;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
+using Rocket.Surgery.LaunchPad.Mediators;
 using static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers;
@@ -101,8 +103,8 @@ public sealed class ControllerGenerator : IIncrementalGenerator
     {
         var send = ServerDispatch.Send(operation, Ct);
         // A stream is returned as it is, so its action has nothing to await.
-        var isAsync = operation.Kind != RequestKind.Stream;
-        var result = operation.Kind is RequestKind.Unary or RequestKind.Infer ? Generic($"{Mvc}.ActionResult", Type(operation.ResponseTypeNotNull!)) : Type($"{Mvc}.IActionResult");
+        var isAsync = operation.Kind != MediatorRequestShape.Stream;
+        var result = operation.Kind is MediatorRequestShape.Unary ? Generic($"{Mvc}.ActionResult", Type(operation.ResponseTypeNotNull!)) : Type($"{Mvc}.IActionResult");
         var modifiers = isAsync ? Modifiers(SyntaxKind.PublicKeyword, SyntaxKind.AsyncKeyword) : Modifiers(SyntaxKind.PublicKeyword);
 
         // The version headers go first, so every answer of the action carries them: an error case and a stream as well.
@@ -193,14 +195,13 @@ public sealed class ControllerGenerator : IIncrementalGenerator
     {
         switch (operation.Kind)
         {
-            case RequestKind.Stream:
+            case MediatorRequestShape.Stream:
                 yield return ProducesResponseType(AsyncEnumerable(Type(operation.ResponseTypeNotNull!)), 200, "application/x-ndjson");
                 break;
-            case RequestKind.Void:
+            case MediatorRequestShape.Void:
                 yield return ProducesResponseType(null, 204, null);
                 break;
-            case RequestKind.Unary:
-            case RequestKind.Infer:
+            case MediatorRequestShape.Unary:
                 yield return ProducesResponseType(Type(operation.ResponseTypeNotNull!), operation.SuccessStatusCode, "application/json");
                 if (operation.ResponseNullable) yield return ProducesResponseType(null, 404, null);
                 break;
@@ -240,7 +241,7 @@ public sealed class ControllerGenerator : IIncrementalGenerator
 
     private static IEnumerable<CodeStatement> DispatchAndResult(OperationModel operation, CodeExpression send)
     {
-        if (operation is { Union: { }, Kind: RequestKind.Stream })
+        if (operation is { Union: { }, Kind: MediatorRequestShape.Stream })
         {
             // Each item is mapped to its value or its problem; the result streams values and ends with the first problem.
             var item = Generic($"{Generated}.ApiStreamItem", Type(operation.ResponseTypeNotNull!));
@@ -285,15 +286,14 @@ public sealed class ControllerGenerator : IIncrementalGenerator
 
         switch (operation.Kind)
         {
-            case RequestKind.Stream:
+            case MediatorRequestShape.Stream:
                 yield return Return(New(Generic($"{Generated}.NdjsonResult", Type(operation.StreamItemType!)), send));
                 yield break;
-            case RequestKind.Void:
+            case MediatorRequestShape.Void:
                 yield return Statement(Await(send));
                 yield return Return(New(Type($"{Mvc}.NoContentResult")));
                 yield break;
-            case RequestKind.Unary:
-            case RequestKind.Infer:
+            case MediatorRequestShape.Unary:
             default:
                 break;
         }

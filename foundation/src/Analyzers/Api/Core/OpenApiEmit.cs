@@ -2,6 +2,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Code;
 using Rocket.Surgery.LaunchPad.Analyzers.Authorization;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
+using Rocket.Surgery.LaunchPad.Mediators;
 using static Rocket.Surgery.LaunchPad.Analyzers.Api.Core.ApiSyntax;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
@@ -82,7 +84,7 @@ internal static class OpenApiEmit
 
     // The failures of the request's rules are thrown: a stream has no response yet, and another response may have no case for them.
     private static bool MayThrowFailures(HostModel host, OperationModel operation) =>
-        host.AnswersThrownFailures && ( operation.Kind is RequestKind.Stream || operation.Union?.Errors.Any(e => e.Name is "UnprocessableEntity" or "Problem") is not true );
+        host.AnswersThrownFailures && ( operation.Kind is MediatorRequestShape.Stream || operation.Union?.Errors.Any(e => e.Name is "UnprocessableEntity" or "Problem") is not true );
 
     // The route, query and header members that parse to an enum: their parameters reference the enum's schema.
     private static IEnumerable<MemberModel> EnumParameters(OperationModel operation) =>
@@ -93,7 +95,7 @@ internal static class OpenApiEmit
 
     // A plain response's schema: a stream is described by its items' schema elsewhere, and a void operation has none.
     private static bool DescribesResponse(OperationModel operation) =>
-        operation.Kind is RequestKind.Unary or RequestKind.Infer && ( operation.ResponseSummary is { } || !operation.ResponseDescriptions.IsEmpty );
+        operation.Kind is MediatorRequestShape.Unary && ( operation.ResponseSummary is { } || !operation.ResponseDescriptions.IsEmpty );
 
     /// <summary>
     ///     The transformer's parameters: <c>(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken

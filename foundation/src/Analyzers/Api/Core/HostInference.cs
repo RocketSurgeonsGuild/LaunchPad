@@ -24,8 +24,6 @@ internal static class KnownNames
     public const string StartsAttribute = Namespace + ".StartsAttribute";
     public const string StartsGenericAttribute = Namespace + ".StartsAttribute`1";
     public const string RetryAfterAttribute = Namespace + ".RetryAfterAttribute";
-    public const string CursorPage = "Rocket.Surgery.LaunchPad.Foundation.CursorPage`1";
-    public const string OffsetPage = "Rocket.Surgery.LaunchPad.Foundation.OffsetPage`1";
     public const string CursorPageRequest = "Rocket.Surgery.LaunchPad.Foundation.ICursorPageRequest";
     public const string OffsetPageRequest = "Rocket.Surgery.LaunchPad.Foundation.IOffsetPageRequest";
     public const string OperationHostAttribute = Namespace + ".OperationHostAttribute";
@@ -61,7 +59,9 @@ internal static class KnownNames
     public const string ReverseMapAttribute = "ZeroAlloc.Mapping.ReverseMapAttribute`2";
     public const string ProtobufMessage = "Google.Protobuf.IMessage";
 
-    public static bool Is(this ITypeSymbol? symbol, string metadataName) => symbol is { } && symbol.MetadataName() == metadataName;
+    public static bool Is(this ITypeSymbol? symbol, string metadataName) =>
+        // The end of the name first, as most types asked about are others and the whole name is made for each question.
+        symbol is { } && metadataName.EndsWith(symbol.MetadataName, StringComparison.Ordinal) && symbol.MetadataName() == metadataName;
 
     public static bool InheritsFrom(this ITypeSymbol symbol, string metadataName)
     {
