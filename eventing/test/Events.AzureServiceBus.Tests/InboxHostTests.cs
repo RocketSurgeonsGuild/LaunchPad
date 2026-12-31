@@ -17,7 +17,7 @@ namespace Events.AzureServiceBus.Tests;
 
 /// <summary>
 ///     An application that handles each event once, wired by its joints alone: the event host registers the inbox, and the behavior LaunchPad
-///     writes into a Keryx host uses it. <c>InboxTests</c> of <c>Events.EntityFramework.Tests</c> has every way a transaction can end.
+///     writes into a Keryx host uses it. <c>InboxTransactionTests</c> of <c>Events.EntityFramework.Tests</c> has every way a transaction can end.
 /// </summary>
 [NeedsDocker]
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
@@ -83,7 +83,7 @@ public class InboxHostTests(DatabaseServer server)
     [Arguments(false)]
     public async Task Should_Not_Complete_A_Message_When_Nobody_Knows_Whether_Its_Commit_Was_Kept(bool isKept)
     {
-        Skip.When(server is Sqlite, "SQLite is a file, so there is no session to lose. InboxTests has a commit whose answer is lost.");
+        Skip.When(server is Sqlite, "SQLite is a file, so there is no session to lose. InboxRetryTests has a commit whose answer is lost.");
         using var broker = new FakeServiceBus();
         var lost = new LostCommit(server, isKept);
         using var host = await Start(broker, services => services.ConfigureDbContext<LaunchContext>(options => options.AddInterceptors(lost)), server.NewDatabaseWithoutReconnecting);
