@@ -1,13 +1,8 @@
-using System.Collections.Immutable;
-using System.Text;
-
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
-
-using Rocket.Surgery.LaunchPad.Generation;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers;
 
@@ -73,301 +68,105 @@ public sealed class MutableGenerator : IIncrementalGenerator
             return null;
         }
 
-        if (( IsPartial(viewModel) ? FirstNonPartialContainer(viewModel) : viewModel ) is { } nonPartial)
+        if (ContainingTypes.NotPartial(viewModel).FirstOrDefault() is { } nonPartial)
         {
             return Readings.Refused<MutableModel>(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(nonPartial), nonPartial.Name));
         }
 
-        var properties = Properties(type, compilation);
-        var constructor = Constructor(type, properties, compilation);
-        var arguments = ConstructorArguments(constructor, properties);
-        var members = Members(viewModel, properties, arguments, compilation, cancellationToken);
+        // Which properties the view model has is decided in GeneratedMembers.cs, which the validation generator reads too. One the view model
+        // declares itself is used, not written.
+        var target = MutableMembers.Of(type, compilation);
+        cancellationToken.ThrowIfCancellationRequested();
 
         var model = new MutableModel(
             viewModel.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : null,
-            Containers(viewModel),
-            Declaration(viewModel),
-            SelfReference(viewModel),
+            ContainingTypes.Declarations(viewModel),
+            ContainingTypes.Declaration(viewModel),
+            ContainingTypes.SelfReference(viewModel),
             type.FullyQualified(),
             // One type can have both attributes, or one on each of two parts. That doesn't compile, and the compiler says so only if each of them
             // gets its file.
             HintNames.Of(viewModel, declaration, attribute.AttributeClass is { IsGenericType: true } ? "GenericMutable" : "Mutable"),
-            members,
-            arguments
+            target.Properties.Select(z => new MutableProperty(z.Property.Name, z.Property.Type.FullyQualifiedNullable(), z.InConstructor, viewModel.GetMembers(z.Property.Name).Length > 0)).ToEquatableArray(),
+            target.ConstructorArguments.Select(static z => z.Name).ToEquatableArray()
         );
         return new(model, EquatableArray<DiagnosticInfo>.Empty);
     }
 
-    // How the view model's own code names it: with its type parameters, if it has any.
-    private static string SelfReference(INamedTypeSymbol viewModel) =>
-        viewModel.TypeParameters.Length == 0
-            ? viewModel.Identifier()
-            : viewModel.Identifier() + "<" + string.Join(", ", viewModel.TypeParameters.Select(parameter => parameter.Identifier())) + ">";
-
-    // The properties the constructor's parameters set, in its order.
-    private static EquatableArray<string> ConstructorArguments(IMethodSymbol? constructor, List<IPropertySymbol> properties)
-    {
-        var arguments = ImmutableArray.CreateBuilder<string>();
-        if (constructor is null)
-        {
-            return EquatableArray<string>.Empty;
-        }
-
-        foreach (var parameter in constructor.Parameters)
-        {
-            arguments.Add(FindProperty(properties, parameter.Name)!.Name);
-        }
-
-        return new(arguments.ToImmutable());
-    }
-
-    // The view model's properties: each property the type can be made with, through its constructor or a setter it can reach. Another one
-    // (no constructor parameter, no setter) couldn't come back from the view model. One the view model declares itself is used, not written.
-    private static EquatableArray<MutableProperty> Members(
-        INamedTypeSymbol viewModel,
-        List<IPropertySymbol> properties,
-        EquatableArray<string> arguments,
-        Compilation compilation,
-        CancellationToken cancellationToken
-    )
-    {
-        var members = ImmutableArray.CreateBuilder<MutableProperty>(properties.Count);
-        foreach (var property in properties)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var inConstructor = arguments.AsImmutableArray().Contains(property.Name);
-            var settable = property.SetMethod is { } setter && compilation.IsSymbolAccessibleWithin(setter, compilation.Assembly);
-            if (inConstructor || settable)
-            {
-                members.Add(new(property.Name, property.Type.FullyQualifiedNullable(), inConstructor, viewModel.GetMembers(property.Name).Length > 0));
-            }
-        }
-
-        return new(members.ToImmutable());
-    }
-
-    // Which properties the view model has is decided in GeneratedMembers.cs, which the validation generator reads too.
-    private static List<IPropertySymbol> Properties(INamedTypeSymbol type, Compilation compilation) => MutableMembers.Properties(type, compilation);
-
-    private static IMethodSymbol? Constructor(INamedTypeSymbol type, List<IPropertySymbol> properties, Compilation compilation) =>
-        MutableMembers.Constructor(type, properties, compilation);
-
-    private static IPropertySymbol? FindProperty(List<IPropertySymbol> properties, string name) => MutableMembers.FindProperty(properties, name);
-
-    private static INamedTypeSymbol? FirstNonPartialContainer(INamedTypeSymbol type)
-    {
-        for (var current = type.ContainingType; current is { }; current = current.ContainingType)
-        {
-            if (!IsPartial(current))
-            {
-                return current;
-            }
-        }
-
-        return null;
-    }
-
-    private static bool IsPartial(INamedTypeSymbol type)
-    {
-        foreach (var reference in type.DeclaringSyntaxReferences)
-        {
-            if (reference.GetSyntax() is not TypeDeclarationSyntax declaration)
-            {
-                continue;
-            }
-            foreach (var modifier in declaration.Modifiers)
-            {
-                if (modifier.Text == "partial")
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    // The declarations of the types that contain the type, outermost first.
-    private static EquatableArray<string> Containers(INamedTypeSymbol type)
-    {
-        var containers = new List<string>();
-        for (var current = type.ContainingType; current is { }; current = current.ContainingType)
-        {
-            containers.Add(Declaration(current));
-        }
-
-        containers.Reverse();
-        return containers.ToEquatableArray();
-    }
-
-    private static string Declaration(INamedTypeSymbol type)
-    {
-        var keyword = type switch
-        {
-            { IsRecord: true, TypeKind: TypeKind.Struct } => "record struct",
-            { IsRecord: true } => "record",
-            { TypeKind: TypeKind.Struct } => "struct",
-            { TypeKind: TypeKind.Interface } => "interface",
-            _ => "class",
-        };
-        var declaration = new StringBuilder();
-        if (type.IsStatic)
-        {
-            declaration.Append("static ");
-        }
-        declaration.Append("partial ").Append(keyword).Append(' ').Append(type.Identifier());
-        if (type.TypeParameters.Length > 0)
-        {
-            declaration.Append('<');
-            for (var index = 0; index < type.TypeParameters.Length; index++)
-            {
-                if (index > 0)
-                {
-                    declaration.Append(", ");
-                }
-                declaration.Append(type.TypeParameters[index].Identifier());
-            }
-
-            declaration.Append('>');
-        }
-
-        return declaration.ToString();
-    }
-
     private static string Write(MutableModel model)
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("// <auto-generated/>");
-        sb.AppendLine("#nullable enable");
+        var writer = new SourceWriter();
+        writer.Line("// <auto-generated/>");
+        writer.Line("#nullable enable");
         // a view model starts empty: its non-nullable properties are set by the form, or by From
-        sb.AppendLine("#pragma warning disable CS0612, CS0618, CS1591, CS8618");
-        if (model.Namespace is { } ns)
-        {
-            sb.Append("namespace ").Append(ns).AppendLine(";");
-        }
-        sb.AppendLine();
+        writer.Line("#pragma warning disable CS0612, CS0618, CS1591, CS8618");
+        if (model.Namespace is { } ns) writer.Line($"namespace {ns};");
+        writer.Line();
+        foreach (var container in model.Containers) writer.Open(container);
 
-        var depth = 0;
-        foreach (var container in model.Containers)
-        {
-            sb.Append(' ', depth * 4).AppendLine(container);
-            sb.Append(' ', depth * 4).AppendLine("{");
-            depth++;
-        }
+        var cref = model.Target.Replace("global::", "").Replace('<', '{').Replace('>', '}');
+        Summary(writer, $"A mutable copy of <see cref=\"{cref}\" />, for a form to bind to.");
+        writer.Line($"[global::System.CodeDom.Compiler.GeneratedCode(\"{AssemblyInfo.Project.AssemblyName}\", \"{AssemblyInfo.Attributes.FileVersion}\")]");
+        writer.Open(model.Declaration);
+        WriteMembers(writer, model, cref);
+        writer.Close();
+        for (var i = 0; i < model.Containers.Length; i++) writer.Close();
+        return writer.ToString();
+    }
 
-        var indent = new string(' ', depth * 4);
-        var target = model.Target;
-        var cref = target.Replace("global::", "").Replace('<', '{').Replace('>', '}');
-        sb.Append(indent).AppendLine("/// <summary>");
-        sb.Append(indent).Append("///     A mutable copy of <see cref=\"").Append(cref).AppendLine("\" />, for a form to bind to.");
-        sb.Append(indent).AppendLine("/// </summary>");
-        sb.Append(indent)
-          .Append("[global::System.CodeDom.Compiler.GeneratedCode(\"")
-          .Append(AssemblyInfo.Project.AssemblyName)
-          .Append("\", \"")
-          .Append(AssemblyInfo.Attributes.FileVersion)
-          .AppendLine("\")]");
-        sb.Append(indent).AppendLine(model.Declaration);
-        sb.Append(indent).AppendLine("{");
-        WriteMembers(sb, model, indent, cref);
-        sb.Append(indent).AppendLine("}");
-
-        for (depth--; depth >= 0; depth--)
-        {
-            sb.Append(' ', depth * 4).AppendLine("}");
-        }
-
-        return sb.ToString();
+    private static void Summary(SourceWriter writer, string text)
+    {
+        writer.Line("/// <summary>");
+        writer.Line("///     " + text);
+        writer.Line("/// </summary>");
     }
 
     // The view model's properties, From, ToImmutable and the implicit conversions.
-    private static void WriteMembers(StringBuilder sb, MutableModel model, string indent, string cref)
+    private static void WriteMembers(SourceWriter writer, MutableModel model, string cref)
     {
-        var target = model.Target;
         foreach (var property in model.Properties)
         {
-            if (property.Declared)
-            {
-                continue;
-            }
-            sb.Append(indent).Append("    /// <inheritdoc cref=\"").Append(cref).Append('.').Append(property.Name).AppendLine("\" />");
-            sb.Append(indent).Append("    public ").Append(property.Type).Append(' ').Append(property.Name).AppendLine(" { get; set; }");
-            sb.AppendLine();
+            if (property.Declared) continue;
+            writer.Line($"/// <inheritdoc cref=\"{cref}.{property.Name}\" />");
+            writer.Line($"public {property.Type} {property.Name} {{ get; set; }}");
+            writer.Line();
         }
 
-        sb.Append(indent).AppendLine("    /// <summary>");
-        sb.Append(indent).Append("    ///     Copies a <see cref=\"").Append(cref).AppendLine("\" /> into a new view model.");
-        sb.Append(indent).AppendLine("    /// </summary>");
-        sb.Append(indent).AppendLine("    /// <param name=\"value\">The value to copy.</param>");
-        sb.Append(indent).AppendLine("    /// <returns>The view model.</returns>");
-        sb.Append(indent).Append("    public static ").Append(model.Name).Append(" From(").Append(target).AppendLine(" value) => new()");
-        sb.Append(indent).AppendLine("    {");
-        foreach (var property in model.Properties)
-        {
-            sb.Append(indent).Append("        ").Append(property.Name).Append(" = value.").Append(property.Name).AppendLine(",");
-        }
+        Summary(writer, $"Copies a <see cref=\"{cref}\" /> into a new view model.");
+        writer.Line("/// <param name=\"value\">The value to copy.</param>");
+        writer.Line("/// <returns>The view model.</returns>");
+        writer.Open($"public static {model.Name} From({model.Target} value) => new()");
+        foreach (var property in model.Properties) writer.Line($"{property.Name} = value.{property.Name},");
+        writer.Close(";");
+        writer.Line();
+        WriteToImmutable(writer, model, cref);
+        writer.Line();
 
-        sb.Append(indent).AppendLine("    };");
-        sb.AppendLine();
-        WriteToImmutable(sb, model, indent, cref);
-        sb.AppendLine();
-        WriteConversions(sb, model, indent, cref);
-    }
-
-    // The implicit conversions both ways: From and ToImmutable.
-    private static void WriteConversions(StringBuilder sb, MutableModel model, string indent, string cref)
-    {
-        var target = model.Target;
-        sb.Append(indent).AppendLine("    /// <summary>");
-        sb.Append(indent).Append("    ///     Copies a <see cref=\"").Append(cref).AppendLine("\" /> into a new view model.");
-        sb.Append(indent).AppendLine("    /// </summary>");
-        sb.Append(indent).AppendLine("    /// <param name=\"value\">The value to copy.</param>");
-        sb.Append(indent).Append("    public static implicit operator ").Append(model.Name).Append('(').Append(target).AppendLine(" value) => From(value);");
-        sb.AppendLine();
-        sb.Append(indent).AppendLine("    /// <summary>");
-        sb.Append(indent).Append("    ///     Makes the <see cref=\"").Append(cref).AppendLine("\" /> from the view model's current values.");
-        sb.Append(indent).AppendLine("    /// </summary>");
-        sb.Append(indent).AppendLine("    /// <param name=\"viewModel\">The view model.</param>");
-        sb.Append(indent).Append("    public static implicit operator ").Append(target).Append('(').Append(model.Name).AppendLine(" viewModel) => viewModel.ToImmutable();");
+        // The implicit conversions both ways: From and ToImmutable.
+        Summary(writer, $"Copies a <see cref=\"{cref}\" /> into a new view model.");
+        writer.Line("/// <param name=\"value\">The value to copy.</param>");
+        writer.Line($"public static implicit operator {model.Name}({model.Target} value) => From(value);");
+        writer.Line();
+        Summary(writer, $"Makes the <see cref=\"{cref}\" /> from the view model's current values.");
+        writer.Line("/// <param name=\"viewModel\">The view model.</param>");
+        writer.Line($"public static implicit operator {model.Target}({model.Name} viewModel) => viewModel.ToImmutable();");
     }
 
     // ToImmutable: the type's constructor with the properties it takes, then an initializer with the others.
-    private static void WriteToImmutable(StringBuilder sb, MutableModel model, string indent, string cref)
+    private static void WriteToImmutable(SourceWriter writer, MutableModel model, string cref)
     {
-        var target = model.Target;
-        sb.Append(indent).AppendLine("    /// <summary>");
-        sb.Append(indent).Append("    ///     Makes the <see cref=\"").Append(cref).AppendLine("\" /> from the current values.");
-        sb.Append(indent).AppendLine("    /// </summary>");
-        sb.Append(indent).AppendLine("    /// <returns>The immutable value.</returns>");
-        sb.Append(indent).Append("    public ").Append(target).Append(" ToImmutable() => new ").Append(target).Append('(');
-        for (var index = 0; index < model.ConstructorArguments.Length; index++)
+        Summary(writer, $"Makes the <see cref=\"{cref}\" /> from the current values.");
+        writer.Line("/// <returns>The immutable value.</returns>");
+        var hasInitializer = model.Properties.Length != model.ConstructorArguments.Length;
+        writer.Line($"public {model.Target} ToImmutable() => new {model.Target}({string.Join(", ", model.ConstructorArguments)}){( hasInitializer ? "" : ";" )}");
+        if (!hasInitializer) return;
+        writer.Open();
+        foreach (var property in model.Properties)
         {
-            if (index > 0)
-            {
-                sb.Append(", ");
-            }
-            sb.Append(model.ConstructorArguments[index]);
+            if (!property.InConstructor) writer.Line($"{property.Name} = {property.Name},");
         }
 
-        if (model.Properties.Length == model.ConstructorArguments.Length)
-        {
-            sb.AppendLine(");");
-        }
-        else
-        {
-            sb.AppendLine(")");
-            sb.Append(indent).AppendLine("    {");
-            foreach (var property in model.Properties)
-            {
-                if (property.InConstructor)
-                {
-                    continue;
-                }
-                sb.Append(indent).Append("        ").Append(property.Name).Append(" = ").Append(property.Name).AppendLine(",");
-            }
-
-            sb.Append(indent).AppendLine("    };");
-        }
+        writer.Close(";");
     }
 }
 

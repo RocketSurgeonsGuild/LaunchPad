@@ -36,6 +36,7 @@ type Query {
     where: LaunchRecordFilterInput @cost(weight: "10")
     order: [LaunchRecordSortInput!] @cost(weight: "10")
   ): LaunchRecordsConnection
+    @authorize(policy: "ReadsDatabase")
     @listSize(
       assumedSize: 50
       slicingArguments: ["first", "last"]
@@ -56,6 +57,7 @@ type Query {
     where: ReadyRocketFilterInput @cost(weight: "10")
     order: [ReadyRocketSortInput!] @cost(weight: "10")
   ): RocketsConnection
+    @authorize(policy: "ReadsDatabase")
     @listSize(
       assumedSize: 50
       slicingArguments: ["first", "last"]
@@ -69,26 +71,36 @@ type Query {
 type Mutation {
   "Create a launch record"
   createLaunchRecord(request: CreateLaunchRecordRequest!): CreateLaunchRecordResponse!
+    @requiresScopes(scopes: [["launch-records:write"]])
     @cost(weight: "10")
   "The launch record update request"
   editLaunchRecord(request: EditLaunchRecordRequest!): LaunchRecordModel!
+    @requiresScopes(scopes: [["launch-records:write"]])
     @cost(weight: "10")
   "The patch request"
   patchLaunchRecord(request: EditLaunchRecordPatchRequestInput!): LaunchRecordModel!
+    @requiresScopes(scopes: [["launch-records:write"]])
     @cost(weight: "10")
   "The request to delete a launch record"
   deleteLaunchRecord(request: DeleteLaunchRecordRequest!): Boolean!
+    @requiresScopes(scopes: [["launch-records:write"]])
     @cost(weight: "10")
   "The operation to create a new rocket record"
   createRocket(request: CreateRocketRequest!): CreateRocketResponse!
+    @requiresScopes(scopes: [["rockets:write"]])
     @cost(weight: "10")
   "The edit operation to update a rocket"
-  editRocket(request: EditRocketRequest!): RocketModel! @cost(weight: "10")
+  editRocket(request: EditRocketRequest!): RocketModel!
+    @requiresScopes(scopes: [["rockets:write"]])
+    @cost(weight: "10")
   "The changes to apply to a rocket. They are applied to the rocket's current values, and the resulting Request is validated and sent through the mediator."
   patchRocket(request: EditRocketPatchRequestInput!): RocketModel!
+    @requiresScopes(scopes: [["rockets:write"]])
     @cost(weight: "10")
   "The request to remove a rocket from the system"
-  deleteRocket(request: DeleteRocketRequest!): Boolean! @cost(weight: "10")
+  deleteRocket(request: DeleteRocketRequest!): Boolean!
+    @requiresScopes(scopes: [["rockets:write"]])
+    @cost(weight: "10")
 }
 
 "The launch record creation response"
@@ -714,6 +726,16 @@ input UuidOperationFilterInput {
   nlte: UUID @cost(weight: "10")
 }
 
+"Defines when a policy shall be executed."
+enum ApplyPolicy {
+  "Before the resolver was executed."
+  BEFORE_RESOLVER
+  "After the resolver was executed."
+  AFTER_RESOLVER
+  "The policy is applied in the validation step before the execution."
+  VALIDATION
+}
+
 enum GeoJSONGeometryType {
   Point
   MultiPoint
@@ -778,6 +800,18 @@ scalar Position
 scalar UUID
   @specifiedBy(url: "https://scalars.graphql.org/chillicream/uuid.html")
 
+directive @allowAnonymous repeatable on FIELD_DEFINITION
+
+"The authorize directive."
+directive @authorize(
+  "The name of the authorization policy that determines access to the annotated resource."
+  policy: String
+  "Roles that are allowed to access the annotated resource."
+  roles: [String!]
+  "Defines when the authorize directive shall be applied. By default the authorize directive is applied before the resolver is executed."
+  apply: ApplyPolicy! = BEFORE_RESOLVER
+) repeatable on OBJECT | FIELD_DEFINITION
+
 "The purpose of the `cost` directive is to define a `weight` for GraphQL types, fields, and arguments. Static analysis can use these weights when calculating the overall cost of a query or response."
 directive @cost(
   "The `weight` argument defines what value to add to the overall cost for every appearance, or possible appearance, of a type, field, argument, etc."
@@ -803,6 +837,15 @@ directive @listSize(
   "The `requireOneSlicingArgument` argument can be used to inform the static analysis that it should expect that exactly one of the defined slicing arguments is present in a query. If that is not the case (i.e., if none or multiple slicing arguments are present), the static analysis may throw an error."
   requireOneSlicingArgument: Boolean = true
 ) on FIELD_DEFINITION
+
+"""
+The @requiresScopes directive requires the client to be granted all scopes of at least
+one of the scope groups.
+"""
+directive @requiresScopes(
+  "The scope groups of which at least one must be fully granted."
+  scopes: [[String!]!]!
+) on SCALAR | OBJECT | FIELD_DEFINITION | INTERFACE | ENUM
 
 """
 The @tag directive is used to apply arbitrary string

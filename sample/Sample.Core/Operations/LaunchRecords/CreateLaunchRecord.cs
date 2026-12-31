@@ -3,6 +3,7 @@ using Keryx;
 using NodaTime;
 using Riok.Mapperly.Abstractions;
 using Rocket.Surgery.LaunchPad.Api;
+using Rocket.Surgery.LaunchPad.Authorization;
 using Rocket.Surgery.LaunchPad.Foundation;
 using Rocket.Surgery.LaunchPad.Validation.Rules;
 using Sample.Core.Domain;
@@ -21,6 +22,7 @@ public static partial class CreateLaunchRecord
     ///     Create a launch record
     /// </summary>
     [Validate]
+    [RequireScope(Scopes.WriteLaunchRecords)]
     public readonly record struct Request : IRequest<Result>
     {
         /// <summary>
@@ -92,7 +94,7 @@ public static partial class CreateLaunchRecord
     ///     What the operation answers: the new launch record's id, not found when its rocket doesn't exist, or a conflict with a request that is
     ///     still running with the same idempotency key.
     /// </summary>
-    public readonly union Result(Response, NotFound, Conflict, UnprocessableEntity);
+    public readonly union Result(Response, NotFound, Conflict, UnprocessableEntity, Unauthorized, Forbidden);
 
     public sealed partial class CreateLaunchRecordHandler(RocketDbContext dbContext)
     {

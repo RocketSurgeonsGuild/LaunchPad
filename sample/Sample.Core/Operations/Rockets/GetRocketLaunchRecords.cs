@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using Keryx;
 using Microsoft.EntityFrameworkCore;
 using Riok.Mapperly.Abstractions;
+using Rocket.Surgery.LaunchPad.Authorization;
 using Rocket.Surgery.LaunchPad.Foundation;
 using Rocket.Surgery.LaunchPad.Validation.Rules;
 using Sample.Core.Domain;
@@ -15,6 +16,7 @@ namespace Sample.Core.Operations.Rockets;
 public static partial class GetRocketLaunchRecords
 {
     [Validate]
+    [RequireScope(Scopes.ReadLaunchRecords)]
     public sealed record Request : IStreamRequest<LaunchRecordModel>
     {
         /// <summary>

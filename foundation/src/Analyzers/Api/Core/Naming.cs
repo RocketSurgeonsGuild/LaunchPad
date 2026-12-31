@@ -129,8 +129,6 @@ internal static class Naming
         return builder.ToString().Trim('-');
     }
 
-    public static string CamelCase(string value) => value.Length == 0 ? value : char.ToLowerInvariant(value[0]) + value[1..];
-
     private static string StripGroupNoun(string remainder, string hostNoun)
     {
         if (hostNoun.Length == 0) return remainder;

@@ -1,7 +1,8 @@
-using System.Text;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 using Rocket.Surgery.LaunchPad.Mediators;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Patch;
@@ -35,7 +36,7 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
         var candidates = context.SyntaxProvider
                                 .CreateSyntaxProvider(
                                      static (node, _) => node is ClassDeclarationSyntax declaration
-                                      && declaration.Modifiers.Any(m => m.Text == "partial")
+                                      && declaration.Modifiers.Any(SyntaxKind.PartialKeyword)
                                       && declaration.Members.Any(IsGetRequest),
                                      static (syntax, cancellationToken) =>
                                          syntax.SemanticModel.GetDeclaredSymbol(syntax.Node, cancellationToken) is INamedTypeSymbol type
@@ -68,7 +69,7 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
                       .WithTrackingName("PatchHandlers");
 
         context.RegisterOutputs(
-            handlers.SelectMany(static (readings, _) => readings.AsImmutableArray()).Select(static (reading, _) => (Reading<PatchHandlerModel>?)reading),
+            handlers.SelectMany(static (readings, _) => readings.Items).Select(static (reading, _) => (Reading<PatchHandlerModel>?)reading),
             "PatchHandlerModels",
             static (output, handler) => output.AddSource(HintNames.Of(handler.MetadataName, "Patch." + handler.Patch), Write(handler))
         );
@@ -91,14 +92,14 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
 
             var location = LocationInfo.From(type);
             var diagnostics = new List<DiagnosticInfo>();
-            var nonPartial = FirstNonPartial(type);
+            var nonPartial = ContainingTypes.NotPartial(type).FirstOrDefault();
             if (nonPartial is { })
             {
                 diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.PatchHandlerNotPartial, location, type.Name, nonPartial.Name));
             }
 
             // The response the patched request is sent for: the full request's, read from its request interface.
-            var response = Response(request);
+            var response = Requests.AnsweredOnce(request);
             if (response is null)
             {
                 diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.PatchHandlerNotSupported, location, type.Name, patch.Name, request.ToDisplayString(), KeryxMediator.Name));
@@ -136,7 +137,7 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
 
             var model = new PatchHandlerModel(
                 type.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : null,
-                Declarations(type),
+                ContainingTypes.Declarations(type).Items.Add(ContainingTypes.Declaration(type)),
                 type.MetadataName(),
                 Accessibility(getRequest.DeclaredAccessibility),
                 getRequest.ReturnType.FullyQualifiedNullable(),
@@ -208,25 +209,7 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
     private const string HandlePatchMethod = "HandlePatch";
 
     private static bool IsGetRequest(MemberDeclarationSyntax member) =>
-        member is MethodDeclarationSyntax { Identifier.Text: GetRequestMethod } method && method.Modifiers.Any(m => m.Text == "partial");
-
-    // The response of a unary request: the type argument of the request interface it implements.
-    private static ITypeSymbol? Response(INamedTypeSymbol request)
-    {
-        foreach (var kind in KeryxMediator.Requests)
-        {
-            if (kind.Shape == MediatorRequestShape.Stream) continue;
-            foreach (var implemented in request.AllInterfaces)
-            {
-                if (implemented.Is(kind.MetadataName) && implemented.TypeArguments.Length > kind.ResponseTypeArgumentIndex)
-                {
-                    return implemented.TypeArguments[kind.ResponseTypeArgumentIndex];
-                }
-            }
-        }
-
-        return null;
-    }
+        member is MethodDeclarationSyntax { Identifier.Text: GetRequestMethod } method && method.Modifiers.Any(SyntaxKind.PartialKeyword);
 
     // A lookup, not a switch over the enum: every member a method can declare, and private for the rest.
     private static readonly Dictionary<Accessibility, string> AccessibilityKeywords = new()
@@ -287,68 +270,15 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
         return null;
     }
 
-    // The type or a type that contains it, innermost first, that isn't partial.
-    private static INamedTypeSymbol? FirstNonPartial(INamedTypeSymbol type)
-    {
-        for (var current = type; current is { }; current = current.ContainingType)
-        {
-            if (!IsPartial(current))
-            {
-                return current;
-            }
-        }
-
-        return null;
-    }
-
-    // The declarations of the types that contain the type, outermost first, ending with the type itself.
-    private static EquatableArray<string> Declarations(INamedTypeSymbol type)
-    {
-        var declarations = new List<string>();
-        for (var current = type; current is { }; current = current.ContainingType)
-        {
-            declarations.Add(Declaration(current));
-        }
-
-        declarations.Reverse();
-        return declarations.ToEquatableArray();
-    }
-
-    private static bool IsPartial(INamedTypeSymbol type) =>
-        type.DeclaringSyntaxReferences.Any(r => r.GetSyntax() is TypeDeclarationSyntax declaration && declaration.Modifiers.Any(m => m.Text == "partial"));
-
-    private static string Declaration(INamedTypeSymbol type)
-    {
-        var keyword = type switch
-        {
-            { IsRecord: true, TypeKind: TypeKind.Struct } => "record struct",
-            { IsRecord: true } => "record",
-            { TypeKind: TypeKind.Struct } => "struct",
-            { TypeKind: TypeKind.Interface } => "interface",
-            _ => "class",
-        };
-        var typeParameters = type.TypeParameters.Length > 0 ? "<" + string.Join(", ", type.TypeParameters.Select(t => t.Identifier())) + ">" : "";
-        return ( type.IsStatic ? "static " : "" ) + "partial " + keyword + " " + type.Identifier() + typeParameters;
-    }
-
     private static string Write(PatchHandlerModel handler)
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("// <auto-generated/>");
-        sb.AppendLine("#nullable enable");
-        sb.AppendLine("#pragma warning disable CS1591");
-        if (handler.Namespace is { } ns) sb.Append("namespace ").Append(ns).AppendLine(";");
-        sb.AppendLine();
-
-        var depth = 0;
-        foreach (var container in handler.Containers)
-        {
-            sb.Append(' ', depth * 4).AppendLine(container);
-            sb.Append(' ', depth * 4).AppendLine("{");
-            depth++;
-        }
-
-        var indent = new string(' ', depth * 4);
+        var writer = new SourceWriter();
+        writer.Line("// <auto-generated/>");
+        writer.Line("#nullable enable");
+        writer.Line("#pragma warning disable CS1591");
+        if (handler.Namespace is { } ns) writer.Line($"namespace {ns};");
+        writer.Line();
+        foreach (var container in handler.Containers) writer.Open(container);
 
         var cancellationToken = handler.Parameters.FirstOrDefault(p => p.IsCancellationToken)?.Name;
         var patch = handler.Parameters.First().Name;
@@ -356,72 +286,41 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
         var parameters = string.Join(", ", handler.Parameters.Select(p => p.Type + " " + p.Name));
         var arguments = string.Join(", ", handler.Parameters.Select(p => p.Name));
 
-        sb.Append(indent).AppendLine("/// <summary>");
-        sb.Append(indent).Append("///     Loads the current <see cref=\"").Append(handler.Request.Replace("global::", "")).Append("\" /> the patch is applied to.").AppendLine();
-        sb.Append(indent).AppendLine("/// </summary>");
-        sb.Append(indent)
-          .Append(handler.Accessibility)
-          .Append("partial ")
-          .Append(handler.GetRequestReturnType)
-          .Append(" GetRequest(")
-          .Append(parameters)
-          .AppendLine(");");
-        sb.AppendLine();
+        writer.Line("/// <summary>");
+        writer.Line($"///     Loads the current <see cref=\"{handler.Request.Replace("global::", "")}\" /> the patch is applied to.");
+        writer.Line("/// </summary>");
+        writer.Line($"{handler.Accessibility}partial {handler.GetRequestReturnType} GetRequest({parameters});");
+        writer.Line();
 
-        sb.Append(indent).AppendLine("/// <summary>");
-        sb.Append(indent).AppendLine("///     Applies the patch to the current request and sends the result through the mediator, which validates it. Call it from the");
-        sb.Append(indent).AppendLine("///     patch request's handler.");
-        sb.Append(indent).AppendLine("/// </summary>");
-        sb.Append(indent).Append("[global::System.CodeDom.Compiler.GeneratedCode(\"Rocket.Surgery.LaunchPad.Api.Patch\", \"")
-          .Append(typeof(PatchHandlerGenerator).Assembly.GetName().Version)
-          .AppendLine("\")]");
-        sb.Append(indent)
-          .Append("private async ")
-          .Append(handler.AsyncShape)
-          .Append('<')
-          .Append(handler.Response)
-          .Append("> ")
-          .Append(HandlePatchMethod)
-          .Append('(')
-          .Append(parameters)
-          .AppendLine(")");
-        sb.Append(indent).AppendLine("{");
-        sb.Append(indent).Append("    var current = await GetRequest(").Append(arguments).AppendLine(").ConfigureAwait(false);");
+        writer.Line("/// <summary>");
+        writer.Line("///     Applies the patch to the current request and sends the result through the mediator, which validates it. Call it from the");
+        writer.Line("///     patch request's handler.");
+        writer.Line("/// </summary>");
+        writer.Line($"[global::System.CodeDom.Compiler.GeneratedCode(\"Rocket.Surgery.LaunchPad.Api.Patch\", \"{typeof(PatchHandlerGenerator).Assembly.GetName().Version}\")]");
+        writer.Open($"private async {handler.AsyncShape}<{handler.Response}> {HandlePatchMethod}({parameters})");
+        writer.Line($"var current = await GetRequest({arguments}).ConfigureAwait(false);");
         var sent = patch + ".ApplyChanges(current)";
         if (handler.EntityTag is { } entityTag)
         {
             var value = patch + "." + entityTag.PatchMember;
-            sb.Append(indent).AppendLine("    // The patch's entity tag, so the patched request's handler checks it; a null one asks for no check.");
+            writer.Line("// The patch's entity tag, so the patched request's handler checks it; a null one asks for no check.");
             if (entityTag.With)
             {
-                sb.Append(indent).Append("    var patched = ").Append(sent).Append(" with { ").Append(entityTag.RequestMember).Append(" = ").Append(value).AppendLine(" };");
+                writer.Line($"var patched = {sent} with {{ {entityTag.RequestMember} = {value} }};");
             }
             else
             {
-                sb.Append(indent).Append("    var patched = ").Append(sent).AppendLine(";");
-                sb.Append(indent).Append("    patched.").Append(entityTag.RequestMember).Append(" = ").Append(value).AppendLine(";");
+                writer.Line($"var patched = {sent};");
+                writer.Line($"patched.{entityTag.RequestMember} = {value};");
             }
 
             sent = "patched";
         }
 
-        sb.Append(indent)
-          .Append("    return await ")
-          .Append(handler.Sender)
-          .Append('.')
-          .Append(KeryxMediator.SendMethod)
-          .Append('(')
-          .Append(sent)
-          .Append(tokenArgument)
-          .AppendLine(").ConfigureAwait(false);");
-        sb.Append(indent).AppendLine("}");
-
-        for (depth--; depth >= 0; depth--)
-        {
-            sb.Append(' ', depth * 4).AppendLine("}");
-        }
-
-        return sb.ToString();
+        writer.Line($"return await {handler.Sender}.{KeryxMediator.SendMethod}({sent}{tokenArgument}).ConfigureAwait(false);");
+        writer.Close();
+        for (var i = 0; i < handler.Containers.Length; i++) writer.Close();
+        return writer.ToString();
     }
 }
 

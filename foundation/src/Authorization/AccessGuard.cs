@@ -66,7 +66,7 @@ public sealed partial class AccessGuard : IDisposable
     {
         // A delivery names its caller itself, so that is first.
         var refusal = request is IDeliveredRequest delivered ? Delivered(delivered) : null;
-        var caller = await CallerAsync(cancellationToken).ConfigureAwait(false);
+        var caller = await AskAsync(cancellationToken).ConfigureAwait(false);
         if (request is not IDeliveredRequest) refusal = await EvaluateAsync(AccessRules.Of<TRequest>(), caller).ConfigureAwait(false);
         if (refusal is null) return new(AccessAnswer.Allowed, caller);
 
@@ -144,7 +144,14 @@ public sealed partial class AccessGuard : IDisposable
     /// <summary>
     ///     Asks who the caller of the scope is now: a signed-in user, or null.
     /// </summary>
-    internal async ValueTask<ClaimsPrincipal?> CallerAsync(CancellationToken cancellationToken)
+    internal async ValueTask<ClaimsPrincipal?> CallerAsync(CancellationToken cancellationToken) =>
+        await AskAsync(cancellationToken).ConfigureAwait(false) is { } caller && CallerClaims.IsSignedIn(caller) ? caller : null;
+
+    /// <summary>
+    ///     Asks who the caller of the scope is now, and tells nobody from somebody who isn't known: a signed-in user, a principal without an
+    ///     authenticated identity where nobody is signed in, or null where nothing says who it is.
+    /// </summary>
+    internal async ValueTask<ClaimsPrincipal?> AskAsync(CancellationToken cancellationToken)
     {
         if (!HasScope) return null;
         ClaimsPrincipal? caller;
@@ -152,11 +159,11 @@ public sealed partial class AccessGuard : IDisposable
         else if (HasScope && _services.GetService<ICallerProvider>() is { } provider) caller = await provider.GetCallerAsync(cancellationToken).ConfigureAwait(false);
         else return null;
         // The scope may have ended meanwhile.
-        return HasScope && CallerClaims.IsSignedIn(caller) ? caller : null;
+        return HasScope ? caller : null;
     }
 
     // Whether the request was delivered in this scope, which then gets the service identity the request names, or nobody: a delivery has no user,
-    // whatever ICallerProvider says.
+    // whatever ICallerProvider says, and that is known, so what its handler sends can have an idempotency key.
     private AccessRefusal? Delivered(IDeliveredRequest request)
     {
         if (!HasScope || !ReferenceEquals(_services.GetService<IDeliveries>()?.Delivered, request))
@@ -174,7 +181,7 @@ public sealed partial class AccessGuard : IDisposable
         {
             // It may be sent again in its scope, also at the same time.
             if (ReferenceEquals(_delivery, request)) return null;
-            if (TryGive(identity is { } service ? _ => new(new ServicePrincipal(service)) : static _ => default))
+            if (TryGive(identity is { } service ? _ => new(new ServicePrincipal(service)) : static _ => new(new ClaimsPrincipal(new ClaimsIdentity()))))
             {
                 _delivery = request;
                 return null;

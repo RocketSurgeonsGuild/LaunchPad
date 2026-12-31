@@ -11,6 +11,9 @@ using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using Sample.Core;
+using Sample.Testing;
+
 namespace Sample.Graphql.Tests.Helpers;
 
 internal class GraphQlExtension : IAlbaExtension
@@ -53,7 +56,7 @@ internal class GraphQlExtension : IAlbaExtension
         public override void PostConfigure(string? name, HttpClientFactoryOptions options)
         {
             options.HttpMessageHandlerBuilderActions.Add(
-                builder => builder.PrimaryHandler = testServer.CreateHandler()
+                builder => builder.PrimaryHandler = testServer.CreateHandler(Scopes.All)
             );
 
             options.HttpClientActions.Add(

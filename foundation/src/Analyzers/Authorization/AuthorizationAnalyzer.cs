@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Authorization;
 
@@ -35,7 +36,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
         AuthorizationDiagnostics.PatchWithoutRules, AuthorizationDiagnostics.CheckExcluded, AuthorizationDiagnostics.BehaviorBeforeCheck, AuthorizationDiagnostics.PackageMissing,
         AuthorizationDiagnostics.AnonymousWithRule, AuthorizationDiagnostics.ForeignAttribute, AuthorizationDiagnostics.LibraryRuleMissing, AuthorizationDiagnostics.LibraryBehaviorBeforeCheck,
         AuthorizationDiagnostics.LibraryRuleNotAsked, AuthorizationDiagnostics.LibraryForeignAttribute, AuthorizationDiagnostics.TooManyAlternatives,
-        AuthorizationDiagnostics.EventHostNotGuarded, AuthorizationDiagnostics.EventHostRuleMissing,
+        AuthorizationDiagnostics.EventHostNotGuarded, AuthorizationDiagnostics.AspNetCorePackageMissing, AuthorizationDiagnostics.EventHostRuleMissing,
     ];
 
     /// <inheritdoc />
@@ -61,18 +62,36 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
         var project = new Project(context.Compilation, requests, BehaviorOrder.Of(check));
         context.RegisterSymbolAction(symbol => project.Read((INamedTypeSymbol)symbol.Symbol, symbol.ReportDiagnostic, symbol.CancellationToken), SymbolKind.NamedType);
         context.RegisterSyntaxNodeAction(project.ReadAssemblyAttributes, SyntaxKind.AttributeList);
-        if (isHost) context.RegisterCompilationEndAction(project.ReadLibraries);
+        if (!isHost) return;
+        context.RegisterCompilationEndAction(project.ReadLibraries);
+        // The SDK's own word for a web application. One that only has the framework reference may be a worker.
+        if (context.Options.AnalyzerConfigOptionsProvider.GlobalOptions.TryGetValue("build_property.UsingMicrosoftNETSdkWeb", out var web)
+         && string.Equals(web, "true", StringComparison.OrdinalIgnoreCase)
+         && context.Compilation.GetTypesByMetadataName(AccessStatements.RequireAccessOf).IsEmpty)
+        {
+            context.RegisterCompilationEndAction(ReportMissingAspNetCorePackage);
+        }
+    }
+
+    private static void ReportMissingAspNetCorePackage(CompilationAnalysisContext context)
+    {
+        // An application may say itself who the caller is, or a library for it.
+        var others = context.Compilation.SourceModule.ReferencedAssemblySymbols.Where(
+            library => !library.Name.StartsWith("Rocket.Surgery.LaunchPad.", StringComparison.Ordinal) && library.References(AccessStatements.Package)
+        );
+        if (others.Prepend(context.Compilation.Assembly).SelectMany(assembly => AssemblyTypes.Of(assembly, context.CancellationToken)).Any(AccessStatements.SaysWhoTheCallerIs)) return;
+        context.ReportDiagnostic(Diagnostic.Create(AuthorizationDiagnostics.AspNetCorePackageMissing, Location.None));
     }
 
     // The package's types can't be loaded, but the names of the attributes and of their assembly are still there.
     private static void ReportMissingPackage(CompilationAnalysisContext context, RequestTypes requests)
     {
         // Most applications end here. The rules may come from a base class of another library, so each library is read as soon as one has them.
-        if (!context.Compilation.SourceModule.ReferencedAssemblySymbols.Any(library => RequestTypes.References(library, AccessStatements.Package))) return;
+        if (!context.Compilation.SourceModule.ReferencedAssemblySymbols.Any(library => library.References(AccessStatements.Package))) return;
         foreach (var library in requests.Libraries(context.Compilation))
         {
-            var guarded = EventHostReader
-                         .Types(library.GlobalNamespace, context.CancellationToken)
+            var guarded = AssemblyTypes
+                         .Of(library, context.CancellationToken)
                          .Where(type => requests.Contains(type) && AccessStatements.SelfAndBases(type).Any(current => current.GetAttributes().Any(IsFromPackage)))
                          .Select(type => type.ToDisplayString())
                          .Take(4)
@@ -92,8 +111,8 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
         // An attribute of a base class or of a class around several requests is found once for each of them.
         private readonly ConcurrentDictionary<(SyntaxTree, TextSpan), byte> _reported = new();
         private readonly Lazy<ImmutableHashSet<ISymbol>> _bases = new(
-            () => EventHostReader
-                 .Types(compilation.Assembly.GlobalNamespace, CancellationToken.None)
+            () => AssemblyTypes
+                 .Of(compilation.Assembly, CancellationToken.None)
                  .Where(requests.Contains)
                  .SelectMany(request => AccessStatements.SelfAndBases(request).Skip(1))
                  .Select(type => type.OriginalDefinition)
@@ -143,7 +162,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
             foreach (var library in requests.Libraries(compilation))
             {
                 attached.UnionWith(library.GetAttributes().Select(AttachedBy).OfType<INamedTypeSymbol>());
-                foreach (var type in EventHostReader.Types(library.GlobalNamespace, context.CancellationToken))
+                foreach (var type in AssemblyTypes.Of(library, context.CancellationToken))
                 {
                     if (requests.Contains(type) && !type.IsAbstract && !AccessStatements.IsDelivered(type) && AccessStatements.OpenOf(type) is null && AccessStatements.Rules(type).IsEmpty)
                     {
@@ -190,7 +209,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
                 {
                     var isRule = AccessStatements.IsRule(attribute);
                     // ASP.NET Core reads what the base of a page or a controller around the handler has.
-                    if (!isRule && ( !AccessStatements.IsForeign(attribute) || !AccessStatements.SelfAndBases(type).Concat(AccessStatements.Around(type)).Contains(current, SymbolEqualityComparer.Default) )) continue;
+                    if (!isRule && ( !AccessStatements.IsForeign(attribute) || !AccessStatements.SelfAndBases(type).Concat(ContainingTypes.Around(type)).Contains(current, SymbolEqualityComparer.Default) )) continue;
                     var name = HostReader.AttributeName(attribute.AttributeClass!);
                     var on = $"{current.ToDisplayString()} of {current.ContainingAssembly.Name}";
                     if (!reported.Add((name, on))) continue;
@@ -340,7 +359,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
 
             ReadAlternatives(request, rules, report);
 
-            if (!rules.IsEmpty && RefusalCases.ResponseOf(request) is { } response && RefusalCases.Read(response) is not { Unauthorized: { }, Forbidden: { } })
+            if (!rules.IsEmpty && Requests.AnsweredOnce(request) is { } response && RefusalCases.Read(response) is not { Unauthorized: { }, Forbidden: { } })
             {
                 var answer = RefusalCases.Read(response) is { } ? "add the cases Unauthorized and Forbidden to it" : "answer with a union that has the cases Unauthorized and Forbidden";
                 report(
@@ -367,12 +386,12 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
         // An attribute that says who may send the request, in the wrong place or of the wrong kind, is reported itself.
         private static bool HasOtherMistake(INamedTypeSymbol request) =>
             AccessStatements.SelfAndBases(request).Concat(request.AllInterfaces).Any(type => type.GetAttributes().Any(AccessStatements.IsForeign))
-         || AccessStatements.Around(request).Any(type => type.GetAttributes().Any(a => AccessStatements.IsForeign(a) || AccessStatements.IsRule(a) || AccessStatements.IsOpen(a)));
+         || ContainingTypes.Around(request).Any(type => type.GetAttributes().Any(a => AccessStatements.IsForeign(a) || AccessStatements.IsRule(a) || AccessStatements.IsOpen(a)));
 
         // What ASP.NET Core or HotChocolate would read at an endpoint, on a request or around it.
         private void ReadForeign(INamedTypeSymbol request, Action<Diagnostic> report, CancellationToken cancellationToken)
         {
-            foreach (var type in AccessStatements.SelfAndBases(request).Concat(request.AllInterfaces).Concat(AccessStatements.Around(request)))
+            foreach (var type in AccessStatements.SelfAndBases(request).Concat(request.AllInterfaces).Concat(ContainingTypes.Around(request)))
             {
                 foreach (var attribute in type.GetAttributes().Where(AccessStatements.IsForeign))
                 {
@@ -417,7 +436,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
 
             ReadNotification(type, report, cancellationToken);
             if (Handled(type).FirstOrDefault() is not { } handled) return;
-            foreach (var current in AccessStatements.SelfAndBases(type).Concat(AccessStatements.Around(type)))
+            foreach (var current in AccessStatements.SelfAndBases(type).Concat(ContainingTypes.Around(type)))
             {
                 foreach (var attribute in current.GetAttributes())
                 {
@@ -452,7 +471,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
 
         // The classes someone may write an attribute on who means a handler.
         private static IEnumerable<INamedTypeSymbol> Concerning(INamedTypeSymbol handler) =>
-            AccessStatements.SelfAndBases(handler).Concat(AccessStatements.Around(handler).SelectMany(AccessStatements.SelfAndBases));
+            AccessStatements.SelfAndBases(handler).Concat(ContainingTypes.Around(handler).SelectMany(AccessStatements.SelfAndBases));
 
         // A behavior of a library that this project attaches. One of the project's own is reported where it is declared.
         private void ReadAttached(AttributeData attribute, Action<Diagnostic> report, CancellationToken cancellationToken)
@@ -484,7 +503,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
         // LPAD4011 and LPAD1058 report what a host's transport doesn't read, also on a class the host derives from. What it reads is no mistake of the
         // host's.
         private bool IsReportedOnHost(INamedTypeSymbol type, AttributeData attribute) =>
-            AccessStatements.Around(type).Prepend(type).Any(host => IgnoredByHost(host).Contains(attribute));
+            ContainingTypes.SelfAndAround(type).Any(host => IgnoredByHost(host).Contains(attribute));
 
         private IEnumerable<AttributeData> IgnoredByHost(INamedTypeSymbol host)
         {

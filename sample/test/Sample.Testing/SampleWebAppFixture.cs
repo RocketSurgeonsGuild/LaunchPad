@@ -10,4 +10,4 @@ namespace Sample.Testing;
 /// <typeparam name="TEntryPoint">The <c>Program</c> of the application.</typeparam>
 /// <param name="extensions">What else the tests of the application add to it.</param>
 public class SampleWebAppFixture<TEntryPoint>(params IAlbaExtension[] extensions)
-    : LaunchPadWebAppFixture<TEntryPoint>(new SqliteExtension<RocketDbContext>(), extensions) where TEntryPoint : class;
+    : LaunchPadWebAppFixture<TEntryPoint>(new SqliteExtension<RocketDbContext>(), [new Callers.Extension(), .. extensions]) where TEntryPoint : class;

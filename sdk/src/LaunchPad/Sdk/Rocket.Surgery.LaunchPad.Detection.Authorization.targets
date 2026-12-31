@@ -1,22 +1,29 @@
 <Project>
     <!--
         Access rules on requests, imported by Rocket.Surgery.LaunchPad.Detection.targets. They are opt-in: a project says so by referencing
-        Rocket.Surgery.LaunchPad.Authorization itself, as no library stands for them. Only then does it get
-          - Rocket.Surgery.LaunchPad.Authorization.AspNetCore, when it is an ASP.NET Core application (the WebApplication host model). It
-            says who the caller is; without it an application refuses every request that not everyone may send.
+        Rocket.Surgery.LaunchPad.Authorization or Rocket.Surgery.LaunchPad.Authorization.AspNetCore itself, as no library stands for them.
+        Only then does it get the packages that say who the caller is, without which a request that not everyone may send is refused:
+          - Rocket.Surgery.LaunchPad.Authorization.AspNetCore, when it is an ASP.NET Core application (the WebApplication host model)
+          - Rocket.Surgery.LaunchPad.Authorization.HotChocolate, when it also references HotChocolate
         An application that has the rules only through a library it references gets nothing, as everywhere in the detection, and references
-        the package itself. LaunchPadEnableAuthorization set to false leaves it out.
+        Rocket.Surgery.LaunchPad.Authorization.AspNetCore itself, which brings the one for HotChocolate too.
+        LPAD6011 says so where the library doesn't bring that package either.
+        LaunchPadEnableAuthorization or LaunchPadEnableAspNetCore set to false leaves both out, and LaunchPadEnableHotChocolate the second.
     -->
     <PropertyGroup>
         <LaunchPadEnableAuthorization Condition="'$(LaunchPadEnableAuthorization)' == ''">true</LaunchPadEnableAuthorization>
     </PropertyGroup>
-    <ItemGroup>
+    <ItemGroup
+        Condition="'$(LaunchPadEnableAuthorization)' != 'false'
+               and (@(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.Authorization')) == 'true'
+                    or @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.Authorization.AspNetCore')) == 'true')
+               and @(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AspNetCore')) == 'true'"
+    >
+        <DovetailSdkImplicitPackageReference Include="Rocket.Surgery.LaunchPad.Authorization.AspNetCore" Version="$(LaunchPadVersion)" />
         <DovetailSdkImplicitPackageReference
-            Include="Rocket.Surgery.LaunchPad.Authorization.AspNetCore"
+            Include="Rocket.Surgery.LaunchPad.Authorization.HotChocolate"
             Version="$(LaunchPadVersion)"
-            Condition="'$(LaunchPadEnableAuthorization)' != 'false'
-                   and @(PackageReference->AnyHaveMetadataValue('Identity', 'Rocket.Surgery.LaunchPad.Authorization')) == 'true'
-                   and @(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'AspNetCore')) == 'true'"
+            Condition="@(_LaunchPadTechnology->AnyHaveMetadataValue('Identity', 'HotChocolate')) == 'true'"
         />
     </ItemGroup>
 </Project>

@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
-using Rocket.Surgery.LaunchPad.Mediators;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Authorization;
 
@@ -31,19 +31,5 @@ internal sealed record RefusalCases(INamedTypeSymbol Union, string? Unauthorized
         }
 
         return true;
-    }
-
-    /// <summary>The response of a request that is answered once with a value. A refused stream, or a request with no response, throws.</summary>
-    public static ITypeSymbol? ResponseOf(INamedTypeSymbol request)
-    {
-        foreach (var implemented in request.AllInterfaces)
-        {
-            foreach (var kind in KeryxMediator.Requests)
-            {
-                if (kind.Shape is MediatorRequestShape.Unary && implemented.Is(kind.MetadataName)) return implemented.TypeArguments[kind.ResponseTypeArgumentIndex];
-            }
-        }
-
-        return null;
     }
 }

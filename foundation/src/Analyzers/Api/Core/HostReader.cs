@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Rocket.Surgery.LaunchPad.Analyzers.Authorization;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 using Rocket.Surgery.LaunchPad.Mediators;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
@@ -125,8 +126,7 @@ internal static class HostReader
         var name = Naming.OperationName(request.Name, request.ContainingType?.Name);
 
         // Response and request kind, from the interface the request implements.
-        var (requestKind, response) = MatchKind(request);
-        if (requestKind == RequestKind.Infer)
+        if (Requests.Of(request) is not var (requestKind, response))
         {
             diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.ResponseNotFound, location, request.ToDisplayString(), KeryxMediator.Name));
             return null;
@@ -144,7 +144,7 @@ internal static class HostReader
         UnionModel? union = null;
         ITypeSymbol[] errorCases = [];
         // A stream of unions works per item: value cases are streamed, an error case ends the stream in the transport's error shape.
-        if (requestKind is RequestKind.Unary or RequestKind.Stream && UnionResults.TryRead(response, out var unionType, out var cases, out var valueInterface))
+        if (requestKind is MediatorRequestShape.Unary or MediatorRequestShape.Stream && UnionResults.TryRead(response, out var unionType, out var cases, out var valueInterface))
         {
             // Every other case is an error case, and one that isn't recognisable as such has no status (LPAD1028).
             var valueCase = UnionResults.ValueCase(cases);
@@ -185,8 +185,8 @@ internal static class HostReader
         }
 
         // A response, or a union's value case, is void when it's NoContent.
-        var isUnit = response is { } && requestKind != RequestKind.Stream && response.Is(KeryxMediator.UnitType);
-        if (isUnit) requestKind = RequestKind.Void;
+        var isUnit = response is { } && UnionResults.AnswersNothing(requestKind, response);
+        if (isUnit) requestKind = MediatorRequestShape.Void;
 
         // An input type that the transport carries instead of the request, converted with Create().
         var input = Type(args, "Input") as INamedTypeSymbol;
@@ -242,7 +242,7 @@ internal static class HostReader
 
         var successStatus = Int(apiOperation, "SuccessStatusCode") is { } status and > 0
             ? status
-            : requestKind == RequestKind.Void
+            : requestKind == MediatorRequestShape.Void
                 ? 204
                 : creates && verb == HttpVerb.Post ? 201 : 200;
 
@@ -269,7 +269,7 @@ internal static class HostReader
         {
             // protobuf-net needs a contract with ordered members for every user type it carries; primitives are wrapped by the generator.
             // A void operation (Unit included) answers Empty.
-            var carriedResponse = requestKind == RequestKind.Void ? null : response is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } n ? n.TypeArguments[0] : response;
+            var carriedResponse = requestKind == MediatorRequestShape.Void ? null : response is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } n ? n.TypeArguments[0] : response;
             // An error case travels in the case-bin trailer, so one with members needs a contract too.
             var carried = new[] { wireType, carriedResponse }.Concat(errorCases.Where(c => !UnionResults.IsProblemData(c) && !UnionResults.Members(c).IsEmpty));
             foreach (var type in carried.OfType<ITypeSymbol>().Distinct<ITypeSymbol>(SymbolEqualityComparer.Default).Where(NeedsContract))
@@ -286,7 +286,7 @@ internal static class HostReader
             : response?.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
         // [ETag] on a member of the response: the HTTP servers send it as the ETag header. A stream or a void answer has no single value.
         string? etagMember = null;
-        if (responseNotNull is INamedTypeSymbol taggedResponse && requestKind == RequestKind.Unary && ETagMember(taggedResponse) is { } tagged)
+        if (responseNotNull is INamedTypeSymbol taggedResponse && requestKind == MediatorRequestShape.Unary && ETagMember(taggedResponse) is { } tagged)
         {
             if (EntityTagKindOf(tagged.Type) != EntityTagKind.None)
             {
@@ -308,7 +308,7 @@ internal static class HostReader
             : (null, null, null);
         // [RetryAfter] on a member of the response: the HTTP servers send it as the Retry-After header, in seconds.
         string? retryAfterMember = null;
-        if (responseNotNull is INamedTypeSymbol retryingResponse && requestKind == RequestKind.Unary && RetryAfterMember(retryingResponse) is { } retrying)
+        if (responseNotNull is INamedTypeSymbol retryingResponse && requestKind == MediatorRequestShape.Unary && RetryAfterMember(retryingResponse) is { } retrying)
         {
             if (IsSeconds(retrying.Type))
             {
@@ -322,7 +322,7 @@ internal static class HostReader
         }
 
         // CursorPage<T> or OffsetPage<T>: the HTTP servers link the pages around it, through the request's After or Page member.
-        var paging = requestKind == RequestKind.Unary ? PageKindOf(responseNotNull) : PageKind.None;
+        var paging = requestKind == MediatorRequestShape.Unary ? Pages.KindOf(responseNotNull) : PageKind.None;
         var pageParameter = paging == PageKind.None ? null : PageParameter(wireType, boundMembers, paging);
 
         var responseMembers = ( responseNotNull as INamedTypeSymbol )?.GetMembers()
@@ -361,7 +361,7 @@ internal static class HostReader
             createdTarget?.FullyQualified(),
             null,
             EquatableArray<string>.Empty,
-            Naming.CamelCase(String(apiOperation, "GraphQLName") ?? String(args, "Name") ?? name),
+            Identifiers.CamelCase(String(apiOperation, "GraphQLName") ?? String(args, "Name") ?? name),
             graphQLIsQuery,
             // A nested response (CreateRocket.Response) gets its container in front, or every nested Response would be one GraphQL type.
             responseNotNull is INamedTypeSymbol { ContainingType: { } outer } nested ? outer.Name + nested.Name : null,
@@ -373,11 +373,11 @@ internal static class HostReader
             responseNotNull is { } && IsMessage(responseNotNull),
             IsStructMessage(wireType),
             // A void operation (Unit included) answers Empty: its response isn't carried.
-            responseNotNull is { } && requestKind != RequestKind.Void && IsStructMessage(responseNotNull),
+            responseNotNull is { } && requestKind != MediatorRequestShape.Void && IsStructMessage(responseNotNull),
             union,
             Documentation.Summary(wireType, documentation),
-            responseNotNull is INamedTypeSymbol describedResponse && requestKind != RequestKind.Void && !isUnit ? Documentation.Summary(describedResponse, documentation) : null,
-            responseNotNull is INamedTypeSymbol documentedResponse && requestKind != RequestKind.Void && !isUnit
+            responseNotNull is INamedTypeSymbol describedResponse && requestKind != MediatorRequestShape.Void && !isUnit ? Documentation.Summary(describedResponse, documentation) : null,
+            responseNotNull is INamedTypeSymbol documentedResponse && requestKind != MediatorRequestShape.Void && !isUnit
                 ? ResponseDescriptions(documentedResponse, documentation)
                 : EquatableArray<DescriptionModel>.Empty,
             ETagMember: etagMember,
@@ -393,7 +393,7 @@ internal static class HostReader
             DeprecationLink: deprecationLink,
             AccessRules: rules.Select(rule => AccessStatements.Model(rule.Attribute)).ToEquatableArray(),
             AllowsAnonymousRequest: rules.IsEmpty && AccessStatements.OpenOf(request) is { },
-            ResponseJsonType: ( requestKind == RequestKind.Stream && union is null ? response : responseNotNull )?.FullyQualified(),
+            ResponseJsonType: ( requestKind == MediatorRequestShape.Stream && union is null ? response : responseNotNull )?.FullyQualified(),
             NamesObsolete: new[] { request, wireType, response, dispatchResponse, createdTarget }.Concat(errorCases).Any(type => type is { } && NamesObsolete(type))
         );
     }
@@ -666,7 +666,7 @@ internal static class HostReader
     /// <summary>The <c>[Obsolete]</c> on a type or the nearest type it is nested in.</summary>
     public static AttributeData? Obsolete(INamedTypeSymbol request)
     {
-        for (ITypeSymbol? type = request; type is { }; type = type.ContainingType)
+        foreach (var type in ContainingTypes.SelfAndAround(request))
         {
             if (type.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(KnownNames.ObsoleteAttribute)) is { } obsolete) return obsolete;
         }
@@ -695,19 +695,6 @@ internal static class HostReader
     }
 
     private static bool IsObsolete(ISymbol symbol) => symbol.GetAttributes().Any(a => a.AttributeClass.Is(KnownNames.ObsoleteAttribute));
-
-    private static (RequestKind Kind, ITypeSymbol? Response) MatchKind(INamedTypeSymbol request)
-    {
-        foreach (var kind in KeryxMediator.Requests)
-        {
-            var match = request.AllInterfaces.FirstOrDefault(i => i.Is(kind.MetadataName));
-            if (match is null) continue;
-            var response = match.Arity > kind.ResponseTypeArgumentIndex ? match.TypeArguments[kind.ResponseTypeArgumentIndex] : null;
-            return ((RequestKind)(int)kind.Shape, response);
-        }
-
-        return (RequestKind.Infer, null);
-    }
 
     private sealed record RawMember(string Name, ITypeSymbol Type, bool CanAssign, bool CanInit, int ConstructorIndex, ImmutableArray<AttributeData> Attributes, IPropertySymbol Symbol);
 
@@ -742,11 +729,6 @@ internal static class HostReader
             || value.ToDisplayString() == "System.TimeSpan";
     }
 
-    private static PageKind PageKindOf(ITypeSymbol? response) =>
-        response is INamedTypeSymbol { IsGenericType: true } page
-            ? page.OriginalDefinition.Is(KnownNames.CursorPage) ? PageKind.Cursor : page.OriginalDefinition.Is(KnownNames.OffsetPage) ? PageKind.Offset : PageKind.None
-            : PageKind.None;
-
     // The query string name of the member that says which page to answer: the one that implements ICursorPageRequest.After or
     // IOffsetPageRequest.Page, else the member of that name; "after" or "page" when the request has neither.
     private static string PageParameter(INamedTypeSymbol request, List<MemberModel> members, PageKind paging)
@@ -757,7 +739,7 @@ internal static class HostReader
             : null;
         var member = members.FirstOrDefault(m => m.Source == BindingSource.Query && m.Name == implemented)
                   ?? members.FirstOrDefault(m => m.Source == BindingSource.Query && string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase));
-        return member?.WireName ?? Naming.CamelCase(name);
+        return member?.WireName ?? Identifiers.CamelCase(name);
     }
 
     // The request type of [Creates]/[Starts]: the generic attribute's type argument, or the Type the other one is given.
@@ -785,7 +767,7 @@ internal static class HostReader
     // The documented public properties of a response type, by their camel-cased JSON names.
     private static EquatableArray<DescriptionModel> ResponseDescriptions(INamedTypeSymbol type, IReadOnlyDictionary<string, DocumentationEntry> documentation) =>
         ReadMembers(type)
-           .Select(m => Documentation.Summary(m.Symbol, documentation) is { } summary ? new DescriptionModel(Naming.CamelCase(m.Name), summary) : null)
+           .Select(m => Documentation.Summary(m.Symbol, documentation) is { } summary ? new DescriptionModel(Identifiers.JsonCamelCase(m.Name), summary) : null)
            .OfType<DescriptionModel>()
            .ToEquatableArray();
 
@@ -876,10 +858,10 @@ internal static class HostReader
                 failed = true;
             }
 
-            var wireName = isEntityTag ? "If-Match" : isIdempotencyKey ? "Idempotency-Key" : WireName(naming) ?? Naming.CamelCase(member.Name);
+            var wireName = isEntityTag ? "If-Match" : isIdempotencyKey ? "Idempotency-Key" : WireName(naming) ?? ( source == BindingSource.Body ? Identifiers.JsonCamelCase(member.Name) : Identifiers.CamelCase(member.Name) );
             if (source == BindingSource.Route && token is null)
             {
-                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.RouteMemberNotInRoute, location, wireType.Name, member.Name, route, Naming.CamelCase(member.Name)));
+                diagnostics.Add(DiagnosticInfo.Create(ApiDiagnostics.RouteMemberNotInRoute, location, wireType.Name, member.Name, route, Identifiers.CamelCase(member.Name)));
                 failed = true;
             }
 

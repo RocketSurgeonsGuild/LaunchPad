@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.Simplification;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Authorization;
 
@@ -35,7 +36,7 @@ public sealed class RefusalCasesCodeFix : CodeFixProvider
         {
             if (diagnostic.Location.SourceTree?.FilePath is { } path && path != root.SyntaxTree.FilePath) continue;
             if (root.FindNode(diagnostic.Location.SourceSpan).FirstAncestorOrSelf<TypeDeclarationSyntax>() is not { } declaration) continue;
-            if (model.GetDeclaredSymbol(declaration, context.CancellationToken) is not INamedTypeSymbol request || RefusalCases.ResponseOf(request) is not { } response) continue;
+            if (model.GetDeclaredSymbol(declaration, context.CancellationToken) is not INamedTypeSymbol request || Requests.AnsweredOnce(request) is not { } response) continue;
             if (RefusalCases.Read(response) is not { } cases) continue;
 
             // With one case, a declaration isn't read as a union (RefusalCases), so there is nothing to add to it either.

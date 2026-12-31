@@ -93,7 +93,7 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
                 var validated = new HashSet<string>(Resolver.Resolve(attributed, contributed).Models.Select(static z => z.Target.Type), StringComparer.Ordinal);
                 foreach (var request in requests.Where(z => validated.Contains(z.Type)))
                 {
-                    if (request.Diagnostic.ToDiagnostic() is { } reported) output.ReportDiagnostic(reported);
+                    output.ReportDiagnostic(request.Diagnostic.ToDiagnostic());
                 }
             }
         );
@@ -114,12 +114,9 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
         );
     }
 
-    private static void Report(SourceProductionContext output, EquatableArray<DiagnosticModel> diagnostics)
+    private static void Report(SourceProductionContext output, EquatableArray<DiagnosticInfo> diagnostics)
     {
-        foreach (var diagnostic in diagnostics)
-        {
-            if (diagnostic.ToDiagnostic() is { } reported) output.ReportDiagnostic(reported);
-        }
+        foreach (var diagnostic in diagnostics) output.ReportDiagnostic(diagnostic.ToDiagnostic());
     }
 
     private static ValidatorFiles Files(ImmutableArray<ValidatedTypeModel> attributed, EquatableArray<ContributorModel> contributed, CompilationModel compilation)

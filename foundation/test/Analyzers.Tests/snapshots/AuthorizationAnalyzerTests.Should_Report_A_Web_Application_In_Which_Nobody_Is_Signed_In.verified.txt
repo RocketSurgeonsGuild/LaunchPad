@@ -1,0 +1,3 @@
+﻿[
+  warning LPAD6011: This web application has Rocket.Surgery.LaunchPad.Authorization and not Rocket.Surgery.LaunchPad.Authorization.AspNetCore, so no user is signed in and a request with an access rule is refused unless a service sends it; add a PackageReference to Rocket.Surgery.LaunchPad.Authorization.AspNetCore
+]

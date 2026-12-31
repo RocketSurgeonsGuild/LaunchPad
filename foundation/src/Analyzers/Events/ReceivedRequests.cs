@@ -27,14 +27,14 @@ internal sealed class ReceivedRequests
     {
         if (compilation.GetTypeByMetadataName(EventNames.Received) is not { } received) return null;
         var assemblies = compilation.SourceModule.ReferencedAssemblySymbols
-                                    .Where(a => a.Modules.Any(m => m.ReferencedAssemblies.Any(r => r.Name == received.ContainingAssembly.Name)))
+                                    .Where(a => a.References(received.ContainingAssembly.Name))
                                     .Prepend(compilation.Assembly);
         return new(
             host,
             received,
             compilation,
             [
-                .. assemblies.SelectMany(a => EventHostReader.Types(a.GlobalNamespace, cancellationToken))
+                .. assemblies.SelectMany(a => AssemblyTypes.Of(a, cancellationToken))
                              // An abstract one is a base class of the application's own.
                              .Where(t => t is { TypeKind: TypeKind.Class, IsAbstract: false })
                              .Select(t => (t, Event(t, received)!))
@@ -63,10 +63,7 @@ internal sealed class ReceivedRequests
     // Why the generated code can't make a request, or null when it can.
     private string? NotUsable(INamedTypeSymbol request, INamedTypeSymbol type)
     {
-        for (var current = request; current is { }; current = current.ContainingType)
-        {
-            if (current.IsGenericType) return "it is generic";
-        }
+        if (ContainingTypes.SelfAndAround(request).Any(static z => z.IsGenericType)) return "it is generic";
 
         if (request.IsFileLocal || !_compilation.IsSymbolAccessibleWithin(request, _host)) return "the event host can't reach it";
         if (request.InstanceConstructors.FirstOrDefault(

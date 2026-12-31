@@ -1,0 +1,25 @@
+@page "/sign-in"
+@model Sample.SignIn.SignInModel
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    ViewData["Title"] = "Sign in";
+}
+
+<h1>Sign in</h1>
+@if (User.Identity is { IsAuthenticated: true })
+{
+    <p>You are signed in as @User.Identity.Name.</p>
+    @if (Model.ReturnUrl is { })
+    {
+        <p role="alert">You may not do that. Sign in as somebody who may change rockets.</p>
+    }
+    <form method="post" asp-page-handler="SignOut">
+        <button type="submit">Sign out</button>
+    </form>
+}
+<form method="post">
+    <input type="hidden" asp-for="ReturnUrl" />
+    <p><label asp-for="Name">Name</label> <input asp-for="Name" required /></p>
+    <p><label><input asp-for="MayChange" /> May change rockets and launch records</label></p>
+    <button type="submit">Sign in</button>
+</form>

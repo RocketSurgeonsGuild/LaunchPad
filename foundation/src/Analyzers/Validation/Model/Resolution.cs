@@ -142,7 +142,7 @@ internal sealed class ResolvedMember(string name, string type)
     public void AddRead(string member, string type)
     {
         if (Reads.Any(z => z.Name == member)) return;
-        var parameter = char.ToLowerInvariant(member[0]) + member[1..];
+        var parameter = Identifiers.CamelCase(member);
         if (parameter is "value" or "instance" or "sink" or "cancellationToken" || Reads.Any(z => z.Parameter == parameter)) parameter = "other" + member;
         Reads.Add(new(member, parameter, type));
     }

@@ -1,6 +1,22 @@
 ﻿{
   FinalDiagnostics: [
     {
+      Id: CS0260,
+      Title: ,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (13,24)-(13,35),
+      HelpLink: https://msdn.microsoft.com/query/roslyn.query?appId=roslyn&k=k(CS0260),
+      MessageFormat: Missing partial modifier on declaration of type '{0}'; another partial declaration of this type exists,
+      Message: Missing partial modifier on declaration of type 'PublicClass'; another partial declaration of this type exists,
+      Category: Compiler,
+      CustomTags: [
+        Compiler,
+        Telemetry,
+        NotConfigurable
+      ]
+    },
+    {
       Id: LPAD0001,
       Title: Type must be made partial,
       Severity: Error,
@@ -9,22 +25,6 @@
       MessageFormat: Type {0} must be made partial.,
       Message: Type Sample.Core.Operations.Rockets.PublicClass must be made partial.,
       Category: LaunchPad
-    },
-    {
-      Id: CS0101,
-      Title: ,
-      Severity: Error,
-      WarningLevel: 0,
-      Location: Rocket.Surgery.LaunchPad.Analyzers/Rocket.Surgery.LaunchPad.Analyzers.PropertyTrackingGenerator/Sample.Core.Operations.Rockets.PublicClass.PatchRocket.PropertyTracking.ad181375.g.cs: (6,24)-(6,35),
-      HelpLink: https://msdn.microsoft.com/query/roslyn.query?appId=roslyn&k=k(CS0101),
-      MessageFormat: The namespace '{1}' already contains a definition for '{0}',
-      Message: The namespace 'Sample.Core.Operations.Rockets' already contains a definition for 'PublicClass',
-      Category: Compiler,
-      CustomTags: [
-        Compiler,
-        Telemetry,
-        NotConfigurable
-      ]
     }
   ],
   GeneratorDiagnostics: {

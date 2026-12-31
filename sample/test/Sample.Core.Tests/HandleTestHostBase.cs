@@ -6,6 +6,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
+using Rocket.Surgery.LaunchPad.Authorization;
+
 using Sample.Core.Domain;
 
 using Serilog.Events;
@@ -42,6 +44,10 @@ public abstract class HandleTestHostBase(LogEventLevel logLevel) : ContainerTest
         await using var scope = ServiceProvider.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<RocketDbContext>().Database.EnsureCreatedAsync(TestContext.CancellationToken);
     }
+
+    /// <summary>Opens a scope of a caller who may send every request.</summary>
+    protected AsyncServiceScope CreateCallerScope() =>
+        ServiceProvider.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope(new ServiceIdentity("tests", [.. Scopes.All]));
 
     [After(Test)]
     public async Task CloseConnectionAsync()

@@ -23,6 +23,8 @@ override Rocket.Surgery.LaunchPad.Foundation.Forbidden.<Clone>$() -> Rocket.Surg
 override Rocket.Surgery.LaunchPad.Foundation.Forbidden.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Foundation.Forbidden.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Foundation.Forbidden.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Foundation.Invalid.<Clone>$() -> Rocket.Surgery.LaunchPad.Foundation.Invalid!
 override Rocket.Surgery.LaunchPad.Foundation.Invalid.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Foundation.Invalid.GetHashCode() -> int
@@ -128,6 +130,11 @@ Rocket.Surgery.LaunchPad.Foundation.IDeliveredRequest
 Rocket.Surgery.LaunchPad.Foundation.IDeliveries
 Rocket.Surgery.LaunchPad.Foundation.IDeliveries.Delivered.get -> Rocket.Surgery.LaunchPad.Foundation.IDeliveredRequest?
 Rocket.Surgery.LaunchPad.Foundation.IdempotencyBehavior
+Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller
+Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller.Equals(Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller other) -> bool
+Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller.IdempotencyCaller() -> void
+Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller.IsUnknown.get -> bool
+Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller.Name.get -> string?
 Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry
 Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.Hash.get -> string?
 Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.IdempotencyEntry() -> void
@@ -138,12 +145,13 @@ Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions.Expiration.set -> void
 Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions.IdempotencyOptions() -> void
 Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions.InUseExpiration.get -> System.TimeSpan
 Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions.InUseExpiration.set -> void
+Rocket.Surgery.LaunchPad.Foundation.IdempotencyStoreCheck
 Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse
 Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Case.get -> string?
 Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.IdempotentResponse() -> void
 Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Read<T>(System.Text.Json.JsonSerializerOptions! options) -> T
 Rocket.Surgery.LaunchPad.Foundation.IIdempotencyScope
-Rocket.Surgery.LaunchPad.Foundation.IIdempotencyScope.GetScope() -> string?
+Rocket.Surgery.LaunchPad.Foundation.IIdempotencyScope.GetCaller() -> Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller
 Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore
 Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore.GetAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.ReadOnlyMemory<byte>?>
 Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore.TryAddAsync(string! key, System.ReadOnlyMemory<byte> entry, System.TimeSpan expiration, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
@@ -623,10 +631,16 @@ static Rocket.Surgery.LaunchPad.Foundation.Extensions.UsefulEnumerableExtensions
 static Rocket.Surgery.LaunchPad.Foundation.Forbidden.operator !=(Rocket.Surgery.LaunchPad.Foundation.Forbidden? left, Rocket.Surgery.LaunchPad.Foundation.Forbidden? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.Forbidden.operator ==(Rocket.Surgery.LaunchPad.Foundation.Forbidden? left, Rocket.Surgery.LaunchPad.Foundation.Forbidden? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyBehavior.HandleAsync<TRequest, TResponse>(TRequest request, string! key, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TResponse>>! next, Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<TRequest, TResponse>! idempotent, Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore! store, System.Text.Json.JsonSerializerOptions! json, Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions? options, Rocket.Surgery.LaunchPad.Foundation.IIdempotencyScope? scope, Microsoft.Extensions.Logging.ILogger? logger, System.TimeProvider? time, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+static Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller.Anonymous.get -> Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller
+static Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller.Named(string? name) -> Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller
+static Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller.operator !=(Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller left, Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller.operator ==(Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller left, Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller.Unknown.get -> Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.Answered(string! hash, System.ReadOnlyMemory<byte> response) -> byte[]!
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.HashOf<T>(T request, string! keyProperty, System.Text.Json.JsonSerializerOptions! options) -> string!
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.Open(System.ReadOnlyMemory<byte> entry) -> Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry.Running(string! hash) -> byte[]!
+static Rocket.Surgery.LaunchPad.Foundation.IdempotencyStoreCheck.Register(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Open(System.ReadOnlyMemory<byte> entry) -> Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse
 static Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Write(string! case) -> byte[]!
 static Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse.Write<T>(string! case, T value, System.Text.Json.JsonSerializerOptions! options) -> byte[]!
@@ -762,6 +776,7 @@ virtual Rocket.Surgery.LaunchPad.Foundation.Problem.EqualityContract.get -> Syst
 virtual Rocket.Surgery.LaunchPad.Foundation.Problem.Equals(Rocket.Surgery.LaunchPad.Foundation.Problem? other) -> bool
 virtual Rocket.Surgery.LaunchPad.Foundation.Problem.PrintMembers(System.Text.StringBuilder! builder) -> bool
 virtual Rocket.Surgery.LaunchPad.Validation.ObjectValidator.FindNested(System.IServiceProvider! services, object! value, Rocket.Surgery.LaunchPad.Validation.ValidatedFields! fields) -> void
+~override Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller.Equals(object obj) -> bool
 ~override Rocket.Surgery.LaunchPad.Foundation.NoContent.Equals(object obj) -> bool
 ~override Rocket.Surgery.LaunchPad.Foundation.NoContent.ToString() -> string
 ~override Rocket.Surgery.LaunchPad.Validation.ValidationResult.Equals(object obj) -> bool
