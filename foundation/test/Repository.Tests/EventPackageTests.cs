@@ -26,21 +26,29 @@ public partial class EventPackageTests
     [Arguments("Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents")]
     [Arguments("Rocket.Surgery.LaunchPad.Events.Producers.SignalR")]
     [Arguments("Rocket.Surgery.LaunchPad.Events.EntityFramework")]
-    [Arguments("Rocket.Surgery.LaunchPad.Events.AzureServiceBus")]
+    [Arguments("Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus")]
     [Arguments("Rocket.Surgery.LaunchPad.Events.AzureFunctions")]
     public async Task Should_Bring_The_Publisher_With_What_Sends(string package) =>
         await Reached(package).Should().Contain(Producers).And.NotContain(Consumers);
 
-    // The outbox and the inbox share a transaction and a model, not a direction.
+    // What both directions share is in a package of its own: the transaction and the model of the outbox and the inbox, the connection to a namespace.
     [Test]
-    public async Task Should_Not_Bring_The_Outbox_With_The_Inbox()
+    [Arguments("EntityFramework")]
+    [Arguments("AzureServiceBus")]
+    public async Task Should_Not_Bring_One_Direction_Of_A_Technology_With_The_Other(string technology)
     {
-        const string shared = "Rocket.Surgery.LaunchPad.Events.EntityFramework";
-        const string outbox = "Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework";
-        const string inbox = "Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework";
-        await Reached(shared).Should().Contain(Events).And.NotContain(outbox).And.NotContain(inbox);
-        await Reached(outbox).Should().Contain(shared).And.Contain(Producers).And.NotContain(inbox);
-        await Reached(inbox).Should().Contain(shared).And.NotContain(outbox);
+        var (shared, sends, receives) = ($"{Events}.{technology}", $"{Producers}.{technology}", $"{Consumers}.{technology}");
+        await Reached(shared).Should().Contain(Events).And.NotContain(sends).And.NotContain(receives);
+        await Reached(sends).Should().Contain(shared).And.Contain(Producers).And.NotContain(receives).And.NotContain(Consumers);
+        await Reached(receives).Should().Contain(shared).And.NotContain(sends);
+    }
+
+    [Test]
+    public async Task Should_Not_Bring_The_Publisher_With_What_Only_Receives()
+    {
+        const string triggers = "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions";
+        await Reached($"{Consumers}.AzureServiceBus").Should().NotContain(Producers);
+        await Reached(triggers).Should().Contain($"{Consumers}.AzureServiceBus").And.NotContain(Producers).And.NotContain($"{Producers}.AzureServiceBus");
     }
 
     [Test]
@@ -48,6 +56,8 @@ public partial class EventPackageTests
     [Arguments(Producers)]
     [Arguments("Rocket.Surgery.LaunchPad.Events.EntityFramework")]
     [Arguments("Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework")]
+    [Arguments("Rocket.Surgery.LaunchPad.Events.AzureServiceBus")]
+    [Arguments("Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus")]
     [Arguments("Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents")]
     [Arguments("Rocket.Surgery.LaunchPad.Events.Producers.SignalR")]
     public async Task Should_Not_Bring_The_Mediator_With_What_Sends(string package) => await Reached(package).Should().NotContain("Keryx");

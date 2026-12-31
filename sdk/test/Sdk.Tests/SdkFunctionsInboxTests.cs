@@ -101,7 +101,9 @@ public class SdkFunctionsInboxTests(string targetFramework)
                          .ItemPackageReference("Keryx", Repository.PackageVersion("Keryx", targetFramework))
                          .ItemPackageReference(npgsql, Repository.PackageVersion(npgsql, targetFramework))
                          .ItemPackageReference(worker, Repository.PackageVersion(worker, targetFramework))
-                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions", packed.Version);
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions", packed.Version)
+                         // its handler publishes an event
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus", packed.Version);
         tree.AddProject("app", HostModel.None, application);
         var folder = Path.Combine(tree.Directory, "app");
         await File.WriteAllTextAsync(Path.Combine(folder, "Program.cs"), App, Cancellation);

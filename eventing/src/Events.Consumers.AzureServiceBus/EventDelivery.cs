@@ -2,7 +2,7 @@ using System.ComponentModel;
 
 using Azure.Messaging.ServiceBus;
 
-namespace Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
+namespace Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus;
 
 /// <summary>
 ///     One delivery of a message: how it is settled, and what ends it early. Each way there is to receive has its own.
@@ -20,7 +20,7 @@ public abstract class EventDelivery(ServiceBusReceivedMessage message)
     /// <summary>
     ///     The ID of the event in it, which can be another one than the message's.
     /// </summary>
-    public string EventId => EventMessage.Id(Message);
+    public string EventId => ReceivedMessage.Id(Message);
 
     /// <summary>
     ///     How long the delivery may take in all, the wait before the next one included, or <see langword="null" /> for no limit but the options'.

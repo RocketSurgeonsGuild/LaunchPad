@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 using Rocket.Surgery.Extensions.Testing.SourceGenerators;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
-using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
 
 namespace Generators.Eventing.Tests;
@@ -113,7 +113,7 @@ public class AzureServiceBusHostTests() : EventHostTest()
            .WithGenerator<EventHostsGenerator>()
            .WithAnalyzer<EventHostAnalyzer>()
            .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.EventHostMetadata).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.IEventPublisher).Assembly, typeof(DbContext).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization).Assembly)
-           .AddReferences(withPackages ? [typeof(AzureServiceBusOptions).Assembly, typeof(OutboxServiceCollectionExtensions).Assembly] : []);
+           .AddReferences(withPackages ? [typeof(TopicServiceCollectionExtensions).Assembly, typeof(OutboxServiceCollectionExtensions).Assembly] : []);
 }
 
 /// <summary>LPAD1030 for event hosts over Azure Service Bus: an event without source generated JSON metadata can't be kept in the outbox.</summary>
@@ -126,7 +126,7 @@ public class AzureServiceBusJsonMetadataTests() : EventHostTest()
     {
         var result = await ( await EventServer() )
                           .WithGenerator<AzureServiceBusGenerator>()
-                          .AddReferences(typeof(DbContext).Assembly, typeof(AzureServiceBusOptions).Assembly, typeof(OutboxServiceCollectionExtensions).Assembly)
+                          .AddReferences(typeof(DbContext).Assembly, typeof(TopicServiceCollectionExtensions).Assembly, typeof(OutboxServiceCollectionExtensions).Assembly)
                           .AddSources(
                                Usings + """
                                [EventHost(EventTransport.AzureServiceBus)]

@@ -6,7 +6,9 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
+
+namespace Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus;
 
 /// <summary>
 ///     Receives the events of every subscription for as long as the application runs. The <see cref="EventDeliveryHandler" /> handles each.

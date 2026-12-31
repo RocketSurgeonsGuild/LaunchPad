@@ -204,7 +204,7 @@ public class SdkFunctionsTests(string targetFramework)
                      .Project(HostModel.None, targetFramework)
                      .Property("RootNamespace", "Throwaway.Ledger")
                      .ItemPackageReference("Keryx", Repository.PackageVersion("Keryx", targetFramework))
-                     .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.AzureServiceBus", packed.Version);
+                     .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus", packed.Version);
         tree.AddProject("ledger", HostModel.None, library);
         await File.WriteAllTextAsync(Path.Combine(tree.Directory, "ledger", "Program.cs"), Ledger, Cancellation);
 

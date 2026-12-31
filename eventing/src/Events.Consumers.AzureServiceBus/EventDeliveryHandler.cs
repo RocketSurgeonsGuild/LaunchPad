@@ -4,7 +4,9 @@ using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
+
+namespace Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus;
 
 /// <summary>
 ///     Handles one delivery of an event and settles its message as the handler's outcome says, whoever received it.
@@ -41,7 +43,7 @@ public sealed partial class EventDeliveryHandler(IOptions<AzureServiceBusOptions
         ArgumentNullException.ThrowIfNull(delivery);
 
         var started = timeProvider.GetTimestamp();
-        var incoming = EventMessage.Read(delivery.Message);
+        var incoming = ReceivedMessage.Read(delivery.Message);
         var outcome = await ProcessAsync(subscription, receiver, delivery, incoming).ConfigureAwait(false);
         if (outcome.Value is Retry retry) await GiveBackAsync(subscription, delivery, incoming, retry, started).ConfigureAwait(false);
     }

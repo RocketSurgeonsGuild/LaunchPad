@@ -153,9 +153,9 @@ In an ASP.NET Core application, reference Azure's client library and the provide
 <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
 ```
 
-For these the [LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.Events.AzureServiceBus` and
+For these the [LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus`, which sends, and
 `Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework`, which has the outbox. A worker, or a library that has the event host, references
-`Rocket.Surgery.LaunchPad.Events.AzureServiceBus` in place of Azure's library, and the SDK adds the outbox. Without the SDK, reference both packages
+`Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus` in place of Azure's library, and the SDK adds the outbox. Without the SDK, reference both packages
 yourself.
 
 Declare the event host, and say which namespace it sends to:
@@ -463,9 +463,11 @@ reads on the topic of each:
 public static partial class PaymentEvents;
 ```
 
-Reference [Keryx](https://github.com/RocketSurgeonsGuild/Keryx) beside [the package that sends](#azure-service-bus), and the
-[LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.Events.Consumers`, and beside a database provider the inbox,
-`Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework`. Without the SDK, reference these packages and Keryx yourself. The `DbContext` is the one the handlers save their changes with, whose [inbox](#handled-once) has each event handled once.
+In an ASP.NET Core application, reference [Keryx](https://github.com/RocketSurgeonsGuild/Keryx) beside [Azure's library](#azure-service-bus), and
+the [LaunchPad SDK](../integration-packages/#events) adds `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus`, which receives,
+`Rocket.Surgery.LaunchPad.Events.Consumers`, for the handlers, and beside a database provider the inbox,
+`Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework`. A worker, or a library that has the event host, references the first of them in place
+of Azure's library, and the SDK adds the others. Without the SDK, reference all three and Keryx yourself. The `DbContext` is the one the handlers save their changes with, whose [inbox](#handled-once) has each event handled once.
 It can be left out when the application has only one. The identity needs the role **Azure Service Bus Data Receiver**.
 
 Each event has **one handler**. Declare a request derived from `Received<TEvent>`, with the handler beside it:
@@ -648,6 +650,9 @@ await host.RunAsync();
 
 LaunchPad adds the functions when the application starts, one for each event its hosts receive. You write none, and functions of your own work
 beside them. An application whose event hosts and handlers are all in a library needs no function of its own either.
+
+The package only receives. An application whose handlers publish events over Azure Service Bus references
+`Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus` too.
 
 Two application settings are needed. The first says where to receive from; its name is `ServiceBus`, unless `ServiceBusTriggerOptions.Connection`
 says another. The second makes Azure Functions stop receiving before it stops the application:
@@ -1130,7 +1135,7 @@ logs of the applications that sent and received it can be searched. `EventId` is
 
 Event hosts over server-sent events and SignalR, and the AsyncAPI documents, work under native AOT and use no reflection for JSON. **The outbox and the inbox don't**, because
 [Entity Framework Core](../../guides/json-and-native-aot/#what-isnt-supported-under-native-aot) doesn't, so neither does an event host that
-sends over Azure Service Bus. One that only receives does with its inbox turned off (`Inbox = false`). `Rocket.Surgery.LaunchPad.Events.AzureServiceBus` itself does too, which is the part that sends a message.
+sends over Azure Service Bus. One that only receives does with its inbox turned off (`Inbox = false`). `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus` itself, the part that sends a message, does too.
 Publishing an application with the documents prints [warnings of the library that writes them](../../guides/json-and-native-aot/#what-isnt-supported-under-native-aot).
 
 LPAD1030 reports an event that no JSON context declares, and publishing

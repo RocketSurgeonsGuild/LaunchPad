@@ -7,6 +7,7 @@ using Microsoft.Extensions.Time.Testing;
 
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions;
 using Rocket.Surgery.LaunchPad.Tests;
 

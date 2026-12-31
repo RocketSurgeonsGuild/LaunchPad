@@ -11,7 +11,7 @@ public static class EventPublisherServiceCollectionExtensions
 {
     /// <summary>
     ///     Adds the <see cref="IEventPublisher" />. <c>EventsJoint</c> calls it in every application that references this package, and so does the <c>Add{Host}</c>
-    ///     of every event host.
+    ///     of every event host that sends.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The service collection.</returns>

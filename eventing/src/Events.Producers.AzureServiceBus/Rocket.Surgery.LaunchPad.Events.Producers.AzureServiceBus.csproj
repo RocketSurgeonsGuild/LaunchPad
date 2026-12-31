@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <IsAotCompatible>true</IsAotCompatible>
+        <PackageDescription>Sends the events of LaunchPad's event hosts over Azure Service Bus: each goes to a topic of its own as JSON, with the CloudEvents attributes and the W3C trace context as properties, so any Service Bus client can read it.</PackageDescription>
+        <PackageTags>$(PackageTags);azure;servicebus;events;cloudevents</PackageTags>
+        <LaunchPadJointUsings>false</LaunchPadJointUsings>
+    </PropertyGroup>
+    <ItemGroup>
+        <!-- It uses that package's internals. -->
+        <ProjectReference Include="..\Events.AzureServiceBus\Rocket.Surgery.LaunchPad.Events.AzureServiceBus.csproj" ExactVersion="true" />
+        <ProjectReference Include="..\Events.Producers\Rocket.Surgery.LaunchPad.Events.Producers.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="Events.AzureServiceBus.Tests" />
+    </ItemGroup>
+</Project>

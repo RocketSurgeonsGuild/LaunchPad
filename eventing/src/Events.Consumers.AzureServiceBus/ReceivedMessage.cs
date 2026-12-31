@@ -4,50 +4,15 @@ using System.Globalization;
 using Azure.Core.Amqp;
 using Azure.Messaging.ServiceBus;
 
-namespace Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
+
+namespace Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus;
 
 /// <summary>
-///     An event as a Service Bus message: a CloudEvent in the binary mode of its AMQP binding, so the body is the event's JSON and nothing
-///     else, and the attributes are properties. The AsyncAPI documents list them: a change here is one in LaunchPad's analyzer too
-///     (<c>AzureServiceBusGenerator.Properties</c>).
+///     An event read from a Service Bus message, whoever sent it: another client writes the attributes of CloudEvents as it likes, or none.
 /// </summary>
-internal static class EventMessage
+internal static class ReceivedMessage
 {
-    private const string Prefix = "cloudEvents_";
-
-    // The other prefix the AMQP binding allows, which a receiver has to know too.
-    private const string OtherPrefix = "cloudEvents:";
-
-    public static ServiceBusMessage Create(OutgoingEvent outgoing, string source)
-    {
-        var message = new ServiceBusMessage(outgoing.Content)
-        {
-            // The same for every time the event is sent, which a topic with duplicate detection goes by.
-            MessageId = outgoing.Id,
-            Subject = outgoing.Name,
-            // CloudEvents' datacontenttype.
-            ContentType = "application/json",
-        };
-        var properties = message.ApplicationProperties;
-        properties[Prefix + "specversion"] = "1.0";
-        properties[Prefix + "id"] = outgoing.Id;
-        properties[Prefix + "type"] = outgoing.Name;
-        properties[Prefix + "source"] = source;
-        // A DateTime is AMQP's own timestamp; a DateTimeOffset would be a type only .NET knows.
-        properties[Prefix + "time"] = outgoing.Time.UtcDateTime;
-        if (outgoing.TraceParent is not { } traceParent) return message;
-
-        // The names of CloudEvents' distributed tracing extension, of OpenTelemetry's propagators, and of the Azure SDKs.
-        properties[Prefix + "traceparent"] = traceParent;
-        properties["traceparent"] = traceParent;
-        properties["Diagnostic-Id"] = traceParent;
-        if (outgoing.TraceState is not { } traceState) return message;
-
-        properties[Prefix + "tracestate"] = traceState;
-        properties["tracestate"] = traceState;
-        return message;
-    }
-
     /// <summary>
     ///     Reads a delivery. Only <c>type</c> has to be there for the event to be handled; a message without an ID of its own is told apart by
     ///     its place in the subscription and when it came there, which are the same for every delivery.
@@ -104,5 +69,5 @@ internal static class EventMessage
         Attribute(message, attribute) switch { string { Length: > 0 } text => text, Uri uri => uri.OriginalString, _ => null };
 
     private static object? Attribute(ServiceBusReceivedMessage message, string attribute) =>
-        message.ApplicationProperties.GetValueOrDefault(Prefix + attribute) ?? message.ApplicationProperties.GetValueOrDefault(OtherPrefix + attribute);
+        message.ApplicationProperties.GetValueOrDefault(EventProperties.Prefix + attribute) ?? message.ApplicationProperties.GetValueOrDefault(EventProperties.OtherPrefix + attribute);
 }

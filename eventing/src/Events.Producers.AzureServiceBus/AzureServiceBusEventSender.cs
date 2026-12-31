@@ -5,7 +5,7 @@ using Azure.Messaging.ServiceBus;
 
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
+namespace Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus;
 
 /// <summary>
 ///     Sends one event of an event host to its topic. The code LaunchPad's analyzer writes for the host makes one for each event.
@@ -14,10 +14,10 @@ namespace Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 [EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class AzureServiceBusEventSender : IEventSender
 {
-    private readonly AzureServiceBusConnection _connection;
+    private readonly SendingConnection _connection;
     private readonly ServiceBusSender _sender;
 
-    private AzureServiceBusEventSender(AzureServiceBusConnection connection, string topic)
+    private AzureServiceBusEventSender(SendingConnection connection, string topic)
     {
         _connection = connection;
         _sender = connection.CreateSender(topic);
@@ -25,12 +25,12 @@ public sealed class AzureServiceBusEventSender : IEventSender
 
     /// <summary>
     ///     Makes the sender of a topic, which
-    ///     <see cref="AzureServiceBusServiceCollectionExtensions.AddAzureServiceBusTopic" /> registered.
+    ///     <see cref="TopicServiceCollectionExtensions.AddAzureServiceBusTopic" /> registered.
     /// </summary>
     /// <param name="services">The application's services.</param>
     /// <param name="topic">The topic's name.</param>
     /// <returns>The sender.</returns>
-    public static AzureServiceBusEventSender Create(IServiceProvider services, string topic) => new(services.GetRequiredService<AzureServiceBusConnection>(), topic);
+    public static AzureServiceBusEventSender Create(IServiceProvider services, string topic) => new(services.GetRequiredService<SendingConnection>(), topic);
 
     /// <inheritdoc />
     public TimeSpan MaxSendDuration => _connection.MaxSendDuration;

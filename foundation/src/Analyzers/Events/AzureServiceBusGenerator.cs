@@ -13,9 +13,11 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
 ///     that hands it to its handler.
 /// </summary>
 /// <remarks>
-///     This is the only place that knows them all: Rocket.Surgery.LaunchPad.Events.AzureServiceBus sends and receives and references neither a database
-///     nor a mediator, Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework keeps events for any broker,
-///     Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework records those from any, and Rocket.Surgery.LaunchPad.Events.Consumers sends an event of any broker through Keryx.
+///     This is the only place that knows them all: Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus sends and
+///     Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus receives, and neither references a database or a mediator.
+///     Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework keeps events for any broker,
+///     Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework records those from any, and Rocket.Surgery.LaunchPad.Events.Consumers sends
+///     an event of any broker through Keryx.
 /// </remarks>
 [Generator]
 public sealed class AzureServiceBusGenerator : IIncrementalGenerator
@@ -126,8 +128,8 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
     )
     { Server = Server };
 
-    // The application properties EventMessage puts on a message (Rocket.Surgery.LaunchPad.Events.AzureServiceBus). An event published outside of any
-    // trace may have none of the last five.
+    // The application properties EventMessage puts on a message (Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus). An event published
+    // outside of any trace may have none of the last five.
     private static string Properties(string name) =>
         $$"""
         {"type":"object","properties":{
@@ -149,7 +151,12 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
         var services = Id("services");
         var name = host.Namespace is null ? host.Name : $"{host.Namespace}.{host.Name}";
         yield return ThrowIfNull("services");
-        yield return Statement(Invoke(Member($"global::{EventNames.Namespace}.EventPublisherServiceCollectionExtensions", "AddLaunchPadEvents"), services));
+        // The publisher is in the package of what sends, which a host that only receives doesn't need.
+        if (host.Events.Any(listing => !listing.IsReceived))
+        {
+            yield return Statement(Invoke(Member($"global::{EventNames.Namespace}.EventPublisherServiceCollectionExtensions", "AddLaunchPadEvents"), services));
+        }
+
         yield return EventHostDescriptionEmit.Register(services);
         foreach (var listing in host.Events)
         {
@@ -161,7 +168,7 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
 
             yield return Statement(
                 Invoke(
-                    Member($"global::{EventNames.AzureServiceBusNamespace}.AzureServiceBusServiceCollectionExtensions", "AddAzureServiceBusTopic"),
+                    Member($"global::{EventNames.TopicExtensions}", "AddAzureServiceBusTopic"),
                     services,
                     Literal(listing.Name)
                 )
@@ -174,7 +181,7 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
                     Literal(listing.Name),
                     StaticLambda(
                         "provider",
-                        Invoke(Member($"global::{EventNames.AzureServiceBusNamespace}.AzureServiceBusEventSender", "Create"), Id("provider"), Literal(listing.Name))
+                        Invoke(Member($"global::{EventNames.TopicNamespace}.AzureServiceBusEventSender", "Create"), Id("provider"), Literal(listing.Name))
                     )
                 )
             );
@@ -204,7 +211,7 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
 
         yield return Statement(
             Invoke(
-                Member($"global::{EventNames.AzureServiceBusNamespace}.AzureServiceBusServiceCollectionExtensions", "AddAzureServiceBusSubscription"),
+                Member($"global::{EventNames.SubscriptionExtensions}", "AddAzureServiceBusSubscription"),
                 services,
                 Literal(listing.Name),
                 Literal(host.Subscription!),

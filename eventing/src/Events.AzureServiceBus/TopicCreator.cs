@@ -1,7 +1,6 @@
 using Azure;
 using Azure.Messaging.ServiceBus;
 
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
@@ -10,16 +9,19 @@ namespace Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 /// <summary>A topic an event host sends to or receives from.</summary>
 internal sealed record Topic(string Name);
 
+/// <summary>A subscription an event host receives from.</summary>
+internal sealed record TopicSubscription(string Topic, string Name);
+
 /// <summary>
 ///     Creates the topics and subscriptions that don't exist when the application starts, where <see cref="AzureServiceBusOptions.CreateTopics" /> says so.
 /// </summary>
-internal sealed class TopicCreator(IOptions<AzureServiceBusOptions> options, IEnumerable<Topic> topics, IEnumerable<EventSubscription> subscriptions, IServiceProvider services) : IHostedService
+internal sealed class TopicCreator(IOptions<AzureServiceBusOptions> options, IEnumerable<Topic> topics, IEnumerable<TopicSubscription> subscriptions) : IHostedService
 {
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         if (!options.Value.CreateTopics || DocumentBuild.IsRunning) return;
 
-        var client = services.GetRequiredService<AzureServiceBusConnection>().CreateAdministrationClient();
+        var client = AzureServiceBusConnection.CreateAdministrationClient(options.Value);
         foreach (var topic in topics)
         {
             await CreateAsync(token => client.TopicExistsAsync(topic.Name, token), token => client.CreateTopicAsync(topic.Name, token), cancellationToken).ConfigureAwait(false);

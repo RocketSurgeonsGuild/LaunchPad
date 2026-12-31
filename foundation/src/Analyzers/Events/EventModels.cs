@@ -113,11 +113,17 @@ internal static class EventNames
     public const string SignalRNamespace = "Rocket.Surgery.LaunchPad.Events.Producers.SignalR";
     public const string SignalREventHost = SignalRNamespace + ".SignalREventHost";
 
-    /// <summary>The package an event host over Azure Service Bus needs, and the type that says it is referenced.</summary>
-    public const string AzureServiceBusPackage = "Rocket.Surgery.LaunchPad.Events.AzureServiceBus";
+    /// <summary>The package an event host over Azure Service Bus needs to send events, and what its generated code calls.</summary>
+    public const string TopicPackage = "Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus";
 
-    public const string AzureServiceBusNamespace = "Rocket.Surgery.LaunchPad.Events.AzureServiceBus";
-    public const string AzureServiceBusOptions = AzureServiceBusNamespace + ".AzureServiceBusOptions";
+    public const string TopicNamespace = "Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus";
+    public const string TopicExtensions = TopicNamespace + ".TopicServiceCollectionExtensions";
+
+    /// <summary>The package an event host over Azure Service Bus needs to receive events, and what its generated code calls.</summary>
+    public const string SubscriptionPackage = "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus";
+
+    public const string SubscriptionNamespace = "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus";
+    public const string SubscriptionExtensions = SubscriptionNamespace + ".SubscriptionServiceCollectionExtensions";
 
     /// <summary>The package with the outbox a host over a broker needs to send events, and what its generated code calls.</summary>
     public const string OutboxPackage = "Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework";
@@ -139,20 +145,19 @@ internal static class EventNames
     /// <summary>The names of the assemblies of which one that has an event host over a broker references at least one.</summary>
     public static readonly string[] StoreAssemblies = [OutboxPackage, InboxPackage, TablesAssembly];
 
-    /// <summary>The packages a host needs: the transport as a sentence names it, the package, and a type the package has.</summary>
+    /// <summary>The packages a host needs: what it does with its events, the transport as a sentence names it, the package, and a type the package has.</summary>
     /// <param name="transport">The host's transport.</param>
     /// <param name="sends">Whether it sends events.</param>
     /// <param name="receives">Whether it receives events.</param>
-    public static (string Transport, string Package, string Type)[] Packages(EventTransportKind transport, bool sends, bool receives) =>
+    public static (string Does, string Transport, string Package, string Type)[] Packages(EventTransportKind transport, bool sends, bool receives) =>
         transport switch
         {
-            EventTransportKind.ServerSentEvents => [("server-sent events", ServerSentEventsPackage, ServerSentEventsClients)],
-            EventTransportKind.SignalR => [("SignalR", SignalRPackage, SignalREventHost)],
+            EventTransportKind.ServerSentEvents => [("sends", "server-sent events", ServerSentEventsPackage, ServerSentEventsClients)],
+            EventTransportKind.SignalR => [("sends", "SignalR", SignalRPackage, SignalREventHost)],
             EventTransportKind.AzureServiceBus =>
             [
-                ("Azure Service Bus", AzureServiceBusPackage, AzureServiceBusOptions),
-                .. sends ? new[] { ("Azure Service Bus", OutboxPackage, OutboxExtensions) } : [],
-                .. receives ? new[] { ("Azure Service Bus", ConsumersPackage, Received) } : [],
+                .. sends ? new[] { ("sends", "Azure Service Bus", TopicPackage, TopicExtensions), ("sends", "Azure Service Bus", OutboxPackage, OutboxExtensions) } : [],
+                .. receives ? new[] { ("receives", "Azure Service Bus", SubscriptionPackage, SubscriptionExtensions), ("receives", "Azure Service Bus", ConsumersPackage, Received) } : [],
             ],
             EventTransportKind.Unknown => [],
             _ => [],

@@ -40,12 +40,12 @@ In an ASP.NET Core application, an event host over [Azure Service Bus](../../con
 <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
 ```
 
-The first adds `Rocket.Surgery.LaunchPad.Events.AzureServiceBus`, which sends, and both together `Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework`, whose
-outbox keeps the events with the application's own changes. With `Keryx` beside the first, it gets `Rocket.Surgery.LaunchPad.Events.Consumers`, to
+The first adds `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus`, which sends, and both together `Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework`, whose
+outbox keeps the events with the application's own changes. With `Keryx` beside the first, it gets `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus` and `Rocket.Surgery.LaunchPad.Events.Consumers`, to
 [receive events](../../concepts/events/#receiving-events), and beside both `Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework`, whose inbox has each received event handled once. `Rocket.Surgery.LaunchPad.Events.AzureFunctions`, which sends that outbox and cleans the inbox
 [from an Azure Functions application](../../concepts/events/#sending-from-azure-functions), is never added: reference it yourself. The same goes for `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions`, with which such an
 application [receives events](../../concepts/events/#receiving-in-azure-functions). A worker or a
-library references `Rocket.Surgery.LaunchPad.Events.AzureServiceBus` in place of `Azure.Messaging.ServiceBus`.
+library references `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus` to send and `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus` to receive, in place of `Azure.Messaging.ServiceBus`.
 
 Each package that sends brings `Rocket.Surgery.LaunchPad.Events.Producers`, which has `IEventPublisher`. Reference that one alone in a library
 that publishes events and leaves it to the application how they are sent. A library that only declares events needs Foundation.
@@ -85,7 +85,7 @@ package it is part of:
 
 `LaunchPadEnableHosting`, `LaunchPadEnableAspNetCore` and `LaunchPadEnableOpenTelemetry` turn off the packages that come with the
 host model; `LaunchPadEnableOtlpExporter` turns off the OTLP exporter alone. `LaunchPadEnableEventsAsyncApi` turns off the AsyncAPI documents of
-events, `LaunchPadEnableEventsAzureServiceBus` what Azure Service Bus adds, and `LaunchPadEnableEventsEntityFramework` its outbox and inbox alone. Dovetail's own
+events, `LaunchPadEnableEventsAzureServiceBus` what Azure Service Bus adds, `LaunchPadEnableEventsConsumers` what receives, and `LaunchPadEnableEventsEntityFramework` its outbox and inbox alone. Dovetail's own
 packages have properties of their own, such as `DovetailEnableSerilog` and `DovetailEnableOpenTelemetry`.
 
 ## Logging and telemetry sinks

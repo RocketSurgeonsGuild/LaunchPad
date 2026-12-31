@@ -28,7 +28,8 @@
         <!-- The events of an application, in its contracts assembly. -->
         <ProjectReference Include="..\Events.Producers.ServerSentEvents.Tests.Contracts\Events.Producers.ServerSentEvents.Tests.Contracts.csproj" />
         <ProjectReference Include="..\..\src\Events.AsyncApi\Rocket.Surgery.LaunchPad.Events.AsyncApi.csproj" />
-        <ProjectReference Include="..\..\src\Events.AzureServiceBus\Rocket.Surgery.LaunchPad.Events.AzureServiceBus.csproj" />
+        <ProjectReference Include="..\..\src\Events.Consumers.AzureServiceBus\Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.csproj" />
+        <ProjectReference Include="..\..\src\Events.Producers.AzureServiceBus\Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.csproj" />
         <ProjectReference Include="..\..\src\Events.Consumers.EntityFramework\Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.csproj" />
         <ProjectReference Include="..\..\src\Events.Producers.EntityFramework\Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.csproj" />
         <ProjectReference Include="..\..\src\Events.Producers.ServerSentEvents\Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.csproj" />

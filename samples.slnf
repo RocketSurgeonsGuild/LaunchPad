@@ -4,9 +4,11 @@
     "projects": [
       "eventing\\src\\Events.AsyncApi\\Rocket.Surgery.LaunchPad.Events.AsyncApi.csproj",
       "eventing\\src\\Events.AzureServiceBus\\Rocket.Surgery.LaunchPad.Events.AzureServiceBus.csproj",
+      "eventing\\src\\Events.Consumers.AzureServiceBus\\Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.csproj",
       "eventing\\src\\Events.Consumers.EntityFramework\\Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.csproj",
       "eventing\\src\\Events.Consumers\\Rocket.Surgery.LaunchPad.Events.Consumers.csproj",
       "eventing\\src\\Events.EntityFramework\\Rocket.Surgery.LaunchPad.Events.EntityFramework.csproj",
+      "eventing\\src\\Events.Producers.AzureServiceBus\\Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.csproj",
       "eventing\\src\\Events.Producers.EntityFramework\\Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.csproj",
       "eventing\\src\\Events.Producers.ServerSentEvents\\Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.csproj",
       "eventing\\src\\Events.Producers\\Rocket.Surgery.LaunchPad.Events.Producers.csproj",

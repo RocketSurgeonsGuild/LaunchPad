@@ -1,6 +1,6 @@
 using System.ComponentModel;
 
-namespace Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
+namespace Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus;
 
 /// <summary>
 ///     A subscription an event host receives an event from. LaunchPad's Azure Functions package makes a function for each.
