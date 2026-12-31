@@ -14,7 +14,7 @@ The 249 officially assigned ISO 3166-1 alpha-2 codes (the list Debian iso-codes 
 - Name: `Codes`
 - Modifiers: `static` `get`
 - Returns: `FrozenSet<string>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.6b77d1917ac0d0c07787619dbfbc1a1e39da2d2b/foundation/src/Primitives/Registries/Iso3166Countries.cs#L16)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.2c498e497189b9cf0bd45bf40ba0b5870d4008b7/foundation/src/Primitives/Registries/Iso3166Countries.cs#L16)
 
 The codes.
 

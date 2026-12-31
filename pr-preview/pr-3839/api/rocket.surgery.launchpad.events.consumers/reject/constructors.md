@@ -13,7 +13,7 @@ The event can never be handled. The message goes to the dead-letter queue at onc
 ## Reject(string)
 
 - Name: `Constructor(string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.6b77d1917ac0d0c07787619dbfbc1a1e39da2d2b/eventing/src/Events.Consumers/Outcome.cs#L36)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.2c498e497189b9cf0bd45bf40ba0b5870d4008b7/eventing/src/Events.Consumers/Outcome.cs#L36)
 
 The event can never be handled. The message goes to the dead-letter queue at once.
 

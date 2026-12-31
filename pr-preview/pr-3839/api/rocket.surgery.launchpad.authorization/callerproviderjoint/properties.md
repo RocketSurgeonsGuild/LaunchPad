@@ -14,7 +14,7 @@ Registers an [ICallerProvider](/LaunchPad/pr-preview/pr-3839/api/rocket.surgery.
 - Name: `Priority`
 - Modifiers: `get`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.6b77d1917ac0d0c07787619dbfbc1a1e39da2d2b/foundation/src/Authorization/Joints/CallerProviderJoint.cs#L23)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.2c498e497189b9cf0bd45bf40ba0b5870d4008b7/foundation/src/Authorization/Joints/CallerProviderJoint.cs#L23)
 
 Runs after every joint that doesn't say when it runs.
 

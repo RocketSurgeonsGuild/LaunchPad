@@ -15,7 +15,7 @@ Fills in the placeholders of a message template: `{Name}`, `{Value}` and a rule'
 - Name: `Format(string, ReadOnlySpan<KeyValuePair<string, object?>>)`
 - Modifiers: `static`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.6b77d1917ac0d0c07787619dbfbc1a1e39da2d2b/foundation/src/Foundation/Validation/ValidationMessage.cs#L21-L60)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.2c498e497189b9cf0bd45bf40ba0b5870d4008b7/foundation/src/Foundation/Validation/ValidationMessage.cs#L21-L60)
 
 Fills in a template.
 

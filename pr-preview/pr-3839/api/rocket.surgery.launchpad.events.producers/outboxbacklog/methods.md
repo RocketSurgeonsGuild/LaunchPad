@@ -142,7 +142,7 @@ public record OutboxBacklog
 - Name: `OldestAge(DateTimeOffset)`
 - Modifiers: `nullable`
 - Returns: `TimeSpan?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.6b77d1917ac0d0c07787619dbfbc1a1e39da2d2b/eventing/src/Events.Producers/OutboxBacklog.cs#L19-L21)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.2c498e497189b9cf0bd45bf40ba0b5870d4008b7/eventing/src/Events.Producers/OutboxBacklog.cs#L19-L21)
 
 How long the event that is first in line has waited, or null when none waits.
 

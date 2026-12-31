@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework
 
 - Package: `Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework`
-- Version: `2.0.1-pr.1583`
+- Version: `2.0.1-pr.1585`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3839-merge.Sha.6b77d1917ac0d0c07787619dbfbc1a1e39da2d2b/eventing/src/Events.Producers.EntityFramework)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3839-merge.Sha.2c498e497189b9cf0bd45bf40ba0b5870d4008b7/eventing/src/Events.Producers.EntityFramework)
 - NuGet: [Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework)
 
 ## Namespaces
