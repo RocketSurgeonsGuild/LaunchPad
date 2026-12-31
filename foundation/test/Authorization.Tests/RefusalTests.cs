@@ -145,6 +145,22 @@ public class RefusalTests
         await IsUnauthorized(application, new NeedsScope.Request(), Callers.Anonymous(("scope", "rockets:write")));
     }
 
+    // As ASP.NET Core has it for a request nobody signed in for: a principal is there, and may have claims.
+    [Test]
+    public async Task Should_Refuse_Each_Kind_Of_Request_Of_An_Anonymous_Caller()
+    {
+        var anonymous = Callers.Anonymous(("sub", "mallory"), ("scope", "rockets:read rockets:write launches:write"), ("crew", "yes"));
+        await using var application = await Application.Create();
+        await IsUnauthorized(application, new NeedsSignIn.Request(), anonymous);
+        await Assert.That(async () => await application.Send(new ScrubLaunch.Request(), anonymous)).Throws<NotAuthenticatedException>();
+        await using var scope = application.Scope(anonymous);
+        await Assert.That(async () => await scope.ServiceProvider.GetRequiredService<ISender>().Stream(new WatchLaunches.Request()).ToListAsync()).Throws<NotAuthenticatedException>();
+
+        await application.Handled.Should().BeEqualTo(0);
+        await application.Log.Messages.Count.Should().BeEqualTo(3);
+        await application.Log.Messages.Should().All(message => message.Text.Contains(" from nobody because of ", StringComparison.Ordinal) && message.Text.EndsWith(": not_signed_in", StringComparison.Ordinal));
+    }
+
     [Test]
     public async Task Should_Fail_When_The_Caller_Provider_Throws()
     {

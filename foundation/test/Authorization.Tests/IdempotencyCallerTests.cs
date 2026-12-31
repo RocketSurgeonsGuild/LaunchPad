@@ -84,6 +84,9 @@ public class IdempotencyCallerTests
             new([Callers.Identity("carol")]),
             new([Callers.Identity("carol"), Callers.Identity("dave")]),
             new([Callers.Identity("carol"), Callers.Identity("erin")]),
+            // Two ways to sign in, whose claims name no issuer: their users may have the same IDs.
+            new(new ClaimsIdentity([new("sub", "frank")], "Cookies")),
+            new(new ClaimsIdentity([new("sub", "frank")], "ApiKey")),
             // A user who chose the name of a service.
             User(new Claim(ClaimTypes.NameIdentifier, "service:cleaner")),
         ];

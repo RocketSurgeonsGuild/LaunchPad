@@ -169,6 +169,6 @@ public class DeliveryTests
         var guard = scope.ServiceProvider.GetRequiredService<AccessGuard>();
 
         await guard.TryGive(_ => new(Callers.WithScopes("rockets:write"))).Should().BeFalse();
-        await ( await guard.CallerAsync(default) )!.Identity!.Name.Should().BeEqualTo("watcher");
+        await ( await guard.AskAsync(default) )!.Identity!.Name.Should().BeEqualTo("watcher");
     }
 }
