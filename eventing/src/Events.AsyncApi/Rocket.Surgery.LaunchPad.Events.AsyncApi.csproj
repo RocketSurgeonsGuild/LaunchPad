@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <IsAotCompatible>true</IsAotCompatible>
+        <PackageDescription>An AsyncAPI document for each audience and version of the events an application sends, served beside its OpenAPI documents, listed in the Scalar viewer and written by the build.</PackageDescription>
+        <PackageTags>$(PackageTags);dovetail;aspnetcore;asyncapi;events</PackageTags>
+    </PropertyGroup>
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="$(FoundationSource)AspNetCore/Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
+        <ProjectReference Include="..\Events\Rocket.Surgery.LaunchPad.Events.csproj" />
+        <!-- Its build assets hold the directives its object model needs under native AOT, so they flow to the application. -->
+        <PackageReference Include="Bielu.AspNetCore.AsyncApi" PrivateAssets="none" />
+        <!-- the joint maps the documents once the WebApplication is built (IHostCreatedJoint) -->
+        <PackageReference Include="Joinery.Dovetail.Hosting" />
+    </ItemGroup>
+</Project>

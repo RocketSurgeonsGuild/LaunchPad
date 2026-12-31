@@ -76,6 +76,8 @@ internal static class EventHostDescriptionEmit
                                   ("AddressBindings", description.AddressBindings)
                               ),
                               .. description.AddressBindingsFactory is { } factory ? new[] { ("AddressBindingsFactory", factory) } : [],
+                              .. host.AccessRules.IsEmpty ? [] : new[] { ("RequiredScopes", NewArray(Type("string[]"), host.RequiredScopes.Select(scopes => NewArray(Type("string"), scopes.Select(scope => (CodeExpression)Literal(scope)))))) },
+                              .. host.AccessRules.IsEmpty || !host.AuthenticationSchemes.Any() ? [] : new[] { ("AuthenticationSchemes", NewArray(Type("string"), host.AuthenticationSchemes.Select(scheme => (CodeExpression)Literal(scheme)))) },
                           ]
                       )
                   )
@@ -92,7 +94,7 @@ internal static class EventHostDescriptionEmit
     /// <summary>Registers the description, once however often it is called.</summary>
     /// <param name="services">The service collection.</param>
     public static CodeStatement Register(CodeExpression services) =>
-        Statement(Invoke(ApiSyntax.Member($"{Events}.EventServiceCollectionExtensions", "AddEventHost"), services, Id(Field)));
+        Statement(Invoke(ApiSyntax.Member($"{Events}.EventHostServiceCollectionExtensions", "AddEventHost"), services, Id(Field)));
 
     private static CodeExpression Listing(EventListingModel listing, EventListingDescription description) =>
         New(

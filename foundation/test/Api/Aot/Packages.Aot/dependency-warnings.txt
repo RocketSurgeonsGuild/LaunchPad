@@ -7,7 +7,7 @@
 # serialize with runtime types. Geometries are AOT compatible; GeoJSON features are documented as unsupported under native AOT.
 NetTopologySuite.IO.GeoJSON4STJ
 
-# The library that writes the AsyncAPI documents of LaunchPad.AsyncApi, and its object model: attributes, comments and settings read through
+# The library that writes the AsyncAPI documents of LaunchPad.Events.AsyncApi, and its object model: attributes, comments and settings read through
 # reflection, and enums read by name. LaunchPad uses none of it, and Api.Aot.Application proves that the documents are the same as under JIT.
 Bielu.AspNetCore.AsyncApi
 ByteBard.AsyncAPI

@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Authorization;
 using Rocket.Surgery.LaunchPad.Json;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
@@ -77,19 +78,18 @@ internal static class EventHostReader
         var sends = Sends(listings);
         var isBroker = transport is EventTransportKind.AzureServiceBus;
         var receives = isBroker && listings.Any(EventNames.IsReceived);
-        foreach (var (name, package, type) in EventNames.Packages(transport, sends, receives))
+        foreach (var (does, name, package, type) in EventNames.Packages(transport, sends, receives))
         {
             if (compilation.GetTypeByMetadataName(type) is { }) continue;
-            Report(EventDiagnostics.PackageNotReferenced, attributeLocation, host.Name, sends && package != EventNames.ReceivingPackage ? "sends" : "receives", name, package);
+            Report(EventDiagnostics.PackageNotReferenced, attributeLocation, host.Name, does, name, package);
             canEmit = false;
         }
 
         var hasOutbox = isBroker && sends;
         var hasInbox = receives && HasInbox(attribute);
-        // For a host that sends it is reported already.
-        if (hasInbox && !sends && compilation.GetTypeByMetadataName(EventNames.InboxExtensions) is null)
+        if (hasInbox && compilation.GetTypeByMetadataName(EventNames.InboxExtensions) is null)
         {
-            Report(EventDiagnostics.InboxPackageNotReferenced, attributeLocation, host.Name, EventNames.OutboxPackage);
+            Report(EventDiagnostics.InboxPackageNotReferenced, attributeLocation, host.Name, EventNames.InboxPackage);
             canEmit = false;
         }
 
@@ -130,7 +130,12 @@ internal static class EventHostReader
         var roles = Strings(attribute, "Roles");
         var schemes = Strings(attribute, "AuthenticationSchemes");
         var allowAnonymous = Argument(attribute, "AllowAnonymous") is true;
-        string[] authorization = [.. new[] { ("Policy", policies), ("Roles", roles), ("AuthenticationSchemes", schemes) }.Where(s => s.Item2.Length > 0).Select(s => s.Item1)];
+        var rules = AccessStatements.Rules(host);
+        string[] authorization =
+        [
+            .. new[] { ("Policy", policies), ("Roles", roles), ("AuthenticationSchemes", schemes) }.Where(s => s.Item2.Length > 0).Select(s => s.Item1),
+            .. rules.Select(rule => $"[{AccessStatements.ShortText(rule.Attribute)}]"),
+        ];
         if (allowAnonymous && authorization.Length > 0 && isReadable && !isBroker)
         {
             Report(EventDiagnostics.AnonymousWithAuthorization, attributeLocation, host.Name, string.Join(" and ", authorization));
@@ -153,7 +158,15 @@ internal static class EventHostReader
                 allowAnonymous,
                 events.Select(e => e.Listing).ToEquatableArray()
             )
-        { DbContext = dbContext?.FullyQualified(), HasInbox = hasInbox, Subscription = subscription, Description = Documentation.Summary(host, documentation) };
+        {
+            DbContext = dbContext?.FullyQualified(),
+            HasInbox = hasInbox,
+            Subscription = subscription,
+            Description = Documentation.Summary(host, documentation),
+            AccessRules = rules.Select(rule => AccessStatements.Model(rule.Attribute)).ToEquatableArray(),
+            HasEndpointAccess = compilation.GetTypeByMetadataName(AccessStatements.EventHostAccess) is { },
+            HasAccessRules = compilation.GetTypeByMetadataName(AccessStatements.Rule) is { },
+        };
         return new(model, LocationInfo.From(attributeLocation) ?? LocationInfo.None, events.Select(e => e.Location).ToEquatableArray());
     }
 
@@ -213,7 +226,8 @@ internal static class EventHostReader
     // What to do instead of putting an attribute that says who may connect, from where or how often on a host, or null for any other attribute. An
     // event host is as invisible to every framework as the class of a Minimal API host.
     private static string? Instead(AttributeData attribute, EventTransportKind transport) =>
-        HostAttributes.Ignored(attribute, HostKind.MinimalApi) switch
+        // [AllowAnonymousRequest] opens a request, and is no metadata of an endpoint.
+        ( AccessStatements.IsOpen(attribute) ? IgnoredAttribute.Anonymous : HostAttributes.Ignored(attribute, HostKind.MinimalApi) ) switch
         {
             IgnoredAttribute.None => null,
             _ when transport is EventTransportKind.AzureServiceBus => "remove it, as a broker decides itself who may read from it",
@@ -228,13 +242,27 @@ internal static class EventHostReader
             _ => throw new ArgumentOutOfRangeException(nameof(attribute)),
         };
 
+    /// <summary>The host's attributes that say who may connect, from where or how often, and that nothing reads (LPAD4011).</summary>
+    public static IEnumerable<AttributeData> IgnoredAttributes(INamedTypeSymbol host)
+    {
+        var transport = TransportOf(host);
+        return host.GetAttributes().Where(attribute => !( HasEndpoint(transport) && AccessStatements.IsRule(attribute) ) && Instead(attribute, transport) is { });
+    }
+
+    /// <summary>Whether clients connect to an endpoint of the host, whose access rules are asked there.</summary>
+    public static bool HasEndpoint(EventTransportKind transport) => transport is EventTransportKind.ServerSentEvents or EventTransportKind.SignalR;
+
+    /// <summary>What carries the events of a host.</summary>
+    public static EventTransportKind TransportOf(INamedTypeSymbol host) =>
+        EventNames.EventHost(host) is { ConstructorArguments: [{ Value: int value }] } ? Transport(value) : EventTransportKind.Unknown;
+
     // ASP.NET Core never sees the class, which is static and so has no base class either: an endpoint of server-sent events has no class, and
-    // SignalR reads the attributes of the generated hub.
+    // SignalR reads the attributes of the generated hub. LaunchPad's access rules are asked of a client that connects.
     private static bool CanAuthorize(INamedTypeSymbol host, EventTransportKind transport, Action<DiagnosticDescriptor, Location?, object[]> report, CancellationToken cancellationToken)
     {
         var canAuthorize = true;
         var hooks = Hooks.SelectMany(name => host.GetMembers(name)).SelectMany(hook => hook.GetAttributes());
-        foreach (var attribute in host.GetAttributes().Concat(hooks))
+        foreach (var attribute in IgnoredAttributes(host).Concat(hooks))
         {
             if (Instead(attribute, transport) is not { } instead) continue;
             report(EventDiagnostics.HostAuthorizationIgnored, Location(attribute, cancellationToken) ?? host.Locations.FirstOrDefault(), [HostReader.AttributeName(attribute.AttributeClass!), host.Name, instead]);

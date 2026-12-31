@@ -20,7 +20,7 @@ internal static class DesignTimeFactoryReader
     public const string JointBuilderNamespace = "Rocket.Surgery.LaunchPad.EntityFramework";
     public const string DbContext = "Microsoft.EntityFrameworkCore.DbContext";
     private const string FactoryInterface = "Microsoft.EntityFrameworkCore.Design.IDesignTimeDbContextFactory`1";
-    private const string OutboxExtensions = EventNames.OutboxPackage + ".EventsModelBuilderExtensions";
+    private const string TablesExtensions = EventNames.TablesNamespace + ".EventsModelBuilderExtensions";
 
     // The template with which Primitives configures every DbContext of an application, and the method a DbContext can call itself.
     private const string PrimitivesExtensions = "Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesEntityFramework";
@@ -78,22 +78,22 @@ internal static class DesignTimeFactoryReader
 
     /// <summary>Whether <paramref name="context" /> doesn't add the outbox and the inbox to its model. What can't be seen in a referenced assembly counts as adding it.</summary>
     public static bool LeavesOutTheEvents(INamedTypeSymbol context, Compilation compilation, CancellationToken cancellationToken) =>
-        Overrides(context, "OnModelCreating", IsAddLaunchPadEvents, EventNames.OutboxPackage, compilation, cancellationToken) is not true;
+        Overrides(context, "OnModelCreating", IsAddLaunchPadEvents, EventNames.TablesAssembly, compilation, cancellationToken) is not true;
 
     private static IEnumerable<INamedTypeSymbol> ReferencedHosts(Compilation compilation, CancellationToken cancellationToken) =>
         compilation.SourceModule.ReferencedAssemblySymbols
-                   .Where(static a => a.References(EventNames.OutboxPackage))
+                   .Where(static a => EventNames.StoreAssemblies.Any(a.References))
                    .SelectMany(a => AssemblyTypes.Of(a, cancellationToken));
 
     // Whether the override a DbContext has of a method reaches a call, or null when it has none.
-    private static bool? Overrides(INamedTypeSymbol context, string name, Func<IMethodSymbol, bool> isTarget, string? package, Compilation compilation, CancellationToken cancellationToken)
+    private static bool? Overrides(INamedTypeSymbol context, string name, Func<IMethodSymbol, bool> isTarget, string? assembly, Compilation compilation, CancellationToken cancellationToken)
     {
         for (var type = context; type is { } && type.ToDisplayString() != DbContext; type = type.BaseType)
         {
             // A base class's override counts only where this one doesn't replace it; one that calls it is followed below.
             if (type.GetMembers(name).OfType<IMethodSymbol>().FirstOrDefault(m => m.IsOverride) is { } method)
             {
-                return Reaches(method, isTarget, package, compilation, [with(SymbolEqualityComparer.Default)], cancellationToken);
+                return Reaches(method, isTarget, assembly, compilation, [with(SymbolEqualityComparer.Default)], cancellationToken);
             }
         }
 
@@ -141,7 +141,7 @@ internal static class DesignTimeFactoryReader
     private static bool IsJointBuilder(IMethodSymbol method) =>
         method is { MethodKind: MethodKind.Constructor, ContainingType: { Name: JointBuilder } type } && type.ContainingNamespace.ToDisplayString() == JointBuilderNamespace;
 
-    private static bool IsAddLaunchPadEvents(IMethodSymbol method) => method.Name == AddLaunchPadEvents && method.ContainingType?.ToDisplayString() == OutboxExtensions;
+    private static bool IsAddLaunchPadEvents(IMethodSymbol method) => method.Name == AddLaunchPadEvents && method.ContainingType?.ToDisplayString() == TablesExtensions;
 
     private static bool IsConfigureDomainPrimitives(IMethodSymbol method) => method.Name == ConfigureDomainPrimitives && method.ContainingType?.ToDisplayString() == PrimitivesExtensions;
 
@@ -150,18 +150,18 @@ internal static class DesignTimeFactoryReader
     /// </summary>
     /// <param name="method">The method to look in.</param>
     /// <param name="isTarget">Knows the method or constructor to look for.</param>
-    /// <param name="package">The assembly the target is in: a method of another assembly that references it counts, as its body can't be read.</param>
+    /// <param name="assembly">The assembly the target is in: a method of another assembly that references it counts, as its body can't be read.</param>
     /// <param name="compilation">The compilation.</param>
     /// <param name="seen">The methods looked in so far.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    private static bool Reaches(IMethodSymbol method, Func<IMethodSymbol, bool> isTarget, string? package, Compilation compilation, HashSet<ISymbol> seen, CancellationToken cancellationToken)
+    private static bool Reaches(IMethodSymbol method, Func<IMethodSymbol, bool> isTarget, string? assembly, Compilation compilation, HashSet<ISymbol> seen, CancellationToken cancellationToken)
     {
         method = ( method.ReducedFrom ?? method ).OriginalDefinition;
         if (isTarget(method)) return true;
         if (!seen.Add(method)) return false;
         if (!SymbolEqualityComparer.Default.Equals(method.ContainingAssembly, compilation.Assembly))
         {
-            return package is { } && method.ContainingAssembly.References(package);
+            return assembly is { } && method.ContainingAssembly.References(assembly);
         }
 
         foreach (var reference in method.DeclaringSyntaxReferences)
@@ -170,7 +170,7 @@ internal static class DesignTimeFactoryReader
             var model = Registrations.Model(compilation, declaration);
             foreach (var call in declaration.DescendantNodes().Where(node => node is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax))
             {
-                if (model.GetSymbolInfo(call, cancellationToken).Symbol is IMethodSymbol called && Reaches(called, isTarget, package, compilation, seen, cancellationToken)) return true;
+                if (model.GetSymbolInfo(call, cancellationToken).Symbol is IMethodSymbol called && Reaches(called, isTarget, assembly, compilation, seen, cancellationToken)) return true;
             }
         }
 

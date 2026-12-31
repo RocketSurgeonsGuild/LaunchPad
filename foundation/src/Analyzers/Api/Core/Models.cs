@@ -59,10 +59,12 @@ internal sealed record MemberModel(
     string? ParseType,
     EquatableArray<SchemaRuleModel> Rules,
     string? Summary,
-    // [IfMatch]: the member is read from the If-Match header as an entity tag, without its quotes, and converted to its type.
+    // [IfMatch]: the member is read from the If-Match header as an entity tag, without its quotes, and converted to its type. A member that is a list takes all of them.
     EntityTagKind EntityTag = EntityTagKind.None,
     // The type an [IfMatch] member parses to, without its nullability: the header's text is bound as a string.
     string? EntityTagType = null,
+    // How an [IfMatch] member takes the entity tags of the header.
+    EntityTagCount EntityTagCount = EntityTagCount.One,
     // An array of a Nullable<T>: an empty value among the others is null.
     bool HasNullableItems = false,
     // A type whose default is null, though the member itself isn't nullable.
@@ -93,6 +95,19 @@ internal enum EntityTagKind
 
     /// <summary>A reference type that is <c>ISpanParsable&lt;T&gt;</c> and <c>ISpanFormattable</c>, with the invariant culture.</summary>
     Object,
+}
+
+/// <summary>How many entity tags an <c>[IfMatch]</c> member takes.</summary>
+internal enum EntityTagCount
+{
+    /// <summary>One: a header that lists several is answered 400.</summary>
+    One,
+
+    /// <summary>All of the header, in a member a <c>List&lt;T&gt;</c> can be assigned to.</summary>
+    List,
+
+    /// <summary>All of the header, in an array.</summary>
+    Array,
 }
 
 /// <summary>A property's camel-cased name on the wire and its XML documentation summary, the description of its schema.</summary>

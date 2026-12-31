@@ -162,7 +162,11 @@ public sealed class ControllerGenerator : IIncrementalGenerator
                         Invoke(
                             Member(Id("ModelState"), "AddModelError"),
                             Literal(member.WireName),
-                            Literal($"The value of the {member.WireName} header is not an entity tag of this resource.")
+                            Literal(
+                                member.EntityTagCount == EntityTagCount.One
+                                    ? $"The value of the {member.WireName} header is not one entity tag of this resource."
+                                    : $"The value of the {member.WireName} header is not a list of entity tags of this resource."
+                            )
                         )
                     ),
                     Return(Invoke(Id("ValidationProblem"), Id("ModelState")))

@@ -56,5 +56,7 @@ LPAD6006 | LaunchPad.Authorization | Error | AuthorizationAnalyzer, the applicat
 LPAD6007 | LaunchPad.Authorization | Warning | AuthorizationAnalyzer, a behavior is ordered before the authorization check
 LPAD6008 | LaunchPad.Authorization | Error | AuthorizationAnalyzer, a host without the authorization package has requests with access rules
 LPAD6009 | LaunchPad.Authorization | Error | AuthorizationAnalyzer, a request says [AllowAnonymousRequest] and has an access rule
+LPAD6010 | LaunchPad.Authorization | Error | AuthorizationAnalyzer, an event host with an access rule in a project without the package that asks it
+LPAD6012 | LaunchPad.Authorization | Error | AuthorizationAnalyzer, an event host that says nothing about who may connect
 LPAD6013 | LaunchPad.Authorization | Warning | AuthorizationAnalyzer, the access rules of a request make more sets of scopes than the documents list
 LPAD6014 | LaunchPad.Authorization | Error | AuthorizationAnalyzer, an authorization attribute that no access rule of LaunchPad reads

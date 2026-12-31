@@ -143,10 +143,12 @@ namespace Rocket.Surgery.LaunchPad.Api
     internal sealed class ApiHeaderAttribute : global::System.Attribute { public string Name { get; set; } }
 
     /// <summary>
-    ///     On a member of a request: the entity tag the caller read, bound from the <c>If-Match</c> header over HTTP without its quotes (the
-    ///     first one, when the header lists several; none for <c>*</c>) and parsed as the member's type: a string, a byte[] (base 64) or a
-    ///     type that is ISpanParsable and ISpanFormattable (invariant culture). One that doesn't parse answers 400. gRPC and GraphQL carry the
-    ///     member as any other. The handler compares it with the current tag and answers <c>PreconditionFailed</c> (412) when they differ.
+    ///     On a member of a request: the entity tag the caller read, bound from the <c>If-Match</c> header over HTTP without its quotes and weak
+    ///     prefix (none for <c>*</c>) and parsed as the member's type: a string, a byte[] (base 64) or a type that is ISpanParsable and
+    ///     ISpanFormattable (invariant culture). A member that is a list or an array of one of these has every entity tag of the header; for
+    ///     any other member a header with several answers 400, as one that doesn't parse does. gRPC and GraphQL carry the member as any other.
+    ///     The handler compares it with the current tag (<c>ContainsEntityTag</c> does for a list) and answers <c>PreconditionFailed</c> (412)
+    ///     when none is current.
     /// </summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]

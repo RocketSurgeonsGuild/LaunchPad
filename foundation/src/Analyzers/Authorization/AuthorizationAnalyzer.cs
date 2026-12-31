@@ -36,6 +36,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
         AuthorizationDiagnostics.PatchWithoutRules, AuthorizationDiagnostics.CheckExcluded, AuthorizationDiagnostics.BehaviorBeforeCheck, AuthorizationDiagnostics.PackageMissing,
         AuthorizationDiagnostics.AnonymousWithRule, AuthorizationDiagnostics.ForeignAttribute, AuthorizationDiagnostics.LibraryRuleMissing, AuthorizationDiagnostics.LibraryBehaviorBeforeCheck,
         AuthorizationDiagnostics.LibraryRuleNotAsked, AuthorizationDiagnostics.LibraryForeignAttribute, AuthorizationDiagnostics.TooManyAlternatives,
+        AuthorizationDiagnostics.EventHostNotGuarded, AuthorizationDiagnostics.EventHostRuleMissing,
     ];
 
     /// <inheritdoc />
@@ -105,6 +106,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
             if (type.TypeKind is not ( TypeKind.Class or TypeKind.Struct )) return;
             var isRequest = requests.Contains(type);
             ReadStatements(type, isRequest, report, cancellationToken);
+            ReadEventHost(type, report, cancellationToken);
             if (isRequest)
             {
                 ReadForeign(type, report, cancellationToken);
@@ -218,18 +220,56 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
             foreach (var attribute in type.GetAttributes())
             {
                 var isRule = AccessStatements.IsRule(attribute);
-                if (!isRule && !AccessStatements.IsOpen(attribute)) continue;
+                var isIdentity = AccessStatements.IsServiceIdentity(attribute);
+                if (!isRule && !isIdentity && !AccessStatements.IsOpen(attribute)) continue;
                 var name = HostReader.AttributeName(attribute.AttributeClass!);
-                if (isRule && AccessStatements.NameProblem(attribute) is { } problem)
+                if (!AccessStatements.IsOpen(attribute) && AccessStatements.NameProblem(attribute) is { } problem)
                 {
                     report(Diagnostic.Create(AuthorizationDiagnostics.NameNotValid, At(attribute, type, cancellationToken), name, Name(type), problem));
                 }
 
+                if (isIdentity)
+                {
+                    var unused = !AccessStatements.IsDelivered(type) ? "only the handler of a received event runs as it; put it on a type derived from Received<TEvent>, and give other work a scope opened with a ServiceIdentity"
+                        : type.IsAbstract ? "it isn't inherited, so that every received event names its own; put it on each of them"
+                        : null;
+                    if (unused is { }) report(Diagnostic.Create(AuthorizationDiagnostics.RuleNotAsked, At(attribute, type, cancellationToken), name, Name(type), unused));
+                    continue;
+                }
+
                 if (NotAsked(type, isRequest, isRule, attribute) is not { } reason) continue;
                 var nested = type.GetTypeMembers().Where(requests.Contains).Where(request => !request.IsAbstract).ToArray();
-                var properties = nested is [{ } only] && !AccessStatements.IsDelivered(only) ? ImmutableDictionary<string, string?>.Empty.Add(RequestProperty, only.Name) : [];
+                // The rule stays on an event host, whose endpoint asks it.
+                var properties = !EventHostReader.HasEndpoint(EventHostReader.TransportOf(type)) && nested is [{ } only] && !AccessStatements.IsDelivered(only) ? ImmutableDictionary<string, string?>.Empty.Add(RequestProperty, only.Name) : [];
                 report(Diagnostic.Create(AuthorizationDiagnostics.RuleNotAsked, At(attribute, type, cancellationToken), properties, name, Name(type), reason));
             }
+        }
+
+        // Who may connect to a host with an endpoint. A library's own is left alone, as an application can't change it.
+        private void ReadEventHost(INamedTypeSymbol type, Action<Diagnostic> report, CancellationToken cancellationToken)
+        {
+            if (!EventHostReader.HasEndpoint(EventHostReader.TransportOf(type)) || EventNames.EventHost(type) is not { } host) return;
+            var rules = AccessStatements.Rules(type);
+            if (rules is [{ Attribute: { } rule }, ..])
+            {
+                if (compilation.GetTypeByMetadataName(AccessStatements.EventHostAccess) is null)
+                {
+                    report(Diagnostic.Create(AuthorizationDiagnostics.EventHostNotGuarded, At(rule, type, cancellationToken), type.Name, AccessStatements.ShortText(rule)));
+                }
+
+                ReadAlternatives(type, rules, report);
+                return;
+            }
+
+            // An attribute that nothing reads is reported itself (LPAD4011).
+            var isStated = host.NamedArguments.Any(setting => setting is { Key: "Policy" or "Roles" or "AuthenticationSchemes" } or { Key: "AllowAnonymous", Value.Value: not false });
+            if (!isStated && !EventHostReader.IgnoredAttributes(type).Any()) report(Diagnostic.Create(AuthorizationDiagnostics.EventHostRuleMissing, At(type), type.Name));
+        }
+
+        private static void ReadAlternatives(INamedTypeSymbol type, ImmutableArray<Stated> rules, Action<Diagnostic> report)
+        {
+            if (!ScopeAlternatives.Of(rules.Select(rule => AccessStatements.Model(rule.Attribute))).IsCut) return;
+            report(Diagnostic.Create(AuthorizationDiagnostics.TooManyAlternatives, At(type), Name(type), ScopeAlternatives.Most));
         }
 
         // Why nothing asks a rule, or null where something does.
@@ -239,10 +279,17 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
             if (IsReportedOnHost(type, attribute)) return null;
             if (requests.Within(type) is { } inside)
             {
+                if (isRule && EventHostReader.HasEndpoint(EventHostReader.TransportOf(type)))
+                {
+                    return $"{Name(inside)} is inside the event host, and a request with a rule around it is refused; move the request out of the host";
+                }
+
                 // Even for a request that derives from the class around it: the check refuses one with a rule around it.
                 return $"it is on the class around {Name(inside)}, and only the rules of a request itself and of its base classes are asked; move it to the request";
             }
 
+            // Its endpoint asks it.
+            if (isRule && EventHostReader.HasEndpoint(EventHostReader.TransportOf(type))) return null;
             if (isRequest)
             {
                 return AccessStatements.IsDelivered(type) ? "only LaunchPad delivers it, and a delivery has no caller to ask about"
@@ -292,10 +339,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
                 );
             }
 
-            if (ScopeAlternatives.Of(rules.Select(rule => AccessStatements.Model(rule.Attribute))).IsCut)
-            {
-                report(Diagnostic.Create(AuthorizationDiagnostics.TooManyAlternatives, At(request), Name(request), ScopeAlternatives.Most));
-            }
+            ReadAlternatives(request, rules, report);
 
             if (!rules.IsEmpty && Requests.AnsweredOnce(request) is { } response && RefusalCases.Read(response) is not { Unauthorized: { }, Forbidden: { } })
             {
@@ -445,7 +489,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
 
         private IEnumerable<AttributeData> IgnoredByHost(INamedTypeSymbol host)
         {
-            if (EventNames.EventHost(host) is { }) return host.GetAttributes().Where(a => HostAttributes.Ignored(a, HostKind.MinimalApi) is not IgnoredAttribute.None);
+            if (EventNames.EventHost(host) is { }) return EventHostReader.IgnoredAttributes(host);
             var operations = host.GetAttributes().Where(a => a.AttributeClass.Is(KnownNames.OperationAttribute)).ToArray();
             return operations is [] ? [] : HostReader.IgnoredAttributes(host, HostInference.Infer(host, compilation).Kind, operations).Select(ignored => ignored.Attribute);
         }

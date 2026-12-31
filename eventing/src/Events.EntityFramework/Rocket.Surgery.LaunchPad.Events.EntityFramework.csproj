@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <PackageDescription>What the outbox and the inbox of LaunchPad's event hosts share on Entity Framework Core: their tables, the connection and the commit. Reference Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework to send events and Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework to receive them.</PackageDescription>
+        <PackageTags>$(PackageTags);entityframeworkcore;efcore;events;outbox;inbox;postgresql;sqlserver;sqlite</PackageTags>
+        <LaunchPadJointUsings>false</LaunchPadJointUsings>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\Events.Producers\Rocket.Surgery.LaunchPad.Events.Producers.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework" />
+        <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework" />
+        <InternalsVisibleTo Include="Events.EntityFramework.Tests" />
+    </ItemGroup>
+</Project>
