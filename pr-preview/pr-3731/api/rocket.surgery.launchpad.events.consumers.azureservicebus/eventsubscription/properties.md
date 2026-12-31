@@ -14,7 +14,7 @@ A subscription an event host receives an event from. LaunchPad's Azure Functions
 - Name: `Name`
 - Modifiers: `get`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3731-merge.Sha.f4e782c4b4a1ab20aa69ee31d54109701bad61f9/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L23)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3731-merge.Sha.bc57f6394bed56f2b26d79a03565b3d03ef24997/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L23)
 
 The subscription's name.
 
@@ -29,7 +29,7 @@ public string Name { get; }
 - Name: `Receiver`
 - Modifiers: `get`
 - Returns: `Func<IServiceProvider, IEventReceiver>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3731-merge.Sha.f4e782c4b4a1ab20aa69ee31d54109701bad61f9/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L28)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3731-merge.Sha.bc57f6394bed56f2b26d79a03565b3d03ef24997/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L28)
 
 Makes what handles the event. It is called once, when the application starts.
 
@@ -44,7 +44,7 @@ public Func<IServiceProvider, IEventReceiver> Receiver { get; }
 - Name: `Topic`
 - Modifiers: `get`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3731-merge.Sha.f4e782c4b4a1ab20aa69ee31d54109701bad61f9/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L18)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3731-merge.Sha.bc57f6394bed56f2b26d79a03565b3d03ef24997/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L18)
 
 The topic's name, which is the event's.
 

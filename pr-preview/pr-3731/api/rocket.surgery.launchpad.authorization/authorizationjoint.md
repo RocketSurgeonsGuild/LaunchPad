@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Authorization](/LaunchPad/pr-preview/pr-3731/api/rocket.surgery.launchpad.authorization.md)
-- Version: `2.0.1-pr.1767`
+- Version: `2.0.1-pr.1769`
 - Namespace: `Rocket.Surgery.LaunchPad.Authorization.Joints`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3731-merge.Sha.f4e782c4b4a1ab20aa69ee31d54109701bad61f9/foundation/src/Authorization/Joints/AuthorizationJoint.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3731-merge.Sha.bc57f6394bed56f2b26d79a03565b3d03ef24997/foundation/src/Authorization/Joints/AuthorizationJoint.cs)
 - Implements: `IDovetailJoint`, `IServiceJoint`
 
 Registers what [AuthorizationCheck](/LaunchPad/pr-preview/pr-3731/api/rocket.surgery.launchpad.authorization/authorizationcheck.md) needs, ASP.NET Core's authorization services, the `Foundation.IIdempotencyScope` that keeps the stored answers of callers apart, and the self test that runs when the host starts. Without it every request fails. Implements the `Joints.IServiceJoint`

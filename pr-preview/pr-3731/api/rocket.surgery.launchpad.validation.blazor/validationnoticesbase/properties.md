@@ -14,7 +14,7 @@ Draws again when the validation of the surrounding form has something new to say
 - Name: `AdditionalAttributes`
 - Modifiers: `nullable` `get; set`
 - Returns: `IReadOnlyDictionary<string, object>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3731-merge.Sha.f4e782c4b4a1ab20aa69ee31d54109701bad61f9/foundation/src/Validation.Blazor/ValidationNotice.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3731-merge.Sha.bc57f6394bed56f2b26d79a03565b3d03ef24997/foundation/src/Validation.Blazor/ValidationNotice.cs)
 
 What else the element has: `class` replaces LaunchPad's.
 

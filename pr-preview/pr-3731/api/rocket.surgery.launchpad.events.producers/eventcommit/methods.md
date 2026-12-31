@@ -15,7 +15,7 @@ What waits for the changes one event was published with: the hosts that push the
 - Name: `AllCommittedAsync(IEnumerable<EventCommit>)`
 - Modifiers: `static`
 - Returns: `ValueTask`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3731-merge.Sha.f4e782c4b4a1ab20aa69ee31d54109701bad61f9/eventing/src/Events.Producers/EventCommit.cs#L47-L52)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3731-merge.Sha.bc57f6394bed56f2b26d79a03565b3d03ef24997/eventing/src/Events.Producers/EventCommit.cs#L47-L52)
 
 Says that the changes of several events are committed, as [EventCommit.CommittedAsync](/LaunchPad/pr-preview/pr-3731/api/rocket.surgery.launchpad.events.producers/eventcommit/methods.md#committedasync) does for one. They are pushed one after the other, and what isn't pushed ten seconds later is given up, so that a commit with many events doesn't wait longer than one with a single event.
 
@@ -45,7 +45,7 @@ public sealed class EventCommit
 
 - Name: `CommittedAsync`
 - Returns: `ValueTask`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3731-merge.Sha.f4e782c4b4a1ab20aa69ee31d54109701bad61f9/eventing/src/Events.Producers/EventCommit.cs#L36)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3731-merge.Sha.bc57f6394bed56f2b26d79a03565b3d03ef24997/eventing/src/Events.Producers/EventCommit.cs#L36)
 
 Says that the changes are committed, which pushes the event. Only the first call does anything, so a commit that is reported twice pushes once.
 
