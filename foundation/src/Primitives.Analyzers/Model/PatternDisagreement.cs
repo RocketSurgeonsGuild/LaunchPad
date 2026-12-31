@@ -17,6 +17,8 @@ internal static class PatternDisagreement
 {
     private const int MaximumValues = 4000;
     private const int MaximumRepeats = 100;
+    // The first match can take this long on a busy machine, so one that does is left out; an expression that always does is given up.
+    private const int MaximumTimeouts = 3;
     private static readonly TimeSpan Timeout = TimeSpan.FromMilliseconds(250);
 
     // A line feed, a carriage return, a line separator, U+0085 (white space in .NET only), U+FEFF (in ECMA-262 only), a digit and a letter
@@ -31,7 +33,7 @@ internal static class PatternDisagreement
     /// <param name="options">Its options.</param>
     /// <param name="published">What <see cref="PublishedPattern.Read" /> says of it, with a text.</param>
     /// <param name="isPossible">Whether the domain primitive ever checks the value: false for one its normalizations change.</param>
-    /// <returns>The disagreement; null when the two agree.</returns>
+    /// <returns>The disagreement; null when the two agree, or when matching takes too long to tell.</returns>
     public static Result? Find(string pattern, RegexOptions options, PublishedPattern published, Func<string, bool> isPossible)
     {
         if (published.Root is not { } root || pattern == published.Checked) return null;
@@ -48,26 +50,28 @@ internal static class PatternDisagreement
         }
 
         var isMatched = false;
+        var timeouts = 0;
         var tried = new HashSet<string>(StringComparer.Ordinal);
-        try
+        foreach (var value in Values(root))
         {
-            foreach (var value in Values(root))
+            if (tried.Count >= MaximumValues || timeouts >= MaximumTimeouts) break;
+            if (!tried.Add(value) || !isPossible(value)) continue;
+            try
             {
-                if (tried.Count >= MaximumValues) break;
-                if (!tried.Add(value) || !isPossible(value)) continue;
                 var isAccepted = written.IsMatch(value);
                 if (isAccepted != meant.IsMatch(value)) return new(value, isAccepted);
                 isMatched |= isAccepted;
             }
-        }
-        catch (RegexMatchTimeoutException)
-        {
-            // Nothing is known about the values that are left.
+            catch (RegexMatchTimeoutException)
+            {
+                timeouts++;
+            }
         }
 
         // A value that matches was made, and none disagrees. Without one (a lookahead asks for something these values don't have) nothing is
-        // known but that the two are written with parts that mean different things.
-        return isMatched ? null : new Result(null, false);
+        // known but that the two are written with parts that mean different things. Where a match took too long that isn't known either, as
+        // the value may have been one that matches: a false report is worse than a missed one.
+        return isMatched || timeouts > 0 ? null : new Result(null, false);
     }
 
     private static IEnumerable<string> Values(PatternNode root)
