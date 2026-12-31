@@ -14,7 +14,7 @@ A subscription an event host receives an event from. LaunchPad's Azure Functions
 - Name: `EventHost`
 - Modifiers: `get`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.f587cb88c9d0a51d2188ec5125989538f0578830/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L29)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.6b77d1917ac0d0c07787619dbfbc1a1e39da2d2b/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L29)
 
 The full name of the event host that receives the event.
 
@@ -29,7 +29,7 @@ public string EventHost { get; }
 - Name: `Name`
 - Modifiers: `get`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.f587cb88c9d0a51d2188ec5125989538f0578830/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L24)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.6b77d1917ac0d0c07787619dbfbc1a1e39da2d2b/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L24)
 
 The subscription's name.
 
@@ -44,7 +44,7 @@ public string Name { get; }
 - Name: `Receiver`
 - Modifiers: `get`
 - Returns: `Func<IServiceProvider, IEventReceiver>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.f587cb88c9d0a51d2188ec5125989538f0578830/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L34)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.6b77d1917ac0d0c07787619dbfbc1a1e39da2d2b/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L34)
 
 Makes what handles the event. It is called once, when the application starts.
 
@@ -59,7 +59,7 @@ public Func<IServiceProvider, IEventReceiver> Receiver { get; }
 - Name: `Topic`
 - Modifiers: `get`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.f587cb88c9d0a51d2188ec5125989538f0578830/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L19)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.6b77d1917ac0d0c07787619dbfbc1a1e39da2d2b/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L19)
 
 The topic's name, which is the event's.
 

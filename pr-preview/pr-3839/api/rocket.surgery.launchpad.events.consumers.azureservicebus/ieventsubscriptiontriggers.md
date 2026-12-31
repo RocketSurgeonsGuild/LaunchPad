@@ -2,10 +2,10 @@
 
 - Kind: `interface`
 - Package: [Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus](/LaunchPad/pr-preview/pr-3839/api/rocket.surgery.launchpad.events.consumers.azureservicebus.md)
-- Version: `2.0.1-pr.1582`
+- Version: `2.0.1-pr.1583`
 - Namespace: `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.f587cb88c9d0a51d2188ec5125989538f0578830/eventing/src/Events.Consumers.AzureServiceBus/IEventSubscriptionTriggers.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.6b77d1917ac0d0c07787619dbfbc1a1e39da2d2b/eventing/src/Events.Consumers.AzureServiceBus/IEventSubscriptionTriggers.cs)
 
 What receives the events of every [EventSubscription](/LaunchPad/pr-preview/pr-3839/api/rocket.surgery.launchpad.events.consumers.azureservicebus/eventsubscription.md) in place of the receiver that runs for as long as the application does. Where one is registered that receiver never starts, so no event is received by both.
 

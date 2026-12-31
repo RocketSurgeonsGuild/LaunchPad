@@ -12,7 +12,7 @@ How the outbox and the inbox treat the database of a DbContext.
 ## EventsDatabaseOptions
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.f587cb88c9d0a51d2188ec5125989538f0578830/eventing/src/Events.EntityFramework/EventsDatabaseOptions.cs#L15-L22)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.6b77d1917ac0d0c07787619dbfbc1a1e39da2d2b/eventing/src/Events.EntityFramework/EventsDatabaseOptions.cs#L15-L22)
 
 ```csharp
 public sealed class EventsDatabaseOptions

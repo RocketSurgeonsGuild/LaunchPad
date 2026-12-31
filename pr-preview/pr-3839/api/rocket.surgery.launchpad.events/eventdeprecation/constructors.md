@@ -12,7 +12,7 @@ Says that an event is deprecated: its type is `[Obsolete]`, and may have a `Foun
 ## EventDeprecation
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.f587cb88c9d0a51d2188ec5125989538f0578830/eventing/src/Events/EventDeprecation.cs#L9)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.6b77d1917ac0d0c07787619dbfbc1a1e39da2d2b/eventing/src/Events/EventDeprecation.cs#L9)
 
 ```csharp
 public record EventDeprecation

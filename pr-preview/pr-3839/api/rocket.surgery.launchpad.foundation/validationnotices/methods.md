@@ -13,7 +13,7 @@ What the validations of one request had to say that did not reject it: the warni
 ## Add(ValidationResult)
 
 - Name: `Add(ValidationResult)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.f587cb88c9d0a51d2188ec5125989538f0578830/foundation/src/Foundation/Validation/ValidationNotices.cs#L92-L118)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.6b77d1917ac0d0c07787619dbfbc1a1e39da2d2b/foundation/src/Foundation/Validation/ValidationNotices.cs#L92-L118)
 
 Adds what a result holds that is not an error, unless the notices are complete.
 
@@ -41,7 +41,7 @@ public sealed class ValidationNotices
 - Name: `Begin(ValidationLimits?)`
 - Modifiers: `static`
 - Returns: [ValidationNotices](/LaunchPad/pr-preview/pr-3839/api/rocket.surgery.launchpad.foundation/validationnotices.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.f587cb88c9d0a51d2188ec5125989538f0578830/foundation/src/Foundation/Validation/ValidationNotices.cs#L38-L40)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.6b77d1917ac0d0c07787619dbfbc1a1e39da2d2b/foundation/src/Foundation/Validation/ValidationNotices.cs#L38-L40)
 
 Begins the notices of a request: they are [ValidationNotices.Current](/LaunchPad/pr-preview/pr-3839/api/rocket.surgery.launchpad.foundation/validationnotices/properties.md#current) for everything the caller awaits from here on.
 
@@ -71,7 +71,7 @@ public sealed class ValidationNotices
 
 - Name: `Complete`
 - Returns: [IReadOnlyList<ValidationFailure>](/LaunchPad/pr-preview/pr-3839/api/rocket.surgery.launchpad.foundation/validationfailure.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.f587cb88c9d0a51d2188ec5125989538f0578830/foundation/src/Foundation/Validation/ValidationNotices.cs#L79-L84)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.6b77d1917ac0d0c07787619dbfbc1a1e39da2d2b/foundation/src/Foundation/Validation/ValidationNotices.cs#L79-L84)
 
 Ends the notices: what is added from here on is dropped, as the response is on its way. A connection that stays open after its response has begun, as a WebSocket does, would otherwise gather what nobody will read.
 
@@ -95,7 +95,7 @@ public sealed class ValidationNotices
 
 - Name: `ToList`
 - Returns: [IReadOnlyList<ValidationFailure>](/LaunchPad/pr-preview/pr-3839/api/rocket.surgery.launchpad.foundation/validationfailure.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.f587cb88c9d0a51d2188ec5125989538f0578830/foundation/src/Foundation/Validation/ValidationNotices.cs#L66-L70)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3839-merge.Sha.6b77d1917ac0d0c07787619dbfbc1a1e39da2d2b/foundation/src/Foundation/Validation/ValidationNotices.cs#L66-L70)
 
 The warnings and information so far.
 
