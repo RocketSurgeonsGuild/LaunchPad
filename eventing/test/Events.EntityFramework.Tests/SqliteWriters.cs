@@ -15,7 +15,7 @@ internal sealed class SqliteWriters : DbCommandInterceptor, IDbTransactionInterc
     private readonly ConcurrentDictionary<string, int> _begun = new();
     private readonly ConcurrentDictionary<string, int> _read = new();
 
-    /// <summary>How many transactions and statements without a result have begun and not returned.</summary>
+    /// <summary>How many transactions and statements that write have begun and not returned.</summary>
     public int Waiting(string connectionString) => _begun.GetValueOrDefault(connectionString);
 
     /// <summary>How many queries were answered.</summary>
@@ -57,8 +57,19 @@ internal sealed class SqliteWriters : DbCommandInterceptor, IDbTransactionInterc
     public override ValueTask<int> NonQueryExecutedAsync(DbCommand command, CommandExecutedEventData eventData, int result, CancellationToken cancellationToken = default) =>
         new(NonQueryExecuted(command, eventData, result));
 
+    // Entity Framework Core saves changes with a reader, even where nothing comes back. A query is left out, as it waits for nobody.
+    public override InterceptionResult<DbDataReader> ReaderExecuting(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result)
+    {
+        if (Writes(eventData)) Begin(command.Connection!);
+        return result;
+    }
+
+    public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default) =>
+        new(ReaderExecuting(command, eventData, result));
+
     public override DbDataReader ReaderExecuted(DbCommand command, CommandExecutedEventData eventData, DbDataReader result)
     {
+        if (Writes(eventData)) End(command.Connection!);
         _read.AddOrUpdate(command.Connection!.ConnectionString, 1, static (_, count) => count + 1);
         return result;
     }
@@ -68,7 +79,7 @@ internal sealed class SqliteWriters : DbCommandInterceptor, IDbTransactionInterc
 
     public override void CommandFailed(DbCommand command, CommandErrorEventData eventData)
     {
-        if (eventData.ExecuteMethod == DbCommandMethod.ExecuteNonQuery) End(command.Connection!);
+        if (Writes(eventData)) End(command.Connection!);
     }
 
     public override Task CommandFailedAsync(DbCommand command, CommandErrorEventData eventData, CancellationToken cancellationToken = default)
@@ -79,7 +90,7 @@ internal sealed class SqliteWriters : DbCommandInterceptor, IDbTransactionInterc
 
     public override void CommandCanceled(DbCommand command, CommandEndEventData eventData)
     {
-        if (eventData.ExecuteMethod == DbCommandMethod.ExecuteNonQuery) End(command.Connection!);
+        if (Writes(eventData)) End(command.Connection!);
     }
 
     public override Task CommandCanceledAsync(DbCommand command, CommandEndEventData eventData, CancellationToken cancellationToken = default)
@@ -87,6 +98,9 @@ internal sealed class SqliteWriters : DbCommandInterceptor, IDbTransactionInterc
         CommandCanceled(command, eventData);
         return Task.CompletedTask;
     }
+
+    private static bool Writes(CommandEventData eventData) =>
+        eventData.ExecuteMethod == DbCommandMethod.ExecuteNonQuery || ( eventData.ExecuteMethod == DbCommandMethod.ExecuteReader && eventData.CommandSource == CommandSource.SaveChanges );
 
     private void Begin(DbConnection connection) => _begun.AddOrUpdate(connection.ConnectionString, 1, static (_, count) => count + 1);
 
