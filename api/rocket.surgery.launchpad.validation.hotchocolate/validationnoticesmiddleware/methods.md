@@ -15,7 +15,7 @@ Sends the warnings and information the validators of a request gathered ( `Valid
 - Name: `UseValidationNotices(IRequestExecutorBuilder)`
 - Modifiers: `extension`
 - Returns: `IRequestExecutorBuilder`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.ae30436d5c5fae118a52ff70eb30877f431860ff/hotchocolate/src/Validation.HotChocolate/ValidationNoticesMiddleware.cs#L29-L48)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.a68fecf71677f75e1bbf2769a8fdc7a45ba763d0/hotchocolate/src/Validation.HotChocolate/ValidationNoticesMiddleware.cs#L29-L48)
 
 Adds the middleware around the execution of the operation.
 

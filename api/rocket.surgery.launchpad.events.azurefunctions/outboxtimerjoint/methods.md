@@ -13,7 +13,7 @@ Leaves sending the outbox and cleaning the inbox to the [OutboxTimer](/LaunchPad
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.ae30436d5c5fae118a52ff70eb30877f431860ff/eventing/src/Events.AzureFunctions/Joints/OutboxTimerJoint.cs#L21-L36)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.a68fecf71677f75e1bbf2769a8fdc7a45ba763d0/eventing/src/Events.AzureFunctions/Joints/OutboxTimerJoint.cs#L21-L36)
 
 Register the Service part.
 
