@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Rocket.Surgery.LaunchPad.Analyzers.Core;
 using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
@@ -57,12 +56,7 @@ internal static class FillingReader
             supportsWith,
             marked.Select(static m => new FilledMember(m.Name, m.IsService ? NotNull(m.Member.Type) : null, m.Member.Type.NullableAnnotation == NullableAnnotation.Annotated)).ToEquatableArray(),
             ( constructor?.Parameters ?? [] ).Select(Argument).ToEquatableArray(),
-            ( SetsRequiredMembers(constructor) ? [] : Required(type, members).Select(RequiredOf) ).ToEquatableArray(),
-            members
-               .SelectMany(static m => Experimental(m.Member.Symbol).Concat(ExperimentalTypes(m.Member.Type)))
-               .Concat(constructor is null ? [] : Experimental(constructor).Concat(constructor.Parameters.SelectMany(static p => ExperimentalTypes(p.Type))))
-               .Distinct()
-               .ToEquatableArray()
+            ( SetsRequiredMembers(constructor) ? [] : Required(type, members).Select(RequiredOf) ).ToEquatableArray()
         );
         return true;
 
@@ -70,8 +64,14 @@ internal static class FillingReader
         {
             var member = Named(members, parameter.Name)!.Value;
             var isFilled = marked.Contains(member);
-            return new(isFilled && !member.IsService ? null : member.Name, ParameterDefault.Of(parameter), isFilled && member.IsService, SymbolEqualityComparer.Default.Equals(parameter.Type, member.Member.Type) ? null : parameter.Type.FullyQualifiedNullable());
+            return new(isFilled && !member.IsService ? null : member.Name, ParameterDefault.Of(parameter), isFilled && member.IsService, NeedsCast(parameter, member) ? parameter.Type.FullyQualifiedNullable() : null);
         }
+
+        // Where another constructor takes as many, the value could fit that one as well.
+        bool NeedsCast(IParameterSymbol parameter, Marked member) =>
+            parameter.Type.TypeKind != TypeKind.Dynamic
+         && !SymbolEqualityComparer.Default.Equals(parameter.Type, member.Member.Type)
+         && type.InstanceConstructors.Any(c => c.DeclaredAccessibility != Accessibility.Private && !SymbolEqualityComparer.Default.Equals(c, constructor) && c.Parameters.Length >= constructor!.Parameters.Length);
 
         RequiredMember RequiredOf(ISymbol member) =>
             new(member.Name, member is IFieldSymbol or IPropertySymbol { GetMethod.DeclaredAccessibility: Accessibility.Public }, marked.Any(m => m.Name == member.Name && m.IsService));
@@ -130,7 +130,7 @@ internal static class FillingReader
             var request = requests.Pop();
             if (!seen.Add(request)) continue;
             if (!SymbolEqualityComparer.Default.Equals(request, type)) Report(MarkedMembers(request).Where(m => !Overridden(m.Symbol).Any(o => own.Contains(o.ContainingType))));
-            foreach (var next in Sent(request)) pending.Push(next);
+            foreach (var (_, next) in Sent(request)) pending.Push(next);
             foreach (var derived in Derived(request)) requests.Push(derived);
         }
 
@@ -150,7 +150,8 @@ internal static class FillingReader
 
     /// <summary>The marked members of types that are inside a request, and of all that is inside those.</summary>
     /// <param name="pending">The types.</param>
-    public static IEnumerable<(IPropertySymbol Symbol, BindingSource Mark)> MarkedInside(Stack<ITypeSymbol> pending)
+    /// <param name="leavesOutRequests">Whether a request among them is no part of what is sent.</param>
+    public static IEnumerable<(IPropertySymbol Symbol, BindingSource Mark)> MarkedInside(Stack<ITypeSymbol> pending, bool leavesOutRequests = false)
     {
         // Definitions and the arguments of what is made of them, as a type can have a member of a larger type made of its own definition.
         var visited = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
@@ -161,36 +162,12 @@ internal static class FillingReader
             if (current is not INamedTypeSymbol named) continue;
             foreach (var argument in named.TypeArguments.Where(static a => a.TypeKind != TypeKind.TypeParameter)) pending.Push(argument);
             var definition = named.OriginalDefinition;
-            if (!visited.Add(definition) || IsOfFramework(definition)) continue;
+            if (!visited.Add(definition) || IsOfFramework(definition) || leavesOutRequests && Requests.Of(definition) is { }) continue;
 
             foreach (var marked in MarkedMembers(definition)) yield return marked;
-            foreach (var next in Sent(definition).Concat(Derived(definition))) pending.Push(next);
+            foreach (var next in Sent(definition).Select(static m => m.Type).Concat(Derived(definition))) pending.Push(next);
         }
     }
-
-    /// <summary>
-    ///     Whether a serializer can set a member in a way that only its own project shows: the compiler doesn't tell other projects of what isn't
-    ///     public, but for the field behind an automatic property.
-    /// </summary>
-    /// <param name="member">The member, in the project that declares it.</param>
-    public static bool IsSetUnseen(ISymbol member) => member switch
-    {
-        { DeclaredAccessibility: not Accessibility.Public } => HasSerializerAttribute(member),
-        IPropertySymbol { SetMethod.DeclaredAccessibility: Accessibility.Public } => false,
-        IPropertySymbol { GetMethod: { } getter } property => !IsWrittenByCompiler(getter) && ( property.SetMethod is { } || HasSerializerConstructor(property) ),
-        _ => false,
-    };
-
-    private static bool IsWrittenByCompiler(IMethodSymbol accessor) =>
-        accessor.DeclaringSyntaxReferences.All(static r => r.GetSyntax() is AccessorDeclarationSyntax { Body: null, ExpressionBody: null } or not ( AccessorDeclarationSyntax or ArrowExpressionClauseSyntax ));
-
-    // A constructor System.Text.Json uses though it isn't public.
-    private static bool HasSerializerConstructor(IPropertySymbol member) =>
-        member.ContainingType.InstanceConstructors.Any(
-            c => c.DeclaredAccessibility != Accessibility.Public
-             && c.GetAttributes().Any(static a => a.AttributeClass is { Name: "JsonConstructorAttribute" })
-             && c.Parameters.Any(p => string.Equals(p.Name, member.Name, StringComparison.OrdinalIgnoreCase))
-        );
 
     /// <summary>Whether a member is a change of another type's member, which LaunchPad's generators write.</summary>
     private enum Change
@@ -214,16 +191,21 @@ internal static class FillingReader
     }
 
     // Whether the server has to fill a member: one that nobody can set is its own already.
-    private static bool IsMarked(Marked member, INamedTypeSymbol type) => member.IsService || member.Mark is { } && CanBeSent(member.Member.Symbol, type);
+    private static bool IsMarked(Marked member, INamedTypeSymbol type, bool isElsewhere = false) => member.IsService || member.Mark is { } && CanBeSent(member.Member.Symbol, type, isElsewhere);
 
-    // Every marked member of a type, however it is declared.
-    private static IEnumerable<(IPropertySymbol Symbol, BindingSource Mark)> MarkedMembers(INamedTypeSymbol type)
+    // Whether a project sees something of another one.
+    private static bool IsSeen(ISymbol member, bool isElsewhere) => !isElsewhere || member.DeclaredAccessibility is Accessibility.Public or Accessibility.Protected or Accessibility.ProtectedOrInternal;
+
+    /// <summary>Every marked member of a type that a serializer may set, however it is declared.</summary>
+    /// <param name="type">The type.</param>
+    /// <param name="isElsewhere">Whether only what other projects see of the type counts.</param>
+    public static IEnumerable<(IPropertySymbol Symbol, BindingSource Mark)> MarkedMembers(INamedTypeSymbol type, bool isElsewhere = false)
     {
         var members = Members(type);
         return members
-              .Where(m => IsMarked(m, type))
+              .Where(m => IsMarked(m, type, isElsewhere))
               .Select(static m => (m.Source, m.Mark!.Value))
-              .Concat(Hidden(type, members).Select(static p => MarkOf(p)).Select(static z => (z.Source, z.Mark!.Value)));
+              .Concat(Hidden(type, members, isElsewhere).Select(static p => MarkOf(p)).Select(static z => (z.Source, z.Mark!.Value)));
     }
 
     // The public members of a type. Those another generator writes are among them (GeneratedParts).
@@ -261,35 +243,38 @@ internal static class FillingReader
 
     // The marked properties the server has no way to set, and that a serializer may set: one without a getter, one that isn't public, and one that a
     // member of a derived type hides.
-    private static IEnumerable<IPropertySymbol> Hidden(INamedTypeSymbol type, List<Marked> members) =>
+    private static IEnumerable<IPropertySymbol> Hidden(INamedTypeSymbol type, List<Marked> members, bool isElsewhere = false) =>
         SelfAndBases(type)
            .SelectMany(static t => t.GetMembers())
            .OfType<IPropertySymbol>()
-           .Where(p => !p.IsStatic && ( p.DeclaredAccessibility == Accessibility.Public || HasSerializerAttribute(p) ) && MarkOf(p).Mark is { } mark && ( mark is BindingSource.Service || CanBeSent(p, type) ))
+           .Where(p => !p.IsStatic && ( p.DeclaredAccessibility == Accessibility.Public || IsSeen(p, isElsewhere) && HasSerializerAttribute(p) ) && MarkOf(p).Mark is { } mark && ( mark is BindingSource.Service || CanBeSent(p, type, isElsewhere) ))
            .Where(p => !members.Any(m => m.Mark is { } && Overridden(m.Member.Symbol).Contains(p, SymbolEqualityComparer.Default)));
 
-    // The types of what a caller can set in a type.
-    private static IEnumerable<ITypeSymbol> Sent(INamedTypeSymbol type)
+    /// <summary>What a caller can set in a type: each member, or the type for what it has as a collection or union, and its type.</summary>
+    /// <param name="type">The type.</param>
+    /// <param name="isElsewhere">Whether only what other projects see of the type counts.</param>
+    public static IEnumerable<(ISymbol Member, ITypeSymbol Type)> Sent(INamedTypeSymbol type, bool isElsewhere = false)
     {
         var members = Members(type);
         return
         [
-            .. members.Where(m => m.Mark is null && CanBeSent(m.Member.Symbol, type)).Select(static m => m.Member.Type),
+            .. members.Where(m => m.Mark is null && CanBeSent(m.Member.Symbol, type, isElsewhere)).Select(static m => ((ISymbol)m.Member.Symbol, m.Member.Type)),
             .. SelfAndBases(type)
               .SelectMany(static t => t.GetMembers())
-              .Where(static m => !m.IsStatic && ( m.DeclaredAccessibility == Accessibility.Public || HasSerializerAttribute(m) ))
+              .Where(m => !m.IsStatic && ( m.DeclaredAccessibility == Accessibility.Public || IsSeen(m, isElsewhere) && HasSerializerAttribute(m) ))
               .Select(
-                   m => m switch
+                   m => (m, m switch
                    {
                        IFieldSymbol field => field.Type,
-                       IPropertySymbol { IsIndexer: false } property when MarkOf(property).Mark is null && members.All(z => !SymbolEqualityComparer.Default.Equals(z.Member.Symbol, property)) && CanBeSent(property, type) => property.Type,
+                       IPropertySymbol { IsIndexer: false } property when MarkOf(property).Mark is null && members.All(z => !SymbolEqualityComparer.Default.Equals(z.Member.Symbol, property)) && CanBeSent(property, type, isElsewhere) => property.Type,
                        _ => null,
-                   }
+                   })
                )
-              .OfType<ITypeSymbol>(),
+              .Where(static m => m.Item2 is { })
+              .Select(static m => (m.m, m.Item2!)),
             // The items of a type that is a collection.
-            .. type.AllInterfaces.Where(static i => i is { OriginalDefinition.SpecialType: SpecialType.System_Collections_Generic_IEnumerable_T } or { MetadataName: "IAsyncEnumerable`1" }).SelectMany(static i => i.TypeArguments),
-            .. UnionResults.Cases(type) ?? [],
+            .. type.AllInterfaces.Where(static i => i is { OriginalDefinition.SpecialType: SpecialType.System_Collections_Generic_IEnumerable_T } or { MetadataName: "IAsyncEnumerable`1" }).SelectMany(static i => i.TypeArguments).Select(t => ((ISymbol)type, t)),
+            .. ( UnionResults.Cases(type) ?? [] ).Select(t => ((ISymbol)type, (ITypeSymbol)t)),
         ];
     }
 
@@ -310,14 +295,15 @@ internal static class FillingReader
     }
 
     // Whether a serializer can put something into a member: through a setter or a constructor, or, as protobuf-net does, into the field behind it. A
-    // property that is computed has none of these. The compiler doesn't show the private setter of a type in another assembly, which such a field
+    // property that is computed has none of these. HotChocolate uses a constructor that isn't public without being told. The compiler doesn't show the private setter of a type in another assembly, which such a field
     // stands for as well.
-    private static bool CanBeSent(IPropertySymbol member, INamedTypeSymbol type) =>
-        IsWritten(member)
+    private static bool CanBeSent(IPropertySymbol member, INamedTypeSymbol type, bool isElsewhere) =>
+        IsWritten(member, isElsewhere)
      || CanBeAddedTo(member)
-     || type.InstanceConstructors.Any(c => c.Parameters.Any(p => string.Equals(p.Name, member.Name, StringComparison.OrdinalIgnoreCase)));
+     || type.InstanceConstructors.Any(c => IsSeen(c, isElsewhere) && c.Parameters.Any(p => string.Equals(p.Name, member.Name, StringComparison.OrdinalIgnoreCase)));
 
-    private static bool IsWritten(IPropertySymbol member) => Overridden(member).Any(static p => p.SetMethod is { } || HasSerializerAttribute(p) || IsAutomatic(p));
+    private static bool IsWritten(IPropertySymbol member, bool isElsewhere = false) =>
+        Overridden(member).Any(p => p.SetMethod is { } setter && IsSeen(setter, isElsewhere) || IsSeen(p, isElsewhere) && HasSerializerAttribute(p) || IsAutomatic(p, isElsewhere));
 
     // Whether a serializer may put something into what a getter returns. System.Text.Json does where the member, its type or the options of the
     // application say Populate, and nobody sees those options here.
@@ -333,13 +319,24 @@ internal static class FillingReader
             static a => a.AttributeClass is { Name: "JsonIgnoreAttribute" } && a.NamedArguments.All(static z => z is not { Key: "Condition", Value.Value: not 1 })
         );
 
+    // On the member, or on its type, where protobuf-net has two that name a member or say that every field counts.
     private static bool HasSerializerAttribute(ISymbol member) =>
-        member.GetAttributes().Any(static a => a.AttributeClass is { } attribute && SerializerAttributes.Contains(attribute.Name));
+        member.GetAttributes().Any(static a => a.AttributeClass is { } attribute && SerializerAttributes.Contains(attribute.Name))
+     || member.ContainingType.GetAttributes().Any(
+            a => a.AttributeClass?.Name switch
+            {
+                "ProtoPartialMemberAttribute" => a.ConstructorArguments.Any(z => z.Value as string == member.Name),
+                "ProtoContractAttribute" => member is IFieldSymbol && a.NamedArguments.Any(static z => z is { Key: "ImplicitFields", Value.Value: 2 }),
+                _ => false,
+            }
+        );
 
-    // In an assembly the compiler marks the accessor it wrote; in source there is the field it writes.
-    private static bool IsAutomatic(IPropertySymbol member) =>
+    // In an assembly the compiler marks the accessor it wrote; in source there is the field it writes, which a getter with code can use as well
+    // (field), and other projects don't see that.
+    private static bool IsAutomatic(IPropertySymbol member, bool isElsewhere) =>
         member.GetMethod?.GetAttributes().Any(static a => a.AttributeClass is { Name: "CompilerGeneratedAttribute" }) == true
-     || member.ContainingType.GetMembers().OfType<IFieldSymbol>().Any(f => SymbolEqualityComparer.Default.Equals(f.AssociatedSymbol, member));
+     || member.ContainingType.GetMembers().OfType<IFieldSymbol>().Any(f => SymbolEqualityComparer.Default.Equals(f.AssociatedSymbol, member))
+     && !( isElsewhere && member.GetMethod?.DeclaringSyntaxReferences.Any(static r => r.GetSyntax() is ArrowExpressionClauseSyntax or AccessorDeclarationSyntax { Body: { } } or AccessorDeclarationSyntax { ExpressionBody: { } }) == true );
 
     // A property and those it overrides.
     private static IEnumerable<IPropertySymbol> Overridden(IPropertySymbol member)
@@ -378,7 +375,8 @@ internal static class FillingReader
     public static bool SetsRequiredMembers(IMethodSymbol? constructor) =>
         constructor?.GetAttributes().Any(static a => a.AttributeClass?.ToDisplayString() == "System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute") == true;
 
-    private static IEnumerable<INamedTypeSymbol> SelfAndBases(INamedTypeSymbol type)
+    /// <summary>A type and its base classes, but for <see cref="object" />.</summary>
+    public static IEnumerable<INamedTypeSymbol> SelfAndBases(INamedTypeSymbol type)
     {
         for (var current = type; current is { SpecialType: not SpecialType.System_Object }; current = current.BaseType) yield return current;
     }
@@ -389,21 +387,6 @@ internal static class FillingReader
         while (outermost is { ContainingNamespace: { IsGlobalNamespace: false } containing }) outermost = containing;
         return outermost is { Name: "System" };
     }
-
-    // The errors the compiler has for whoever names an experimental member.
-    private static IEnumerable<string> Experimental(ISymbol member) =>
-        member.GetAttributes()
-              .Where(static a => a.AttributeClass?.ToDisplayString() == "System.Diagnostics.CodeAnalysis.ExperimentalAttribute")
-              .Select(static a => a.ConstructorArguments.FirstOrDefault().Value)
-              .OfType<string>()
-              .Where(SyntaxFacts.IsValidIdentifier);
-
-    private static IEnumerable<string> ExperimentalTypes(ITypeSymbol type) => type switch
-    {
-        IArrayTypeSymbol array => ExperimentalTypes(array.ElementType),
-        INamedTypeSymbol named => ContainingTypes.SelfAndAround(named).SelectMany(static t => Experimental(t).Concat(t.TypeArguments.SelectMany(ExperimentalTypes))),
-        _ => [],
-    };
 
     private static string NotNull(ITypeSymbol type) => type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualifiedNullable();
 }

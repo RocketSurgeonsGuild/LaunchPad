@@ -143,6 +143,7 @@ internal sealed record SchemaRuleModel(string Method, EquatableArray<string> Arg
 /// <param name="InputFilling">What the server fills in <paramref name="InputType" /> after it was read, if there is one.</param>
 /// <param name="Filling">What the server fills in the request after it was read, or made from its input.</param>
 /// <param name="NamesObsolete">The request, the response or an error case is <c>[Obsolete]</c>, or has a member that is or whose type is.</param>
+/// <param name="Experimental">The IDs of the compiler's errors for what is <c>[Experimental]</c> in these.</param>
 internal record OperationModel(
     string Name,
     string RequestType,
@@ -164,7 +165,8 @@ internal record OperationModel(
     string? DeprecationMessage,
     RequestFilling? InputFilling,
     RequestFilling? Filling,
-    bool NamesObsolete
+    bool NamesObsolete,
+    EquatableArray<string> Experimental
 )
 {
     /// <summary>The request states an access rule, so a caller who isn't signed in is always refused.</summary>

@@ -84,6 +84,7 @@ internal static class HostReader
     {
         var (request, args, onRequest, documentation) = (operation.Request, operation.Settings, operation.OnRequest, operation.Host.Documentation);
         var obsolete = ObsoleteTypes.Find(request);
+        ITypeSymbol[] named = [.. new[] { request, input, response.Value, response.Returned, target.Request }.Concat(response.ErrorCases).OfType<ITypeSymbol>()];
         return new(
             operation.Name,
             request.FullyQualified(),
@@ -105,7 +106,8 @@ internal static class HostReader
             obsolete?.ConstructorArguments.FirstOrDefault().Value as string,
             inputFilling,
             filling,
-            new[] { request, input, response.Value, response.Returned, target.Request }.Concat(response.ErrorCases).Any(type => type is { } && ObsoleteTypes.Names(type))
+            named.Any(ObsoleteTypes.Names),
+            named.SelectMany(ExperimentalTypes.Of).Distinct().ToEquatableArray()
         );
     }
 

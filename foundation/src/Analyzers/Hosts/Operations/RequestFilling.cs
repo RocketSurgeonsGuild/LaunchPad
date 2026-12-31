@@ -9,14 +9,12 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations;
 /// <param name="Members">The members the server fills.</param>
 /// <param name="Arguments">The arguments that make the type.</param>
 /// <param name="Required">The <c>required</c> members of the type.</param>
-/// <param name="Experimental">The IDs of the diagnostics the compiler has for its experimental members, which the server names on purpose.</param>
 internal sealed record RequestFilling(
     string Type,
     bool SupportsWith,
     EquatableArray<FilledMember> Members,
     EquatableArray<RequestArgument> Arguments,
-    EquatableArray<RequiredMember> Required,
-    EquatableArray<string> Experimental
+    EquatableArray<RequiredMember> Required
 );
 
 /// <summary>A member the server fills.</summary>

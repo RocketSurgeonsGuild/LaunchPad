@@ -595,6 +595,8 @@ public sealed record Request(string Name, [property: ApiIgnore] string Source = 
 - A `required` member has no default, unless the constructor that sets it is marked `[SetsRequiredMembers]`.
 - Only the marked members are set again. Write a member that is worked out from one as `=> Source.Length`, which reads the value it has now, and
   not with an initializer, which ran before.
+- A member that is computed is what its getter makes of the others: marked or not, `=> Name.Trim()` has what the caller sent as the name, and so
+  has one that returns a field a serializer sets.
 - The default is made anew for each request where the initializer makes it (`= new()`). An object all requests share is no default for a member of a
   code-first gRPC message, as protobuf-net reads a message into the object that is there, and neither is one where
   `[JsonObjectCreationHandling]` or the JSON options say `Populate`.

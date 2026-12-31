@@ -20,10 +20,10 @@ public sealed class FilledMemberAnalyzer : DiagnosticAnalyzer
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
     {
-        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.ReportDiagnostics);
         context.EnableConcurrentExecution();
         context.RegisterSymbolAction(Analyze, SymbolKind.Property);
-        context.RegisterSymbolAction(AnalyzeUnseen, SymbolKind.Property, SymbolKind.Field);
+        context.RegisterSymbolAction(AnalyzeUnseen, SymbolKind.NamedType);
     }
 
     private static void Analyze(SymbolAnalysisContext context)
@@ -45,24 +45,31 @@ public sealed class FilledMemberAnalyzer : DiagnosticAnalyzer
 
     private static void AnalyzeUnseen(SymbolAnalysisContext context)
     {
-        if (context.Symbol is { IsStatic: true } or IFieldSymbol { AssociatedSymbol: { } } || !FillingReader.IsSetUnseen(context.Symbol)) return;
-        var type = context.Symbol switch
+        if (context.Symbol is not INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct, IsStatic: false } type) return;
+        var reported = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+        foreach (var (marked, through) in UnseenMembers.Of(type, context.Compilation.Assembly))
         {
-            IPropertySymbol property => property.Type,
-            IFieldSymbol field => field.Type,
-            _ => null,
-        };
-        if (context.Symbol is IPropertySymbol marked && ServerFilled.Attribute(marked) is { })
-        {
+            var isItself = SymbolEqualityComparer.Default.Equals(marked, through);
             // One that isn't public is reported as such.
-            if (marked.DeclaredAccessibility == Accessibility.Public) Report(marked, "it");
+            if (isItself && marked.DeclaredAccessibility != Accessibility.Public && HasAttribute(marked) || !reported.Add(through)) continue;
+            context.ReportDiagnostic(
+                Diagnostic.Create(
+                    ApiDiagnostics.FilledMemberSetUnseen,
+                    Place(type, through),
+                    marked.ContainingType.ToDisplayString(),
+                    marked.Name,
+                    isItself ? "it" : through is INamedTypeSymbol ? $"what the base class of {type.Name} has of it" : $"{type.Name}.{through.Name}, which has it,"
+                )
+            );
         }
-        else if (type is { } && FillingReader.MarkedInside(new([type])).Select(static m => m.Symbol).FirstOrDefault() is { } inside)
-        {
-            Report(inside, $"{context.Symbol.ContainingType.Name}.{context.Symbol.Name}, which has it,");
-        }
-
-        void Report(IPropertySymbol member, string what) =>
-            context.ReportDiagnostic(Diagnostic.Create(ApiDiagnostics.FilledMemberSetUnseen, context.Symbol.Locations.FirstOrDefault() ?? Location.None, member.ContainingType.ToDisplayString(), member.Name, what));
     }
+
+    private static bool HasAttribute(IPropertySymbol property) => property.GetAttributes().Any(static a => a.AttributeClass.Is(KnownNames.ApiIgnoreAttribute) || a.AttributeClass.Is(KnownNames.ApiServiceAttribute));
+
+    // The member where the type itself declares it, and the type for what it inherits or a generator writes.
+    private static Location Place(INamedTypeSymbol type, ISymbol member) =>
+        ( SymbolEqualityComparer.Default.Equals(member.ContainingType, type) ? member.Locations : [] )
+       .Concat(type.Locations)
+       .FirstOrDefault(static l => l.SourceTree is { } tree && !tree.FilePath.EndsWith(".g.cs", StringComparison.Ordinal))
+     ?? Location.None;
 }

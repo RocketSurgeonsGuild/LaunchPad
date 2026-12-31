@@ -541,7 +541,7 @@ internal static class ApiDiagnostics
     public static readonly DiagnosticDescriptor FilledMemberSetUnseen = new(
         "LPAD1065",
         "Member the server fills can be set in a way no server sees",
-        "The server fills {0}.{1}, but {2} is set by a serializer through something that isn't public, which a server in another project can't see; make the member and its accessor or constructor public, or remove what isn't",
+        "The server fills {0}.{1}, but {2} can be set by a serializer through something that isn't public, which a server in another project can't see; make that public, give a constructor's parameter another name, or remove what isn't public",
         Category,
         DiagnosticSeverity.Error,
         true,

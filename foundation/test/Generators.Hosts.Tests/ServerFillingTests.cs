@@ -31,6 +31,7 @@ public class ServerFillingTests() : GeneratorTest()
         ("experimental member", "public sealed record Send([property: DataMember(Order = 1)] string Name) : IRequest<Model> { [DataMember(Order = 2), ApiIgnore, System.Diagnostics.CodeAnalysis.Experimental(\"ACME1\")] public string? Role { get; init; } }", "", ""),
         ("experimental types", "public sealed record Send([property: DataMember(Order = 1)] string Name, [property: DataMember(Order = 2), ApiIgnore] Fuel[]? Role) : IRequest<Model> { [ApiService] public IPad Clock { get; init; } = null!; }", "[System.Diagnostics.CodeAnalysis.Experimental(\"ACME1\")] public enum Fuel { Methane } [System.Diagnostics.CodeAnalysis.Experimental(\"ACME2\")] public interface IPad;", ""),
         ("constructors that take the same members", "public sealed class Send : IRequest<Model> { public Send() { } public Send(System.Collections.Generic.IReadOnlyList<string> names) { } public Send(ICloneable names) { } [DataMember(Order = 1)] public string[] Names { get; set; } = []; [DataMember(Order = 2), ApiIgnore] public string? Role { get; set; } }", "", ""),
+        ("obsolete type of a constructor's parameter", "public sealed class Send : IRequest<Model> { public Send() { } public Send(string? name) { } public Send(IOld? name) { } [DataMember(Order = 1)] public Fresh? Name { get; set; } [DataMember(Order = 2), ApiIgnore] public string? Role { get; set; } }", "[Obsolete(\"old\")] public interface IOld; [DataContract] public sealed class Fresh : IOld;", ""),
         ("override without a setter", "public sealed class Send : Base, IRequest<Model> { [DataMember(Order = 1)] public string Name { get; set; } = \"\"; public override string? Role { get => base.Role; } }", "public abstract class Base { [ApiIgnore] public virtual string? Role { get; set; } }", ""),
         ("obsolete member", "public sealed record Send([property: DataMember(Order = 1)] string Name, [property: DataMember(Order = 2), ApiIgnore, Obsolete] string? Role) : IRequest<Model>;", "", ""),
         ("struct", "public record struct Send([property: DataMember(Order = 1)] string Name, [property: DataMember(Order = 2), ApiIgnore] string? Role) : IRequest<Model>;", "", ""),
@@ -105,6 +106,20 @@ public class ServerFillingTests() : GeneratorTest()
         await server.Should().NotContain("If-Match\"");
     }
 
+    [Test]
+    [Arguments(HostCase.MinimalApi)]
+    [Arguments(HostCase.Controller)]
+    public async Task Should_Name_An_Experimental_Service_Without_A_Body(HostCase host)
+    {
+        var (builder, declaration) = Host(host, await CompileContracts(Contracts("[System.Diagnostics.CodeAnalysis.Experimental(\"ACME2\")] public interface IPad;", "public sealed record Send(string Name, [property: ApiService] IPad Pad) : IRequest<Model>;"), typeof(DataContractAttribute).Assembly));
+        var result = await builder
+                          .AddSources($"using Rocket.Surgery.LaunchPad.Api;\nusing Sample.Contracts;\n[Operation<Send>(Route = \"\", Verb = \"GET\")]\n{declaration}")
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await result.Results.Values.SelectMany(r => r.Diagnostics).Select(d => d.ToString()).Should().BeEmpty();
+    }
+
     // Without a body the server makes the request, and leaves a default to the constructor that sets it.
     [Test]
     [Arguments(HostCase.MinimalApi)]
@@ -171,7 +186,8 @@ public class ServerFillingTests() : GeneratorTest()
     // The host sees that there is an accessor.
     [Arguments("[ApiIgnore] public string? Role { get; private set; }", "")]
     [Arguments("[ApiIgnore] public string? Role { get => _role; set => _role = value; } private string? _role;", "")]
-    [Arguments("[ApiIgnore] public string? Role => _role; private string? _role = null; internal Send(string? role) => _role = role;", "")]
+    [Arguments("[ApiIgnore] public string? Role => _role; private string? _role = null; internal Send(string? role) => _role = role;", "LPAD1065")]
+    [Arguments("[ApiIgnore] public string? Role => _role; private string? _role = null; internal Send(string? value) => _role = value;", "")]
     [Arguments("public string? Role { get => _role; private set => _role = value; } private string? _role;", "")]
     [Arguments("internal Seat? Seat { get; init; }", "")]
     public async Task Should_Report_What_A_Host_In_Another_Project_Does_Not_See(string member, string expected)
@@ -184,6 +200,42 @@ public class ServerFillingTests() : GeneratorTest()
                           .GenerateAsync(TestContext.CancellationToken);
 
         await string.Join(' ', result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Select(d => d.Id)).Should().BeEqualTo(expected);
+    }
+
+    // The whole request counts, what its base class and the arguments of a generic one have included.
+    [Test]
+    [Arguments("a member of a generic base", "public abstract class Envelope<T> { [JsonInclude] internal T? Body { get; set; } } public sealed class Send : Envelope<Seat>, IRequest<int>;", "LPAD1065")]
+    [Arguments("a setter of a generic base", "public abstract class Envelope<T> { private T[] _body = []; public T[] Body { get => _body; private set => _body = value; } } public sealed class Send : Envelope<Seat>, IRequest<int>;", "LPAD1065")]
+    [Arguments("a generic base of a type inside", "public abstract class Envelope<T> { [JsonInclude] internal T? Body { get; set; } } public sealed class Line : Envelope<Seat>;", "LPAD1065")]
+    [Arguments("a generic base of another project", "public sealed class Send : Sample.Contracts.Sealed<Seat>, IRequest<int>;", "LPAD1065")]
+    [Arguments("its response", "public sealed class Send : Sample.Contracts.Sealed<Seat>, IRequest<Seat>;", "")]
+    [Arguments("itself", "public sealed class Send : Sample.Contracts.Sealed<Send>, IRequest<int> { [ApiIgnore] public string? Role { get; set; } }", "")]
+    [Arguments("a constructor of a derived type", "public abstract class Base { private protected string _cabin = \"economy\"; [ApiIgnore] public string Cabin => _cabin; } public sealed class Send : Base, IRequest<int> { public Send() { } private Send(string cabin) => _cabin = cabin; }", "LPAD1065")]
+    [Arguments("a constructor that sets what has one", "public sealed class Send : IRequest<int> { private readonly Seat[] _seats = []; public Send() { } private Send(Seat[] seats) => _seats = seats; public Seat[] Seats => _seats; }", "LPAD1065")]
+    [Arguments("a copy", "public class Source<T> { [JsonInclude] internal T? Body { get; set; } } [InheritFrom(typeof(Source<Seat>))] public sealed partial class Send : IRequest<int>;", "LPAD1065")]
+    [Arguments("a service", "public sealed class Send : IRequest<int> { [Microsoft.AspNetCore.Mvc.FromServices, JsonInclude] internal Seat? Body { get; set; } }", "LPAD1065")]
+    [Arguments("named by the type", "[ProtoBuf.ProtoPartialMember(5, \"Body\")] public sealed class Send : IRequest<int> { internal Seat? Body { get; set; } }", "LPAD1065")]
+    [Arguments("every field", "[ProtoBuf.ProtoContract(ImplicitFields = ProtoBuf.ImplicitFields.AllFields)] public sealed class Send : IRequest<int> { private Seat? _body = null; public bool HasBody => _body is { }; }", "LPAD1065")]
+    // Once, where it is declared.
+    [Arguments("a base class", "public abstract class Base { private string _cabin = \"economy\"; [ApiIgnore] public string Cabin { get => _cabin; private set => _cabin = value; } } public sealed class Send : Base, IRequest<int>;", "LPAD1065")]
+    // The request inside is no part of another one.
+    [Arguments("a view model", "public sealed record Send(string Name) : IRequest<int> { [ApiIgnore] public string? Role { get; init; } } public sealed class Booking { private Send _request = new(\"\"); public Send Request { get => _request; private set => _request = value; } }", "")]
+    [Arguments("a list", "public sealed record Send(string Name) : IRequest<int> { [ApiIgnore] public string? Role { get; init; } } public sealed class Outbox { private System.Collections.Generic.List<Send>? _items; public System.Collections.Generic.List<Send> Items { get => _items ??= []; private set => _items = value; } }", "")]
+    [Arguments("what is saved", "public sealed record Send(string Name) : IRequest<int> { [ApiIgnore] public string? Role { get; init; } } public sealed class Saga { [JsonInclude] internal Send? Pending { get; set; } }", "")]
+    // The host sees it.
+    [Arguments("a protected setter", "public class Send : IRequest<int> { private string? _role; [ApiIgnore] public string? Role { get => _role; protected set => _role = value; } }", "")]
+    public async Task Should_Report_What_A_Host_Does_Not_See_In_A_Request(string name, string types, string expected)
+    {
+        var contracts = await CompileContracts("#nullable enable\nnamespace Sample.Contracts { public abstract class Sealed<T> { internal T? Body { get; set; } } }");
+        var result = await Server(contracts)
+                          .WithGenerator<InheritFromGenerator>()
+                          .WithAnalyzer<FilledMemberAnalyzer>()
+                          .AddReferences(typeof(ProtoBuf.ProtoContractAttribute).Assembly, typeof(InheritFromAttribute).Assembly)
+                          .AddSources($"#nullable enable\nusing System.Text.Json.Serialization;\nusing Keryx;\nusing Rocket.Surgery.LaunchPad.Foundation;\nusing Rocket.Surgery.LaunchPad.Api;\npublic sealed class Seat {{ [ApiIgnore] public int Bags {{ get; set; }} }}\n{types}")
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await string.Join(' ', result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Select(d => d.Id)).Should().BeEqualTo(expected).Because(name);
     }
 
     // Where it is declared, as a host in another project doesn't see it.
@@ -218,7 +270,7 @@ public class ServerFillingTests() : GeneratorTest()
     private static string Contracts(string types, string request) =>
         $$"""
           #nullable enable
-          #pragma warning disable ACME1, ACME2
+          #pragma warning disable ACME1, ACME2, CS0618
           using System;
           using System.Runtime.Serialization;
           using Keryx;

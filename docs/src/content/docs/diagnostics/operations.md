@@ -311,6 +311,13 @@ other mediators. Their IDs aren't used again.
 
 ## LPAD1065
 
-**Error.** A serializer can set a member marked `[ApiIgnore]` or `[ApiService]`, or one that has such a member inside, through something that isn't public: a `private set` or `internal init` beside a getter with code of its own, a constructor marked `[JsonConstructor]`, or a property or field marked `[JsonInclude]` or `[DataMember]`. The compiler doesn't show these to other projects, so a server that is generated in one can neither fill the member nor report it. This is reported where the member is declared.
+**Error.** A serializer can set a member marked `[ApiIgnore]` or `[ApiService]`, or one of the request that has such a member inside, through something that isn't public:
 
-**To fix it:** make the accessor, constructor or member public, or remove it. The server then fills the member, or reports what is in the way. See [members the server fills](../../guides/api-generators/#members-the-server-fills).
+- a `private set` or `internal init` beside a getter with code of its own,
+- a constructor with a parameter of the member's name, which Hot Chocolate uses without being told to, for a member that is computed or returns a field,
+- a property or field marked `[JsonInclude]`, `[DataMember]` or `[ProtoMember]`, or named by an attribute of protobuf-net on the type,
+- any of these in a base class, whose type argument has the marked member.
+
+Other projects don't see what isn't public, so a server that is generated in one can neither fill the member nor report it. This is reported in the project that declares the type, whatever transport serves the request.
+
+**To fix it:** make the accessor, constructor or member public, or remove it. The server then fills the member, or reports what is in the way. A constructor that only your code uses can also give its parameter another name than the member's. For a base class of another project, take the marked member out of its type argument. See [members the server fills](../../guides/api-generators/#members-the-server-fills).
