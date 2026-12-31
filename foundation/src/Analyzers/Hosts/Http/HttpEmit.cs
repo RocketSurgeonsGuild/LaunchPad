@@ -88,7 +88,7 @@ internal static class HttpEmit
         CodeExpression Bound(MemberModel member) =>
             member.IsEntityTag && generatedNamespace is { } ? EntityTagValue(member, generatedNamespace) : Id(Parameter(member));
 
-        var bound = operation.Members.Where(m => m.Source is BindingSource.Route or BindingSource.Header || !operation.HasBody && m.Source is  BindingSource.Query or BindingSource.Service ).ToArray();
+        var bound = operation.Members.Where(m => m.Source is BindingSource.Route or BindingSource.Header || !operation.HasBody && m.Source is BindingSource.Query or BindingSource.Service).ToArray();
         if (operation.HasBody)
         {
             yield return Var(RequestEmit.Wire, Id("__body"));
