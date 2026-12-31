@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Grpc.AspNetCore.Server;
 using Grpc.Core;
-using Joinery.Dovetail;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Rocket.Surgery.LaunchPad.Validation;
