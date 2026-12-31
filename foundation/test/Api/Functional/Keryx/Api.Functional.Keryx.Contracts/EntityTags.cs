@@ -157,3 +157,28 @@ public static partial class EditRequiredTextTag
         private ValueTask<TextTag> Handle(Request request, CancellationToken cancellationToken) => new(new TextTag(request.Version));
     }
 }
+
+// An [IfMatch] member that is a list has every entity tag of the header. The answers repeat them, since a response has only one of its own.
+
+[DataContract] public sealed record ListedTags([property: DataMember(Order = 1)] IReadOnlyList<string> Versions);
+
+public static partial class EchoListedCountedTags
+{
+    [DataContract] public sealed record Request([property: DataMember(Order = 1), IfMatch] long[]? Versions) : IRequest<ListedTags>;
+
+    public sealed partial class Handler
+    {
+        private ValueTask<ListedTags> Handle(Request request, CancellationToken cancellationToken) =>
+            new(new ListedTags([.. ( request.Versions ?? [] ).Select(z => z.ToString(System.Globalization.CultureInfo.InvariantCulture))]));
+    }
+}
+
+public static partial class EchoListedRowTags
+{
+    [DataContract] public sealed record Request([property: DataMember(Order = 1), IfMatch] IReadOnlyList<byte[]> Versions) : IRequest<ListedTags>;
+
+    public sealed partial class Handler
+    {
+        private ValueTask<ListedTags> Handle(Request request, CancellationToken cancellationToken) => new(new ListedTags([.. request.Versions.Select(Convert.ToBase64String)]));
+    }
+}
