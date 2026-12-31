@@ -84,12 +84,20 @@ public partial class RuleTests
         await Rule.Length("ab", 3, 5).Should().BeFalse();
         await Rule.Length("abcdef", 3, 5).Should().BeFalse();
         await Rule.Length("abcd", 3, 5).Should().BeTrue();
+        await Rule.Length("abc", 3, 5).Should().BeTrue();
+        await Rule.Length("abcde", 3, 5).Should().BeTrue();
 
         await Rule.MinLength(new List<int> { 1, 2, }, 3).Should().BeFalse();
         await Rule.MaxLength(new List<int> { 1, 2, 3, 4, }, 3).Should().BeFalse();
         await Rule.MaxLength(ImmutableArray.Create(1, 2, 3), 3).Should().BeTrue();
         await Rule.Length(Enumerable.Range(0, 4), 3, 5).Should().BeTrue();
         await Rule.Length(Enumerable.Range(0, 6), 3, 5).Should().BeFalse();
+        await Rule.Length(Enumerable.Range(0, 3), 3, 5).Should().BeTrue();
+        await Rule.Length(Enumerable.Range(0, 5), 3, 5).Should().BeTrue();
+        await Rule.Length(new List<int> { 1, 2, }, 3, 5).Should().BeFalse();
+        await Rule.Length(new List<int> { 1, 2, 3, }, 3, 5).Should().BeTrue();
+        await Rule.Length(new List<int> { 1, 2, 3, 4, 5, }, 3, 5).Should().BeTrue();
+        await Rule.Length(new List<int> { 1, 2, 3, 4, 5, 6, }, 3, 5).Should().BeFalse();
     }
 
     [Test]
@@ -130,6 +138,23 @@ public partial class RuleTests
         await Rule.ExclusiveBetween(1, 1, 5).Should().BeFalse();
         await Rule.ExclusiveBetween(3, 1, 5).Should().BeTrue();
         await Rule.ExclusiveBetween((int?)5, 1, 5).Should().BeFalse();
+    }
+
+    [Test]
+    [Arguments(null, true, true)]
+    [Arguments(0, false, false)]
+    [Arguments(1, true, false)]
+    [Arguments(2, true, true)]
+    [Arguments(4, true, true)]
+    [Arguments(5, true, false)]
+    [Arguments(6, false, false)]
+    public async Task Should_Know_The_Ends_Of_A_Range_Of_A_Number_That_May_Be_Null(int? value, bool inclusive, bool exclusive)
+    {
+        await Rule.InclusiveBetween(value, 1, 5).Should().BeEqualTo(inclusive);
+        await Rule.ExclusiveBetween(value, 1, 5).Should().BeEqualTo(exclusive);
+        if (value is not { } number) return;
+        await Rule.InclusiveBetween(number, 1, 5).Should().BeEqualTo(inclusive);
+        await Rule.ExclusiveBetween(number, 1, 5).Should().BeEqualTo(exclusive);
     }
 
     [Test]

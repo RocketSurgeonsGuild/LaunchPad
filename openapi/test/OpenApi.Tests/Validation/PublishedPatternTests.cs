@@ -35,6 +35,8 @@ public partial class PublishedPatternTests
     [Arguments(nameof(Patterns.Annotated), """^(?:\d{4})$""")]
     [Arguments(nameof(Patterns.OneCharacter), "^.$")]
     [Arguments(nameof(Patterns.Spaced), """^\S+\s\S+$""")]
+    [Arguments(nameof(Patterns.Escaped), "^[\u00E9\uD83D\uDE00\u0085]$")]
+    [Arguments(nameof(Patterns.EscapedInAttribute), "^[\u00E9\uD83D\uDE00\u0085]$")]
     public async Task Should_Accept_What_The_Published_Pattern_Accepts(string member, string pattern)
     {
         await using var app = await Start();
@@ -134,6 +136,12 @@ public partial class PublishedPatternTests
 
         public string? Spaced { get; set; }
 
+        // Each of C#'s ways to write a character by its number, one that takes two UTF-16 code units and one that can't be seen among them.
+        public string? Escaped { get; set; }
+
+        [Matches("^[\u00E9\U0001F600\x85]$")]
+        public string? EscapedInAttribute { get; set; }
+
         // ECMA-262 can't express these (LPAD3113, which the project turns off).
         [Matches("(?i)^abc$")]
         public string? AnyCase { get; set; }
@@ -154,6 +162,7 @@ public partial class PublishedPatternTests
         {
             v.Ensure(x => x.Letters).Matches("^[a-z]+$");
             v.Ensure(x => x.Spaced).Matches(@"^\S+\s\S+$");
+            v.Ensure(x => x.Escaped).Matches("^[\u00E9\U0001F600\x85]$");
             v.Ensure(x => x.Greek).Matches(@"^\p{IsGreek}+$");
             v.Ensure(x => x.GivenARegex).Matches(Abc);
         }

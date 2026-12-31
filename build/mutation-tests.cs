@@ -42,11 +42,13 @@ foreach (var planned in part.Runs)
         "--test-runner", "mtp", "--project", $"{run.Project}.csproj", "--configuration", "Release", "--output", folder, "--skip-version-check",
         "--config-file", Path.Combine(root, "build", "stryker-config.json"),
         "--reporter", "json", "--reporter", "html", "--reporter", "progress",
+        .. run.MoreTests is { } ? run.TestProjects.SelectMany(z => (string[])["--test-project", projects[z]]) : [],
         .. run.Without is { } test ? (string[])["--test-case-filter", $"FullyQualifiedName!~{test}"] : [],
         .. files is [] ? run.Files.SelectMany(z => (string[])["--mutate", z]) : [],
         .. args[1..],
     ];
-    if (await Start("dotnet-stryker", arguments, Path.GetDirectoryName(projects[run.Tests])!, run.Database) is not { } code)
+    // Stryker takes several test projects only where the changed project is.
+    if (await Start("dotnet-stryker", arguments, run.MoreTests is { } ? source : Path.GetDirectoryName(projects[run.Tests])!, run.Database) is not { } code)
     {
         failures.Add($"{run} took longer than {MutationTests.Limit.TotalMinutes} minutes, and Stryker writes its report at the end.");
         continue;

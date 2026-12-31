@@ -19,8 +19,7 @@ public partial class MutationTestTests
         foreach (var run in MutationTests.Parts.SelectMany(z => z.Runs))
         {
             var folder = Path.GetDirectoryName(Project(run.Project))! + "/";
-            var tests = RepositoryFiles.Read(Project(run.Tests));
-            await tests.Should().Contain($"{run.Project}.csproj");
+            foreach (var tests in run.TestProjects) await RepositoryFiles.Read(Project(tests)).Should().Contain($"{run.Project}.csproj");
             string[] sources = [.. RepositoryFiles.Tracked.Where(z => z.StartsWith(folder, StringComparison.Ordinal) && z.EndsWith(".cs", StringComparison.Ordinal))];
             // One that leaves files out is asked for the files it names.
             foreach (var pattern in run.Files) await sources.Count(z => ( run with { Files = [pattern.TrimStart('!')] } ).Changes(z[folder.Length..])).Should().BeGreaterThan(0);
@@ -135,6 +134,15 @@ public partial class MutationTestTests
         await summary.Should().Contain("<summary>Rocket.Surgery.LaunchPad.Foundation with Idempotency.Tests: 2 changes that no test noticed</summary>");
         await summary.Should().Contain("<summary>Rocket.Surgery.LaunchPad.Foundation with OpenApi.Tests: 1 changes that no test noticed</summary>");
         await summary.Should().Contain("- Idempotency/Store.cs:20 Statement mutation");
+    }
+
+    [Test]
+    public async Task Should_Name_Both_Test_Projects_Of_A_Run()
+    {
+        var summary = MutationTests.Summarize(Part, [Read(Run with { MoreTests = "Validation.Tests" }, ("Killed", 3), ("Survived", 9))], []);
+
+        await summary.Should().Contain("| Rocket.Surgery.LaunchPad.Foundation | Idempotency.Tests, Validation.Tests | 50.0 % |");
+        await summary.Should().Contain("<summary>Rocket.Surgery.LaunchPad.Foundation with Idempotency.Tests and Validation.Tests: 1 changes that no test noticed</summary>");
     }
 
     [Test]
