@@ -14,4 +14,9 @@
     <!-- a library with a controller, which references Rocket.Surgery.LaunchPad.AspNetCore and not OpenAPI -->
     <ProjectReference Include="..\AspNetCore.Tests.Library\AspNetCore.Tests.Library.csproj" />
   </ItemGroup>
+    <ItemGroup>
+        <Compile Include="$(SharedTests)SnapshotDefaults.cs" LinkBase="Shared" />
+        <Compile Include="$(SharedTests)JointTestContext.cs" LinkBase="Shared" />
+        <Using Include="Rocket.Surgery.LaunchPad.Testing" />
+    </ItemGroup>
 </Project>

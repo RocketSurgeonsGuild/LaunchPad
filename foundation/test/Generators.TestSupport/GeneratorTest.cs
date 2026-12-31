@@ -18,12 +18,6 @@ using Rocket.Surgery.LaunchPad.Analyzers.Events;
 
 namespace Generators.TestSupport;
 
-/// <summary>The mediator a test compilation references. Keryx is the only one LaunchPad supports.</summary>
-public enum Mediator
-{
-    Keryx,
-}
-
 /// <summary>
 ///     Builds test compilations the way real projects are laid out: the contracts are compiled first, as their own assembly with the base
 ///     package's attributes, and the server or client compilation references it.
@@ -40,17 +34,9 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
     /// </summary>
     protected bool AttributesInHostSource { get; set; }
 
-    // A server compiles against the shared framework, as a real project does: every assembly of it that a server could use.
-    protected static readonly MetadataReference[] FrameworkReferences =
-        [.. ( (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")! )
-       .Split(Path.PathSeparator)
-       .Where(path => Path.GetFileName(path) is var name && ( name.StartsWith("System.", StringComparison.Ordinal) || name.StartsWith("Microsoft.AspNetCore.", StringComparison.Ordinal) || name.StartsWith("Microsoft.Extensions.", StringComparison.Ordinal) || name is "netstandard.dll" or "mscorlib.dll" ))
-       .Where(path => path.Contains("Microsoft.NETCore.App", StringComparison.Ordinal) || path.Contains("Microsoft.AspNetCore.App", StringComparison.Ordinal))
-       .Select(TestProjectBuilder.Reference)];
-
     // The few assemblies a contracts project compiles against with the mediator, the testing harness's own defaults.
     private static readonly MetadataReference[] ContractsReferences =
-        [.. new[] { "mscorlib.dll", "netstandard.dll", "System.dll", "System.Core.dll", "System.Private.CoreLib.dll", "System.Private.Uri.dll", "System.Runtime.dll" }.Select(name => TestProjectBuilder.Reference(Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, name)))];
+        [.. new[] { "mscorlib.dll", "netstandard.dll", "System.dll", "System.Core.dll", "System.Private.CoreLib.dll", "System.Private.Uri.dll", "System.Runtime.dll" }.Select(name => ReferenceAssemblies.Of(Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, name)))];
 
     // A test project runs every generator in its own driver, but in a real build the transport generators see the base package's post-init
     // output (the attributes). Emit that output once and hand it to server and client compilations as one ordinary source: the harness
@@ -60,7 +46,7 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
         "\n",
         CSharpGeneratorDriver
            .Create(new AttributesGenerator(), new EventAttributesGenerator())
-           .RunGenerators(CSharpCompilation.Create("Attributes", references: FrameworkReferences))
+           .RunGenerators(CSharpCompilation.Create("Attributes", references: ReferenceAssemblies.AspNetCore))
            .GetRunResult()
            .GeneratedTrees
            .OrderBy(tree => tree.FilePath.EndsWith("Microsoft.CodeAnalysis.EmbeddedAttribute.cs", StringComparison.Ordinal))
@@ -68,19 +54,19 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
            .Select(tree => tree.GetText().ToString())
     );
 
-    protected static Assembly[] MediatorAssemblies(Mediator mediator) => [typeof(Keryx.ISender).Assembly];
+    protected static Assembly[] MediatorAssemblies { get; } = [typeof(Keryx.ISender).Assembly];
 
     /// <summary>
     ///     Compiles a contracts project with the base package's attributes and returns it as a reference. A project is compiled once for the test
     ///     run: the cases that ask for the same source, language version and references get the same one.
     /// </summary>
-    protected static Task<MetadataReference> CompileContracts(Mediator mediator, string source, params Assembly[] references) =>
-        CompileContracts(mediator, source, LanguageVersion.Preview, references);
+    protected static Task<MetadataReference> CompileContracts(string source, params Assembly[] references) =>
+        CompileContracts(source, LanguageVersion.Preview, references);
 
     /// <summary>Compiles a contracts project with the given language version (a native <c>union</c> declaration needs C# 15).</summary>
-    protected static Task<MetadataReference> CompileContracts(Mediator mediator, string source, LanguageVersion languageVersion, params Assembly[] references)
+    protected static Task<MetadataReference> CompileContracts(string source, LanguageVersion languageVersion, params Assembly[] references)
     {
-        var assemblies = MediatorAssemblies(mediator).Concat(references).Distinct().OrderBy(assembly => assembly.Location, StringComparer.Ordinal).ToArray();
+        var assemblies = MediatorAssemblies.Concat(references).Distinct().OrderBy(assembly => assembly.Location, StringComparer.Ordinal).ToArray();
         // Not the token of the case that asks first: the others wait for the same project.
         return _contracts
               .GetOrAdd(
@@ -225,10 +211,10 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
         return documents;
     }
 
-    protected TestProjectBuilder Server(Mediator mediator, MetadataReference contracts, bool withMinimalApi = true) =>
+    protected TestProjectBuilder Server(MetadataReference contracts, bool withMinimalApi = true) =>
         ( withMinimalApi ? ServerBase().WithGenerator<MinimalApiGenerator>() : ServerBase() )
        .AddReferences(contracts)
-       .AddReferences(ReferencesMediator ? MediatorAssemblies(mediator) : []);
+       .AddReferences(ReferencesMediator ? MediatorAssemblies : []);
 
     /// <summary>Whether the server compilations reference the mediator. The test of LPAD1002 turns it off: the contracts reference Keryx, the server doesn't.</summary>
     protected bool ReferencesMediator { get; set; } = true;
@@ -250,7 +236,7 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
            .AddSources(AttributesInHostSource ? [] : [AttributeSources])
            .IgnoreHelperSources()
            .WithAnalyzer<OperationHostAnalyzer>()
-           .AddReferences(FrameworkReferences)
+           .AddReferences([.. ReferenceAssemblies.AspNetCore])
            .AddReferences(
                 typeof(WebApplication).Assembly,
                 typeof(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder).Assembly,
@@ -269,22 +255,22 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
             );
 
     /// <summary>A server compilation running the controller generator instead of the Minimal API one.</summary>
-    protected TestProjectBuilder Controllers(Mediator mediator, MetadataReference contracts) =>
-        Server(mediator, contracts, withMinimalApi: false)
+    protected TestProjectBuilder Controllers(MetadataReference contracts) =>
+        Server(contracts, withMinimalApi: false)
            .WithGenerator<ControllerGenerator>()
            .AddReferences(typeof(Microsoft.AspNetCore.Mvc.ControllerBase).Assembly, typeof(Microsoft.AspNetCore.Mvc.JsonOptions).Assembly);
 
     /// <summary>A server compilation running the gRPC service generator.</summary>
-    protected TestProjectBuilder GrpcServer(Mediator mediator, MetadataReference contracts) =>
-        Server(mediator, contracts, withMinimalApi: false)
+    protected TestProjectBuilder GrpcServer(MetadataReference contracts) =>
+        Server(contracts, withMinimalApi: false)
            .WithGenerator<GrpcServiceGenerator>()
            .AddReferences(GrpcAssemblies)
            .AddReferences(typeof(Grpc.AspNetCore.Server.GrpcServiceOptions).Assembly);
 
 
     /// <summary>A server compilation running the GraphQL mutation generator.</summary>
-    protected TestProjectBuilder GraphQLServer(Mediator mediator, MetadataReference contracts) =>
-        Server(mediator, contracts, withMinimalApi: false)
+    protected TestProjectBuilder GraphQLServer(MetadataReference contracts) =>
+        Server(contracts, withMinimalApi: false)
            .WithGenerator<GraphQLMutationGenerator>()
            .AddReferences(
                 typeof(HotChocolate.Types.ExtendObjectTypeAttribute).Assembly,
@@ -306,8 +292,8 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
     ///     A server compilation running the proto-first gRPC generator, with Grpc.AspNetCore and, unless <paramref name="mapping" /> is false,
     ///     ZeroAlloc.Mapping (whose generator doesn't run here: the tests write out the methods it would generate).
     /// </summary>
-    protected TestProjectBuilder ProtoGrpcServer(Mediator mediator, MetadataReference contracts, bool mapping = true) =>
-        Server(mediator, contracts, withMinimalApi: false)
+    protected TestProjectBuilder ProtoGrpcServer(MetadataReference contracts, bool mapping = true) =>
+        Server(contracts, withMinimalApi: false)
            .WithGenerator<GrpcProtoServiceGenerator>()
            .AddReferences(
                 typeof(Grpc.Core.ServerCallContext).Assembly,

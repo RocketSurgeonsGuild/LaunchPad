@@ -9,12 +9,6 @@
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="$(SampleSource)Sample.Pages/Sample.Pages.csproj" />
-        <ProjectReference
-            Include="$(FoundationTests)TestSupport/TestSupport.csproj" />
-    </ItemGroup>
-    <ItemGroup>
-        <!-- the sample data and page checks the web sample tests share; TestSupport references no sample -->
-        <Compile Include="$(SharedTests)SampleData.cs" Link="Shared/SampleData.cs" />
-        <Compile Include="$(SharedTests)RocketIndexPage.cs" Link="Shared/RocketIndexPage.cs" />
+        <ProjectReference Include="../Sample.Testing/Sample.Testing.csproj" />
     </ItemGroup>
 </Project>
