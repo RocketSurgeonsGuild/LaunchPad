@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Net.ServerSentEvents;
@@ -14,6 +13,7 @@ using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.Producers.SignalR.Tests;
 
@@ -214,7 +214,7 @@ public class EventHostTests
     [NotInParallel(nameof(Should_Trace_An_Event_From_The_Request_To_The_Client))]
     public async Task Should_Trace_An_Event_From_The_Request_To_The_Client()
     {
-        using var spans = new Spans("Microsoft.AspNetCore", EventsInstrumentation.Name);
+        using var spans = new Spans("Microsoft.AspNetCore");
         await using var app = await Application.Start(
             map: app => app.MapPost("/hold", static (HttpContext context) => context.RequestServices.GetRequiredService<IEventPublisher>().PublishAsync(new CountdownHeld("weather")).AsTask())
         );
@@ -233,7 +233,7 @@ public class EventHostTests
         var attributes = ( await client.Next() ).Attributes;
         await ActivityContext.TryParse(attributes.GetProperty("traceparent").GetString(), null, out var received).Should().BeTrue();
         // The server ends its span after the client has its answer.
-        await spans.Ended(trace, 5);
+        await Wait.Until(() => spans.Of(trace).Count() >= 5, Cancellation);
         var server = spans.Of(trace).Single(z => z.Kind == ActivityKind.Server);
         var publish = spans.Of(trace).Single(z => z.Kind == ActivityKind.Producer);
         // One for each host that lists the event, over either transport.
@@ -328,33 +328,5 @@ public class EventHostTests
 
         await document.Should().NotContain("/events/");
         await document.Should().NotContain("/live/");
-    }
-
-    // Listeners are the process's, so a test looks only at the spans of its own trace.
-    private sealed class Spans : IDisposable
-    {
-        private readonly ConcurrentQueue<Activity> _ended = new();
-        private readonly ActivityListener _listener;
-
-        public Spans(params string[] sources)
-        {
-            _listener = new()
-            {
-                ShouldListenTo = z => sources.Contains(z.Name),
-                Sample = static (ref _) => ActivitySamplingResult.AllDataAndRecorded,
-                ActivityStopped = _ended.Enqueue,
-            };
-            ActivitySource.AddActivityListener(_listener);
-        }
-
-        public IEnumerable<Activity> Of(ActivityTraceId trace) => _ended.Where(z => z.TraceId == trace);
-
-        public async Task Ended(ActivityTraceId trace, int count)
-        {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-            while (Of(trace).Count() < count) await Task.Delay(10, timeout.Token);
-        }
-
-        public void Dispose() => _listener.Dispose();
     }
 }

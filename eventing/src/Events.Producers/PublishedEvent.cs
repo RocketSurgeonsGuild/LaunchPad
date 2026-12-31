@@ -31,6 +31,12 @@ public sealed record PublishedEvent<TEvent>
     public string? TraceState { get; init; }
 
     /// <summary>
+    ///     The object the application passed to its publish, or null when it passed none. An outbox that sends the event later has to keep what it
+    ///     needs of it.
+    /// </summary>
+    public EventPublishOptions? Options { get; init; }
+
+    /// <summary>
     ///     The event.
     /// </summary>
     public required TEvent Event { get; init; }

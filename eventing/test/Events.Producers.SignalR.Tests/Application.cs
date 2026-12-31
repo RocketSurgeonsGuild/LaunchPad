@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -47,21 +48,45 @@ internal static class Application
         return app;
     }
 
-    /// <summary>A SignalR client of an event host that is not connected yet, anonymous or as a user with a role.</summary>
-    public static HubConnection Client(this WebApplication app, string route, string? role = null, HttpTransportType transport = HttpTransportType.WebSockets, Action<IHubConnectionBuilder>? configure = null)
+    /// <summary>
+    ///     Puts another user in the context, as a middleware that adds claims does. ASP.NET Core calls it after authorization, or between
+    ///     authentication and authorization where the application says so.
+    /// </summary>
+    public static void ReplaceUser(WebApplication app, bool beforeAuthorization)
     {
+        if (beforeAuthorization) app.UseAuthentication();
+        app.Use(
+            (context, next) =>
+            {
+                context.User = new(context.User.Identities.Select(identity => new ClaimsIdentity(identity, [new("tenant", "guild")])));
+                return next(context);
+            }
+        );
+        if (beforeAuthorization) app.UseAuthorization();
+    }
+
+    /// <summary>A SignalR client of an event host that is not connected yet, anonymous or as a user with a role.</summary>
+    public static HubConnection Client(this WebApplication app, string route, string? role = null, HttpTransportType transport = HttpTransportType.WebSockets, Action<IHubConnectionBuilder>? configure = null, string? user = null, DateTimeOffset? expires = null)
+    {
+        Dictionary<string, string> headers = [];
+        if (role is { }) headers.Add("X-Role", role);
+        if (user is { }) headers.Add("X-User", user);
+        if (expires is { } time) headers.Add("X-Expires", time.ToString("O"));
         var server = app.GetTestServer();
         var builder = new HubConnectionBuilder().WithUrl(
             new Uri(server.BaseAddress, route),
             transport,
             options =>
             {
-                if (role is { }) options.Headers.Add("X-Role", role);
+                foreach (var (name, value) in headers) options.Headers.Add(name, value);
                 options.HttpMessageHandlerFactory = _ => server.CreateHandler();
                 options.WebSocketFactory = async (context, cancellationToken) =>
                 {
                     var client = server.CreateWebSocketClient();
-                    if (role is { }) client.ConfigureRequest = request => request.Headers["X-Role"] = role;
+                    client.ConfigureRequest = request =>
+                    {
+                        foreach (var (name, value) in headers) request.Headers[name] = value;
+                    };
                     return await client.ConnectAsync(context.Uri, cancellationToken);
                 };
             }
@@ -96,7 +121,7 @@ internal static class Application
         where TEvent : notnull
     {
         await using var scope = app.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(@event, Cancellation);
+        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(@event, cancellationToken: Cancellation);
     }
 
     private sealed class HeaderAuthenticationHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
@@ -106,7 +131,11 @@ internal static class Application
         {
             if (Request.Headers["X-Role"] is not [{ } role]) return Task.FromResult(AuthenticateResult.NoResult());
             var identity = new ClaimsIdentity([new(ClaimTypes.Name, "someone"), new(ClaimTypes.Role, role)], Scheme.Name);
-            return Task.FromResult(AuthenticateResult.Success(new(new(identity), Scheme.Name)));
+            if (Request.Headers["X-User"] is [{ } user]) identity.AddClaim(new("sub", user));
+            var properties = new AuthenticationProperties();
+            // It lets in who has expired already, as a bearer handler does for a few minutes.
+            if (Request.Headers["X-Expires"] is [{ } expires]) properties.ExpiresUtc = DateTimeOffset.Parse(expires, CultureInfo.InvariantCulture);
+            return Task.FromResult(AuthenticateResult.Success(new(new(identity), properties, Scheme.Name)));
         }
     }
 }

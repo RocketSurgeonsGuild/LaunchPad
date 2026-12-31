@@ -48,6 +48,7 @@ public static class InboxServiceCollectionExtensions
             ))
         {
             services.AddEventsTo<TContext>();
+            services.ConfigureDbContext<TContext>(static (provider, options) => RecordingLoggerFactory.Use(provider, options));
         }
 
         services.TryAddScoped<InboxScope<TContext>>();

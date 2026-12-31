@@ -162,7 +162,7 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
         {
             if (listing.Request is { } request)
             {
-                foreach (var registration in Receiving(host, listing, request)) yield return registration;
+                foreach (var registration in Receiving(host, listing, request, name)) yield return registration;
                 continue;
             }
 
@@ -191,7 +191,7 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
     }
 
     // The request is made by its own constructor, so nothing is found or created through reflection.
-    private static IEnumerable<CodeStatement> Receiving(EventHostModel host, EventListingModel listing, string request)
+    private static IEnumerable<CodeStatement> Receiving(EventHostModel host, EventListingModel listing, string request, string name)
     {
         var services = Id("services");
         yield return Statement(
@@ -215,6 +215,7 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
                 services,
                 Literal(listing.Name),
                 Literal(host.Subscription!),
+                Literal(name),
                 StaticLambda(
                     "provider",
                     Invoke(

@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Tests;
 using AmqpError = Amqp.Framing.Error;
 
 namespace Events.AzureServiceBus.Tests;
@@ -73,8 +74,14 @@ public class ReceivingTests(PostgreSql postgreSql)
         await Send(broker, message);
         await ( await broker.Settlement() ).Outcome.Should().BeEqualTo("abandoned");
         await saved.Task.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
-        // The outbox reads its table every 50 milliseconds.
-        await Task.Delay(500, Cancellation);
+        // What is committed after that is sent, so the outbox was read.
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync<MissionOutcome>(new Landed("40"), cancellationToken: Cancellation);
+            await scope.ServiceProvider.GetRequiredService<LaunchContext>().SaveChangesAsync(Cancellation);
+        }
+
+        await Wait.Until(() => broker.Messages.Any(sent => sent.Body.Contains("\"40\"", StringComparison.Ordinal)), Cancellation);
         await pusher.Pushed.IsEmpty.Should().BeTrue();
         await broker.Messages.Any(sent => sent.Topic == "countdown.held").Should().BeFalse();
 
@@ -129,7 +136,7 @@ public class ReceivingTests(PostgreSql postgreSql)
         for (var i = 0; i < 2; i++) await broker.Settlement();
         var last = await broker.Settlement();
 
-        await first.Reason.Should().BeEqualTo("System.InvalidOperationException: The database is away.");
+        await first.Reason.Should().BeEqualTo("System.InvalidOperationException");
         await last.Outcome.Should().BeEqualTo("completed");
         await last.DeliveryCount.Should().BeEqualTo(4);
         // 150, 300 and 600 milliseconds.
@@ -167,9 +174,9 @@ public class ReceivingTests(PostgreSql postgreSql)
     // None of these can be handled at any later delivery, and no handler sees them.
     [Test]
     [Arguments("Invalid", "Pad: ", """{"rocketId":"00000000-0000-0000-0000-000000000000","pad":"","window":"primary"}""", "RocketLaunched")]
-    [Arguments("Unreadable", "'<' is an invalid start of a value", "<launched/>", "RocketLaunched")]
+    [Arguments("Unreadable", "JsonException", "<launched/>", "RocketLaunched")]
     [Arguments("Unreadable", "The body of the message is null.", "null", "RocketLaunched")]
-    [Arguments("Unreadable", "The input does not contain any JSON tokens", "", "RocketLaunched")]
+    [Arguments("Unreadable", "JsonException", "", "RocketLaunched")]
     [Arguments("UnknownEvent", "The message carries RocketScrubbed, and not RocketLaunched.", "{}", "RocketScrubbed")]
     [Arguments("UnknownEvent", "The message doesn't say that it carries RocketLaunched.", "{}", null)]
     public async Task Should_Reject_What_No_Handler_Could_Handle(string reason, string description, string body, string? type)
@@ -219,8 +226,9 @@ public class ReceivingTests(PostgreSql postgreSql)
         await handling.Next();
 
         var stop = host.StopAsync(Cancellation);
+        // The host says so once the receiver was told to take no more, and right before it is asked to stop.
+        await Wait.Until(() => host.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping.IsCancellationRequested, Cancellation);
         await Send(broker, Message("late"));
-        await Task.Delay(500, Cancellation);
         await stop.IsCompleted.Should().BeFalse();
         await token.IsCancellationRequested.Should().BeFalse();
         finish.SetResult();
@@ -237,16 +245,17 @@ public class ReceivingTests(PostgreSql postgreSql)
         using var broker = new FakeServiceBus();
         using var host = await Start(broker, options => options.RetryDelay = TimeSpan.FromMinutes(5));
         var handling = host.Services.GetRequiredService<Handling>();
-        handling.Answer = (_, _) => Task.FromResult<Outcome>(new Retry());
+        handling.Answer = (handled, _) => Task.FromResult<Outcome>(handled.Message.Id == "waiting" ? new Retry() : new Done());
         await Send(broker, Message("waiting"));
         await handling.Next();
-        await Task.Delay(200, Cancellation);
-        await broker.AllSettled.Should().BeEmpty();
+        // One that comes later is settled before it.
+        await Send(broker, Message("next"));
+        await ( await broker.Settlement() ).MessageId.Should().BeEqualTo("next");
 
         await host.StopAsync(Cancellation);
 
         // Once: it must not come back to the application that is stopping, which would use up its deliveries.
-        await broker.AllSettled.Select(settled => $"{settled.Outcome} {settled.DeliveryCount}").Should().BeEquivalentTo(["abandoned 1"]);
+        await broker.AllSettled.Select(settled => $"{settled.Outcome} {settled.DeliveryCount}").Should().BeEquivalentTo(["completed 1", "abandoned 1"], CollectionOrdering.Matching);
     }
 
     // However long the broker takes to say that it has the event back, within what the receiver gives it.
@@ -325,10 +334,13 @@ public class ReceivingTests(PostgreSql postgreSql)
         using var host = await Start(broker, options => options.Receive = false);
 
         await Send(broker, Message("left"));
-        await Task.Delay(500, Cancellation);
+        // Another instance gets it, for the first time.
+        using var other = await Start(broker);
+        await ( await broker.Settlement() ).DeliveryCount.Should().BeEqualTo(1);
+        await other.Services.GetRequiredService<Handling>().All.Count.Should().BeEqualTo(1);
+        await other.StopAsync(Cancellation);
         await host.StopAsync(Cancellation);
 
-        await broker.AllSettled.Should().BeEmpty();
         await host.Services.GetRequiredService<Handling>().All.Should().BeEmpty();
     }
 

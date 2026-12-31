@@ -5,26 +5,34 @@ using Events.Producers.ServerSentEvents.Tests.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.AzureServiceBus.Tests;
 
 /// <summary>What the receiver does with one delivery when the client says something a broker can't be made to cause.</summary>
 public partial class SubscriptionReceiverTests
 {
+    private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
+
     [Test]
     public async Task Should_Not_Stop_A_Handler_For_A_Renewal_That_May_Work_The_Next_Time()
     {
-        await using var receiver = Receiver();
-        var (delivery, handler) = (new Delivery(DateTimeOffset.UtcNow.AddSeconds(30)), new Handler());
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        await using var receiver = Receiver(time);
+        var (delivery, handler) = (new Delivery(time.GetUtcNow().AddSeconds(30)), new Handler());
         var handled = receiver.HandleAsync(Subscription(handler), handler, delivery);
 
-        await delivery.LoseLock(new ServiceBusException("Away.", ServiceBusFailureReason.ServiceCommunicationProblem)).WaitAsync(TimeSpan.FromMilliseconds(200)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        _ = delivery.LoseLock(new ServiceBusException("Away.", ServiceBusFailureReason.ServiceCommunicationProblem));
+        // The lock isn't over before that, and another renewal can still come.
+        await Advance(time, 29);
         await handler.Token.IsCancellationRequested.Should().BeFalse();
         handler.Finish.SetResult(new Done());
         await handled;
@@ -47,6 +55,103 @@ public partial class SubscriptionReceiverTests
         await handler.Token.IsCancellationRequested.Should().BeTrue();
         // There is nothing to settle any more.
         await delivery.Settled.Should().BeNull();
+    }
+
+    // The client stops renewing the lock when its callback returns.
+    [Test]
+    public async Task Should_Keep_The_Lock_Of_An_Event_That_Waits_Out_Of_The_Way()
+    {
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        await using var receiver = Receiver(time, options => options.RetryDelay = TimeSpan.FromMinutes(4));
+        var (delivery, handler, locks) = (new Delivery(time.GetUtcNow().AddMinutes(1)), new Handler(), new Locks());
+        handler.Finish.SetResult(new Retry());
+
+        await receiver.HandleAsync(Subscription(handler), handler, delivery, new(1, locks)).WaitAsync(TimeSpan.FromSeconds(20));
+
+        await Advance(time, 239);
+        await delivery.Settled.Should().BeNull();
+        await locks.Renewed.Should().BeGreaterThan(3);
+        time.Advance(TimeSpan.FromSeconds(1));
+        await Wait.Until(() => delivery.Settled is "abandoned", Cancellation);
+    }
+
+    [Test]
+    public async Task Should_Leave_An_Event_That_Waits_To_The_Broker_When_Its_Lock_Is_Lost()
+    {
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        await using var receiver = Receiver(time, options => options.RetryDelay = TimeSpan.FromMinutes(4));
+        var (delivery, handler) = (new Delivery(time.GetUtcNow().AddMinutes(1)), new Handler());
+        var places = new WaitingPlaces(1, new Locks { Error = new ServiceBusException("Gone.", ServiceBusFailureReason.MessageLockLost) });
+        handler.Finish.SetResult(new Retry());
+
+        await receiver.HandleAsync(Subscription(handler), handler, delivery, places).WaitAsync(TimeSpan.FromSeconds(20));
+
+        await Advance(time, 300);
+        // Its place is free again.
+        await Wait.Until(places.TryTake, Cancellation);
+        await delivery.Settled.Should().BeNull();
+    }
+
+    // With no place left it waits where it was handled, as every event does when the application says so.
+    [Test]
+    public async Task Should_Hold_An_Event_That_Waits_Where_No_Place_Is_Left()
+    {
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        await using var receiver = Receiver(time, options => options.RetryDelay = TimeSpan.FromMinutes(4));
+        var places = new WaitingPlaces(1, new Locks());
+        var (first, second, handler) = (new Delivery(time.GetUtcNow().AddMinutes(10)), new Delivery(time.GetUtcNow().AddMinutes(10)), new Handler());
+        handler.Finish.SetResult(new Retry());
+
+        await receiver.HandleAsync(Subscription(handler), handler, first, places).WaitAsync(TimeSpan.FromSeconds(20));
+        var handled = receiver.HandleAsync(Subscription(handler), handler, second, places);
+        await Advance(time, 60);
+        await handled.IsCompleted.Should().BeFalse();
+
+        // Both are given back at once when the application stops.
+        await receiver.StoppingAsync(CancellationToken.None);
+        await receiver.StopAsync(CancellationToken.None);
+        await first.Settled.Should().BeEqualTo("abandoned");
+        await handled.WaitAsync(TimeSpan.FromSeconds(20));
+        await second.Settled.Should().BeEqualTo("abandoned");
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Should_Say_When_A_Handler_Goes_On_After_Its_Time(bool stops)
+    {
+        var (time, log) = (new FakeTimeProvider(), new TestLogs());
+        await using var receiver = Receiver(time, options => options.MaxHandlingTime = TimeSpan.FromMinutes(2), log.For<EventDeliveryHandler>());
+        var (delivery, handler) = (new Delivery(DateTimeOffset.UtcNow.AddHours(1)), new Handler { IgnoresItsToken = !stops });
+        var handled = receiver.HandleAsync(Subscription(handler), handler, delivery);
+
+        time.Advance(TimeSpan.FromMinutes(2));
+        await handler.Token.IsCancellationRequested.Should().BeTrue();
+        if (stops) await Wait.Until(() => log.Entries.Count == 1, Cancellation);
+        time.Advance(TimeSpan.FromSeconds(5));
+
+        await log.Entries.Count(record => record.Level == LogLevel.Error && record.Message.StartsWith("The handler of RocketLaunched (1) goes on although its time of \"00:02:00\" is over", StringComparison.Ordinal)).Should().BeEqualTo(stops ? 0 : 1);
+        handler.Finish.TrySetResult(new Done());
+        await receiver.DisposeAsync();
+        await handled.WaitAsync(TimeSpan.FromSeconds(20));
+    }
+
+    // Whoever can read the queue isn't always who can read the log.
+    [Test]
+    public async Task Should_Give_A_Message_The_Type_Of_An_Exception_Only()
+    {
+        var log = new TestLogs();
+        await using var receiver = Receiver(configure: options => options.RetryDelay = TimeSpan.Zero, log: log.For<EventDeliveryHandler>());
+        var (failed, asked, failing, asking) = (new Delivery(DateTimeOffset.UtcNow.AddHours(1)), new Delivery(DateTimeOffset.UtcNow.AddHours(1)), new Handler(), new Handler());
+        failing.Finish.SetException(new InvalidOperationException("Password=secret"));
+        asking.Finish.SetResult(new Retry { Reason = "The pad is closed." });
+
+        await receiver.HandleAsync(Subscription(failing), failing, failed);
+        await receiver.HandleAsync(Subscription(asking), asking, asked);
+
+        await failed.Reason.Should().BeEqualTo("System.InvalidOperationException");
+        await asked.Reason.Should().BeEqualTo("The pad is closed.");
+        await log.Entries.Any(record => record.Level == LogLevel.Error && record.Exception?.Message == "Password=secret").Should().BeTrue();
     }
 
     // As when another service fails to start after this one has: the host is disposed, and never stopped.
@@ -76,7 +181,7 @@ public partial class SubscriptionReceiverTests
         services.AddEventHost(new("LaunchReceipts", [new() { EventType = typeof(RocketLaunched), Name = "RocketLaunched", DocumentName = "internal", Direction = EventDirection.Receive }]));
         services.AddReceivedEvent<RocketLaunched, OnRocketLaunched.Message>();
         services.AddInboxEvent<LaunchContext, OnRocketLaunched.Message>("launch-control", "RocketLaunched");
-        services.AddAzureServiceBusSubscription("RocketLaunched", "launch-control", static _ => new Handler());
+        services.AddAzureServiceBusSubscription("RocketLaunched", "launch-control", "Tests.LaunchEvents", static _ => new Handler());
 
         await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         await provider.GetServices<IHostedService>().Select(service => service.GetType().Name).Should().BeEquivalentTo(["InboxBackgroundService", "SubscriptionReceiver", "TopicCreator"]);
@@ -85,18 +190,33 @@ public partial class SubscriptionReceiverTests
         await scope.ServiceProvider.GetService<IEventPublisher>().Should().BeNull();
     }
 
-    private static SubscriptionReceiver Receiver() =>
-        new(
-            Options.Create(new AzureServiceBusOptions()),
+    private static SubscriptionReceiver Receiver(TimeProvider? time = null, Action<AzureServiceBusOptions>? configure = null, ILogger<EventDeliveryHandler>? log = null)
+    {
+        var options = new AzureServiceBusOptions();
+        configure?.Invoke(options);
+        time ??= TimeProvider.System;
+        return new(
+            Options.Create(options),
             [],
             [],
-            new(Options.Create(new AzureServiceBusOptions()), TimeProvider.System, NullLogger<EventDeliveryHandler>.Instance),
+            new(Options.Create(options), time, log ?? NullLogger<EventDeliveryHandler>.Instance),
             new ServiceCollection().BuildServiceProvider(),
-            TimeProvider.System,
+            time,
             NullLogger<SubscriptionReceiver>.Instance
         );
+    }
 
-    private static EventSubscription Subscription(IEventReceiver receiver) => new("RocketLaunched", "launch-control", _ => receiver);
+    // What waits for the time goes on elsewhere, and has to begin its next wait before more of it passes.
+    private static async Task Advance(FakeTimeProvider time, int seconds)
+    {
+        for (var i = 0; i < seconds; i++)
+        {
+            time.Advance(TimeSpan.FromSeconds(1));
+            await Task.Delay(2);
+        }
+    }
+
+    private static EventSubscription Subscription(IEventReceiver receiver) => new("RocketLaunched", "launch-control", "Tests.LaunchEvents", _ => receiver);
 
     private sealed class Handler : IEventReceiver
     {
@@ -104,10 +224,25 @@ public partial class SubscriptionReceiverTests
 
         public CancellationToken Token { get; private set; }
 
+        public bool IgnoresItsToken { get; init; }
+
         public async ValueTask<Outcome> ReceiveAsync(IncomingEvent incoming, CancellationToken cancellationToken)
         {
             Token = cancellationToken;
-            return await Finish.Task.WaitAsync(cancellationToken);
+            return await Finish.Task.WaitAsync(IgnoresItsToken ? CancellationToken.None : cancellationToken);
+        }
+    }
+
+    private sealed class Locks : ServiceBusReceiver
+    {
+        public int Renewed { get; private set; }
+
+        public Exception? Error { get; init; }
+
+        public override Task RenewMessageLockAsync(ServiceBusReceivedMessage message, CancellationToken cancellationToken = default)
+        {
+            Renewed++;
+            return Error is { } ? Task.FromException(Error) : Task.CompletedTask;
         }
     }
 
@@ -119,12 +254,17 @@ public partial class SubscriptionReceiverTests
     {
         public string? Settled { get; private set; }
 
+        public object? Reason { get; private set; }
+
         public Task LoseLock(Exception exception) => OnMessageLockLostAsync(new(Message, exception));
 
         public override Task CompleteMessageAsync(ServiceBusReceivedMessage message, CancellationToken cancellationToken = default) => Settle("completed");
 
-        public override Task AbandonMessageAsync(ServiceBusReceivedMessage message, IDictionary<string, object>? propertiesToModify = null, CancellationToken cancellationToken = default) =>
-            Settle("abandoned");
+        public override Task AbandonMessageAsync(ServiceBusReceivedMessage message, IDictionary<string, object>? propertiesToModify = null, CancellationToken cancellationToken = default)
+        {
+            Reason = propertiesToModify?["launchpad_retryReason"];
+            return Settle("abandoned");
+        }
 
         private Task Settle(string how)
         {

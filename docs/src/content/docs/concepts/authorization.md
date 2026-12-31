@@ -328,7 +328,8 @@ reference it in the application, beside the package for ASP.NET Core:
   that overrides `OnRequestAsync` and doesn't call its base has no caller, and guarded requests are refused.
 - **An `ICallerProvider` of your own decides here too.** It is asked in the scope of each operation, also over a WebSocket, and whom it names is the
   caller. Where it answers null there is no caller: the user of the connection doesn't take its place. One that wraps LaunchPad's gets that user from it.
-- **A subscription keeps the user it began with**, also after their token expired. Close the connection to end it.
+- **A subscription keeps the user it began with**, also after their token expired. Close the connection to end it. An
+  [event host](../events/#who-receives-an-event) does that itself.
 - **A data loader with a service scope of its own has no caller**, and HotChocolate's `[DataLoader]` methods have one unless they say
   `ServiceScope = DataLoaderServiceScope.OriginalScope`. Set that on one that sends guarded requests.
 - **Take `ISender` as a parameter of the field's method, not in the constructor of its class.** HotChocolate makes a resolver class once, with the

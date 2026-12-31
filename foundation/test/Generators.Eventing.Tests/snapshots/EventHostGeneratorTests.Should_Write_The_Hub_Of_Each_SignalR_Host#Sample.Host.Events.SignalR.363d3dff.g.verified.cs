@@ -39,7 +39,11 @@ namespace Sample.Host
         public static IEndpointConventionBuilder MapEvents(this IEndpointRouteBuilder endpoints)
         {
             ArgumentNullException.ThrowIfNull(endpoints);
-            var endpoint = global::Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalREventHost.MapHub<__Hub>(endpoints, "/live/v1/events", __Metadata, static options => ConfigureConnections(options));
+            var endpoint = global::Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalREventHost.MapHub<__Hub>(endpoints, "/live/v1/events", __Metadata, static options =>
+            {
+                options.CloseOnAuthenticationExpiration = false;
+                ConfigureConnections(options);
+            });
             endpoint.AllowAnonymous();
             ConfigureEndpoint(endpoint);
             return endpoint;

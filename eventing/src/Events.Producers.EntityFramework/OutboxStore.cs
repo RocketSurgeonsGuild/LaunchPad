@@ -153,6 +153,22 @@ internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes, EventsD
         );
     }
 
+    // The index on RefusedAt and Sequence has all of it, so no more than the counted rows is read, and of the first event its row.
+    public Task<OutboxBacklog> MeasureAsync(int most, CancellationToken cancellationToken) =>
+        WithContextAsync(
+            async (context, token) =>
+            {
+                var waiting = Messages(context).AsNoTracking().Where(message => message.RefusedAt == null);
+                var oldest = await waiting.OrderBy(message => message.Sequence).Select(message => (DateTime?)message.Time).FirstOrDefaultAsync(token).ConfigureAwait(false);
+                return new OutboxBacklog(
+                    oldest is null ? 0 : await waiting.OrderBy(message => message.Sequence).Take(most).CountAsync(token).ConfigureAwait(false),
+                    oldest,
+                    await Messages(context).AsNoTracking().Where(message => message.RefusedAt != null).OrderBy(message => message.RefusedAt).Take(most).CountAsync(token).ConfigureAwait(false)
+                );
+            },
+            cancellationToken
+        );
+
     // By their keys, as DeleteAsync does it.
     private async Task<int> ChangeRefusedAsync(
         Func<IQueryable<OutboxMessage>, IQueryable<OutboxMessage>> which,

@@ -211,6 +211,8 @@ internal sealed partial class OutboxSender(
             {
                 LogRefused(e, route.EventName, events[next].Id, route.EventHost);
                 await store.RefuseAsync(messages[next], e.Message, CancellationToken.None).ConfigureAwait(false);
+                // Not before, as the broker is asked again if the outbox can't be told.
+                SendingInstrumentation.RecordRefusal(route);
                 next++;
                 continue;
             }

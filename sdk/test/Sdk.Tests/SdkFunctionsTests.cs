@@ -50,8 +50,10 @@ public class SdkFunctionsTests(string targetFramework)
         await Send(client, "payment.refused", "done");
         await Send(client, "by.hand", "done");
         await host.Until(() => broker.AllSettled.Count >= 11, Cancellation);
-        // Nothing is received a second time, by the triggers or by the receiver of an application that is always running.
-        await Task.Delay(TimeSpan.FromSeconds(2), Cancellation);
+        // What comes next is the next event, so nothing was received a second time, by the triggers or by the receiver of an application that is
+        // always running.
+        await Send(client, "payment.settled", "next");
+        await host.Until(() => broker.AllSettled.Any(settled => settled.MessageId == "next"), Cancellation);
 
         await broker.AllSettled.Select(settled => $"{settled.Subscription} {settled.MessageId} {settled.DeliveryCount} {settled.Outcome} {settled.Reason} {settled.Description?.Split(':')[0]}".Trim())
                     .Should()
@@ -60,7 +62,7 @@ public class SdkFunctionsTests(string targetFramework)
                              "payment.settled/Subscriptions/billing done 1 completed",
                              "payment.settled/Subscriptions/billing retry 1 abandoned later",
                              "payment.settled/Subscriptions/billing retry 2 completed",
-                             "payment.settled/Subscriptions/billing throw 1 abandoned System.InvalidOperationException: The database is away.",
+                             "payment.settled/Subscriptions/billing throw 1 abandoned System.InvalidOperationException",
                              "payment.settled/Subscriptions/billing throw 2 completed",
                              "payment.settled/Subscriptions/billing reject 1 dead-lettered No such payment It was never made.",
                              "payment.settled/Subscriptions/billing invalid 1 dead-lettered Invalid What",
@@ -68,13 +70,14 @@ public class SdkFunctionsTests(string targetFramework)
                              "payment.settled/Subscriptions/billing unknown 1 dead-lettered UnknownEvent The message carries payment.lost, and not payment.settled.",
                              "payment.refused/Subscriptions/ledger done 1 completed",
                              "by.hand/Subscriptions/hand done 1 completed",
+                             "payment.settled/Subscriptions/billing next 1 completed",
                          ]
                      );
         var lines = Read(written);
         await lines.Should().Contain("""own {"what":"done"}""");
         await lines.Where(line => line.StartsWith("handled", StringComparison.Ordinal))
                    .Should()
-                   .BeEquivalentTo(["handled PaymentSettled done", "handled PaymentSettled retry", "handled PaymentSettled retry", "handled PaymentSettled throw", "handled PaymentSettled throw", "handled PaymentSettled reject", "handled PaymentRefused done"]);
+                   .BeEquivalentTo(["handled PaymentSettled done", "handled PaymentSettled retry", "handled PaymentSettled retry", "handled PaymentSettled throw", "handled PaymentSettled throw", "handled PaymentSettled reject", "handled PaymentRefused done", "handled PaymentSettled next"]);
         await lines.Where(line => line.StartsWith("span", StringComparison.Ordinal))
                    .Should()
                    .Contain($"span process payment.settled {Trace} {Parent} 2 done");
@@ -146,12 +149,20 @@ public class SdkFunctionsTests(string targetFramework)
         await using var client = new ServiceBusClient(broker.ConnectionString);
         await Send(client, "payment.settled", "done");
         var written = Path.Combine(tree.Directory, $"{Guid.NewGuid():n}.txt");
-        await using var host = Start(tree, broker, written, ("OTHER_EXECUTOR", "true"));
-
-        await host.Until(() => host.Output.Contains("the worker doesn't use LaunchPad's executor", StringComparison.Ordinal), Cancellation);
-        await Task.Delay(TimeSpan.FromSeconds(3), Cancellation);
+        await using (var host = Start(tree, broker, written, ("OTHER_EXECUTOR", "true")))
+        {
+            // The host starts without functions then, and stops by itself. Until it has, it could still take the event.
+            await host.Exit(Cancellation);
+            await host.Output.Should().Contain("the worker doesn't use LaunchPad's executor");
+        }
 
         await broker.AllSettled.IsEmpty.Should().BeTrue();
+
+        // The application that does start gets the event, for the first time.
+        await using var next = Start(tree, broker, written);
+        await next.Until(() => !broker.AllSettled.IsEmpty, Cancellation);
+        await broker.AllSettled.Single().DeliveryCount.Should().BeEqualTo(1);
+        await Read(written).Should().Contain("handled PaymentSettled done");
     }
 
     private static FunctionsHost Start(SdkTree tree, FakeServiceBus broker, string written, params (string Name, string Value)[] settings) =>

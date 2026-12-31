@@ -9,12 +9,13 @@
 using Joinery.Dovetail;
 using Joinery.Dovetail.Joints;
 using OpenTelemetry;
+using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
 namespace Rocket.Surgery.LaunchPad.Foundation.Generated;
 
 /// <summary>
-///     Adds the traces of events to OpenTelemetry: publishing one, and each event host that sends it.
+///     Adds the traces and metrics of events to OpenTelemetry: publishing one, each event host that sends it and each delivery that is handled.
 /// </summary>
 [global::System.CodeDom.Compiler.GeneratedCode("LaunchPad", "generated"), global::Microsoft.CodeAnalysis.EmbeddedAttribute, global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 [global::Joinery.Dovetail.Attributes.DovetailExport, global::Joinery.Dovetail.Attributes.DovetailCategory(global::Joinery.Dovetail.DovetailCategory.Core)]
@@ -23,5 +24,6 @@ internal sealed class LaunchPadEventsInstrumentationJoint : IOpenTelemetryJoint
     public void Register(IDovetailContext context, IOpenTelemetryBuilder builder)
     {
         builder.WithTracing(static tracing => tracing.AddSource(global::Rocket.Surgery.LaunchPad.Events.EventsInstrumentation.Name));
+        builder.WithMetrics(static metrics => metrics.AddMeter(global::Rocket.Surgery.LaunchPad.Events.EventsInstrumentation.Name));
     }
 }
