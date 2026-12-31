@@ -7,6 +7,7 @@ using HotChocolate.Execution;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Rocket.Surgery.LaunchPad.Authorization;
 using Rocket.Surgery.LaunchPad.Authorization.HotChocolate;
@@ -248,6 +249,29 @@ public class WebSocketCallerTests
         await ( await alice.Execute(scrub) ).Answer("scrubLaunch").Should().BeEqualTo("UNAUTHENTICATED");
     }
 
+    /// <summary>
+    ///     A server without <c>Rocket.Surgery.LaunchPad.Authorization.AspNetCore</c>: the user of the connection is the caller where there is nobody to
+    ///     ask, and never in place of whom the application's own provider names.
+    /// </summary>
+    [Test]
+    [Arguments(false, null, "true", "FORBIDDEN", "UNAUTHENTICATED")]
+    [Arguments(true, null, "UNAUTHENTICATED", "UNAUTHENTICATED", "UNAUTHENTICATED")]
+    [Arguments(true, Application.Dana, "FORBIDDEN", "FORBIDDEN", "FORBIDDEN")]
+    [Arguments(true, Application.Alice, "true", "true", "true")]
+    public async Task Should_Have_The_User_Of_The_Connection_Only_Where_No_Provider_Is_Registered(bool hasOwn, string? caller, string toAlice, string toBob, string toNobody)
+    {
+        await using var app = await Application.Start(
+            configure: builder => builder.Host.UseServiceProviderFactory(new WithoutLaunchPadsProvider(hasOwn ? new OwnProvider(caller) : null))
+        );
+
+        foreach (var (user, answer) in ((string?, string)[])[(Application.Alice, toAlice), (Application.Bob, toBob), (null, toNobody)])
+        {
+            await using var connection = await Connection.Open(app, user);
+            // Its handler injects no provider, which this server doesn't have.
+            await ( await connection.Execute("mutation { scrubLaunch(request: { rocket: \"Falcon\" }) }") ).Answer("scrubLaunch").Should().BeEqualTo(answer);
+        }
+    }
+
     private sealed class Around(ICallerProvider inner, bool refuses) : ICallerProvider
     {
         public async ValueTask<ClaimsPrincipal?> GetCallerAsync(CancellationToken cancellationToken) =>
@@ -264,6 +288,18 @@ public class WebSocketCallerTests
             var inner = services.Single(static it => it.ServiceType == typeof(ICallerProvider));
             services.Remove(inner);
             services.AddScoped(provider => decorate((ICallerProvider)inner.ImplementationFactory!(provider)));
+            return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        }
+    }
+
+    private sealed class WithoutLaunchPadsProvider(ICallerProvider? own) : IServiceProviderFactory<IServiceCollection>
+    {
+        public IServiceCollection CreateBuilder(IServiceCollection services) => services;
+
+        public IServiceProvider CreateServiceProvider(IServiceCollection services)
+        {
+            services.RemoveAll<ITransportCaller>().RemoveAll<ICallerProvider>();
+            if (own is { }) services.AddSingleton(own);
             return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         }
     }
