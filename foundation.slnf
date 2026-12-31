@@ -23,6 +23,7 @@
       "foundation\\test\\Authorization.Tests.Unchecked\\Authorization.Tests.Unchecked.csproj",
       "foundation\\test\\Authorization.Tests\\Authorization.Tests.csproj",
       "foundation\\test\\Builds.TestSupport\\Builds.TestSupport.csproj",
+      "foundation\\test\\Extensions.Tests\\Extensions.Tests.csproj",
       "foundation\\test\\Generators.Helpers.Tests\\Generators.Helpers.Tests.csproj",
       "foundation\\test\\Hosting.Tests\\Hosting.Tests.csproj",
       "foundation\\test\\Idempotency.AspNetCore.Tests\\Idempotency.AspNetCore.Tests.csproj",

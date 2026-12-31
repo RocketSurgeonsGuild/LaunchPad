@@ -33,10 +33,12 @@ An event is a type of its own that says something happened. An application decla
 - Keryx needs no change and no release. The derived type is in the same assembly as its handler, as [ADR-0012](0012-keryx-is-the-mediator.md) asks of every request.
 - The application writes one line for each event it receives. LaunchPad can offer it as a code fix.
 - Keryx makes a derived type with no handler, or with two, a build error. It knows nothing of events, so LaunchPad reports an event the host lists that has no derived type, or more than one.
-- `Received<TEvent>` implements a Keryx interface, so it is the first type of a LaunchPad package that depends on Keryx. It goes in a small package of its own, so that an application that only sends events doesn't get Keryx.
+- `Received<TEvent>` implements a Keryx interface, so it is the first type of a LaunchPad package that depends on Keryx. It goes in the package for receiving, `Events.Consumers`, with all that only receives: the outcome union, what a transport hands a received event to, and what an inbox implements. An application that only sends events gets neither that package nor Keryx.
 - LaunchPad's validator behavior answers the outcome union's reject case for an invalid received event, where an operation's response has an `UnprocessableEntity` case.
 - The research behind this is in [`docs/design/asyncapi-research.md`](../design/asyncapi-research.md), and the design in [`docs/design/events.md`](../design/events.md).
 
 ## Amended
 
 Amended 2026-12-23: the Keryx request of a received event is a sealed type the application derives from LaunchPad's `Received<TEvent>`. This ADR first chose a generic `Received<TEvent>` in Keryx itself, which is now the first of the rejected ways above to handle a received event. The rest of the decision stands.
+
+Amended 2026-12-30: [ADR-0024](0024-event-packages-are-split-by-direction.md) says which packages the events come in. Keryx is a dependency of `Events.Consumers`, which this ADR first called a small package for `Received<TEvent>` alone. It has the rest of the receiving side too.

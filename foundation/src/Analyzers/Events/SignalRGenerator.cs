@@ -13,7 +13,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Events;
 /// </summary>
 /// <remarks>
 ///     The hub has no methods, so a client can't call the server over it, and it is not a <c>Hub&lt;T&gt;</c>, which native AOT doesn't
-///     support: the methods of the clients are called by name. The runtime half is Rocket.Surgery.LaunchPad.SignalR.
+///     support: the methods of the clients are called by name. The runtime half is Rocket.Surgery.LaunchPad.Events.Producers.SignalR.
 /// </remarks>
 [Generator]
 public sealed class SignalRGenerator : IIncrementalGenerator
@@ -122,7 +122,7 @@ public sealed class SignalRGenerator : IIncrementalGenerator
     {
         var services = Id("services");
         yield return ThrowIfNull("services");
-        yield return Statement(Invoke(Member($"{Events}.EventServiceCollectionExtensions", "AddLaunchPadEvents"), services));
+        yield return Statement(Invoke(Member($"{Events}.EventPublisherServiceCollectionExtensions", "AddLaunchPadEvents"), services));
         yield return EventHostDescriptionEmit.Register(services);
         yield return Statement(Invoke(GenericMember(Name(Runtime), "AddHub", Type(Hub)), services));
         foreach (var listing in host.Events)

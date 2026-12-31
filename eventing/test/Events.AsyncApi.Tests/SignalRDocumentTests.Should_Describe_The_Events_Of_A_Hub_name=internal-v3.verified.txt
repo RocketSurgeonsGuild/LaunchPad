@@ -1,0 +1,250 @@
+﻿{
+  asyncapi: 3.1.0,
+  info: {
+    title: Events.AsyncApi.Tests | internal-v3,
+    version: 1.0.0
+  },
+  id: urn:internal-v3,
+  defaultContentType: application/json,
+  servers: {
+    sse: {
+      host: localhost,
+      protocol: sse
+    },
+    wss: {
+      host: localhost,
+      protocol: wss
+    }
+  },
+  channels: {
+    PadLogEvents: {
+      address: /events/pad-log,
+      messages: {
+        countdown.held: {
+          payload: {
+            $ref: #/components/schemas/countdownHeld
+          },
+          contentType: application/json,
+          name: countdown.held,
+          description: The countdown stopped.,
+          bindings: {
+            x-sse: {
+              event: countdown.held
+            }
+          }
+        }
+      },
+      description: What the pad's log shows.,
+      servers: [
+        {
+          $ref: #/servers/sse
+        }
+      ],
+      bindings: {
+        x-sse: {
+          method: GET,
+          contentType: text/event-stream
+        }
+      }
+    },
+    PadUpdates: {
+      address: /events/pad-updates,
+      messages: {
+        countdown.held: {
+          headers: {
+            type: object,
+            properties: {
+              id: {
+                type: string,
+                description: The ID of the publish, the same on every event host.
+              },
+              type: {
+                type: string,
+                const: countdown.held
+              },
+              time: {
+                type: string,
+                format: date-time,
+                description: When the event was published.
+              },
+              traceparent: {
+                type: string,
+                description: The trace the event was published in, if there was one.
+              }
+            },
+            required: [
+              id,
+              type,
+              time
+            ]
+          },
+          payload: {
+            $ref: #/components/schemas/countdownHeld
+          },
+          contentType: application/json,
+          name: countdown.held,
+          description: The countdown stopped.,
+          bindings: {
+            x-signalr: {
+              method: countdown.held,
+              arguments: [
+                payload,
+                headers
+              ]
+            }
+          }
+        },
+        MissionOutcome: {
+          headers: {
+            type: object,
+            properties: {
+              id: {
+                type: string,
+                description: The ID of the publish, the same on every event host.
+              },
+              type: {
+                type: string,
+                const: MissionOutcome
+              },
+              time: {
+                type: string,
+                format: date-time,
+                description: When the event was published.
+              },
+              traceparent: {
+                type: string,
+                description: The trace the event was published in, if there was one.
+              }
+            },
+            required: [
+              id,
+              type,
+              time
+            ]
+          },
+          payload: {
+            $ref: #/components/schemas/missionOutcome
+          },
+          contentType: application/json,
+          name: MissionOutcome,
+          description: How a mission ended.,
+          bindings: {
+            x-signalr: {
+              method: MissionOutcome,
+              arguments: [
+                payload,
+                headers
+              ]
+            }
+          }
+        }
+      },
+      description: What the pad's screens show.,
+      servers: [
+        {
+          $ref: #/servers/wss
+        }
+      ],
+      bindings: {
+        x-signalr: {
+          protocols: [
+            json
+          ]
+        }
+      }
+    }
+  },
+  operations: {
+    PadLogEvents.send.countdown.held: {
+      action: send,
+      channel: {
+        $ref: #/channels/PadLogEvents
+      },
+      description: The countdown stopped.,
+      messages: [
+        {
+          $ref: #/channels/PadLogEvents/messages/countdown.held
+        }
+      ]
+    },
+    PadUpdates.send.countdown.held: {
+      action: send,
+      channel: {
+        $ref: #/channels/PadUpdates
+      },
+      description: The countdown stopped.,
+      messages: [
+        {
+          $ref: #/channels/PadUpdates/messages/countdown.held
+        }
+      ]
+    },
+    PadUpdates.send.MissionOutcome: {
+      action: send,
+      channel: {
+        $ref: #/channels/PadUpdates
+      },
+      description: How a mission ended.,
+      messages: [
+        {
+          $ref: #/channels/PadUpdates/messages/MissionOutcome
+        }
+      ]
+    }
+  },
+  components: {
+    schemas: {
+      countdownHeld: {
+        type: object,
+        description: The countdown stopped.,
+        required: [
+          reason
+        ],
+        properties: {
+          reason: {
+            type: string
+          }
+        }
+      },
+      landed: {
+        type: object,
+        required: [
+          site
+        ],
+        properties: {
+          site: {
+            type: string
+          }
+        }
+      },
+      lost: {
+        type: object,
+        required: [
+          lastContact,
+          altitude
+        ],
+        properties: {
+          lastContact: {
+            type: string
+          },
+          altitude: {
+            type: integer,
+            format: int32
+          }
+        }
+      },
+      missionOutcome: {
+        type: object,
+        description: How a mission ended.,
+        anyOf: [
+          {
+            $ref: #/components/schemas/landed
+          },
+          {
+            $ref: #/components/schemas/lost
+          }
+        ]
+      }
+    }
+  }
+}

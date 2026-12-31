@@ -25,3 +25,7 @@ LaunchPad sends and receives Azure Service Bus events with its own code on Micro
 - LaunchPad owns the edge cases a library would hide: the lease, retries that fit inside it, broker outages that must not count against an event, shutdown and trace context.
 - Nothing on Entity Framework Core supports native AOT, because its own support is experimental: not the outbox, so no Service Bus publish, and not the inbox. The inbox is on by default and an event host can turn it off, so a receive-only service can run under native AOT if its handlers are safe to run twice.
 - The outbox and inbox are a package of their own, not tied to Service Bus, so a later broker reuses them.
+
+## Amended
+
+Amended 2026-12-30: the outbox and the inbox are no longer to be one package. [ADR-0024](0024-event-packages-are-split-by-direction.md) splits them, and Azure Service Bus, by direction, with a base package for what both share. The rest of the decision stands.
