@@ -581,6 +581,28 @@
           atlasV
         ]
       },
+      UnauthorizedProblem: {
+        allOf: [
+          {
+            $ref: #/components/schemas/ProblemDetails
+          },
+          {
+            properties: {
+              case: {
+                enum: [
+                  Unauthorized
+                ],
+                type: string
+              }
+            },
+            required: [
+              case
+            ],
+            type: object
+          }
+        ],
+        description: The caller isn't authenticated. HTTP 401, gRPC Unauthenticated, GraphQL UNAUTHENTICATED.
+      },
       UnprocessableEntityProblem: {
         allOf: [
           {
@@ -686,6 +708,13 @@
         ],
         type: object
       }
+    },
+    securitySchemes: {
+      Bearer: {
+        description: A bearer token.,
+        scheme: bearer,
+        type: http
+      }
     }
   },
   info: {
@@ -766,6 +795,54 @@
             },
             description: Bad Request
           },
+          401: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            }
+          },
+          403: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Forbidden
+          },
           422: {
             content: {
               application/problem+json: {
@@ -787,6 +864,13 @@
             description: Unprocessable Entity
           }
         },
+        security: [
+          {
+            Bearer: [
+              launch-records:read
+            ]
+          }
+        ],
         summary: Search for launch records,
         tags: [
           LaunchRecord
@@ -854,6 +938,54 @@
             },
             description: Bad Request
           },
+          401: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            }
+          },
+          403: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Forbidden
+          },
           404: {
             content: {
               application/problem+json: {
@@ -915,6 +1047,13 @@
             description: Unprocessable Entity
           }
         },
+        security: [
+          {
+            Bearer: [
+              launch-records:write
+            ]
+          }
+        ],
         summary: Create a new launch record,
         tags: [
           LaunchRecord
@@ -956,6 +1095,34 @@
               }
             },
             description: Bad Request
+          },
+          401: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            }
           },
           403: {
             content: {
@@ -1018,6 +1185,13 @@
             description: Unprocessable Entity
           }
         },
+        security: [
+          {
+            Bearer: [
+              launch-records:write
+            ]
+          }
+        ],
         summary: Remove a launch record,
         tags: [
           LaunchRecord
@@ -1096,6 +1270,54 @@
             },
             description: Bad Request
           },
+          401: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            }
+          },
+          403: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Forbidden
+          },
           404: {
             content: {
               application/problem+json: {
@@ -1137,6 +1359,13 @@
             description: Unprocessable Entity
           }
         },
+        security: [
+          {
+            Bearer: [
+              launch-records:read
+            ]
+          }
+        ],
         summary: Load details of a specific launch record,
         tags: [
           LaunchRecord
@@ -1212,6 +1441,54 @@
             },
             description: Bad Request
           },
+          401: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            }
+          },
+          403: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Forbidden
+          },
           404: {
             content: {
               application/problem+json: {
@@ -1273,6 +1550,13 @@
             description: Unprocessable Entity
           }
         },
+        security: [
+          {
+            Bearer: [
+              launch-records:write
+            ]
+          }
+        ],
         summary: Update a given launch record,
         tags: [
           LaunchRecord
@@ -1348,6 +1632,54 @@
             },
             description: Bad Request
           },
+          401: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            }
+          },
+          403: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Forbidden
+          },
           404: {
             content: {
               application/problem+json: {
@@ -1409,6 +1741,13 @@
             description: Unprocessable Entity
           }
         },
+        security: [
+          {
+            Bearer: [
+              launch-records:write
+            ]
+          }
+        ],
         summary: Update a given launch record,
         tags: [
           LaunchRecord
@@ -1487,6 +1826,54 @@
             },
             description: Bad Request
           },
+          401: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            }
+          },
+          403: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Forbidden
+          },
           422: {
             content: {
               application/problem+json: {
@@ -1508,6 +1895,13 @@
             description: Unprocessable Entity
           }
         },
+        security: [
+          {
+            Bearer: [
+              rockets:read
+            ]
+          }
+        ],
         summary: Search for rockets,
         tags: [
           Rocket
@@ -1575,6 +1969,54 @@
             },
             description: Bad Request
           },
+          401: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            }
+          },
+          403: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Forbidden
+          },
           409: {
             content: {
               application/problem+json: {
@@ -1616,6 +2058,13 @@
             description: Unprocessable Entity
           }
         },
+        security: [
+          {
+            Bearer: [
+              rockets:write
+            ]
+          }
+        ],
         summary: Create a new rocket,
         tags: [
           Rocket
@@ -1658,6 +2107,54 @@
             },
             description: Bad Request
           },
+          401: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            }
+          },
+          403: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Forbidden
+          },
           412: {
             content: {
               application/problem+json: {
@@ -1699,6 +2196,13 @@
             description: Unprocessable Entity
           }
         },
+        security: [
+          {
+            Bearer: [
+              rockets:write
+            ]
+          }
+        ],
         summary: Remove a rocket,
         tags: [
           Rocket
@@ -1777,6 +2281,54 @@
             },
             description: Bad Request
           },
+          401: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            }
+          },
+          403: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Forbidden
+          },
           404: {
             content: {
               application/problem+json: {
@@ -1818,6 +2370,13 @@
             description: Unprocessable Entity
           }
         },
+        security: [
+          {
+            Bearer: [
+              rockets:read
+            ]
+          }
+        ],
         summary: Load details of a specific rocket,
         tags: [
           Rocket
@@ -1893,6 +2452,54 @@
             },
             description: Bad Request
           },
+          401: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            }
+          },
+          403: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Forbidden
+          },
           404: {
             content: {
               application/problem+json: {
@@ -1954,6 +2561,13 @@
             description: Unprocessable Entity
           }
         },
+        security: [
+          {
+            Bearer: [
+              rockets:write
+            ]
+          }
+        ],
         summary: Update a given rocket,
         tags: [
           Rocket
@@ -2029,6 +2643,54 @@
             },
             description: Bad Request
           },
+          401: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Unauthorized: #/components/schemas/UnauthorizedProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/UnauthorizedProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Unauthorized,
+            headers: {
+              WWW-Authenticate: {
+                description: The authentication schemes the server accepts.,
+                schema: {
+                  type: string
+                }
+              }
+            }
+          },
+          403: {
+            content: {
+              application/problem+json: {
+                schema: {
+                  discriminator: {
+                    mapping: {
+                      Forbidden: #/components/schemas/ForbiddenProblem
+                    },
+                    propertyName: case
+                  },
+                  oneOf: [
+                    {
+                      $ref: #/components/schemas/ForbiddenProblem
+                    }
+                  ]
+                }
+              }
+            },
+            description: Forbidden
+          },
           404: {
             content: {
               application/problem+json: {
@@ -2090,6 +2752,13 @@
             description: Unprocessable Entity
           }
         },
+        security: [
+          {
+            Bearer: [
+              rockets:write
+            ]
+          }
+        ],
         summary: Update a given rocket,
         tags: [
           Rocket

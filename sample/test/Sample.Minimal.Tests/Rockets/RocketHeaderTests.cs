@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Sample.Core.Domain;
-using Sample.Minimal.Tests.Helpers;
+using Sample.Scenarios;
 
 using RocketType = Sample.Core.Domain.RocketType;
 
@@ -23,7 +23,7 @@ public class RocketHeaderTests : WebAppFixtureTest
     public async Task Should_Send_The_ETag_Of_A_Rocket()
     {
         var rocket = await SeedRocketAsync();
-        using var http = AlbaHost.Server.CreateClient();
+        using var http = CreateClient();
 
         using var response = await http.GetAsync(new Uri($"/v1/rockets/{rocket.Id.Value}", UriKind.Relative));
 
@@ -35,7 +35,7 @@ public class RocketHeaderTests : WebAppFixtureTest
     public async Task Should_Answer_NotModified_For_The_Current_ETag()
     {
         var rocket = await SeedRocketAsync();
-        using var http = AlbaHost.Server.CreateClient();
+        using var http = CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"/v1/rockets/{rocket.Id.Value}", UriKind.Relative));
         request.Headers.IfNoneMatch.Add(new EntityTagHeaderValue($"\"{rocket.Version}\""));
 
@@ -49,7 +49,7 @@ public class RocketHeaderTests : WebAppFixtureTest
     {
         var rocket = await SeedRocketAsync();
         var read = rocket.Version;
-        using var http = AlbaHost.Server.CreateClient();
+        using var http = CreateClient();
         using var first = await PutAsync(http, rocket, "atlasV", read);
         await first.StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
 
@@ -62,7 +62,7 @@ public class RocketHeaderTests : WebAppFixtureTest
     [Test]
     public async Task Should_Replay_The_Answer_For_A_Repeated_Idempotency_Key()
     {
-        using var http = AlbaHost.Server.CreateClient();
+        using var http = CreateClient();
 
         using var first = await PostAsync(http, "launch-rocket-1");
         using var second = await PostAsync(http, "launch-rocket-1");

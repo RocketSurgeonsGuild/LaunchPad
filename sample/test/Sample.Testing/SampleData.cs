@@ -22,7 +22,7 @@ public static class SampleData
     /// <summary>Creates a Falcon 9 with <paramref name="serialNumber" />.</summary>
     public static async Task<RocketId> CreateRocket(IServiceProvider services, string serialNumber, CancellationToken cancellationToken)
     {
-        await using var scope = services.CreateAsyncScope();
+        await using var scope = services.CreateCallerScope();
         var result = await scope.ServiceProvider
                                 .GetRequiredService<IMediator>()
                                 .Send(new CreateRocket.Request { SerialNumber = serialNumber, Type = RocketType.Falcon9 }, cancellationToken);
@@ -32,7 +32,7 @@ public static class SampleData
     /// <summary>Schedules a launch of <paramref name="rocketId" />: SpaceX's satellites, 1000 kg, at <see cref="ScheduledLaunch" />.</summary>
     public static async Task<LaunchRecordId> CreateLaunchRecord(IServiceProvider services, RocketId rocketId, CancellationToken cancellationToken)
     {
-        await using var scope = services.CreateAsyncScope();
+        await using var scope = services.CreateCallerScope();
         var result = await scope.ServiceProvider
                                 .GetRequiredService<IMediator>()
                                 .Send(
@@ -57,7 +57,7 @@ public static class SampleData
         await using (var scope = services.CreateAsyncScope())
         {
             var dbContext = scope.ServiceProvider.GetRequiredService<RocketDbContext>();
-            dbContext.AddRange(new RocketFaker().Generate(count));
+            dbContext.AddRange(new RocketFaker().UseSeed(1701).Generate(count));
             await dbContext.SaveChangesAsync(cancellationToken);
         }
 

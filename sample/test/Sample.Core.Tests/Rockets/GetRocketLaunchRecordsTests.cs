@@ -13,7 +13,7 @@ public class GetRocketLaunchRecordsTests() : HandleTestHostBase(LogEventLevel.Ve
     [Test]
     public async Task Should_Throw_Not_Found_For_A_Missing_Rocket()
     {
-        await using var scope = ServiceProvider.CreateAsyncScope();
+        await using var scope = CreateCallerScope();
         var stream = scope.ServiceProvider.GetRequiredService<IMediator>().Stream(new GetRocketLaunchRecords.Request { Id = RocketId.Create(), }, TestContext.CancellationToken);
 
         // A stream has no response to answer with: it throws when its first item is asked for.
@@ -24,7 +24,7 @@ public class GetRocketLaunchRecordsTests() : HandleTestHostBase(LogEventLevel.Ve
     public async Task Should_Stream_No_Items_For_A_Rocket_Without_Launch_Records()
     {
         RocketId id;
-        await using (var seed = ServiceProvider.CreateAsyncScope())
+        await using (var seed = CreateCallerScope())
         {
             var context = seed.ServiceProvider.GetRequiredService<RocketDbContext>();
             var rocket = new ReadyRocket { Type = RocketType.Falcon9, SerialNumber = "12345678901234", };
@@ -33,7 +33,7 @@ public class GetRocketLaunchRecordsTests() : HandleTestHostBase(LogEventLevel.Ve
             id = rocket.Id;
         }
 
-        await using var scope = ServiceProvider.CreateAsyncScope();
+        await using var scope = CreateCallerScope();
         var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
 
         var items = await mediator

@@ -1,0 +1,11 @@
+<Project>
+    <!--
+        What Sample.Minimal and Sample.Restful both do, written once: each of their test projects compiles these scenarios and runs them against its
+        own server, through the client generated from that server's own document. What differs between the two is in the WebAppFixtureTest of each.
+    -->
+    <ItemGroup>
+        <Compile Include="$(MSBuildThisFileDirectory)**/*.cs" LinkBase="Scenarios" />
+        <!-- The generated clients have a RocketType of their own. -->
+        <Using Include="$(RootNamespace).Client.RocketType" Alias="HttpRocketType" />
+    </ItemGroup>
+</Project>

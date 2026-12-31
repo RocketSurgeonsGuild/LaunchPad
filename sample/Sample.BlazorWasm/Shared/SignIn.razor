@@ -1,0 +1,30 @@
+@inject AccessToken Token
+
+@* Whose token the calls to Sample.Minimal have. *@
+<form class="form-inline ml-md-auto" @onsubmit="Use" @onsubmit:preventDefault>
+    @if (Token.Value is { })
+    {
+        <button class="btn btn-link" type="submit">Sign out</button>
+    }
+    else
+    {
+        <label for="access-token" class="mr-2">Access token</label>
+        <input id="access-token" type="password" autocomplete="off" class="form-control form-control-sm" @bind="_token" />
+        <button class="btn btn-link" type="submit">Sign in</button>
+    }
+</form>
+
+@code {
+    private string? _token;
+
+    /// <summary>Called when somebody signed in or out.</summary>
+    [Parameter]
+    public EventCallback Changed { get; set; }
+
+    private Task Use()
+    {
+        Token.Use(Token.Value is { } ? null : _token);
+        _token = null;
+        return Changed.InvokeAsync();
+    }
+}
