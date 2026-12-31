@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Tests;
 
 #pragma warning disable CA2025 // Every task that uses a host is awaited before the host is disposed
 
@@ -110,7 +111,7 @@ public class InboxRetryTests(TestDatabase database) : InboxTest(database)
         await running.Task;
         var two = Receive(host, "1", Launch("39A"));
         int? waiting = null;
-        await HostExtensions.Until(async () => ( waiting = await WaitingForALock() ) is { }, Cancellation);
+        await Wait.Until(async () => ( waiting = await WaitingForALock() ) is { }, Cancellation);
         await Disconnect(waiting!.Value);
         finish.SetResult();
         await one;

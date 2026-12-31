@@ -19,6 +19,7 @@ using Microsoft.Extensions.Options;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.AzureServiceBus.Tests;
 
@@ -72,14 +73,7 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
     [Test]
     public async Task Should_Reach_Service_Bus_And_The_Applications_Clients_Once_Committed()
     {
-        var spans = new System.Collections.Concurrent.ConcurrentQueue<Activity>();
-        using var listener = new ActivityListener
-        {
-            ShouldListenTo = source => source.Name == EventsInstrumentation.Name,
-            Sample = (ref _) => ActivitySamplingResult.AllDataAndRecorded,
-            ActivityStopped = spans.Enqueue,
-        };
-        ActivitySource.AddActivityListener(listener);
+        using var spans = new Spans();
         await using var app = await Application.StartWeb(postgreSql, emulator.ConnectionString, emulator.AdministrationConnectionString);
         await using var client = new ServiceBusClient(emulator.ConnectionString);
         await using var receiver = await Subscribe(client, "RocketLaunched");
@@ -111,8 +105,8 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
         await ( await receiver.ReceiveMessageAsync(TimeSpan.FromSeconds(3), Cancellation) is null ).Should().BeTrue();
         await called.Reader.TryRead(out _).Should().BeFalse();
         await app.StopAsync(Cancellation);
-        var publish = spans.Single(span => span.OperationName == "publish RocketLaunched" && span.TraceId == trace);
-        await spans.Where(span => span.OperationName == "send RocketLaunched" && span.ParentSpanId == publish.SpanId)
+        var publish = spans.All.Single(span => span.OperationName == "publish RocketLaunched" && span.TraceId == trace);
+        await spans.All.Where(span => span.OperationName == "send RocketLaunched" && span.ParentSpanId == publish.SpanId)
                    .Select(span => (string)span.GetTagItem("messaging.system")!)
                    .Should().BeEquivalentTo(["servicebus", "server_sent_events", "signalr"]);
         await sent.GetProperty("traceparent").GetString().Should().BeEqualTo(publish.Id);

@@ -1,5 +1,4 @@
 using System.Data.Common;
-using System.Diagnostics;
 using Azure.Messaging.ServiceBus;
 using Events.AzureServiceBus.Tests.Broker;
 using Events.AzureServiceBus.Tests.Handlers;
@@ -8,10 +7,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.AzureServiceBus.Tests;
 
@@ -66,7 +65,7 @@ public class InboxHostTests(DatabaseServer server)
 
         await Send(broker, "copied");
         await Send(broker, "copied");
-        await Until(async () => await Query(first, context => context.Database.SqlQueryRaw<int>(server.WaitingForALock).SingleAsync(Cancellation)) == 1);
+        await Wait.Until(async () => await Query(first, context => context.Database.SqlQueryRaw<int>(server.WaitingForALock).SingleAsync(Cancellation)) == 1, Cancellation);
         await broker.AllSettled.Should().BeEmpty();
         finish.SetResult();
         for (var i = 0; i < 2; i++) await ( await broker.Settlement() ).Outcome.Should().BeEqualTo("completed");
@@ -157,8 +156,8 @@ public class InboxHostTests(DatabaseServer server)
     public async Task Should_Say_Why_An_Event_Fails_Whose_Handler_Caught_A_Failed_Statement()
     {
         using var broker = new FakeServiceBus();
-        var log = new LogOf<EventDeliveryHandler>();
-        using var host = await Start(broker, services => services.AddSingleton<ILogger<EventDeliveryHandler>>(log));
+        var log = new TestLogs();
+        using var host = await Start(broker, services => services.AddSingleton(log.For<EventDeliveryHandler>()));
         var holds = host.Services.GetRequiredService<Holds>();
         host.Services.GetRequiredService<Handling>().Answer = async (handled, cancellationToken) =>
         {
@@ -241,16 +240,6 @@ public class InboxHostTests(DatabaseServer server)
     {
         await using var scope = host.Services.CreateAsyncScope();
         return await query(scope.ServiceProvider.GetRequiredService<LaunchContext>());
-    }
-
-    private static async Task Until(Func<Task<bool>> condition)
-    {
-        var clock = Stopwatch.StartNew();
-        while (!await condition())
-        {
-            if (clock.Elapsed > TimeSpan.FromSeconds(30)) throw new TimeoutException("It did not happen in 30 seconds.");
-            await Task.Delay(20, Cancellation);
-        }
     }
 
     private static Dictionary<string, object> Attributes(string prefix, string id) =>

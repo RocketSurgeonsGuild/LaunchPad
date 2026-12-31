@@ -303,7 +303,7 @@ public class FunctionDeliveryTests
 
         public async Task Until(int renewed)
         {
-            for (var i = 0; i < 100 && _renewed < renewed; i++) await Task.Delay(20);
+            await Wait.Until(() => _renewed >= renewed, CancellationToken.None);
             await _renewed.Should().BeEqualTo(renewed);
         }
     }

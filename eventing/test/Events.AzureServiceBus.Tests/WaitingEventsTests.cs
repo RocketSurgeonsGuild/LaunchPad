@@ -45,7 +45,7 @@ public class WaitingEventsTests
         using var host = await Start(broker, handler, options => (options.MaxConcurrentEvents, options.CountWaitingEvents, options.MaxWaitingEvents) = (2, counts, waiting));
 
         await Send(broker, [.. Enumerable.Range(1, expected).Select(i => $"fails-{i}"), "fine"]);
-        for (var i = 0; i < 1000 && handler.Handled.Count < expected; i++) await Task.Delay(20, Cancellation);
+        await Wait.Until(() => handler.Handled.Count >= expected, Cancellation);
         await Task.Delay(500, Cancellation);
 
         await handler.Handled.Count.Should().BeEqualTo(expected);

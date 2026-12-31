@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.Producers.Tests;
 
@@ -14,14 +15,14 @@ namespace Events.Producers.Tests;
 public class StuckEventTests
 {
     private readonly FakeTimeProvider _time = new(new(2026, 12, 30, 12, 0, 0, TimeSpan.Zero));
-    private readonly MemoryLogs _logs = new();
+    private readonly TestLogs _logs = new();
     private readonly MemoryOutbox _outbox;
 
     public StuckEventTests() => _outbox = new(_time);
 
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
-    private IEnumerable<string> Errors => _logs.Of(LogLevel.Error);
+    private IEnumerable<string> Errors => _logs.Messages(LogLevel.Error);
 
     // An application that starts for each run of a timer would never count to three, so the outbox does it. A second one goes on where the first was.
     [Test]
@@ -70,7 +71,7 @@ public class StuckEventTests
         await host.Sender().SendAllAsync(Cancellation);
 
         await Errors.Should().BeEmpty();
-        await _logs.Of(LogLevel.Warning).Should().BeEmpty();
+        await _logs.Messages(LogLevel.Warning).Should().BeEmpty();
     }
 
     // Nothing sends it as long as no instance has its event host.
@@ -183,10 +184,10 @@ public class StuckEventTests
         // As the background service does, or a timer.
         if (inBackground) await host.StartAsync(Cancellation);
         else await host.Sender().SendAllAsync(Cancellation);
-        await OutboxHost.Until(() => _outbox.Messages.Count == 1, Cancellation);
+        await Wait.Until(() => _outbox.Messages.Count == 1, Cancellation);
         await host.StopAsync(Cancellation);
 
-        await _logs.Of(LogLevel.Information).Single(message => message.StartsWith("Deleted", StringComparison.Ordinal)).Should().BeEqualTo("Deleted 250 events from the outbox of launches that were refused more than 30.00:00:00 ago");
+        await _logs.Messages(LogLevel.Information).Single(message => message.StartsWith("Deleted", StringComparison.Ordinal)).Should().BeEqualTo("Deleted 250 events from the outbox of launches that were refused more than 30.00:00:00 ago");
     }
 
     [Test]
@@ -246,7 +247,7 @@ public class StuckEventTests
 
         await broker.Sent.Count.Should().BeEqualTo(61);
         await tries.Should().BeEqualTo(2);
-        await _logs.Of(LogLevel.Warning).Count(message => message.Contains("could not be deleted", StringComparison.Ordinal)).Should().BeEqualTo(2);
+        await _logs.Messages(LogLevel.Warning).Count(message => message.Contains("could not be deleted", StringComparison.Ordinal)).Should().BeEqualTo(2);
     }
 
     // The events wait for their delay, so this run doesn't even try. It isn't one that had nothing to send.
@@ -256,7 +257,7 @@ public class StuckEventTests
         const string left = "The outbox of launches still has events that could not be sent, and are tried again: Launched of Tests.LaunchEvents";
         var fails = true;
         using var host = Build(new MemoryBroker(events => fails ? throw new TimeoutException("the broker is away") : new(events.Count)), options => options.MaxRetryDelay = TimeSpan.FromMinutes(5));
-        int said() => _logs.Of(LogLevel.Warning).Count(message => message == left);
+        int said() => _logs.Messages(LogLevel.Warning).Count(message => message == left);
 
         await host.Sender().SendAllAsync(Cancellation);
         await said().Should().BeEqualTo(0);

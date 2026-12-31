@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
+using Rocket.Surgery.LaunchPad.Tests;
 
 #pragma warning disable CA2025 // Every task that uses a host is awaited before the host is disposed
 
@@ -32,7 +33,7 @@ public class SqliteTests(TestDatabase database) : OutboxTest(database)
         await sender.Sent.Should().BeEmpty();
         await transaction.CommitAsync(Cancellation);
 
-        await HostExtensions.Until(async () => await Waiting(host) == 0, Cancellation);
+        await Wait.Until(async () => await Waiting(host) == 0, Cancellation);
         await host.StopAsync(Cancellation);
         await sender.SentJson.Should().BeEquivalentTo(["""{"pad":"39A"}"""]);
 
@@ -52,7 +53,7 @@ public class SqliteTests(TestDatabase database) : OutboxTest(database)
         await host.Launch("39A", Cancellation);
         var sent = await Number(host);
         await host.StartAsync(Cancellation);
-        await HostExtensions.Until(async () => await Waiting(host) == 0, Cancellation);
+        await Wait.Until(async () => await Waiting(host) == 0, Cancellation);
         await host.StopAsync(Cancellation);
 
         await host.Launch("40", Cancellation);

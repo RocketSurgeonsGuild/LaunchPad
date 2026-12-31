@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
 using Bielu.AspNetCore.AsyncApi.Services;
 using ByteBard.AsyncAPI;
@@ -14,6 +13,7 @@ using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.Consumers.AzureServiceBus.AzureFunctions.Tests;
 
@@ -88,7 +88,7 @@ public class SubscriptionFunctionsTests
     [Test]
     public async Task Should_Say_Which_Options_Have_No_Effect()
     {
-        var logs = new Logs();
+        var logs = new TestLogs();
         using var host = await Build(
             services => AsFunctions(services)
                        .AddSingleton<ILoggerProvider>(logs)
@@ -106,7 +106,7 @@ public class SubscriptionFunctionsTests
     [Arguments(100, true)]
     public async Task Should_Say_That_The_Places_Of_Events_That_Wait_Have_No_Effect(int maxWaitingEvents, bool countWaitingEvents)
     {
-        var logs = new Logs();
+        var logs = new TestLogs();
         using var host = await Build(
             services => AsFunctions(services)
                        .AddSingleton<ILoggerProvider>(logs)
@@ -122,7 +122,7 @@ public class SubscriptionFunctionsTests
     [Test]
     public async Task Should_Say_That_The_Connection_Is_Missing()
     {
-        var logs = new Logs();
+        var logs = new TestLogs();
         using var host = await Build(services => AsFunctions(services).AddSingleton<ILoggerProvider>(logs).Configure<ServiceBusTriggerOptions>(options => options.Connection = "Elsewhere"));
 
         await host.StartAsync(Cancellation);
@@ -138,7 +138,7 @@ public class SubscriptionFunctionsTests
     [Arguments("KUBERNETES_SERVICE_HOST", "10.0.0.1", 0)]
     public async Task Should_Say_That_The_Host_Goes_On_Receiving_When_It_Stops(string setting, string? value, int warnings)
     {
-        var logs = new Logs();
+        var logs = new TestLogs();
         using var host = await Build(services => AsFunctions(services).AddSingleton<ILoggerProvider>(logs), setting: setting, value: value);
 
         await host.StartAsync(Cancellation);
@@ -177,7 +177,7 @@ public class SubscriptionFunctionsTests
     [Test]
     public async Task Should_Warn_About_Nothing_By_Default()
     {
-        var logs = new Logs();
+        var logs = new TestLogs();
         using var host = await Build(services => AsFunctions(services).AddSingleton<ILoggerProvider>(logs));
 
         await host.StartAsync(Cancellation);
@@ -225,23 +225,5 @@ public class SubscriptionFunctionsTests
     private sealed class Receiver : IEventReceiver
     {
         public ValueTask<Outcome> ReceiveAsync(IncomingEvent incoming, CancellationToken cancellationToken) => ValueTask.FromResult<Outcome>(new Done());
-    }
-
-    private sealed class Logs : ILoggerProvider, ILogger
-    {
-        public ConcurrentQueue<string> Warnings { get; } = [];
-
-        public ILogger CreateLogger(string categoryName) => categoryName.StartsWith("Rocket.Surgery", StringComparison.Ordinal) ? this : Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
-
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-
-        public bool IsEnabled(LogLevel logLevel) => true;
-
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-        {
-            if (logLevel >= LogLevel.Warning) Warnings.Enqueue(formatter(state, exception));
-        }
-
-        public void Dispose() { }
     }
 }

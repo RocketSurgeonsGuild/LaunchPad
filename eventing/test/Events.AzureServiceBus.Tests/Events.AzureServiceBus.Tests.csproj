@@ -41,6 +41,7 @@
         <EmbeddedResource Include="..\Events.AsyncApi.Tests\Schema\asyncapi-3.1.0.json" LogicalName="asyncapi-3.1.0.json" />
     </ItemGroup>
     <ItemGroup>
-        <Compile Include="..\Shared\EventMetrics.cs" Link="Shared\EventMetrics.cs" />
+        <!-- What the suites of events share: waiting, logs, spans and metrics. -->
+        <Compile Include="..\Shared\*.cs" LinkBase="Shared" />
     </ItemGroup>
 </Project>

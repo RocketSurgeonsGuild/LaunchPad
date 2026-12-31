@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Tests;
 
 #pragma warning disable CA2025 // Every task that uses a host is awaited before the host is disposed
 
@@ -47,7 +48,7 @@ public class InboxConcurrencyTests(TestDatabase database) : InboxTest(database)
             }
         );
         // It is waiting for the first one's row by then.
-        await HostExtensions.Until(async () => await Database.WaitingForALock(ConnectionString, Cancellation) is { }, Cancellation);
+        await Wait.Until(async () => await Database.WaitingForALock(ConnectionString, Cancellation) is { }, Cancellation);
         await handled.Should().BeEqualTo(0);
         finish.SetResult();
 
@@ -129,7 +130,7 @@ public class InboxConcurrencyTests(TestDatabase database) : InboxTest(database)
             );
             await running.Task;
             var others = Enumerable.Range(0, 6).Select(_ => Receive(host, id, Launch(id))).ToArray();
-            await HostExtensions.Until(async () => await WaitingForALock() is { }, Cancellation);
+            await Wait.Until(async () => await WaitingForALock() is { }, Cancellation);
             finish.SetResult();
             await first;
 

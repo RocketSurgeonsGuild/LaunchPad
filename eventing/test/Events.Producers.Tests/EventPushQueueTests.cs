@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Tests;
 
 #pragma warning disable CA2025 // Every task that uses a host is awaited before the host is disposed
 
@@ -44,19 +45,19 @@ public class EventPushQueueTests
     [Test]
     public async Task Should_Give_Up_On_An_Event_That_Finds_The_Queue_Full()
     {
-        var (logs, backplane) = (new MemoryLogs(), new TaskCompletionSource());
+        var (logs, backplane) = (new TestLogs(), new TaskCompletionSource());
         var (slow, other) = (new Clients { OnPush = (_, _) => backplane.Task }, new Clients());
         using var host = Build([slow, other], logs, services => services.Configure<EventPushOptions>(options => options.QueueSize = 2));
 
         await Commit(host, "pushing");
-        await OutboxHost.Until(() => slow.Started == 1, Cancellation);
+        await Wait.Until(() => slow.Started == 1, Cancellation);
         foreach (var pad in (string[])["1", "2", "lost"])
         {
             await Commit(host, pad);
             await Queue(host).PushedAsync(other).WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
         }
 
-        await logs.Of(LogLevel.Warning).Single().Should().Contain($"{typeof(Launched)}").And.Contain("was committed, but not pushed to the clients of").And.Contain("2 events");
+        await logs.Messages(LogLevel.Warning).Single().Should().Contain($"{typeof(Launched)}").And.Contain("was committed, but not pushed to the clients of").And.Contain("2 events");
         backplane.SetResult();
         await Pushes(host);
         // There is room again.
@@ -65,29 +66,29 @@ public class EventPushQueueTests
 
         await slow.Pushed.Should().BeEquivalentTo(["pushing", "1", "2", "3"], CollectionOrdering.Matching);
         await other.Pushed.Should().BeEquivalentTo(["pushing", "1", "2", "lost", "3"], CollectionOrdering.Matching);
-        await logs.Of(LogLevel.Warning).Count().Should().BeEqualTo(1);
+        await logs.Messages(LogLevel.Warning).Count().Should().BeEqualTo(1);
     }
 
     // The next one has all of its time, however long the first took.
     [Test]
     public async Task Should_Give_Each_Push_Its_Own_Time()
     {
-        var (logs, time) = (new MemoryLogs(), new FakeTimeProvider());
+        var (logs, time) = (new TestLogs(), new FakeTimeProvider());
         var clients = new Clients { OnPush = (pad, token) => pad == "3" ? Task.CompletedTask : Task.Delay(Timeout.Infinite, token) };
         using var host = Build([clients], logs, services => services.AddSingleton<TimeProvider>(time));
 
         foreach (var pad in (string[])["1", "2", "3"]) await Commit(host, pad);
         for (var push = 1; push <= 2; push++)
         {
-            await OutboxHost.Until(() => clients.Started == push, Cancellation);
+            await Wait.Until(() => clients.Started == push, Cancellation);
             time.Advance(TimeSpan.FromSeconds(10) - TimeSpan.FromTicks(1));
-            await logs.Of(LogLevel.Error).Count().Should().BeEqualTo(push - 1);
+            await logs.Messages(LogLevel.Error).Count().Should().BeEqualTo(push - 1);
             time.Advance(TimeSpan.FromTicks(1));
         }
 
         await Pushes(host);
         await clients.Pushed.Should().BeEquivalentTo(["3"]);
-        await logs.Of(LogLevel.Error).Count().Should().BeEqualTo(2);
+        await logs.Messages(LogLevel.Error).Count().Should().BeEqualTo(2);
     }
 
     // One publisher's events stay in order, whether or not it has a transaction for each.
@@ -101,7 +102,7 @@ public class EventPushQueueTests
         await Commit(host, "2");
 
         var published = Publish(host, new Counted("3"));
-        await OutboxHost.Until(() => clients.Started == 1, Cancellation);
+        await Wait.Until(() => clients.Started == 1, Cancellation);
         await published.IsCompleted.Should().BeFalse();
         backplane.SetResult();
         await published.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
@@ -117,11 +118,11 @@ public class EventPushQueueTests
         using var host = Build([clients], configure: services => services.AddSingleton<TimeProvider>(time));
         await Commit(host, "1");
         await Commit(host, "2");
-        await OutboxHost.Until(() => clients.Started == 1, Cancellation);
+        await Wait.Until(() => clients.Started == 1, Cancellation);
 
         var published = Publish(host, new Counted("3"));
         time.Advance(TimeSpan.FromSeconds(6));
-        await OutboxHost.Until(() => clients.Started == 2, Cancellation);
+        await Wait.Until(() => clients.Started == 2, Cancellation);
         time.Advance(TimeSpan.FromSeconds(4));
 
         await Assert.That(() => published.WaitAsync(TimeSpan.FromSeconds(30), Cancellation)).Throws<TimeoutException>().WithMessageContaining("had to push before");
@@ -149,7 +150,7 @@ public class EventPushQueueTests
     [Arguments(true)]
     public async Task Should_Not_Fail_A_Commit_For_A_Pusher_That_Can_Not_Say_Its_Event_Host(bool logFails)
     {
-        var (logs, clients) = (new MemoryLogs(), new Clients());
+        var (logs, clients) = (new TestLogs(), new Clients());
         using var host = Build(
             [clients],
             logs,
@@ -193,7 +194,7 @@ public class EventPushQueueTests
     [Test]
     public async Task Should_Push_What_Waits_When_The_Application_Stops()
     {
-        var (logs, backplane) = (new MemoryLogs(), new TaskCompletionSource());
+        var (logs, backplane) = (new TestLogs(), new TaskCompletionSource());
         var clients = new Clients { OnPush = (_, _) => backplane.Task };
         // Services stop in the reverse order of their registration: this one is the last, and commits something then.
         var last = new CommitsWhenItStops();
@@ -204,23 +205,23 @@ public class EventPushQueueTests
         await Commit(host, "2");
 
         var stopping = host.StopAsync(Cancellation);
-        await OutboxHost.Until(() => clients.Started == 1, Cancellation);
+        await Wait.Until(() => clients.Started == 1, Cancellation);
         backplane.SetResult();
         await stopping;
 
         await clients.Pushed.Should().BeEquivalentTo(["1", "2", "3"], CollectionOrdering.Matching);
-        await logs.Of(LogLevel.Warning).Should().BeEmpty();
+        await logs.Messages(LogLevel.Warning).Should().BeEmpty();
     }
 
     [Test]
     public async Task Should_Say_How_Many_Events_It_Gave_Up_When_The_Application_Stops()
     {
-        var (logs, time) = (new MemoryLogs(), new FakeTimeProvider());
+        var (logs, time) = (new TestLogs(), new FakeTimeProvider());
         var (hanging, other) = (new Clients { OnPush = (_, token) => Task.Delay(Timeout.Infinite, token) }, new Clients());
         using var host = Build([hanging, other], logs, services => services.AddSingleton<TimeProvider>(time));
         await host.StartAsync(Cancellation);
         foreach (var pad in (string[])["1", "2", "3"]) await Commit(host, pad);
-        await OutboxHost.Until(() => hanging.Started == 1, Cancellation);
+        await Wait.Until(() => hanging.Started == 1, Cancellation);
         await Queue(host).PushedAsync(other).WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
 
         var stopping = host.StopAsync(Cancellation);
@@ -229,29 +230,29 @@ public class EventPushQueueTests
         time.Advance(new EventPushOptions().StopTimeout);
         await stopping.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
 
-        await logs.Of(LogLevel.Warning).Single().Should().Contain("before 3 committed events");
+        await logs.Messages(LogLevel.Warning).Single().Should().Contain("before 3 committed events");
         await other.Pushed.Should().BeEquivalentTo(["1", "2", "3"], CollectionOrdering.Matching);
         await Commit(host, "4");
-        await logs.Of(LogLevel.Warning).Last().Should().Contain("as the application has stopped");
+        await logs.Messages(LogLevel.Warning).Last().Should().Contain("as the application has stopped");
         await Pushes(host);
         await hanging.Started.Should().BeEqualTo(1);
-        await logs.Of(LogLevel.Error).Should().BeEmpty();
+        await logs.Messages(LogLevel.Error).Should().BeEmpty();
     }
 
     // A host that was never started, or whose time to stop was over.
     [Test]
     public async Task Should_Say_How_Many_Events_It_Gave_Up_When_The_Application_Ends()
     {
-        var logs = new MemoryLogs();
+        var logs = new TestLogs();
         var clients = new Clients { OnPush = (_, token) => Task.Delay(Timeout.Infinite, token) };
         using (var host = Build([clients], logs))
         {
             await Commit(host, "1");
             await Commit(host, "2");
-            await OutboxHost.Until(() => clients.Started == 1, Cancellation);
+            await Wait.Until(() => clients.Started == 1, Cancellation);
         }
 
-        await logs.Of(LogLevel.Warning).Single().Should().Contain("before 2 committed events");
+        await logs.Messages(LogLevel.Warning).Single().Should().Contain("before 2 committed events");
     }
 
     [Test]
@@ -265,7 +266,7 @@ public class EventPushQueueTests
 
     private static Task Pushes(IHost host) => Queue(host).PushedAsync().WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
 
-    private static IHost Build(Clients[] all, MemoryLogs? logs = null, Action<IServiceCollection>? configure = null)
+    private static IHost Build(Clients[] all, TestLogs? logs = null, Action<IServiceCollection>? configure = null)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new());
         if (logs is { }) builder.Logging.AddProvider(logs);

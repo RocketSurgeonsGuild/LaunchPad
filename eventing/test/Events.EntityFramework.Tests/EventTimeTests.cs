@@ -10,6 +10,7 @@ using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
 using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.EntityFramework.Tests;
 
@@ -87,7 +88,7 @@ public class EventTimeTests(TestDatabase database) : OutboxTest(database)
         }
 
         await host.StartAsync(Cancellation);
-        await HostExtensions.Until(async () => !sender.Sent.IsEmpty && await With(context => context.Set<OutboxMessage>().AnyAsync(message => message.RefusedAt != null, Cancellation)), Cancellation);
+        await Wait.Until(async () => !sender.Sent.IsEmpty && await With(context => context.Set<OutboxMessage>().AnyAsync(message => message.RefusedAt != null, Cancellation)), Cancellation);
         // While the sender has it, another doesn't get it.
         await ( await Store<TRule>(host).TakeLeaseAsync(Guid.NewGuid(), TimeSpan.FromMinutes(1), Cancellation) ).Should().BeFalse();
         await host.StopAsync(Cancellation);

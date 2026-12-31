@@ -7,6 +7,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
+using Rocket.Surgery.LaunchPad.Tests;
 
 #pragma warning disable CA2025 // Every task that uses a host is awaited before the host is disposed
 
@@ -66,7 +67,7 @@ public abstract class InboxTest(TestDatabase database) : OutboxTest(database)
     {
         var (connection, transaction) = (context.Database.GetDbConnection(), context.Database.CurrentTransaction!.GetDbTransaction());
         await Disconnect(Database.SessionOf(connection));
-        await HostExtensions.Until(() => Database.HasNoticed(connection, transaction, cancellationToken), cancellationToken);
+        await Wait.Until(() => Database.HasNoticed(connection, transaction, cancellationToken), cancellationToken);
     }
 
     protected Task<int?> WaitingForALock() => Database.WaitingForALock(ConnectionString, Cancellation);

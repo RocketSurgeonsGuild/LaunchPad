@@ -1,8 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text;
 
-using Microsoft.Extensions.Logging;
-
 using Rocket.Surgery.LaunchPad.Events;
 
 namespace Events.Producers.Tests;
@@ -174,23 +172,4 @@ internal sealed class MemoryBroker(Func<IReadOnlyList<string>, ValueTask<int>>? 
         foreach (var content in contents.Take(count)) Sent.Enqueue(content);
         return count;
     }
-}
-
-/// <summary>What the loggers of a test's services wrote.</summary>
-internal sealed class MemoryLogs : ILoggerProvider, ILogger
-{
-    private readonly ConcurrentQueue<(LogLevel Level, string Message)> _entries = [];
-
-    public IEnumerable<string> Of(LogLevel level) => _entries.Where(entry => entry.Level == level).Select(entry => entry.Message);
-
-    public ILogger CreateLogger(string categoryName) => this;
-
-    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-
-    public bool IsEnabled(LogLevel logLevel) => true;
-
-    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
-        _entries.Enqueue((logLevel, formatter(state, exception)));
-
-    public void Dispose() { }
 }

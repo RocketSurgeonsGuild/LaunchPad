@@ -234,7 +234,7 @@ public sealed class SqlServer : TestDatabase
         // The next connection gets its number at once, often one of a test that runs beside this one, and has it for as long as its pool keeps it.
         var login = await Ask(connectionString, $"SELECT CONVERT(varchar(30), login_time, 126) FROM sys.dm_exec_sessions WHERE session_id = {session}", cancellationToken);
         await Ask(connectionString, $"KILL {session}", cancellationToken);
-        await HostExtensions.Until(
+        await Wait.Until(
             async () => await Ask(connectionString, $"SELECT 1 FROM sys.dm_exec_sessions WHERE session_id = {session} AND login_time = '{login}'", cancellationToken) is null,
             cancellationToken
         );

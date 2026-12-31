@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
+using Rocket.Surgery.LaunchPad.Tests;
 
 #pragma warning disable CA2025 // Every task that uses a host is awaited before the host is disposed
 
@@ -188,8 +189,7 @@ public class InboxTests(TestDatabase database) : InboxTest(database)
     public async Task Should_Say_On_The_Span_Of_The_Delivery_That_It_Is_A_Repeat()
     {
         using var host = Build();
-        using var listener = new ActivityListener { ShouldListenTo = source => source.Name == EventsInstrumentation.Name, Sample = (ref _) => ActivitySamplingResult.AllData };
-        ActivitySource.AddActivityListener(listener);
+        using var spans = new Spans();
 
         var first = await Deliver();
         var second = await Deliver();

@@ -131,7 +131,7 @@ public class ConnectionTests
         await Refused(app, "grace", transport, HttpStatusCode.ServiceUnavailable);
 
         await first.DisposeAsync();
-        await Connects(app, "ada", transport);
+        await Wait.Until(() => Connects(app, "ada", transport), Cancellation);
     }
 
     // It counts for as long as it polls, and for as long after that as SignalR waits for it.
@@ -241,7 +241,7 @@ public class ConnectionTests
             await Assert.That(() => sockets.ConnectAsync(new(app.GetTestServer().BaseAddress, Crew), Cancellation)).Throws<InvalidOperationException>().WithMessageContaining("503");
         }
 
-        await Connects(app, "ada", HttpTransportType.WebSockets);
+        await Wait.Until(() => Connects(app, "ada", HttpTransportType.WebSockets), Cancellation);
     }
 
     // Nothing but the request for the socket itself can tell it to sign in again.
@@ -325,9 +325,7 @@ public class ConnectionTests
 
         await Task.WhenAll(first.StopAsync(Cancellation), other.StopAsync(Cancellation));
         // The server hears of it a moment later.
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
-        limit.CancelAfter(TimeSpan.FromSeconds(30));
-        while (!metrics.Now(clients).SequenceEqual([$"{typeof(CrewEvents)} signalr: 1", $"{typeof(PublicEvents)} signalr: 0"])) await Task.Delay(20, limit.Token);
+        await Wait.Until(() => metrics.Now(clients).SequenceEqual([$"{typeof(CrewEvents)} signalr: 1", $"{typeof(PublicEvents)} signalr: 0"]), Cancellation);
     }
 
     private static Task Closed(HubConnection connection)
@@ -348,20 +346,17 @@ public class ConnectionTests
     }
 
     // The server hears of a client that left a moment later.
-    private static async Task Connects(WebApplication app, string user, HttpTransportType transport)
+    private static async Task<bool> Connects(WebApplication app, string user, HttpTransportType transport)
     {
-        while (true)
+        await using var connection = app.Client(Crew, "tourist", transport, user: user);
+        try
         {
-            await using var connection = app.Client(Crew, "tourist", transport, user: user);
-            try
-            {
-                await connection.StartAsync(Cancellation);
-                return;
-            }
-            catch (HttpRequestException)
-            {
-                await Task.Delay(20, Cancellation);
-            }
+            await connection.StartAsync(Cancellation);
+            return true;
+        }
+        catch (HttpRequestException)
+        {
+            return false;
         }
     }
 }

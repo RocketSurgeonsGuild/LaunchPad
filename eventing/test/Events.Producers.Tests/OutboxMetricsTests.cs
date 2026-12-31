@@ -19,7 +19,7 @@ public class OutboxMetricsTests
     private const string Refused = "launchpad.events.outbox.refused";
 
     private readonly FakeTimeProvider _time = new(new(2026, 12, 30, 9, 0, 0, TimeSpan.Zero));
-    private readonly MemoryLogs _logs = new();
+    private readonly TestLogs _logs = new();
     private readonly MemoryOutbox _outbox;
     private int _measured;
 
@@ -119,7 +119,7 @@ public class OutboxMetricsTests
         await Until(() => _measured > failures + 2);
 
         await metrics.Now(OldestAge).Should().BeEmpty();
-        await _logs.Of(LogLevel.Warning).Should().BeEquivalentTo(["The events in the outbox of launches could not be counted, so its metrics are missing until they can be"]);
+        await _logs.Messages(LogLevel.Warning).Should().BeEquivalentTo(["The events in the outbox of launches could not be counted, so its metrics are missing until they can be"]);
         _outbox.Before = works;
         await Until(() => metrics.Now(Waiting) is ["launches: 0"]);
     }
@@ -288,7 +288,7 @@ public class OutboxMetricsTests
         return host;
     }
 
-    private Task Until(Func<bool> condition) => OutboxHost.Until(condition, _time, Cancellation);
+    private Task Until(Func<bool> condition) => Wait.Until(condition, _time, Cancellation);
 
     // What waits for the clock goes on after it, and not in it.
     private async Task Tick()

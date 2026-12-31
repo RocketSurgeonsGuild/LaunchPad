@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Tests;
 
 #pragma warning disable CA2025 // Every task that uses a host is awaited before the host is disposed
 
@@ -26,7 +27,7 @@ public class InboxCleaningTests(TestDatabase database) : InboxTest(database)
         await Insert(host, 10, TimeSpan.FromDays(7) - TimeSpan.FromMinutes(5), "new");
 
         await host.StartAsync(Cancellation);
-        await HostExtensions.Until(async () => await Handled(host) == 10, Cancellation);
+        await Wait.Until(async () => await Handled(host) == 10, Cancellation);
         await Task.Delay(200, Cancellation);
         await host.StopAsync(Cancellation);
 
@@ -96,7 +97,7 @@ public class InboxCleaningTests(TestDatabase database) : InboxTest(database)
         await messages.Where(message => message.Key == key).ExecuteDeleteAsync(Cancellation);
 
         var clean = cleaner.CleanAsync(Cancellation);
-        await HostExtensions.Until(async () => await WaitingForALock() is { }, Cancellation);
+        await Wait.Until(async () => await WaitingForALock() is { }, Cancellation);
         // What it deleted before is committed, and holds up nobody.
         await ( await Handled(host) ).Should().BeEqualTo(200);
         await ahead.CommitAsync(Cancellation);
@@ -124,7 +125,7 @@ public class InboxCleaningTests(TestDatabase database) : InboxTest(database)
         await host.Launch("39A", Cancellation);
 
         await host.StartAsync(Cancellation);
-        await HostExtensions.Until(async () => sends ? await Waiting(host) == 0 : await Handled(host) == 0, Cancellation);
+        await Wait.Until(async () => sends ? await Waiting(host) == 0 : await Handled(host) == 0, Cancellation);
         await Task.Delay(200, Cancellation);
         await host.StopAsync(Cancellation);
 

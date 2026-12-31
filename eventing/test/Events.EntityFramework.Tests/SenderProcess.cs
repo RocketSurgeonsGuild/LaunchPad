@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 
 using Events.EntityFramework.Tests.Sender;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.EntityFramework.Tests;
 
@@ -66,7 +67,7 @@ internal sealed class SenderProcess : IAsyncDisposable
     {
         try
         {
-            await HostExtensions.Until(
+            await Wait.Until(
                 async () =>
                 {
                     // Before the condition, which the process can have met just before it stopped.

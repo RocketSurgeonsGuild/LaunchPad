@@ -11,6 +11,7 @@ using Microsoft.Extensions.Hosting;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.AzureServiceBus.Tests;
 
@@ -196,14 +197,7 @@ public class AzureServiceBusEventSenderTests
     [NotInParallel]
     public async Task Should_Trace_Each_Event_Of_A_Batch_In_Its_Own_Trace()
     {
-        var spans = new List<Activity>();
-        using var listener = new ActivityListener
-        {
-            ShouldListenTo = source => source.Name == EventsInstrumentation.Name,
-            Sample = (ref _) => ActivitySamplingResult.AllDataAndRecorded,
-            ActivityStopped = spans.Add,
-        };
-        ActivitySource.AddActivityListener(listener);
+        using var spans = new Spans();
         using var broker = new FakeServiceBus();
         await using var services = Services(broker);
         var other = TraceParent.Replace("0af7", "1bf7", StringComparison.Ordinal);
@@ -213,9 +207,9 @@ public class AzureServiceBusEventSenderTests
             await Sender(services).SendAsync([Event("1") with { TraceParent = TraceParent }, Event("2") with { TraceParent = other }], Cancellation);
         }
 
-        await spans.Select(span => span.TraceId.ToString()).Should().BeEquivalentTo([TraceParent.Split('-')[1], other.Split('-')[1]]);
-        await spans.Select(span => span.GetTagItem("messaging.system")).Distinct().Single().Should().BeEqualTo("servicebus");
-        await spans.Select(span => span.GetTagItem("messaging.destination.name")).Distinct().Single().Should().BeEqualTo("rocket.launched");
+        await spans.All.Select(span => span.TraceId.ToString()).Should().BeEquivalentTo([TraceParent.Split('-')[1], other.Split('-')[1]]);
+        await spans.All.Select(span => span.GetTagItem("messaging.system")).Distinct().Single().Should().BeEqualTo("servicebus");
+        await spans.All.Select(span => span.GetTagItem("messaging.destination.name")).Distinct().Single().Should().BeEqualTo("rocket.launched");
         // What a receiver continues is the publish, which is stored with the event, and not a span this instance may never have ended.
         await broker.Messages.Select(message => message.Properties["traceparent"]).Should().BeEquivalentTo(new object[] { TraceParent, other });
     }

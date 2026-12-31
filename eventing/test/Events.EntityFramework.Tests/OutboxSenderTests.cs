@@ -10,6 +10,7 @@ using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
 using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.EntityFramework.Tests;
 
@@ -45,13 +46,13 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), cancellationToken: Cancellation);
         await context.SaveChangesAsync(Cancellation);
         await host.Launch("40", Cancellation);
-        await HostExtensions.Until(() => !sender.Sent.IsEmpty, Cancellation);
+        await Wait.Until(() => !sender.Sent.IsEmpty, Cancellation);
         // The first event has the lower number and is still open: the one after it goes ahead, and it isn't passed over for good.
         await sender.SentJson.Should().BeEquivalentTo(["""{"pad":"40"}"""]);
         await transaction.CommitAsync(Cancellation);
 
-        await HostExtensions.Until(() => sender.Sent.Count > 1, Cancellation);
-        await HostExtensions.Until(async () => await Waiting(host) == 0, Cancellation);
+        await Wait.Until(() => sender.Sent.Count > 1, Cancellation);
+        await Wait.Until(async () => await Waiting(host) == 0, Cancellation);
         await host.StopAsync(Cancellation);
         await sender.SentJson.Should().BeEquivalentTo(["""{"pad":"40"}""", """{"pad":"39A"}"""], CollectionOrdering.Matching);
     }
@@ -70,8 +71,8 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         }
 
         await host.StartAsync(Cancellation);
-        await HostExtensions.Until(() => !sender.Sent.IsEmpty, Cancellation);
-        await HostExtensions.Until(async () => await Waiting(host) == 10, Cancellation);
+        await Wait.Until(() => !sender.Sent.IsEmpty, Cancellation);
+        await Wait.Until(async () => await Waiting(host) == 10, Cancellation);
         await host.StopAsync(Cancellation);
 
         await sender.SentJson.Should().BeEquivalentTo(["""{"reason":"weather"}"""]);
@@ -91,7 +92,7 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         foreach (var pad in new[] { "39A", "too large", "40" }) await host.Launch(pad, Cancellation);
 
         await host.StartAsync(Cancellation);
-        await HostExtensions.Until(async () => await Waiting(host) == 1, Cancellation);
+        await Wait.Until(async () => await Waiting(host) == 1, Cancellation);
         await sender.SentJson.Should().BeEquivalentTo(["""{"pad":"39A"}""", """{"pad":"40"}"""], CollectionOrdering.Matching);
         var refused = await host.WithContext(context => context.Set<OutboxMessage>().AsNoTracking().SingleAsync(Cancellation));
         await refused.RefusedReason.Should().BeEqualTo("too large for the topic");
@@ -111,10 +112,10 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         );
         await host.Launch("39A", Cancellation);
         await host.StartAsync(Cancellation);
-        await HostExtensions.Until(() => Logs.Of(LogLevel.Error).Count(message => message.StartsWith("The outbox of", StringComparison.Ordinal)) > 3, Cancellation);
+        await Wait.Until(() => Logs.Of(LogLevel.Error).Count(message => message.StartsWith("The outbox of", StringComparison.Ordinal)) > 3, Cancellation);
 
         await host.WithContext(context => context.Database.ExecuteSqlRawAsync(Database.AllowDeletes("LaunchPadOutbox"), Cancellation));
-        await HostExtensions.Until(async () => await Waiting(host) == 0, Cancellation);
+        await Wait.Until(async () => await Waiting(host) == 0, Cancellation);
         await host.StopAsync(Cancellation);
 
         await sender.Sent.Count.Should().BeEqualTo(1);
@@ -150,11 +151,11 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
             return 0;
         })));
         await host.StartAsync(Cancellation);
-        await HostExtensions.Until(async () => await Waiting(counter) == 0, Cancellation);
+        await Wait.Until(async () => await Waiting(counter) == 0, Cancellation);
         await sender.Sent.Count.Should().BeEqualTo(60);
 
         await transaction.CommitAsync(Cancellation);
-        await HostExtensions.Until(async () => await Waiting(counter) == 0 && sender.Sent.Count == 120, Cancellation);
+        await Wait.Until(async () => await Waiting(counter) == 0 && sender.Sent.Count == 120, Cancellation);
         await host.StopAsync(Cancellation);
     }
 
@@ -165,12 +166,12 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         using var host = Build(sender);
         await host.WithContext(context => context.Database.ExecuteSqlRawAsync(Database.RenameTable("LaunchPadOutboxLease", "elsewhere"), Cancellation));
         await host.StartAsync(Cancellation);
-        await HostExtensions.Until(() => Logs.Of(LogLevel.Error).Any(message => message.StartsWith("The outbox of", StringComparison.Ordinal)), Cancellation);
+        await Wait.Until(() => Logs.Of(LogLevel.Error).Any(message => message.StartsWith("The outbox of", StringComparison.Ordinal)), Cancellation);
         await host.Launch("39A", Cancellation);
 
         await host.WithContext(context => context.Database.ExecuteSqlRawAsync(Database.RenameTable("elsewhere", "LaunchPadOutboxLease"), Cancellation));
 
-        await HostExtensions.Until(() => !sender.Sent.IsEmpty, Cancellation);
+        await Wait.Until(() => !sender.Sent.IsEmpty, Cancellation);
         await host.StopAsync(Cancellation);
     }
 
@@ -211,7 +212,7 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         using var first = Build(new FakeSender());
         await first.Launch("39A", Cancellation);
         await first.StartAsync(Cancellation);
-        await HostExtensions.Until(async () => await Waiting(first) == 0, Cancellation);
+        await Wait.Until(async () => await Waiting(first) == 0, Cancellation);
         await first.StopAsync(Cancellation);
         await first.WithContext(context => context.Database.ExecuteSqlAsync(Database.HandledBefore(1, TimeSpan.FromDays(365), "old"), Cancellation));
 
@@ -222,7 +223,7 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         using var host = Build(new FakeSender(), services: services => services.AddInboxEvent<LaunchContext, Launched>("crew", nameof(Launched)));
         await host.StartAsync(Cancellation);
         string[] problems() => [.. Logs.Of(LogLevel.Error), .. Logs.Of(LogLevel.Warning)];
-        await HostExtensions.Until(async () => problems() is not [] || await Database.WaitingForALock(ConnectionString, Cancellation) is { }, Cancellation);
+        await Wait.Until(async () => problems() is not [] || await Database.WaitingForALock(ConnectionString, Cancellation) is { }, Cancellation);
         await problems().Should().BeEmpty();
 
         await host.StopAsync(Cancellation);
@@ -244,7 +245,7 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         for (var i = 0; i < 5; i++) await host.Launch($"{i}", Cancellation);
 
         await host.StartAsync(Cancellation);
-        await HostExtensions.Until(async () => await Waiting(host) == 0, Cancellation);
+        await Wait.Until(async () => await Waiting(host) == 0, Cancellation);
         await host.StopAsync(Cancellation);
 
         await sender.Sent.Count.Should().BeEqualTo(5);
@@ -278,7 +279,7 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         }
 
         await host.StartAsync(Cancellation);
-        await HostExtensions.Until(() => !sender.Sent.IsEmpty, Cancellation);
+        await Wait.Until(() => !sender.Sent.IsEmpty, Cancellation);
         await host.StopAsync(Cancellation);
 
         // A part of a trace state would say something else, so there is none.
