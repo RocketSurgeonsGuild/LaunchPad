@@ -2,7 +2,8 @@ namespace Rocket.Surgery.LaunchPad.Events;
 
 /// <summary>
 ///     What the handler of a received event answers, which says what becomes of the message: <see cref="Done" />, <see cref="Retry" /> or
-///     <see cref="Reject" />. A handler that throws means <see cref="Retry" />.
+///     <see cref="Reject" />. A handler that throws means <see cref="Retry" />, but for a
+///     refusal, which means <see cref="Reject" /> (<see cref="RejectReasons.Refused" />).
 /// </summary>
 [PublicAPI]
 public readonly union Outcome(Done, Retry, Reject);
@@ -41,7 +42,7 @@ public sealed record Reject(string Reason)
 }
 
 /// <summary>
-///     The reasons LaunchPad itself rejects a received event for, before its handler sees it.
+///     The reasons LaunchPad itself rejects a received event for.
 /// </summary>
 [PublicAPI]
 public static class RejectReasons
@@ -54,4 +55,10 @@ public static class RejectReasons
 
     /// <summary>The event doesn't meet the rules of its validator.</summary>
     public const string Invalid = "Invalid";
+
+    /// <summary>
+    ///     A request the handler sent was refused, as its caller may not send it, or the event itself was. The handler let the
+    ///     <see cref="Foundation.NotAuthenticatedException" /> or <see cref="Foundation.NotAuthorizedException" /> through.
+    /// </summary>
+    public const string Refused = "Refused";
 }

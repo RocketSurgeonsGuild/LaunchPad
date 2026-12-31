@@ -39,10 +39,9 @@ public static class OffsetPaging
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(project);
-        var page = request.Page ?? FirstPage;
-        var size = request.PageSize ?? DefaultPageSize;
+        var page = request.Within(DefaultPageSize, MaxPageSize);
         var total = await query.LongCountAsync(cancellationToken).ConfigureAwait(false);
-        var items = await project(query.Skip(( page - FirstPage ) * size).Take(size)).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return new(items, page, size, total);
+        var items = await project(query.Skip(page.Skip).Take(page.PageSize)).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return new(items, page.Page, page.PageSize, total);
     }
 }
