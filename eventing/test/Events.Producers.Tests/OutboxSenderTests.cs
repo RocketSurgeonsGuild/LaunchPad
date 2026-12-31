@@ -87,7 +87,9 @@ public class OutboxSenderTests
         await broker.Sent.Should().BeEquivalentTo(["held"]);
         await outbox.Waiting.Should().BeEquivalentTo(["launched"]);
         await logs.Of(LogLevel.Error).Should().BeEmpty();
-        await logs.Of(LogLevel.Warning).Single().Should().Contain("Launched of Tests.LaunchEvents could not be sent");
+        await logs.Of(LogLevel.Warning).Count().Should().BeEqualTo(2);
+        await logs.Of(LogLevel.Warning).First().Should().Contain("Launched of Tests.LaunchEvents could not be sent");
+        await logs.Of(LogLevel.Warning).Last().Should().BeEqualTo("The outbox of launches still has events that could not be sent, and are tried again: Launched of Tests.LaunchEvents");
 
         isAway = false;
         await host.StartAsync(Cancellation);
@@ -111,7 +113,8 @@ public class OutboxSenderTests
 
         await outbox.Waiting.Should().BeEquivalentTo(["1", "2", "3", "4", "5", "6", "7"], CollectionOrdering.Matching);
         await broker.Sent.Should().BeEquivalentTo(["held 1", "held 2", "held 3", "held 4"], CollectionOrdering.Matching);
-        await logs.Of(LogLevel.Warning).Count().Should().BeEqualTo(1);
+        // The failure, and that the run ended with it.
+        await logs.Of(LogLevel.Warning).Count().Should().BeEqualTo(2);
     }
 
     // A sender that says it sent more than it was given, or nothing at all, would lose events or never end.
@@ -127,7 +130,8 @@ public class OutboxSenderTests
         await host.Sender().SendAllAsync(Cancellation);
 
         await outbox.Waiting.Should().BeEquivalentTo(["1", "2"]);
-        await logs.Of(LogLevel.Warning).Count().Should().BeEqualTo(1);
+        // The failure, and that the run ended with it.
+        await logs.Of(LogLevel.Warning).Count().Should().BeEqualTo(2);
     }
 
     // An instance of a newer version can have published it.
@@ -143,7 +147,9 @@ public class OutboxSenderTests
 
         await broker.Sent.Should().BeEquivalentTo(["launched"]);
         await outbox.Waiting.Should().BeEquivalentTo(["scrubbed"]);
-        await logs.Of(LogLevel.Warning).Single().Should().Contain("Scrubbed");
+        await logs.Of(LogLevel.Warning).Count().Should().BeEqualTo(2);
+        await logs.Of(LogLevel.Warning).First().Should().Contain("which this instance has no event host for");
+        await logs.Of(LogLevel.Warning).Last().Should().BeEqualTo("The outbox of launches still has events that could not be sent, and are tried again: Scrubbed of Tests.LaunchEvents");
     }
 
     // What the broker has taken isn't sent again only because the outbox could not be told.

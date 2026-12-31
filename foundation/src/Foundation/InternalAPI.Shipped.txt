@@ -14,6 +14,7 @@ Rocket.Surgery.LaunchPad.Foundation.LaunchPadHttpClientOptions.RetriesUnsafeMeth
 Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext
 Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.LaunchPadJsonSerializerContext() -> void
 Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.LaunchPadJsonSerializerContext(System.Text.Json.JsonSerializerOptions! options) -> void
+Rocket.Surgery.LaunchPad.Foundation.OffsetPageWindow.OffsetPageWindow(int page, int pageSize) -> void
 Rocket.Surgery.LaunchPad.Foundation.PageItems
 Rocket.Surgery.LaunchPad.Validation.LimitedText
 Rocket.Surgery.LaunchPad.Validation.ValidatedField.ValidatedField(string! path, string! member, Rocket.Surgery.LaunchPad.Validation.ValidatedMembers! members, string! prefix) -> void

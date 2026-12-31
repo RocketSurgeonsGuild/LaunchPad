@@ -121,8 +121,6 @@ internal sealed class WaitingPushes
                 return;
             }
 
-            // The transaction that has ended can still be the ambient one here, and a push must not try to join it.
-            using var suppressed = ExecutionContext.IsFlowSuppressed() ? default(AsyncFlowControl?) : ExecutionContext.SuppressFlow();
             Report(pushes);
         };
         try
@@ -155,7 +153,7 @@ internal sealed class WaitingPushes
         var pushes = End();
         if (pushes.Count == 0 && !IsAsked) return;
         Answer = await AbortedTransaction.AfterAsync(context, transaction).ConfigureAwait(false);
-        await ReportAsync(Kept(pushes)).ConfigureAwait(false);
+        Report(Kept(pushes));
     }
 
     /// <summary>Nothing of the transaction will be committed, whatever its commit says.</summary>
@@ -164,18 +162,10 @@ internal sealed class WaitingPushes
         foreach (var push in End()) push.Logger.LogNothingCommitted(failure, push.EventType, push.EventId);
     }
 
-    /// <summary>Reports the commit of events from code that can't wait asynchronously.</summary>
+    /// <summary>Reports the commit of events, in the order they were published. It waits for no push.</summary>
     public static void Report(IReadOnlyCollection<WaitingPush> pushes)
     {
-        // On another thread, as a pusher may need the one that would be waiting here.
-        if (pushes.Count > 0) Task.Run(() => ReportAsync(pushes)).GetAwaiter().GetResult();
-    }
-
-    /// <summary>Reports the commit of events, in the order they were published.</summary>
-    public static async Task ReportAsync(IReadOnlyCollection<WaitingPush> pushes)
-    {
-        if (pushes.Count == 0) return;
-        await EventCommit.AllCommittedAsync(pushes.OrderBy(push => push.Order).Select(push => push.Report())).ConfigureAwait(false);
+        foreach (var push in pushes.OrderBy(push => push.Order)) push.Report();
     }
 
     public void Add(WaitingPush push)

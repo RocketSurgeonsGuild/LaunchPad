@@ -106,14 +106,14 @@ internal sealed class EventDocumentTransformer : IAsyncApiDocumentTransformer
             foreach (var route in host.Routes)
             {
                 var channel = Channel(host.Description, name, Address(route), host.Description.Description, bindings, route);
-                foreach (var listing in host.Events) Operation(name, listing, channel);
+                foreach (var listing in host.Events) Operation(host.Description, listing, channel);
             }
 
             if (host.Description.Route is { }) return;
             foreach (var listing in host.Events)
             {
                 if (listing.Address is not { Length: > 0 } address) continue;
-                Operation(name, listing, Channel(host.Description, address, address, null, listing.AddressBindings, null));
+                Operation(host.Description, listing, Channel(host.Description, address, address, null, listing.AddressBindings, null));
             }
         }
 
@@ -134,7 +134,7 @@ internal sealed class EventDocumentTransformer : IAsyncApiDocumentTransformer
             return key;
         }
 
-        private void Operation(string host, EventListing listing, string channel)
+        private void Operation(EventHostMetadata host, EventListing listing, string channel)
         {
             document.Operations ??= new Dictionary<string, AsyncApiOperation>();
             var receives = listing.Direction == EventDirection.Receive;
@@ -147,6 +147,7 @@ internal sealed class EventDocumentTransformer : IAsyncApiDocumentTransformer
                 Messages = [new($"#/channels/{channel}/messages/{message}")],
                 Bindings = JsonText.Bindings<IOperationBinding>(listing.Bindings),
             };
+            if (host.RequiredScopes is { Count: > 0 } sets) operation.Security = Security(sets, host.AuthenticationSchemes);
             if (listing.Deprecation is { } deprecation)
             {
                 if (deprecation.Date is { } date) operation.Extensions["x-deprecation-date"] = JsonText.Text(date);
@@ -154,7 +155,49 @@ internal sealed class EventDocumentTransformer : IAsyncApiDocumentTransformer
                 if (deprecation.Link is { } link) operation.ExternalDocs = new() { Description = "The deprecation of this event.", Url = new(link, UriKind.RelativeOrAbsolute) };
             }
 
-            document.Operations[UniqueName.Of($"{host}.{( receives ? "receive" : "send" )}.{listing.Name}", document.Operations.ContainsKey)] = operation;
+            document.Operations[UniqueName.Of($"{host.Name}.{( receives ? "receive" : "send" )}.{listing.Name}", document.Operations.ContainsKey)] = operation;
+        }
+
+        // Each entry is a scheme and what a client needs of it, and one of them is enough. The document's own schemes are used: those with scopes
+        // (OAuth 2.0 and OpenID Connect) where there are any. Without one it is a bearer token. Another scheme has no member for scopes. A document can
+        // have a broker's scheme too, which no endpoint takes, and an endpoint that names its schemes takes no other.
+        private List<AsyncApiSecurityScheme> Security(IReadOnlyList<IReadOnlyList<string>> sets, IReadOnlyList<string> accepted)
+        {
+            var all = ( document.Components?.SecuritySchemes ?? new Dictionary<string, AsyncApiSecurityScheme>() ).Where(static z => IsOfEndpoint(z.Value)).OrderBy(static z => z.Key, StringComparer.Ordinal).ToArray();
+            AsyncApiSecurityScheme[] named = [.. all.Where(z => accepted.Contains(z.Key, StringComparer.OrdinalIgnoreCase)).Select(static z => z.Value)];
+            AsyncApiSecurityScheme[] declared = [.. all.Select(static z => z.Value)];
+            AsyncApiSecurityScheme[] scoped = [.. declared.Where(HasScopes)];
+            var schemes = named is not [] ? named
+                // The document doesn't describe it, and a client that used another one would be refused.
+                : accepted is not [] ? [.. accepted.Select(static name => new AsyncApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = name, Description = $"The authentication scheme {name} of the application." })]
+                : scoped is not [] ? scoped
+                : declared is not [] ? declared
+                : [new() { Type = SecuritySchemeType.Http, Scheme = "bearer", Description = "A bearer token." }];
+            return [.. schemes.SelectMany(scheme => sets.Select(scopes => With(scheme, scopes)))];
+        }
+
+        private static bool IsOfEndpoint(AsyncApiSecurityScheme scheme) =>
+            HasScopes(scheme) || scheme.Type is SecuritySchemeType.Http or SecuritySchemeType.HttpApiKey;
+
+        private static bool HasScopes(AsyncApiSecurityScheme scheme) => scheme.Type is SecuritySchemeType.OAuth2 or SecuritySchemeType.OpenIdConnect;
+
+        private static AsyncApiSecurityScheme With(AsyncApiSecurityScheme scheme, IReadOnlyList<string> scopes)
+        {
+            var needed = new AsyncApiSecurityScheme
+            {
+                Type = scheme.Type,
+                Description = scheme.Description,
+                Name = scheme.Name,
+                In = scheme.In,
+                Scheme = scheme.Scheme,
+                BearerFormat = scheme.BearerFormat,
+                Flows = scheme.Flows,
+                OpenIdConnectUrl = scheme.OpenIdConnectUrl,
+                Extensions = scheme.Extensions.ToDictionary(),
+            };
+            if (HasScopes(scheme)) needed.Scopes = scopes.ToHashSet(StringComparer.Ordinal);
+            else if (scopes.Count > 0) needed.Extensions["x-scopes"] = JsonText.Texts(scopes);
+            return needed;
         }
 
         private string Message(EventListing listing, string channel)

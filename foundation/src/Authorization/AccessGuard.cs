@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Reflection;
 using System.Security.Claims;
 
 using Microsoft.AspNetCore.Authorization;
@@ -18,10 +19,12 @@ namespace Rocket.Surgery.LaunchPad.Authorization;
 [EditorBrowsable(EditorBrowsableState.Never)]
 public sealed partial class AccessGuard : IDisposable
 {
+    private readonly Lock _deliveries = new();
     private readonly ILogger _logger;
     private readonly IServiceProvider _services;
     private volatile bool _disposed;
     private Func<CancellationToken, ValueTask<ClaimsPrincipal?>>? _given;
+    private IDeliveredRequest? _delivery;
 
     internal AccessGuard(IServiceProvider services, ScopeMarker scope, RootScope root, ILoggerFactory loggers)
     {
@@ -61,10 +64,10 @@ public sealed partial class AccessGuard : IDisposable
     /// </summary>
     internal async ValueTask<AccessDecision> CheckAsync<TRequest>(TRequest request, CancellationToken cancellationToken)
     {
+        // A delivery names its caller itself, so that is first.
+        var refusal = request is IDeliveredRequest delivered ? Delivered(delivered) : null;
         var caller = await AskAsync(cancellationToken).ConfigureAwait(false);
-        var refusal = request is IDeliveredRequest delivered
-            ? Delivered(delivered)
-            : await EvaluateAsync(AccessRules.Of<TRequest>(), caller).ConfigureAwait(false);
+        if (request is not IDeliveredRequest) refusal = await EvaluateAsync(AccessRules.Of<TRequest>(), caller).ConfigureAwait(false);
         if (refusal is null) return new(AccessAnswer.Allowed, caller);
 
         Record(typeof(TRequest), refusal, caller);
@@ -159,15 +162,39 @@ public sealed partial class AccessGuard : IDisposable
         return HasScope ? caller : null;
     }
 
-    private AccessRefusal? Delivered(IDeliveredRequest request) =>
-        HasScope && ReferenceEquals(_services.GetService<IDeliveries>()?.Delivered, request)
-            ? null
-            : new(
+    // Whether the request was delivered in this scope, which then gets the service identity the request names, or nobody: a delivery has no user,
+    // whatever ICallerProvider says, and that is known, so what its handler sends can have an idempotency key.
+    private AccessRefusal? Delivered(IDeliveredRequest request)
+    {
+        if (!HasScope || !ReferenceEquals(_services.GetService<IDeliveries>()?.Delivered, request))
+        {
+            return new(
                 AccessAnswer.Forbidden,
                 "not_delivered",
                 AccessRefusal.NoRule,
                 "Only LaunchPad delivers this request, and it didn't deliver this one in this service scope. Something else sent it, or the package that delivers it isn't registered."
             );
+        }
+
+        var identity = request.GetType().GetCustomAttribute<RunAsServiceIdentityAttribute>(false)?.Identity;
+        lock (_deliveries)
+        {
+            // It may be sent again in its scope, also at the same time.
+            if (ReferenceEquals(_delivery, request)) return null;
+            if (TryGive(identity is { } service ? _ => new(new ServicePrincipal(service)) : static _ => new(new ClaimsPrincipal(new ClaimsIdentity()))))
+            {
+                _delivery = request;
+                return null;
+            }
+
+            return new(
+                AccessAnswer.Forbidden,
+                "caller_already_given",
+                AccessRefusal.NoRule,
+                "The service scope of the delivery has a caller already, so its handler can't run as the service identity the request names, or as nobody. Deliver each event in a new scope."
+            );
+        }
+    }
 
     private async ValueTask<(IReadOnlyList<IAuthorizationRequirement> Requirements, AccessRefusal? Mistake)> RequirementsAsync(AccessRuleAttribute rule)
     {
