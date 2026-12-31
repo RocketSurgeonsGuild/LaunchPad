@@ -17,5 +17,6 @@
         <Compile Include="../Hosting.Tests/Scaffolding/DotnetCli.cs" Link="Scaffolding/DotnetCli.cs" />
         <!-- the pipeline is a file-based app, which no project can reference -->
         <Compile Include="$(LaunchPadRoot)build/CoverageFloors.cs" Link="Build/CoverageFloors.cs" />
+        <Compile Include="$(LaunchPadRoot)build/MutationTests.cs" Link="Build/MutationTests.cs" />
     </ItemGroup>
 </Project>
