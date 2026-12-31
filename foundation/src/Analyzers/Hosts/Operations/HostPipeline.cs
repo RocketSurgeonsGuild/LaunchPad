@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Rocket.Surgery.LaunchPad.Analyzers.Core;
 using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
+using Rocket.Surgery.LaunchPad.Analyzers.Members;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations;
 
@@ -52,8 +53,10 @@ internal static class HostPipeline
                     .Select(
                          (pair, cancellationToken) =>
                          {
-                             var ((hostNames, compilation), documentation) = pair;
+                             var ((hostNames, written), documentation) = pair;
                              if (hostNames.IsEmpty) return EquatableArray<HostReading<THost>>.Empty;
+                             // A request of the project has the members LaunchPad's other generators write as well.
+                             var compilation = GeneratedParts.Complete(written, cancellationToken);
                              var hasMediator = Requests.HasMediator(compilation);
                              var referenced = Documentation.ById(documentation);
                              var hosts = hostNames

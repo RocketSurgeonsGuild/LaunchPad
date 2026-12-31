@@ -134,6 +134,7 @@ public class GeneratorCachingTests
             {
                 public System.Guid Id { get; init; }
                 public string? BeforeEdit { get; set; }
+                [Rocket.Surgery.LaunchPad.Api.ApiIgnore] public int Stages { get; init; }
             }
 
             [InheritFrom(typeof(Rocket))] public partial record EditRocket : IRequest<Rocket> { public int Other { get; init; } }
@@ -622,7 +623,7 @@ public class GeneratorCachingTests
         return (driver, compilation);
     }
 
-    private static (GeneratorDriver Driver, CSharpCompilation Compilation) Run(Type generator, string source, string[] others, string? without = null)
+    internal static (GeneratorDriver Driver, CSharpCompilation Compilation) Run(Type generator, string source, string[] others, string? without = null)
     {
         var compilation = CSharpCompilation.Create(
             "Sample",

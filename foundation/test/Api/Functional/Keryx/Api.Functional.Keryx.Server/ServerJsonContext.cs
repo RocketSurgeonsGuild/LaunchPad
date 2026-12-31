@@ -42,4 +42,8 @@ namespace Api.Functional.Keryx.Server;
 [JsonSerializable(typeof(Rocket.Surgery.LaunchPad.Foundation.CursorPage<RocketModel>))]
 [JsonSerializable(typeof(Rocket.Surgery.LaunchPad.Foundation.OffsetPage<RocketModel>))]
 [JsonSerializable(typeof(ParametersRead))]
+[JsonSerializable(typeof(SeatRead))]
+[JsonSerializable(typeof(BookSeat.Request), TypeInfoPropertyName = "BookSeatRequest")]
+[JsonSerializable(typeof(ChangeSeat.Request), TypeInfoPropertyName = "ChangeSeatRequest")]
+[JsonSerializable(typeof(PatchSeat.Request), TypeInfoPropertyName = "PatchSeatRequest")]
 internal sealed partial class ServerJsonContext : JsonSerializerContext;

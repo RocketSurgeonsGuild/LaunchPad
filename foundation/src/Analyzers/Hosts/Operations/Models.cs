@@ -62,7 +62,11 @@ internal sealed record MemberModel(
     // An array of a Nullable<T>: an empty value among the others is null.
     bool HasNullableItems = false,
     // A type whose default is null, though the member itself isn't nullable.
-    bool DefaultIsNull = false
+    bool DefaultIsNull = false,
+    // The default of the constructor's parameter that sets the member.
+    string? ParameterDefault = null,
+    // Whether it has to be set where the request is made.
+    bool IsRequired = false
 )
 {
     public bool IsEntityTag => EntityTag != EntityTagKind.None;
@@ -136,7 +140,10 @@ internal sealed record SchemaRuleModel(string Method, EquatableArray<string> Arg
 /// <param name="Description">More about the operation.</param>
 /// <param name="IsDeprecated">The request is <c>[Obsolete]</c>: the operation is deprecated on every transport.</param>
 /// <param name="DeprecationMessage">The message of the <c>[Obsolete]</c>, if it has one.</param>
+/// <param name="InputFilling">What the server fills in <paramref name="InputType" /> after it was read, if there is one.</param>
+/// <param name="Filling">What the server fills in the request after it was read, or made from its input.</param>
 /// <param name="NamesObsolete">The request, the response or an error case is <c>[Obsolete]</c>, or has a member that is or whose type is.</param>
+/// <param name="Experimental">The IDs of the compiler's errors for what is <c>[Experimental]</c> in these.</param>
 internal record OperationModel(
     string Name,
     string RequestType,
@@ -156,7 +163,10 @@ internal record OperationModel(
     string? Description,
     bool IsDeprecated,
     string? DeprecationMessage,
-    bool NamesObsolete
+    RequestFilling? InputFilling,
+    RequestFilling? Filling,
+    bool NamesObsolete,
+    EquatableArray<string> Experimental
 )
 {
     /// <summary>The request states an access rule, so a caller who isn't signed in is always refused.</summary>

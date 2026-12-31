@@ -220,15 +220,13 @@ public sealed class GrpcProtoServiceGenerator : IIncrementalGenerator
             value is null ? New(Type(rpc.ResponseMessage)) : Call(mappers[(operation.ResponseTypeNotNull!, rpc.ResponseMessage)], value);
 
         var send = ServerDispatch.Send(operation, Ct);
+        var services = Member(Invoke(Member("global::Grpc.Core.ServerCallContextExtensions", "GetHttpContext"), Id("context")), "RequestServices");
         var body = new List<CodeStatement>
         {
-            Var(
-                ServerDispatch.SenderParameter,
-                GetRequiredService(Type(ServerDispatch.SenderType), Member(Invoke(Member("global::Grpc.Core.ServerCallContextExtensions", "GetHttpContext"), Id("context")), "RequestServices"))
-            ),
+            Var(ServerDispatch.SenderParameter, GetRequiredService(Type(ServerDispatch.SenderType), services)),
             Var(Ct, Member(Id("context"), "CancellationToken")),
-            Var("__request", operation.InputType is { } ? Invoke(Member(mappedRequest, "Create")) : mappedRequest),
         };
+        body.AddRange(RequestEmit.Request(operation, mappedRequest, (_, member) => RequestEmit.Service(member, services)));
         var notFound = Throw(
             New(
                 Type("global::Grpc.Core.RpcException"),

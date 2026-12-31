@@ -20,7 +20,24 @@ internal static class HttpEmit
         _ => throw new ArgumentOutOfRangeException(nameof(verb)),
     };
 
-    public static string Parameter(MemberModel member) => "@" + Identifiers.CamelCase(member.Name);
+    public static string Parameter(MemberModel member) => Parameter(member.Name);
+
+    private static string Parameter(string member) => "@" + Identifiers.CamelCase(member);
+
+    // The parameter that has the service of a member. One that isn't a member the operation binds, but is the request's behind an input or is written
+    // by another generator, has a name of its own.
+    private static string ServiceParameter(HttpOperation operation, bool isInput, FilledMember member) =>
+        IsBound(operation, isInput, member) ? Parameter(member.Name) : ( isInput ? "__inputService" : "__service" ) + member.Name;
+
+    private static bool IsBound(HttpOperation operation, bool isInput, FilledMember member) =>
+        ( isInput || operation.InputType is null ) && operation.Members.Any(m => m.Source == BindingSource.Service && m.Name == member.Name);
+
+    /// <summary>The services the server fills in that are no member the operation binds, each with the name of its parameter.</summary>
+    public static IEnumerable<(string Parameter, FilledMember Member)> OtherServices(HttpOperation operation) =>
+        ( operation.InputFilling?.Members ?? EquatableArray<FilledMember>.Empty ).Select(static m => (IsInput: true, Member: m))
+           .Concat(( operation.Filling?.Members ?? EquatableArray<FilledMember>.Empty ).Select(static m => (IsInput: false, Member: m)))
+           .Where(m => m.Member.Service is { } && !IsBound(operation, m.IsInput, m.Member))
+           .Select(m => (ServiceParameter(operation, m.IsInput, m.Member), m.Member));
 
     /// <summary>
     ///     The handler's or action's parameters as syntax: route, query (no body), header and service members, the body, then the sender
@@ -51,6 +68,11 @@ internal static class HttpEmit
             yield return (ApiSyntax.Parameter(Type(member.Type), Parameter(member), attribute), member.Source != BindingSource.Service && member.ParseKind != ParseKind.String, member.Source != BindingSource.Service && member.IsNullable);
         }
 
+        foreach (var (parameter, member) in OtherServices(operation))
+        {
+            yield return (ApiSyntax.Parameter(Type(member.IsNullable ? member.Service + "?" : member.Service!), parameter, Attribute("global::Microsoft.AspNetCore.Mvc.FromServices")), false, false);
+        }
+
         if (operation.HasBody) yield return (ApiSyntax.Parameter(Type(operation.WireType), "__body", Attribute(bodyAttribute)), false, false);
         if (withSender) yield return (ApiSyntax.Parameter(Type(ServerDispatch.SenderType), ServerDispatch.SenderParameter, Attribute("global::Microsoft.AspNetCore.Mvc.FromServices")), false, false);
         yield return (ApiSyntax.Parameter(Type(CancellationTokenType), cancellationToken), false, false);
@@ -58,7 +80,7 @@ internal static class HttpEmit
 
     /// <summary>
     ///     The statements that build <c>__request</c> from the bound parameters: constructor arguments and initializers for GET/DELETE, the body
-    ///     with route, header and service values applied on top for POST/PUT/PATCH.
+    ///     with route and header values applied on top for POST/PUT/PATCH. What the server fills comes last (<see cref="RequestEmit" />).
     /// </summary>
     public static IEnumerable<CodeStatement> BuildRequest(HttpOperation operation, string? generatedNamespace = null)
     {
@@ -66,29 +88,29 @@ internal static class HttpEmit
         CodeExpression Bound(MemberModel member) =>
             member.IsEntityTag && generatedNamespace is { } ? EntityTagValue(member, generatedNamespace) : Id(Parameter(member));
 
-        var bound = operation.Members.Where(m => m.Source is BindingSource.Route or BindingSource.Header or BindingSource.Service || !operation.HasBody && m.Source == BindingSource.Query).ToArray();
+        var bound = operation.Members.Where(m => m.Source is BindingSource.Route or BindingSource.Header || !operation.HasBody && m.Source is BindingSource.Query or BindingSource.Service).ToArray();
         if (operation.HasBody)
         {
-            yield return Var("__wire", Id("__body"));
+            yield return Var(RequestEmit.Wire, Id("__body"));
             if (bound.Length > 0 && operation.RequestSupportsWith)
             {
-                yield return Statement(Assign(Id("__wire"), With(Id("__wire"), bound.Select(m => (m.Name, Bound(m))))));
+                yield return Statement(Assign(Id(RequestEmit.Wire), With(Id(RequestEmit.Wire), bound.Select(m => (m.Name, Bound(m))))));
             }
             else
             {
-                foreach (var member in bound) yield return Statement(Assign(Member(Id("__wire"), member.Name), Bound(member)));
+                foreach (var member in bound) yield return Statement(Assign(Member(Id(RequestEmit.Wire), member.Name), Bound(member)));
             }
         }
         else
         {
             var arguments = operation.Members.Where(m => m.ConstructorIndex >= 0)
                                      .OrderBy(m => m.ConstructorIndex)
-                                     .Select(m => bound.Contains(m) ? Bound(m) : NullForgiving(Default));
-            var initializers = bound.Where(m => m.ConstructorIndex < 0).Select(m => (m.Name, Bound(m)));
-            yield return Var("__wire", New(Type(operation.WireType), arguments, initializers));
+                                     .Select(m => bound.Contains(m) ? Bound(m) : new CodeLiteral(m.ParameterDefault!));
+            var initializers = operation.Members.Where(m => m.ConstructorIndex < 0 && ( m.IsRequired || bound.Contains(m) )).Select(m => (m.Name, bound.Contains(m) ? Bound(m) : NullForgiving(Default)));
+            yield return Var(RequestEmit.Wire, New(Type(operation.WireType), arguments, initializers));
         }
 
-        yield return Var("__request", operation.InputType is { } ? Invoke(Member(Id("__wire"), "Create")) : Id("__wire"));
+        foreach (var statement in RequestEmit.Request(operation, null, (isInput, m) => Id(ServiceParameter(operation, isInput, m)))) yield return statement;
     }
 
     /// <summary>

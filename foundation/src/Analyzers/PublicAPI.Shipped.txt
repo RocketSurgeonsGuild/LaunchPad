@@ -32,6 +32,8 @@ override Rocket.Surgery.LaunchPad.Analyzers.Hosts.Controllers.ControllerJsonMeta
 override Rocket.Surgery.LaunchPad.Analyzers.Hosts.Controllers.ControllerJsonMetadataAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
 override Rocket.Surgery.LaunchPad.Analyzers.Hosts.DeprecatedAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
 override Rocket.Surgery.LaunchPad.Analyzers.Hosts.DeprecatedAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+override Rocket.Surgery.LaunchPad.Analyzers.Hosts.FilledMemberAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override Rocket.Surgery.LaunchPad.Analyzers.Hosts.FilledMemberAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
 override Rocket.Surgery.LaunchPad.Analyzers.Hosts.MakeHostPartialCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
 override Rocket.Surgery.LaunchPad.Analyzers.Hosts.MakeHostPartialCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider!
 override Rocket.Surgery.LaunchPad.Analyzers.Hosts.MakeHostPartialCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
@@ -108,6 +110,8 @@ Rocket.Surgery.LaunchPad.Analyzers.Hosts.Controllers.ControllerJsonMetadataAnaly
 Rocket.Surgery.LaunchPad.Analyzers.Hosts.Controllers.ControllerJsonMetadataAnalyzer.ControllerJsonMetadataAnalyzer() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Hosts.DeprecatedAnalyzer
 Rocket.Surgery.LaunchPad.Analyzers.Hosts.DeprecatedAnalyzer.DeprecatedAnalyzer() -> void
+Rocket.Surgery.LaunchPad.Analyzers.Hosts.FilledMemberAnalyzer
+Rocket.Surgery.LaunchPad.Analyzers.Hosts.FilledMemberAnalyzer.FilledMemberAnalyzer() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Hosts.MakeHostPartialCodeFix
 Rocket.Surgery.LaunchPad.Analyzers.Hosts.MakeHostPartialCodeFix.MakeHostPartialCodeFix() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Hosts.MinimalApi.EndpointJsonMetadataAnalyzer

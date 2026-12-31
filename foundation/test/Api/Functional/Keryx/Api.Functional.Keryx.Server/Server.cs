@@ -142,8 +142,8 @@ internal sealed class WithoutOptionalControllers(bool versioned, bool unions, bo
             feature.Controllers.Remove(typeof(VersionedRocketsController).GetTypeInfo());
             feature.Controllers.Remove(typeof(QueryVersionedRocketsController).GetTypeInfo());
         }
-        Type[] limited = [typeof(LimitedRocketsController), typeof(UnlimitedRocketsController), typeof(TokenRocketsController), typeof(AdminRocketsController)];
-        foreach (var controller in limited) feature.Controllers.Remove(controller.GetTypeInfo());
+        Type[] others = [typeof(LimitedRocketsController), typeof(UnlimitedRocketsController), typeof(TokenRocketsController), typeof(AdminRocketsController), typeof(SeatsController)];
+        foreach (var controller in others) feature.Controllers.Remove(controller.GetTypeInfo());
         if (!unions) feature.Controllers.Remove(typeof(LaunchesController).GetTypeInfo());
         if (!refusals) feature.Controllers.Remove(typeof(RefusalsController).GetTypeInfo());
         if (!parameters) feature.Controllers.Remove(typeof(ParametersController).GetTypeInfo());

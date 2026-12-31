@@ -106,18 +106,13 @@ public sealed class GrpcServiceGenerator : IIncrementalGenerator
         var isAsync = operation.Kind != MediatorRequestShape.Stream || relay;
         var (returnType, parameters) = GrpcEmit.Signature(host, operation, withDefault: false);
         var wire = operation.RequestIsMessage ? Id("request") : Member(Id("request"), "Value");
+        var services = Member(Invoke(Member("global::Grpc.Core.ServerCallContextExtensions", "GetHttpContext"), NullForgiving(Member(Id("context"), "ServerCallContext"))), "RequestServices");
         var body = new List<CodeStatement>
         {
-            Var(
-                ServerDispatch.SenderParameter,
-                GetRequiredService(
-                    Type(ServerDispatch.SenderType),
-                    Member(Invoke(Member("global::Grpc.Core.ServerCallContextExtensions", "GetHttpContext"), NullForgiving(Member(Id("context"), "ServerCallContext"))), "RequestServices")
-                )
-            ),
+            Var(ServerDispatch.SenderParameter, GetRequiredService(Type(ServerDispatch.SenderType), services)),
             Var(Ct, Member(Id("context"), "CancellationToken")),
-            Var("__request", operation.InputType is { } ? Invoke(Member(wire, "Create")) : wire),
         };
+        body.AddRange(RequestEmit.Request(operation, wire, (_, member) => RequestEmit.Service(member, services)));
         var notFound = Throw(
             New(
                 Type("global::Grpc.Core.RpcException"),

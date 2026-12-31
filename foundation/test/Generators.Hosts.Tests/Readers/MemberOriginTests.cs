@@ -50,9 +50,9 @@ public class MemberOriginTests : ReaderTest
     [Test]
     [Arguments("[property: IfMatch]", BindingSource.Header, true, false)]
     [Arguments("[property: IfMatch, ApiQuery]", BindingSource.Header, true, false)]
-    [Arguments("[property: IfMatch, ApiIgnore]", BindingSource.Ignored, true, false)]
+    [Arguments("[property: IfMatch, ApiIgnore]", BindingSource.Ignored, false, false)]
     [Arguments("[property: IdempotencyKey, ApiBody]", BindingSource.Header, false, true)]
-    [Arguments("[property: IdempotencyKey, ApiService]", BindingSource.Service, false, true)]
+    [Arguments("[property: IdempotencyKey, ApiService]", BindingSource.Service, false, false)]
     public async Task Should_Take_A_Header_With_A_Meaning_From_The_Header(string attributes, object expected, bool isEntityTag, bool isIdempotencyKey)
     {
         var origin = MemberOrigin.Of(Member(attributes, "Id"), ["id"], true);

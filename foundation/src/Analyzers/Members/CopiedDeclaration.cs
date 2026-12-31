@@ -272,6 +272,12 @@ internal sealed class CopiedDeclaration
             }
         }
 
+        // Without the member it overrides a copy doesn't have what that one says.
+        if (!isOverride && _model.GetDeclaredSymbol(_member) is IPropertySymbol copied && ServerFilled.InheritedAttribute(copied, compilation) is { } mark)
+        {
+            _changes.Add(new(new(_member.GetFirstToken().SpanStart, 0), "[global::" + mark + "] "));
+        }
+
         if (hides && !_member.Modifiers.Any(SyntaxKind.NewKeyword)) _changes.Add(new(new(AfterAttributes().SpanStart, 0), "new "));
 
         // What an interface declares is public without saying so.

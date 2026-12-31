@@ -163,13 +163,14 @@ public sealed class GraphQLMutationGenerator : IIncrementalGenerator
     private static CodeMethod Resolver(GraphQLHost host, GraphQLOperation operation, bool hasDirectives)
     {
         var send = ServerDispatch.Send(operation, Ct);
+        var services = Member(Id("context"), "Services");
         var body = new List<CodeStatement>
         {
             ThrowIfNull("request"),
             // The sender comes from the request's services, so the field's parameters are the request and nothing else.
-            Var(ServerDispatch.SenderParameter, GetRequiredService(Type(ServerDispatch.SenderType), Member(Id("context"), "Services"))),
-            Var("__request", operation.InputType is { } ? Invoke(Member(Id("request"), "Create")) : Id("request")),
+            Var(ServerDispatch.SenderParameter, GetRequiredService(Type(ServerDispatch.SenderType), services)),
         };
+        body.AddRange(RequestEmit.Request(operation, Id("request"), (_, member) => RequestEmit.Service(member, services)));
         CodeType returnType;
         if (operation.Union is { })
         {
