@@ -11,6 +11,7 @@
     </ItemGroup>
     <ItemGroup>
         <Compile Include="$(SharedTests)ContainerTest.cs" Link="Shared/ContainerTest.cs" />
+        <Compile Include="$(SharedTests)SnapshotDefaults.cs" LinkBase="Shared" />
         <Using Include="Rocket.Surgery.LaunchPad.Testing" />
     </ItemGroup>
     <!--

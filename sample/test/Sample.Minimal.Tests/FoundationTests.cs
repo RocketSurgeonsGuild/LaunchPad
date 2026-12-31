@@ -1,6 +1,6 @@
 using System.Net;
 
-using Sample.Minimal.Tests.Helpers;
+using Sample.Scenarios;
 
 namespace Sample.Minimal.Tests;
 

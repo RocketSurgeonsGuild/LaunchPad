@@ -14,6 +14,8 @@
     <ItemGroup>
         <ProjectReference Include="../Api.Functional.Keryx.Contracts/Api.Functional.Keryx.Contracts.csproj" />
         <PackageReference Include="Keryx" />
+        <!-- IOptionalTracking<T>, which the GraphQL input of a patch implements. -->
+        <ProjectReference Include="$(HotChocolateSource)HotChocolate/Rocket.Surgery.LaunchPad.HotChocolate.csproj" />
         <!-- The proto-first services: Grpc.Tools generates their bases (and the tests' clients) from the .proto, ZeroAlloc.Mapping the mappings. -->
         <PackageReference Include="Grpc.AspNetCore" />
         <PackageReference Include="ZeroAlloc.Mapping" />

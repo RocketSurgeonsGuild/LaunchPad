@@ -10,8 +10,9 @@ namespace Sample.Pages.Pages.Rockets;
 
 public class RocketEditModel : RocketViewModel
 {
+    // The form binds to the view model: MVC makes no readonly struct, which the request is.
     [BindProperty]
-    public EditRocket.Request Model { get; set; } = new();
+    public EditRocket.RequestViewModel Model { get; set; } = new();
 
     public override async Task<IActionResult> OnGet()
     {
@@ -24,10 +25,10 @@ public class RocketEditModel : RocketViewModel
     {
         if (!ModelState.IsValid) return await base.OnGet();
 
-        if (!( await Mediator.Send(Model with { Id = Id, }, HttpContext.RequestAborted) ).Value.TryGetValue<Core.Models.RocketModel>(out _, out var problem))
+        if (!( await Mediator.Send(Model.ToImmutable() with { Id = Id, }, HttpContext.RequestAborted) ).Value.TryGetValue<Core.Models.RocketModel>(out _, out var problem))
         {
             if (problem is NotFoundProblem) return NotFound();
-            ModelState.AddModelError(string.Empty, problem.Message());
+            ModelState.AddProblem(problem, nameof(Model));
             return await base.OnGet();
         }
 

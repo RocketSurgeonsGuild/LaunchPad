@@ -260,6 +260,54 @@ public class UnionTests
         await notReady.GetProperty("reason").GetString().Should().BeEqualTo("grounded");
     }
 
+    /// <summary>A mutation tells a field the client left out from one it sent, so a patch changes only what is sent.</summary>
+    [Test]
+    public async Task Should_Change_Only_The_Fields_A_Patch_Has_Over_GraphQL(CancellationToken cancellationToken)
+    {
+        await using var server = await Start(graphql: true);
+        using var http = server.GetTestClient();
+        var rocket = await Create(http, "Falcon", cancellationToken);
+
+        await ( await Patch("") ).GetProperty("data").GetProperty("patchRocketName").GetProperty("name").GetString().Should().BeEqualTo("Falcon");
+        await ( await Patch("name: \"Heavy\", ifMatch: \"Falcon\"") ).GetProperty("data").GetProperty("patchRocketName").GetProperty("name").GetString().Should().BeEqualTo("Heavy");
+        await ( await Patch("name: \"Starship\", ifMatch: \"Falcon\"") ).GetProperty("errors")[0].GetProperty("extensions").GetProperty("case").GetString().Should().BeEqualTo("RocketPreconditionFailed");
+        await ( await Patch("") ).GetProperty("data").GetProperty("patchRocketName").GetProperty("name").GetString().Should().BeEqualTo("Heavy");
+
+        async Task<JsonElement> Patch(string fields)
+        {
+            var query = $$"""mutation { patchRocketName(request: { id: "{{rocket}}" {{fields}} }) { name } }""";
+            using var response = await http.PostAsJsonAsync("graphql", new { query }, cancellationToken);
+            return await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+        }
+    }
+
+    /// <summary>A null a client sends isn't taken for a field it left out: the rules of the whole request reject it.</summary>
+    [Test]
+    [Arguments("", "Falcon", "FIRST")]
+    [Arguments("stage: SECOND", "Falcon", "SECOND")]
+    [Arguments("name: \"Heavy\"", "Heavy", "FIRST")]
+    [Arguments("name: null", null, null)]
+    public async Task Should_Patch_Each_Kind_Of_Member_Over_GraphQL(string fields, string? name, string? stage, CancellationToken cancellationToken)
+    {
+        await using var server = await Start(graphql: true);
+        using var http = server.GetTestClient();
+        var query = $$"""mutation { patchRocketStage(request: { id: "{{Guid.NewGuid()}}" {{fields}} }) { name stage } }""";
+
+        using var response = await http.PostAsJsonAsync("graphql", new { query }, cancellationToken);
+        var answer = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+
+        if (name is null)
+        {
+            var error = answer.GetProperty("errors")[0].GetProperty("extensions");
+            await error.GetProperty("code").GetString().Should().BeEqualTo("BAD_USER_INPUT");
+            await error.GetProperty("errors").GetProperty("Name")[0].GetProperty("code").GetString().Should().BeEqualTo("NotEmpty");
+            return;
+        }
+
+        var rocket = answer.GetProperty("data").GetProperty("patchRocketStage");
+        await (rocket.GetProperty("name").GetString(), rocket.GetProperty("stage").GetString()).Should().BeEqualTo((name, stage));
+    }
+
     [Test]
     public async Task Should_End_A_Stream_Of_Unions_With_Its_Error_Case_Over_Grpc(CancellationToken cancellationToken)
     {
