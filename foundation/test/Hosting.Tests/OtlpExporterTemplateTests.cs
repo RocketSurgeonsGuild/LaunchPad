@@ -90,6 +90,7 @@ public class OtlpExporterTemplateTests
         using System.Diagnostics.Metrics;
         using System.Linq;
         using System.Net;
+        using System.Net.Http;
         using System.Net.Sockets;
         using System.Threading.Tasks;
         using Microsoft.Extensions.Configuration;
@@ -155,7 +156,10 @@ public class OtlpExporterTemplateTests
         meter.CreateCounter<long>("probe").Add(1);
         host.Dispose();
 
-        await Task.Delay(TimeSpan.FromSeconds(1));
-        Console.WriteLine($"Exported:{( paths.IsEmpty ? "nothing" : string.Join(",", paths.Distinct().Order()) )}");
+        // An exporter sends what it has inside Dispose() and is done when that returns, and the listener answers one request after the other: once this one is answered, there is no more.
+        using var client = new HttpClient();
+        using var end = await client.GetAsync($"http://127.0.0.1:{port}/end");
+        var exported = paths.Distinct().Where(path => path != "/end").Order().ToArray();
+        Console.WriteLine($"Exported:{( exported is [] ? "nothing" : string.Join(",", exported) )}");
         """;
 }

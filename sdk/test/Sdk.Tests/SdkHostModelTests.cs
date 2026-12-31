@@ -68,7 +68,7 @@ public class SdkHostModelTests(string targetFramework)
         var project = HostModelShape.Project(host, targetFramework);
         if (host == HostModel.GenericHost)
         {
-            project.ItemPackageReference(HostModelShape.HealthChecks, Repository.PackageVersion(HostModelShape.HealthChecks, targetFramework));
+            project.ItemPackageReference(HostPrograms.HealthChecks, Repository.PackageVersion(HostPrograms.HealthChecks, targetFramework));
         }
 
         tree.AddProject("app", host, project);
@@ -91,13 +91,13 @@ public class SdkHostModelTests(string targetFramework)
     {
         using var tree = new SdkTree(await PackedSdk.Pack(), targetFramework);
         var packages = ProjectCreator.Create().Property("ManagePackageVersionsCentrally", "true");
-        foreach (var package in HostModelShape.Of(HostModel.GenericHost).Packages.Append(HostModelShape.HealthChecks))
+        foreach (var package in HostModelShape.Of(HostModel.GenericHost).Packages.Append(HostPrograms.HealthChecks))
         {
             packages.ItemInclude("PackageVersion", package, metadata: new Dictionary<string, string?> { ["Version"] = Repository.PackageVersion(package, targetFramework), });
         }
 
         tree.AddFile("Directory.Packages.props", packages);
-        tree.AddProject("app", HostModel.GenericHost, HostModelShape.Project(HostModel.GenericHost, targetFramework, centralVersions: true).ItemPackageReference(HostModelShape.HealthChecks));
+        tree.AddProject("app", HostModel.GenericHost, HostModelShape.Project(HostModel.GenericHost, targetFramework, centralVersions: true).ItemPackageReference(HostPrograms.HealthChecks));
 
         await tree.Build("app", Cancellation);
         var output = await tree.Run("app", Cancellation);

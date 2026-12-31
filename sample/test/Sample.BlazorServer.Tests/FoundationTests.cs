@@ -1,12 +1,12 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Rocket.Surgery.LaunchPad.Validation;
-using Sample.BlazorServer.Tests.Helpers;
 using Sample.Core.Operations.Rockets;
+using Sample.Testing;
 
 namespace Sample.BlazorServer.Tests;
 
-public class FoundationTests : WebAppFixtureTest
+public class FoundationTests : WebAppFixtureTest<Program>
 {
     [Test]
     public async Task Starts()

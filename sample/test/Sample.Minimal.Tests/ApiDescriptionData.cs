@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.Extensions.DependencyInjection;
 
-using Sample.Minimal.Tests.Helpers;
+using Sample.Testing;
 
 namespace Sample.Minimal.Tests;
 
@@ -14,7 +14,7 @@ internal static class ApiDescriptionDataSource
 
     private static ApiDescriptionData[] Load()
     {
-        using var host = new TestWebAppFixture();
+        using var host = new SampleWebAppFixture<Program>();
         host.InitializeAsync().GetAwaiter().GetResult();
         var provider = host.AlbaHost.Services.GetRequiredService<IApiDescriptionGroupCollectionProvider>();
         return [.. provider.ApiDescriptionGroups.Items.SelectMany(z => z.Items).Select(item => new ApiDescriptionData(item)),];

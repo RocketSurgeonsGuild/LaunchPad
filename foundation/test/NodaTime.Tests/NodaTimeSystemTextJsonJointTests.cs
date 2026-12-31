@@ -78,7 +78,7 @@ public class NodaTimeSystemTextJsonJointTests
     {
         var provider = TestProvider();
         var services = new ServiceCollection().AddOptions();
-        new NodaTimeSystemTextJsonJoint().Register(await JointContext(), services);
+        new NodaTimeSystemTextJsonJoint().Register(await JointContext.Create(), services);
         services.AddSingleton<IDateTimeZoneProvider>(provider);
 
         var options = services.BuildServiceProvider().GetRequiredService<IOptions<JsonSerializerOptions>>().Value;
@@ -131,9 +131,7 @@ public class NodaTimeSystemTextJsonJointTests
     {
         // AddOptions comes from the Foundation DefaultJoint in an application.
         var services = new ServiceCollection().AddOptions().AddSingleton(dateTimeZoneProvider);
-        new NodaTimeSystemTextJsonJoint().Register(await JointContext(), services);
+        new NodaTimeSystemTextJsonJoint().Register(await JointContext.Create(), services);
         return services.BuildServiceProvider().GetRequiredService<IOptions<JsonSerializerOptions>>().Value;
     }
-
-    private static async Task<IDovetailContext> JointContext() => await DovetailContext.FromAsync(DovetailContextBuilder.Create([], new Dictionary<object, object>(), []));
 }

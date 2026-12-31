@@ -53,8 +53,8 @@ public class AudienceGeneratorTests() : GeneratorTest()
     [Arguments(HostCase.Controller)]
     public async Task Should_Describe_Each_Operation_In_The_Document_Of_Its_Audience_And_Version(HostCase host)
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
-        var builder = host == HostCase.MinimalApi ? Server(Mediator.Keryx, contracts) : Controllers(Mediator.Keryx, contracts);
+        var contracts = await CompileContracts(Contracts.Source);
+        var builder = host == HostCase.MinimalApi ? Server(contracts) : Controllers(contracts);
         var result = await builder.WithGenerator<OpenApiDocumentsGenerator>()
                                   .AddReferences(typeof(Microsoft.AspNetCore.OpenApi.OpenApiOptions).Assembly, typeof(Microsoft.OpenApi.OpenApiOperation).Assembly)
                                   .AddSources(host == HostCase.MinimalApi ? Endpoints : Controller, Joint)
@@ -67,8 +67,8 @@ public class AudienceGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Register_No_Documents_Without_The_Joint()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
-        var result = await Server(Mediator.Keryx, contracts)
+        var contracts = await CompileContracts(Contracts.Source);
+        var result = await Server(contracts)
                           .WithGenerator<OpenApiDocumentsGenerator>()
                           .AddReferences(typeof(Microsoft.AspNetCore.OpenApi.OpenApiOptions).Assembly, typeof(Microsoft.OpenApi.OpenApiOperation).Assembly)
                           .AddSources(Endpoints)
@@ -85,8 +85,8 @@ public class AudienceGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Register_The_Documents_Of_A_Project_Without_Hosts_As_None()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
-        await Server(Mediator.Keryx, contracts)
+        var contracts = await CompileContracts(Contracts.Source);
+        await Server(contracts)
                           .WithGenerator<OpenApiDocumentsGenerator>()
                           .AddReferences(typeof(Microsoft.AspNetCore.OpenApi.OpenApiOptions).Assembly, typeof(Microsoft.OpenApi.OpenApiOperation).Assembly)
                           .AddSources(Joint)
