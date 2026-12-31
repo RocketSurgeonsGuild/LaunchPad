@@ -116,7 +116,7 @@ public class ServiceIdentityTests
         // Nothing puts somebody else in its place, and nothing adds to it.
         var guard = scope.ServiceProvider.GetRequiredService<AccessGuard>();
         await guard.TryGive(_ => new(Callers.WithScopes("rockets:write"))).Should().BeFalse();
-        ( await guard.CallerAsync(CancellationToken.None) )!.AddIdentity(Callers.Identity("mallory", ("scope", "rockets:write")));
+        ( await guard.AskAsync(CancellationToken.None) )!.AddIdentity(Callers.Identity("mallory", ("scope", "rockets:write")));
         await ( await Send(scope.ServiceProvider, new NeedsScope.Request()) is Forbidden ).Should().BeTrue();
     }
 

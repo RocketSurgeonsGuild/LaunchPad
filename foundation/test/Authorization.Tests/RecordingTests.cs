@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
+using System.Security.Claims;
 
 using Microsoft.Extensions.Logging;
 
@@ -17,7 +18,7 @@ public class RecordingTests
         await using var application = await Application.Create();
         await application.Send(new NeedsScope.Request(), Callers.Named("alice", ("scope", "rockets:read")));
         await application.Send(new NeedsScope.Request(), null);
-        await application.Send(new NeedsMissingPolicy.Request(), new(new System.Security.Claims.ClaimsIdentity([new("client_id", "launch-tool"),], "Test")));
+        await application.Send(new NeedsMissingPolicy.Request(), new(new ClaimsIdentity([new("client_id", "launch-tool"),], "Test")));
         await application.Log.Messages.Should().BeEquivalentTo(
             [
                 ( LogLevel.Information, "Refused Authorization.Tests.NeedsScope+Request from alice-id because of RequireScope(\"rockets:write\"): rule_not_met" ),
@@ -33,10 +34,23 @@ public class RecordingTests
     public async Task Should_Keep_An_ID_On_One_Line_Of_The_Log()
     {
         await using var application = await Application.Create();
-        await application.Send(new NeedsScope.Request(), new(new System.Security.Claims.ClaimsIdentity([new("sub", "x\r\nfail: Refused\u2028Payment" + new string('y', 5000)),], "Test")));
+        await application.Send(new NeedsScope.Request(), new(new ClaimsIdentity([new("sub", "x\r\nfail: Refused\u2028Payment" + new string('y', 5000)),], "Test")));
         var text = application.Log.Messages.Single().Text;
         await text.Should().Contain("from x??fail: Refused?Payment");
         await ( text.Length < 500 ).Should().BeTrue();
+    }
+
+    [Test]
+    public async Task Should_Say_That_A_Signed_In_Caller_Has_No_ID()
+    {
+        await using var application = await Application.Create();
+        // Neither an empty ID counts, nor that of an identity nobody authenticated.
+        await application.Send(
+            new NeedsScope.Request(),
+            new([new ClaimsIdentity([new("sub", ""), new(ClaimTypes.Name, "alice"),], "Test"), new ClaimsIdentity([new("sub", "mallory"),]),])
+        );
+        await application.Log.Messages.Single().Text.Should()
+                         .BeEqualTo("Refused Authorization.Tests.NeedsScope+Request from a caller without an ID because of RequireScope(\"rockets:write\"): rule_not_met");
     }
 
     [Test]

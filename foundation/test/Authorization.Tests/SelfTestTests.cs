@@ -69,6 +69,14 @@ public class SelfTestTests
     public async Task Should_Not_Start_When_One_Kind_Of_Request_Is_Not_Checked(int kind, string named) =>
         await DoesNotStart(services => services.AddTransient<ISender>(provider => new PartlyChecked(provider, kind)), $"{named}: something else answered it");
 
+    // The check's answer comes back, and the handler ran all the same.
+    [Test]
+    [Arguments(0, "a request with a response")]
+    [Arguments(1, "a request with no response")]
+    [Arguments(2, "a stream")]
+    public async Task Should_Not_Start_When_A_Request_Is_Handled_Beside_The_Check(int kind, string named) =>
+        await DoesNotStart(services => services.AddTransient<ISender>(provider => new AlsoHandled(provider, kind)), $"{named}: something else answered it");
+
     [Test]
     public async Task Should_Not_Start_When_The_Mediator_Does_Not_Know_The_Package() =>
         await DoesNotStart(services => services.AddTransient<ISender, KnowsNothing>(), "the mediator could not send it");
@@ -165,6 +173,31 @@ public class SelfTestTests
 
         public IAsyncEnumerable<TItem> Stream<TItem>(IStreamRequest<TItem> request, CancellationToken cancellationToken = default) =>
             ( kind == 2 ? _unchecked : _checked ).Stream(request, cancellationToken);
+    }
+
+    /// <summary>The checked mediator, which gives one kind of request to the unchecked one as well.</summary>
+    private sealed class AlsoHandled(IServiceProvider provider, int kind) : ISender
+    {
+        private readonly IMediator _checked = provider.GetRequiredService<IMediator>();
+        private readonly ISender _unchecked = new ServiceCollection().AddUncheckedMediator().BuildServiceProvider().GetRequiredService<ISender>();
+
+        public async ValueTask<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken cancellationToken = default)
+        {
+            if (kind == 0) await _unchecked.Send(request, cancellationToken);
+            return await _checked.Send(request, cancellationToken);
+        }
+
+        public async ValueTask Send(IRequest request, CancellationToken cancellationToken = default)
+        {
+            if (kind == 1) await _unchecked.Send(request, cancellationToken);
+            await _checked.Send(request, cancellationToken);
+        }
+
+        public async IAsyncEnumerable<TItem> Stream<TItem>(IStreamRequest<TItem> request, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            if (kind == 2) await _unchecked.Stream(request, cancellationToken).ToListAsync(cancellationToken);
+            await foreach (var item in _checked.Stream(request, cancellationToken)) yield return item;
+        }
     }
 
     private sealed class KnowsNothing : ISender

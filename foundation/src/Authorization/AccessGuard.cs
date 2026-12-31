@@ -142,12 +142,6 @@ public sealed partial class AccessGuard : IDisposable
     }
 
     /// <summary>
-    ///     Asks who the caller of the scope is now: a signed-in user, or null.
-    /// </summary>
-    internal async ValueTask<ClaimsPrincipal?> CallerAsync(CancellationToken cancellationToken) =>
-        await AskAsync(cancellationToken).ConfigureAwait(false) is { } caller && CallerClaims.IsSignedIn(caller) ? caller : null;
-
-    /// <summary>
     ///     Asks who the caller of the scope is now, and tells nobody from somebody who isn't known: a signed-in user, a principal without an
     ///     authenticated identity where nobody is signed in, or null where nothing says who it is.
     /// </summary>
