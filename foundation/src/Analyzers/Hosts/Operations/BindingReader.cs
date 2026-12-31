@@ -10,7 +10,7 @@ internal sealed record RequestBinding(List<MemberModel> Members, bool SupportsWi
 
 /// <summary>
 ///     Reads how the members of a request are bound: from the route, the query string, a header, the body or the services. Only the HTTP servers
-///     bind them one by one; gRPC and GraphQL carry the request as one value, where the attributes that say so say nothing.
+///     bind them one by one; gRPC and GraphQL carry the request as one value, where the attributes that name one of these have no effect.
 /// </summary>
 /// <remarks>
 ///     Where a value comes from is <see cref="MemberOrigin" />, what it is called <see cref="WireName" />, and how its text is read
@@ -75,7 +75,7 @@ internal static class BindingReader
     {
         var canBind = true;
         // Bound from a header of another name, a value that only a gateway sets would be the caller's to say.
-        if (address is { } && name.Unreadable is { } unreadable)
+        if (name.Unreadable is { } unreadable)
         {
             operation.Report(ApiDiagnostics.SettingNotReadable, operation.Name, $"the Name of [{AttributeSettings.NameOf(unreadable.AttributeClass!)}]", $"{wireType.Name}.{member.Name}", AttributeSettings.ValueNotReadable);
             canBind = false;

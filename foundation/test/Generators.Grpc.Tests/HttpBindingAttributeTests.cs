@@ -4,7 +4,7 @@ namespace Generators.Grpc.Tests;
 
 /// <summary>
 ///     gRPC and GraphQL carry a request as one value, so the attributes that say where HTTP binds a member from say nothing there, and a request
-///     that is served over HTTP too can have them. What the HTTP servers say of the same requests is in <c>Generators.Hosts.Tests</c>.
+///     that is served over HTTP too can have them. What HTTP says of such members, one by one, is in <c>BindingReaderTests</c>.
 /// </summary>
 public class HttpBindingAttributeTests() : GeneratorTest()
 {

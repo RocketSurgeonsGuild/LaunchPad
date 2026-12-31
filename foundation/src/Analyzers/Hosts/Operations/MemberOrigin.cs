@@ -16,8 +16,8 @@ internal readonly record struct MemberOrigin(BindingSource Source, bool IsEntity
     public bool IsSent => Source is not ( BindingSource.Service or BindingSource.Ignored );
 
     /// <summary>
-    ///     On a transport that carries the request as one value, which has no route, query string or headers of the request's own: what says where
-    ///     HTTP takes a member from says nothing there.
+    ///     On a transport that carries the request as one value, gRPC and GraphQL: a member is a part of that value, whatever attribute says which
+    ///     part of an HTTP request has it. One of the services, or one that is left out, is that here too.
     /// </summary>
     /// <param name="member">The member.</param>
     public static MemberOrigin InOneValue(TypeMember member)
