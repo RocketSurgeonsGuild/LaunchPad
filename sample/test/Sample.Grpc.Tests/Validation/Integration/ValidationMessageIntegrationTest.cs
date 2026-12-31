@@ -1,10 +1,10 @@
 using Grpc.Core;
 
-using Sample.Grpc.Tests.Helpers;
+using Sample.Testing;
 
 namespace Sample.Grpc.Tests.Validation.Integration;
 
-public class ValidationMessageIntegrationTest : WebAppFixtureTest
+public class ValidationMessageIntegrationTest : WebAppFixtureTest<Program>
 {
     [Test]
     public async Task Should_ThrowInvalidArgument_When_NameOfMessageIsEmpty()

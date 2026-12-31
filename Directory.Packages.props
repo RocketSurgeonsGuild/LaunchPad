@@ -5,7 +5,7 @@
         <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
         <!--
             Rocket.Surgery.Sdk injects this analyzer package at its own version (5.6.0 today) unless this property says otherwise. The Hosting
-            tests write the same version into the throwaway projects they build, and read it from here: foundation/test/Hosting.Tests/Scaffolding/PinnedPackages.cs.
+            tests write the same version into the throwaway projects they build, and read it from here: foundation/test/Builds.TestSupport/PinnedPackages.cs.
         -->
         <RsgSdk_MicrosoftCodeAnalysisBannedApiAnalyzers_Version>5.6.0</RsgSdk_MicrosoftCodeAnalysisBannedApiAnalyzers_Version>
         <!-- The SDK defaults this to 5.9.0; LaunchPad's generators build against Roslyn 5.12, the .NET 11 SDK's compiler. -->
@@ -205,8 +205,8 @@
         <PackageVersion Include="TUnit" Version="1.96.0" />
         <PackageVersion Include="TUnit.Core" Version="1.96.0" />
         <PackageVersion Include="TUnit.Mocks" Version="1.96.0" />
-        <!-- the Should syntax ships as a beta beside each TUnit release -->
-        <PackageVersion Include="TUnit.Assertions.Should" Version="1.84.0-beta" />
+        <!-- the Should syntax ships as a beta beside each TUnit release: the version is TUnit's with -beta -->
+        <PackageVersion Include="TUnit.Assertions.Should" Version="1.96.0-beta" />
         <PackageVersion Include="Verify.TUnit" Version="33.9.4" />
         <!-- sdk/test/Sdk.Tests writes its throwaway projects with it, as Dovetail's SDK tests do -->
         <PackageVersion Include="MSBuild.ProjectCreation" Version="20.0.1" />

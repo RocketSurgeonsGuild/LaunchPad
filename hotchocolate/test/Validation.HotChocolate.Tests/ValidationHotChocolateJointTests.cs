@@ -128,7 +128,7 @@ public class ValidationHotChocolateJointTests
     private static async Task<IRequestExecutor> Executor()
     {
         var services = new ServiceCollection();
-        var context = await DovetailContext.FromAsync(DovetailContextBuilder.Create([], new Dictionary<object, object>(), []));
+        var context = await JointContext.Create();
         context.GetOrAdd(() => services.AddGraphQL()).AddQueryType<Query>();
         new GraphqlJoint().Register(context, services);
         new ValidationHotChocolateJoint().Register(context, services);

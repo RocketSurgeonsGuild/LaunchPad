@@ -49,9 +49,9 @@ public class GraphQLDirectiveTests() : GeneratorTest()
 
     private async Task<string[]> Published(string rules, string baseRules = "")
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
+        var contracts = await CompileContracts(Contracts.Source);
         // The request is in the project of its host, where a name another generator writes can't be read yet.
-        var result = await GraphQLServer(Mediator.Keryx, contracts)
+        var result = await GraphQLServer(contracts)
                           .AddReferences(typeof(RequireScopeAttribute).Assembly)
                           .ExpectCompilerDiagnostics(rules.Contains("Missing.", StringComparison.Ordinal) ? ["CS0103"] : [])
                           .AddSources(

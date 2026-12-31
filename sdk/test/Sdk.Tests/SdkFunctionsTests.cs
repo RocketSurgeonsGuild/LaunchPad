@@ -210,7 +210,7 @@ public class SdkFunctionsTests(string targetFramework)
 
         var application = ProjectCreator
                          .Templates.SdkCsproj(sdk: "Azure.Functions.Sdk/1.1.0", targetFramework: targetFramework)
-                         .Property("RootNamespace", HostModelShape.RootNamespace)
+                         .Property("RootNamespace", HostPrograms.RootNamespace)
                          .ItemProjectReference("../ledger/ledger.csproj")
                          .ItemPackageReference("Keryx", Repository.PackageVersion("Keryx", targetFramework))
                          .ItemPackageReference(Worker, Repository.PackageVersion(Worker, targetFramework))

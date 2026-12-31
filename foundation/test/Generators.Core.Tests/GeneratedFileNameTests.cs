@@ -15,7 +15,6 @@ using Rocket.Surgery.LaunchPad.Analyzers.Json;
 using Rocket.Surgery.LaunchPad.Analyzers.Validation;
 using Rocket.Surgery.LaunchPad.Primitives.Analyzers;
 using Rocket.Surgery.LaunchPad.Primitives.Analyzers.Registry;
-using Rocket.Surgery.LaunchPad.TestSupport;
 
 namespace Generators.Core.Tests;
 
@@ -148,7 +147,7 @@ public class GeneratedFileNameTests
             new(typeof(GrpcServiceGenerator), static (name, _) => $"[Operation<GetModel>] public partial class {name};") { IsTopLevel = true, Suffix = "Service" },
             new(typeof(GrpcProtoServiceGenerator), static (name, _) => $"[Operation<Sample.Contracts.Rockets.GetRocket.Request>] public partial class {name} : Sample.Protos.Rockets.RocketsBase;")
             {
-                IsTopLevel = true, Others = [Contracts.For(Mediator.Keryx), ProtoFirst.RocketsProto, ProtoFirst.RocketsMappings],
+                IsTopLevel = true, Others = [Contracts.Source, ProtoFirst.RocketsProto, ProtoFirst.RocketsMappings],
             },
             new(typeof(GraphQLMutationGenerator), static (name, index) => $"[HotChocolate.Types.ExtendObjectType(\"Mutation\")] [Operation<GetModel>(Verb = \"POST\", Name = \"Get{index}\")] public partial class {name};") { IsTopLevel = true },
             new(typeof(OpenApiDocumentsGenerator), static (name, index) => Host($"static partial class {name}", index)) { IsTopLevel = true, Suffix = "Api", FilesForAll = 1, Shared = static _ => Joints },
@@ -324,14 +323,12 @@ public class GeneratedFileNameTests
         if (place.Container is { } container) declaration = $"public static partial class {container} {{ {declaration} }}";
         var library = Compile([Parse("Usings.cs", RuleUsings), Parse("Library.cs", place.Namespace.Length == 0 ? declaration : $"namespace {place.Namespace} {{ {declaration} }}")])
            .WithAssemblyName("Library");
-        var x = Driver([typeof(ValidatorGenerator)]).RunGeneratorsAndUpdateCompilation(library, out var built, out _, cancellationToken);
-        using var assembly = new MemoryStream();
-        await built.Emit(assembly, cancellationToken: cancellationToken).Success.Should().BeTrue();
+        _ = Driver([typeof(ValidatorGenerator)]).RunGeneratorsAndUpdateCompilation(library, out var built, out _, cancellationToken);
 
         var application = CSharpCompilation.Create(
             "Application",
             [Parse("Usings.cs", RuleUsings), Parse("Derived.cs", $"namespace App {{ [Validate] public record Derived(string Name) : global::{place.FullName}(Name); }}")],
-            [.. GeneratorCachingTests.References, MetadataReference.CreateFromImage(assembly.ToArray())],
+            [.. GeneratorCachingTests.References, built.ToAssemblyReference(cancellationToken)],
             library.Options
         );
         var validator = Driver([typeof(ValidatorGenerator)]).RunGeneratorsAndUpdateCompilation(application, out var output, out _, cancellationToken).GetRunResult().GeneratedTrees.Single(static z => z.FilePath.Contains("App.Derived.", StringComparison.Ordinal));

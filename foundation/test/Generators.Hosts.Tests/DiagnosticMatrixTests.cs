@@ -4,64 +4,61 @@ using Rocket.Surgery.LaunchPad.Analyzers.Api.CodeFixes;
 namespace Generators.Hosts.Tests;
 
 /// <summary>
-///     Every diagnostic, on every kind of host it can be reported for, with Keryx: each case compiles a contracts project and a
+///     Every diagnostic, on every kind of host it can be reported for: each case compiles a contracts project and a
 ///     host built to raise exactly that diagnostic, and snapshots the reported diagnostics and the generated code into
-///     <c>snapshots/diagnostics/{id}.{host}.{mediator}</c>.
+///     <c>snapshots/diagnostics/{id}.{host}</c>.
 /// </summary>
 public class DiagnosticMatrixTests() : GeneratorTest()
 {
-    private static readonly Mediator[] BuiltIn =
-        [Mediator.Keryx];
-
     private static readonly HostCase[] AllHosts = Enum.GetValues<HostCase>();
     private static readonly HostCase[] Http = [HostCase.MinimalApi, HostCase.Controller];
 
-    /// <summary>The hosts and mediators each diagnostic can be reported for.</summary>
-    private static readonly (string Id, HostCase[] Hosts, Mediator[] Mediators)[] Applicability =
+    /// <summary>The hosts each diagnostic can be reported for.</summary>
+    private static readonly (string Id, HostCase[] Hosts)[] Applicability =
     [
-        ("LPAD1001", AllHosts, BuiltIn),
-        ("LPAD1002", AllHosts, BuiltIn),
-        ("LPAD1003", Http, BuiltIn),
-        ("LPAD1004", Http, BuiltIn),
-        ("LPAD1005", Http, BuiltIn),
-        ("LPAD1006", Http, BuiltIn),
-        ("LPAD1007", Http, BuiltIn),
-        ("LPAD1008", Http, BuiltIn),
-        ("LPAD1009", [HostCase.GraphQLMutation], BuiltIn),
-        ("LPAD1010", AllHosts, BuiltIn),
-        ("LPAD1014", [HostCase.GrpcService], BuiltIn),
-        ("LPAD1015", [HostCase.GraphQLMutation], BuiltIn),
-        ("LPAD1017", [HostCase.GrpcService, HostCase.GraphQLMutation], BuiltIn),
-        ("LPAD1019", [HostCase.GraphQLMutation], BuiltIn),
-        ("LPAD1020", AllHosts, BuiltIn),
-        ("LPAD1021", [HostCase.GrpcService, HostCase.GraphQLMutation], BuiltIn),
-        ("LPAD1023", Http, BuiltIn),
-        ("LPAD1024", Http, BuiltIn),
-        ("LPAD1028", AllHosts, BuiltIn),
-        ("LPAD1056", [HostCase.GraphQLMutation], BuiltIn),
-        ("LPAD1057", AllHosts, BuiltIn),
-        ("LPAD1058", [HostCase.MinimalApi, HostCase.GraphQLMutation], BuiltIn),
-        ("LPAD1059", AllHosts, BuiltIn),
+        ("LPAD1001", AllHosts),
+        ("LPAD1002", AllHosts),
+        ("LPAD1003", Http),
+        ("LPAD1004", Http),
+        ("LPAD1005", Http),
+        ("LPAD1006", Http),
+        ("LPAD1007", Http),
+        ("LPAD1008", Http),
+        ("LPAD1009", [HostCase.GraphQLMutation]),
+        ("LPAD1010", AllHosts),
+        ("LPAD1014", [HostCase.GrpcService]),
+        ("LPAD1015", [HostCase.GraphQLMutation]),
+        ("LPAD1017", [HostCase.GrpcService, HostCase.GraphQLMutation]),
+        ("LPAD1019", [HostCase.GraphQLMutation]),
+        ("LPAD1020", AllHosts),
+        ("LPAD1021", [HostCase.GrpcService, HostCase.GraphQLMutation]),
+        ("LPAD1023", Http),
+        ("LPAD1024", Http),
+        ("LPAD1028", AllHosts),
+        ("LPAD1056", [HostCase.GraphQLMutation]),
+        ("LPAD1057", AllHosts),
+        ("LPAD1058", [HostCase.MinimalApi, HostCase.GraphQLMutation]),
+        ("LPAD1059", AllHosts),
     ];
 
-    public static IEnumerable<(string Id, HostCase Host, Mediator Mediator)> Cases() =>
-        from row in Applicability from host in row.Hosts from mediator in row.Mediators select (row.Id, host, mediator);
+    public static IEnumerable<(string Id, HostCase Host)> Cases() =>
+        from row in Applicability from host in row.Hosts select (row.Id, host);
 
     [Test]
     [MethodDataSource(nameof(Cases))]
-    public async Task Should_Report(string id, HostCase host, Mediator mediator)
+    public async Task Should_Report(string id, HostCase host)
     {
-        var fixture = Fixture(id, host, mediator);
+        var fixture = Fixture(id, host);
         // The code fix case needs a single document (see AttributesInHostSource).
         AttributesInHostSource = id == "LPAD1010";
         // The server of LPAD1002 doesn't reference Keryx; its contracts do.
         ReferencesMediator = id != "LPAD1002";
-        var contracts = await CompileContracts(mediator, MatrixContracts.For(mediator, fixture.DataContracts), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
-        var builder = Builder(fixture.Builder ?? host, mediator, contracts);
+        var contracts = await CompileContracts(MatrixContracts.For(fixture.DataContracts), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
+        var builder = Builder(fixture.Builder ?? host, contracts);
         if (fixture.Configure is { } configure) builder = configure(builder);
         var result = await builder.AddSources(Source(fixture.Host) + ( AttributesInHostSource ? "\n" + AttributeSources : "" )).Build().GenerateAsync(TestContext.CancellationToken);
 
-        await VerifyDiagnostics(result, settings => settings.UseDirectory(Path.Combine("snapshots", "diagnostics")).UseFileName($"{id}.{host}.{mediator}"));
+        await VerifyDiagnostics(result, settings => settings.UseDirectory(Path.Combine("snapshots", "diagnostics")).UseFileName($"{id}.{host}"));
     }
 
     /// <summary>What a case declares: the host source, how the contracts are written, and how the compilation is set up.</summary>
@@ -72,7 +69,7 @@ public class DiagnosticMatrixTests() : GeneratorTest()
         HostCase? Builder = null
     );
 
-    private Case Fixture(string id, HostCase host, Mediator mediator)
+    private Case Fixture(string id, HostCase host)
     {
         var op = Operation(host);
         return id switch
@@ -157,12 +154,12 @@ public class DiagnosticMatrixTests() : GeneratorTest()
         }
         """;
 
-    private TestProjectBuilder Builder(HostCase host, Mediator mediator, MetadataReference contracts) => host switch
+    private TestProjectBuilder Builder(HostCase host, MetadataReference contracts) => host switch
     {
-        HostCase.MinimalApi => Server(mediator, contracts),
-        HostCase.Controller => Controllers(mediator, contracts),
-        HostCase.GrpcService => GrpcServer(mediator, contracts),
-        HostCase.GraphQLMutation => GraphQLServer(mediator, contracts),
+        HostCase.MinimalApi => Server(contracts),
+        HostCase.Controller => Controllers(contracts),
+        HostCase.GrpcService => GrpcServer(contracts),
+        HostCase.GraphQLMutation => GraphQLServer(contracts),
         _ => throw new ArgumentOutOfRangeException(nameof(host)),
     };
 }

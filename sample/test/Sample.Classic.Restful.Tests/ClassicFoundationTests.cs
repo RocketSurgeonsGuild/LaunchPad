@@ -1,10 +1,10 @@
 using System.Net;
 
-using Sample.Classic.Restful.Tests.Helpers;
+using Sample.Testing;
 
 namespace Sample.Classic.Restful.Tests;
 
-public class ClassicFoundationTests : WebAppFixtureTest
+public class ClassicFoundationTests : WebAppFixtureTest<Program>
 {
     [Test]
     public async Task Starts()

@@ -17,7 +17,7 @@ public class OpenApiJointTests
     public async Task Should_Register_The_V1_Document()
     {
         var services = new ServiceCollection();
-        new OpenApiJoint().Register(await DovetailContext.FromAsync(DovetailContextBuilder.Create([], new Dictionary<object, object>(), [])), services);
+        new OpenApiJoint().Register(await JointContext.Create(), services);
         await using var provider = services.AddLogging().BuildServiceProvider();
 
         await provider.GetRequiredService<IOptionsMonitor<OpenApiOptions>>().Get("v1").DocumentName.Should().BeEqualTo("v1");

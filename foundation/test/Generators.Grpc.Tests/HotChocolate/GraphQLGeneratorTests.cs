@@ -3,13 +3,12 @@ namespace Generators.Grpc.Tests;
 public class GraphQLGeneratorTests() : GeneratorTest()
 {
     [Test]
-    [Arguments(Mediator.Keryx)]
-    public async Task Should_Generate_Mutations(Mediator mediator)
+    public async Task Should_Generate_Mutations()
     {
-        var contracts = await CompileContracts(mediator, Contracts.For(mediator));
-        var result = await GraphQLServer(mediator, contracts).AddSources(Contracts.MutationHost).Build().GenerateAsync(TestContext.CancellationToken);
+        var contracts = await CompileContracts(Contracts.Source);
+        var result = await GraphQLServer(contracts).AddSources(Contracts.MutationHost).Build().GenerateAsync(TestContext.CancellationToken);
 
-        await Verify(result).UseParameters(mediator);
+        await Verify(result);
     }
 
 
@@ -17,8 +16,8 @@ public class GraphQLGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Report_A_Queries_Host()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
-        var result = await GraphQLServer(Mediator.Keryx, contracts)
+        var contracts = await CompileContracts(Contracts.Source);
+        var result = await GraphQLServer(contracts)
                           .AddSources(
                                """
                                using Rocket.Surgery.LaunchPad.Api;

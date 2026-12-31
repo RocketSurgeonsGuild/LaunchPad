@@ -62,6 +62,7 @@
       "sample\\test\\Sample.Minimal.Tests\\Sample.Minimal.Tests.csproj",
       "sample\\test\\Sample.Pages.Tests\\Sample.Pages.Tests.csproj",
       "sample\\test\\Sample.Restful.Tests\\Sample.Restful.Tests.csproj",
+      "sample\\test\\Sample.Testing\\Sample.Testing.csproj",
       "sample\\test\\Sample.Worker.Tests\\Sample.Worker.Tests.csproj"
     ]
   }
