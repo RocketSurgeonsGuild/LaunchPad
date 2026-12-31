@@ -25,16 +25,4 @@
         <Using Include="Joinery.Dovetail.Attributes" />
         <Using Include="Joinery.Dovetail.Joints" />
     </ItemGroup>
-    <ItemGroup>
-        <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.AspNetCore" />
-        <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.AspNetCore.Mvc" />
-        <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.Extensions" />
-        <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.Commands" />
-        <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.Restful" />
-        <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.Pages" />
-        <InternalsVisibleTo Include="AspNetCore.Tests" />
-        <InternalsVisibleTo Include="Serilog.AspNetCore.Tests" />
-        <InternalsVisibleTo Include="Extensions.Tests" />
-        <InternalsVisibleTo Include="Sample.Pages.Tests" />
-    </ItemGroup>
 </Project>

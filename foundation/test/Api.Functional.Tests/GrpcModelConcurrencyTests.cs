@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Runtime.Loader;
 
@@ -10,7 +11,9 @@ namespace Api.Functional.Tests;
 /// </summary>
 public class GrpcModelConcurrencyTests
 {
-    private const int Iterations = 50;
+    /// <summary>The environment variable with how many times the hosts race. `mise run test:stress` sets it, which CI runs every night.</summary>
+    private const string RoundsVariable = "LAUNCHPAD_STRESS_ROUNDS";
+    private const int DefaultRounds = 5;
     private const int CallsPerHost = 8;
 
     private static readonly string[] Hosts = ["Api.Functional.Keryx.Server.RocketsService", "Api.Functional.Keryx.Server.LaunchesService"];
@@ -18,7 +21,11 @@ public class GrpcModelConcurrencyTests
     // The model is configured once per process, so each iteration loads the server and protobuf-net into a fresh load context: a fresh
     // RuntimeTypeModel.Default, configured from scratch by every host at once.
     [Test]
-    public async Task Should_Configure_The_Model_From_Many_Hosts_At_Once() => await ( await Race(Iterations) ).Should().BeEmpty();
+    public async Task Should_Configure_The_Model_From_Many_Hosts_At_Once() => await ( await Race(Rounds()) ).Should().BeEmpty();
+
+    // Each round takes seconds, so a normal run does a few. A value that isn't a number fails: it would leave the full run out without a word.
+    private static int Rounds() =>
+        Environment.GetEnvironmentVariable(RoundsVariable) is { Length: > 0 } rounds ? Math.Max(1, int.Parse(rounds, NumberStyles.None, CultureInfo.InvariantCulture)) : DefaultRounds;
 
     // protobuf-net gives up on a model that another thread is busy with, and the service is then mapped without some of its operations. A
     // millisecond stands for the 5 seconds a busy server can take.

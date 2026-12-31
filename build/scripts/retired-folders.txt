@@ -20,11 +20,11 @@ src/HotChocolate -> hotchocolate/src/HotChocolate
 src/NodaTime.HotChocolate -> hotchocolate/src/NodaTime.HotChocolate
 src/NodaTime.StrawberryShake -> hotchocolate/src/NodaTime.StrawberryShake
 src/StrawberryShake -> hotchocolate/src/StrawberryShake
-src/StrawberryShake.Spatial -> hotchocolate/src/StrawberryShake.Spatial
+src/StrawberryShake.Spatial -> hotchocolate/src/Spatial.StrawberryShake
 src/Validation.HotChocolate -> hotchocolate/src/Validation.HotChocolate
 test/Authorization.HotChocolate.Tests -> hotchocolate/test/Authorization.HotChocolate.Tests
-test/Graphql.Tests -> hotchocolate/test/Graphql.Tests
-test/NodaTime.Graphql.Tests -> hotchocolate/test/NodaTime.Graphql.Tests
+test/Graphql.Tests -> hotchocolate/test/HotChocolate.Tests
+test/NodaTime.Graphql.Tests -> hotchocolate/test/NodaTime.HotChocolate.Tests
 test/Validation.HotChocolate.Tests -> hotchocolate/test/Validation.HotChocolate.Tests
 src/AsyncApi -> eventing/src/Events.AsyncApi
 src/AzureFunctions.Events -> eventing/src/Events.AzureFunctions
@@ -68,6 +68,19 @@ test/Sample.Restful.Tests -> sample/test/Sample.Restful.Tests
 test/Sample.Worker.Tests -> sample/test/Sample.Worker.Tests
 eventing/src/Foundation.Events.Receiving -> eventing/src/Events.Consumers
 eventing/src/Foundation.Events -> eventing/src/Events
+hotchocolate/src/StrawberryShake.Spatial -> hotchocolate/src/Spatial.StrawberryShake
+# split by package: move what is about StrawberryShake on to the tests of that package
+hotchocolate/test/Graphql.Tests -> hotchocolate/test/HotChocolate.Tests
+hotchocolate/test/NodaTime.Graphql.Tests -> hotchocolate/test/NodaTime.HotChocolate.Tests
+# its spatial tests are in foundation/test/Spatial.Tests, and ReceivedEventRejectionTests is in eventing/test/Events.Consumers.Tests
+foundation/test/Extensions.Tests -> foundation/test/Foundation.Tests
+foundation/test/Spatial.Serilog.Tests -> foundation/test/Spatial.Tests
+foundation/test/NodaTime.Serilog.Tests -> foundation/test/NodaTime.Tests
+foundation/test/Serilog.AspNetCore.Tests -> foundation/test/RequestLogging.Tests
+test/Extensions.Tests -> foundation/test/Foundation.Tests
+test/Spatial.Serilog.Tests -> foundation/test/Spatial.Tests
+test/NodaTime.Serilog.Tests -> foundation/test/NodaTime.Tests
+test/Serilog.AspNetCore.Tests -> foundation/test/RequestLogging.Tests
 eventing/src/ServerSentEvents -> eventing/src/Events.Producers.ServerSentEvents
 eventing/src/AsyncApi -> eventing/src/Events.AsyncApi
 eventing/src/SignalR -> eventing/src/Events.Producers.SignalR
