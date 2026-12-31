@@ -1,11 +1,14 @@
-
 using Rocket.Surgery.LaunchPad.AspNetCore;
 
 using Sample.Pages;
+using Sample.SignIn;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddRazorPages();
+// Every page about rockets sends requests that need a user, so whoever isn't signed in goes to the sign-in page first.
+builder.Services.AddRazorPages(static options => options.Conventions.AuthorizeFolder("/Rockets"));
 builder.Services.AddControllersWithViews();
+// Whoever opens the application signs in by name. The page for it is there in Development only.
+builder.Services.AddSignIn();
 
 var app = await builder.ConfigureDovetail();
 
@@ -27,6 +30,7 @@ app.UseLaunchPadRequestLogging();
 
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapLaunchPadHealthChecks();

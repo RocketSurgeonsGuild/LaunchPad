@@ -2,6 +2,7 @@
 using Keryx;
 using Microsoft.EntityFrameworkCore;
 using Riok.Mapperly.Abstractions;
+using Rocket.Surgery.LaunchPad.Authorization;
 using Rocket.Surgery.LaunchPad.Foundation;
 using Rocket.Surgery.LaunchPad.Validation.Rules;
 using Sample.Core.Domain;
@@ -15,6 +16,7 @@ namespace Sample.Core.Operations.Rockets;
 public static partial class GetRocketLaunchRecord
 {
     [Validate]
+    [RequireScope(Scopes.ReadLaunchRecords)]
     public readonly record struct Request : IRequest<Result>
     {
         /// <summary>
@@ -35,7 +37,7 @@ public static partial class GetRocketLaunchRecord
     }
 
     /// <summary>What the operation answers: the launch record, or not found when the rocket has no launch record with that ID.</summary>
-    public readonly union Result(LaunchRecordModel, NotFound, UnprocessableEntity);
+    public readonly union Result(LaunchRecordModel, NotFound, UnprocessableEntity, Unauthorized, Forbidden);
 
     public sealed partial class GetRocketLaunchRecordHandler(RocketDbContext dbContext)
     {

@@ -58,6 +58,7 @@ internal static class AccessStatements
     private const string RequireSignedIn = Package + ".RequireSignedInAttribute";
     private const string RunAsServiceIdentity = Package + ".RunAsServiceIdentityAttribute";
     private const string DeliveredRequest = "Rocket.Surgery.LaunchPad.Foundation.IDeliveredRequest";
+    private const string CallerProvider = Package + ".ICallerProvider";
     private const string Notification = "Keryx.INotification";
 
     // What ASP.NET Core's authorization reads, by the interface and not by the attribute, as an application has its own. The others have no
@@ -83,6 +84,9 @@ internal static class AccessStatements
 
     /// <summary>Whether only LaunchPad delivers a request, such as a received event. The check doesn't ask its rules.</summary>
     public static bool IsDelivered(INamedTypeSymbol type) => type.AllInterfaces.Any(i => i.Is(DeliveredRequest));
+
+    /// <summary>Whether a type can be the application's own answer to who sends a request.</summary>
+    public static bool SaysWhoTheCallerIs(INamedTypeSymbol type) => type is { TypeKind: TypeKind.Class, IsAbstract: false } && type.AllInterfaces.Any(i => i.Is(CallerProvider));
 
     public static bool IsNotification(INamedTypeSymbol type) => type.AllInterfaces.Any(i => i.Is(Notification));
 

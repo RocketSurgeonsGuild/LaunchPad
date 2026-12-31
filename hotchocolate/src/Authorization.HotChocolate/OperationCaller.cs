@@ -46,8 +46,9 @@ internal sealed class OperationCaller
     }
 
     /// <summary>
-    ///     Runs an operation with its caller. Where Hot Chocolate opened the operation's scope, it is the user Hot Chocolate put on the GraphQL
-    ///     request, who opened the WebSocket.
+    ///     Runs an operation with its caller. Where Hot Chocolate opened the operation's scope, LaunchPad's <see cref="ICallerProvider" /> is told
+    ///     the user Hot Chocolate put on the GraphQL request, who opened the WebSocket. An application's own is asked as everywhere, and whom it
+    ///     names is the caller, or nobody.
     /// </summary>
     public static async ValueTask RunAsync(RequestContext context, RequestDelegate next)
     {
@@ -56,17 +57,25 @@ internal sealed class OperationCaller
         var operation = new OperationCaller(scope, Running.Value);
         // Hot Chocolate's socket interceptor says with this feature what to open the scope with. An operation that code runs in a scope of its
         // own has the caller of that scope, whoever else the request names.
-        if (request.Get<IServiceScopeFactory>() is { } && await scope.CallerAsync(context.RequestAborted).ConfigureAwait(false) is null)
+        if (request.Get<IServiceScopeFactory>() is { })
         {
-            // Nobody signed in for the connection says nothing of the operation, whose user the application may keep elsewhere.
-            scope.TryGive(_ => new(operation.IsRunning && request.Get<ClaimsPrincipal>() is { } user && CallerClaims.IsSignedIn(user) ? user : null));
+            if (context.RequestServices.GetService<ITransportCaller>() is { } transport) transport.Is(User);
+            // Without LaunchPad's provider or another there is nobody to ask. One that is registered is asked, also if it turns out to be null.
+            else if (!IsRegistered(context.RequestServices)) scope.TryGive(User);
         }
 
         context.Features.Set(operation);
         // For what this method calls, and no longer.
         operation.Enter();
         await next(context).ConfigureAwait(false);
+
+        // Nobody signed in for the connection says nothing of the operation, whose user the application may keep elsewhere.
+        ValueTask<ClaimsPrincipal?> User(CancellationToken _) =>
+            new(operation.IsRunning && request.Get<ClaimsPrincipal>() is { } user && CallerClaims.IsSignedIn(user) ? user : null);
     }
+
+    private static bool IsRegistered(IServiceProvider services) =>
+        services.GetService<IServiceProviderIsService>()?.IsService(typeof(ICallerProvider)) ?? services.GetService<ICallerProvider>() is { };
 
     /// <summary>
     ///     The caller of the operation a field belongs to, or null in a schema without <see cref="AuthorizationRequestExecutorBuilderExtensions" />.

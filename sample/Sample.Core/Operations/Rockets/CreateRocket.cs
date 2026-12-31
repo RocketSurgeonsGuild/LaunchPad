@@ -3,6 +3,7 @@ using Keryx;
 using Microsoft.EntityFrameworkCore;
 using Riok.Mapperly.Abstractions;
 using Rocket.Surgery.LaunchPad.Api;
+using Rocket.Surgery.LaunchPad.Authorization;
 using Rocket.Surgery.LaunchPad.Foundation;
 using Rocket.Surgery.LaunchPad.Validation.Rules;
 using Sample.Core.Domain;
@@ -21,6 +22,7 @@ public static partial class CreateRocket
     ///     The operation to create a new rocket record
     /// </summary>
     [Validate]
+    [RequireScope(Scopes.WriteRockets)]
     public readonly record struct Request : IRequest<Result>
     {
         /// <summary>
@@ -74,7 +76,7 @@ public static partial class CreateRocket
     ///     What the operation answers: the new rocket's id, or a conflict with an existing rocket, or with a request that is still running with
     ///     the same idempotency key.
     /// </summary>
-    public readonly union Result(Response, Conflict, UnprocessableEntity);
+    public readonly union Result(Response, Conflict, UnprocessableEntity, Unauthorized, Forbidden);
 
     public sealed partial class CreateRocketHandler(RocketDbContext dbContext)
     {

@@ -16,7 +16,7 @@ public class RocketDbContextTests : HandleTestHostBase
     [Test]
     public async Task Should_Create_The_Tables_Of_The_Configurations()
     {
-        await using var scope = ServiceProvider.CreateAsyncScope();
+        await using var scope = CreateCallerScope();
 
         await Verify(scope.ServiceProvider.GetRequiredService<RocketDbContext>().Database.GenerateCreateScript(), "sql");
     }
@@ -24,7 +24,7 @@ public class RocketDbContextTests : HandleTestHostBase
     [Test]
     public async Task Should_Store_And_Read_Dates()
     {
-        await using (var scope = ServiceProvider.CreateAsyncScope())
+        await using (var scope = CreateCallerScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<RocketDbContext>();
             var rocket = new ReadyRocket { Type = RocketType.Falcon9, SerialNumber = "12345678901234" };
@@ -34,7 +34,7 @@ public class RocketDbContextTests : HandleTestHostBase
             await context.SaveChangesAsync(TestContext.CancellationToken);
         }
 
-        await using var other = ServiceProvider.CreateAsyncScope();
+        await using var other = CreateCallerScope();
         var database = other.ServiceProvider.GetRequiredService<RocketDbContext>();
         var records = await database.LaunchRecords.OrderBy(record => record.ScheduledLaunchDate).ToListAsync(TestContext.CancellationToken);
         await records.Select(record => (record.Partner, record.ScheduledLaunchDate, record.ActualLaunchDate)).Should().BeEquivalentTo(

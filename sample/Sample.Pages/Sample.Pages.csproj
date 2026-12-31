@@ -4,6 +4,10 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Sample.Core\Sample.Core.csproj" />
+    <!-- who the caller is: a package reference to Rocket.Surgery.LaunchPad.Authorization would have the SDK add it -->
+    <ProjectReference Include="$(FoundationSource)Authorization.AspNetCore/Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" />
+    <Compile Include="../Shared/SignIn/*.cs" LinkBase="SignIn" />
+    <Content Include="../Shared/SignIn/SignIn.cshtml" Link="Pages/SignIn.cshtml" />
     <!-- a direct reference, so the Primitives joints (the strong IDs in Entity Framework and OpenAPI, and the domain primitive metrics) are written into the application -->
     <ProjectReference Include="$(FoundationSource)Primitives/Rocket.Surgery.LaunchPad.Primitives.csproj" />
   </ItemGroup>

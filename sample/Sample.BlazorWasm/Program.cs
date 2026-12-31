@@ -14,6 +14,8 @@ builder.Configuration.AddEnvironmentVariables();
 builder.Services.AddServiceDiscovery();
 // the client reads and writes JSON through the generated context, not through reflection
 builder.Services.AddSingleton(RocketsClientJson.Settings);
+// Sample.Minimal answers nobody who doesn't say who they are
+builder.Services.AddAccessToken();
 
 var host = await builder.ConfigureDovetail();
 // in the browser console, and in the Aspire dashboard when Sample.AppHost serves the client
