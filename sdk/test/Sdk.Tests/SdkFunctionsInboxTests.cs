@@ -191,7 +191,7 @@ public class SdkFunctionsInboxTests(string targetFramework)
                     var what = message.Event.What;
                     Written.Line($"handled {what} {message.DeliveryCount}");
                     context.Payments.Add(new() { Id = Guid.NewGuid(), What = what });
-                    await events.PublishAsync(new ReceiptMade(what), cancellationToken);
+                    await events.PublishAsync(new ReceiptMade(what), cancellationToken: cancellationToken);
                     await context.SaveChangesAsync(cancellationToken);
                     return what switch
                     {

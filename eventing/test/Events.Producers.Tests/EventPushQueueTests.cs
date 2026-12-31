@@ -289,7 +289,7 @@ public class EventPushQueueTests
         where TEvent : notnull
     {
         await using var scope = host.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(@event, Cancellation);
+        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(@event, cancellationToken: Cancellation);
         scope.ServiceProvider.GetRequiredService<Changes>().Commit?.Committed();
     }
 

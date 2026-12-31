@@ -43,7 +43,7 @@ public static partial class HoldCountdown
         holds.Requests.Enqueue(Activity.Current);
         // An endpoint can send this request too. The handler of a received event is in the inbox's transaction, which that commits.
         await using var transaction = context.Database.CurrentTransaction is null ? await context.Database.BeginTransactionAsync(cancellationToken) : null;
-        await publisher.PublishAsync(new CountdownHeld($"{request.Pad} is in use"), cancellationToken);
+        await publisher.PublishAsync(new CountdownHeld($"{request.Pad} is in use"), cancellationToken: cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         await holds.BeforeCommit();
         if (transaction is { }) await transaction.CommitAsync(cancellationToken);

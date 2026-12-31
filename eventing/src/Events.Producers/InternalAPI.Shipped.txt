@@ -10,7 +10,7 @@ Rocket.Surgery.LaunchPad.Durations.DurationRange
 Rocket.Surgery.LaunchPad.Events.EventCommit.EventCommit(Rocket.Surgery.LaunchPad.Events.EventPushes! pushes) -> void
 Rocket.Surgery.LaunchPad.Events.EventPublisher
 Rocket.Surgery.LaunchPad.Events.EventPublisher.EventPublisher(System.IServiceProvider! services, Rocket.Surgery.LaunchPad.Events.EventPushQueue! queue, System.TimeProvider! timeProvider, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.Events.EventPublisher!>! logger) -> void
-Rocket.Surgery.LaunchPad.Events.EventPublisher.PublishAsync<TEvent>(TEvent event, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+Rocket.Surgery.LaunchPad.Events.EventPublisher.PublishAsync<TEvent>(TEvent event, Rocket.Surgery.LaunchPad.Events.EventPublishOptions? options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 Rocket.Surgery.LaunchPad.Events.EventPushes
 Rocket.Surgery.LaunchPad.Events.EventPushes.EventId.get -> string!
 Rocket.Surgery.LaunchPad.Events.EventPushes.EventPushes(System.Type! eventType, string! eventId, System.Action! push) -> void

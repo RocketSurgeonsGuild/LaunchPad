@@ -78,7 +78,7 @@ public class EventsInstrumentationTests
     {
         await using var services = new ServiceCollection().AddLaunchPadEvents().AddSingleton<IEventPusher<Launched>>(pusher).BuildServiceProvider();
         await using var scope = services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), Cancellation);
+        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), cancellationToken: Cancellation);
     }
 
     private sealed record Launched(string Pad);

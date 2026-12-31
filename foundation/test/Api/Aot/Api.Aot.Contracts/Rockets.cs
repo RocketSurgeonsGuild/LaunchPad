@@ -62,7 +62,7 @@ public static partial class CreateRocket
     {
         var id = Guid.NewGuid();
         store[id] = new(id, request.Name);
-        await events.PublishAsync(new RocketAdded(id, request.Name), ct);
+        await events.PublishAsync(new RocketAdded(id, request.Name), cancellationToken: ct);
         return new(id);
     }
 }
@@ -80,7 +80,7 @@ public static partial class DeleteRocket
 
     private static async ValueTask Handle(Request request, ConcurrentDictionary<Guid, RocketModel> store, IEventPublisher events, CancellationToken ct)
     {
-        if (store.TryRemove(request.Id, out _)) await events.PublishAsync<RocketFate>(new RocketRetired(request.Id), ct);
+        if (store.TryRemove(request.Id, out _)) await events.PublishAsync<RocketFate>(new RocketRetired(request.Id), cancellationToken: ct);
     }
 }
 

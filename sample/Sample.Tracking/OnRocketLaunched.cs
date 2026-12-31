@@ -32,7 +32,7 @@ public static partial class OnRocketLaunched
 
         context.Tracks.Add(new() { Id = Guid.CreateVersion7(), LaunchId = launch.LaunchId, Rocket = launch.Rocket, Station = station.Name, TrackedAt = now });
         // Browsers get it once the inbox has committed.
-        await events.PublishAsync(new RocketTracked(launch.LaunchId, launch.Rocket, station.Name, now), cancellationToken);
+        await events.PublishAsync(new RocketTracked(launch.LaunchId, launch.Rocket, station.Name, now), cancellationToken: cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         return new Done();
     }
