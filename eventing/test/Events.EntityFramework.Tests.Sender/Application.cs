@@ -1,7 +1,9 @@
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Data.Common;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -70,6 +72,19 @@ public static class SenderOutput
 {
     /// <summary>It has started and used the database, and waits to be told to send.</summary>
     public const string Ready = "ready to send";
+
+    /// <summary>It asked for the lease, and another instance has it.</summary>
+    public const string Refused = "did not get the lease";
+}
+
+/// <summary>Says when the outbox's lease was asked for in vain, which nothing in the database shows.</summary>
+public sealed class LeaseWatch : DbCommandInterceptor
+{
+    public override ValueTask<int> NonQueryExecutedAsync(DbCommand command, CommandExecutedEventData eventData, int result, CancellationToken cancellationToken = default)
+    {
+        if (result == 0 && command.CommandText.Contains("LaunchPadOutboxLease", StringComparison.Ordinal)) Console.WriteLine($"{DateTime.UtcNow:HH:mm:ss.fff} {SenderOutput.Refused}");
+        return new(result);
+    }
 }
 
 /// <summary>The databases the outbox and the inbox run on, with the same tests.</summary>

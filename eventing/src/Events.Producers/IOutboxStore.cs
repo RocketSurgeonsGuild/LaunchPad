@@ -13,7 +13,7 @@ namespace Rocket.Surgery.LaunchPad.Events;
 ///     <para>
 ///         Every time it compares or stores has to come from one clock, the database's: the clocks of two instances can disagree by more than the
 ///         lease. It is called by one caller at a time, except for <see cref="ReadRefusedAsync" /> and <see cref="ResendRefusedAsync" />, which the
-///         application can call whenever it wants to.
+///         application can call whenever it wants to, and <see cref="MeasureAsync" />.
 ///     </para>
 /// </remarks>
 [PublicAPI]
@@ -110,4 +110,13 @@ public interface IOutboxStore
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>How many were deleted. Fewer than <paramref name="count" /> means there are no others.</returns>
     Task<int> DeleteRefusedAsync(TimeSpan retention, int count, CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Counts the messages, for the metrics and the health check of the outbox. It is called again and again, also by instances that send
+    ///     nothing, so it must not read more than it needs for its answer.
+    /// </summary>
+    /// <param name="most">Where to stop counting. An outbox that has more says this many.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>What is in the outbox.</returns>
+    Task<OutboxBacklog> MeasureAsync(int most, CancellationToken cancellationToken);
 }

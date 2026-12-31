@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
 using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+using Rocket.Surgery.LaunchPad.Tests;
 using IsolationLevel = System.Data.IsolationLevel;
 
 #pragma warning disable CA2025 // Every task that uses a host is awaited before the host is disposed
@@ -66,7 +67,7 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
 
         await host.StartAsync(Cancellation);
         await host.Launch("39A", Cancellation);
-        await HostExtensions.Until(() => !sender.Sent.IsEmpty, Cancellation);
+        await Wait.Until(() => !sender.Sent.IsEmpty, Cancellation);
         await host.StopAsync(Cancellation);
     }
 
@@ -89,13 +90,13 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
         );
 
         await host.StartAsync(Cancellation);
-        await HostExtensions.Until(() => Logs.Of(LogLevel.Error).Any(message => message.StartsWith("The outbox of", StringComparison.Ordinal)), Cancellation);
+        await Wait.Until(() => Logs.Of(LogLevel.Error).Any(message => message.StartsWith("The outbox of", StringComparison.Ordinal)), Cancellation);
         await admin.Launch("39A", Cancellation);
         address = ConnectionString;
 
         // A delivery can wait for a check that began with the old address, and is made again then, as the broker does.
         Exception? refusal = null;
-        await HostExtensions.Until(
+        await Wait.Until(
             async () =>
             {
                 refusal = await Record(() => Receive(host, "1", (_, _) => Task.FromResult<Outcome>(new Done())));
@@ -105,11 +106,11 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
         );
         await ( refusal is InvalidOperationException ).Should().BeTrue();
         await refusal!.Message.Should().Contain(Message);
-        await HostExtensions.Until(() => Logs.Failures.Any(failure => failure.Message.Contains(Message, StringComparison.Ordinal)), Cancellation);
+        await Wait.Until(() => Logs.Failures.Any(failure => failure.Message.Contains(Message, StringComparison.Ordinal)), Cancellation);
         await sender.Sent.Should().BeEmpty();
 
         await Execute(admin, On);
-        await HostExtensions.Until(() => !sender.Sent.IsEmpty, Cancellation);
+        await Wait.Until(() => !sender.Sent.IsEmpty, Cancellation);
         await host.StopAsync(Cancellation);
     }
 
@@ -284,7 +285,7 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
 
         await host.Launch("39A", Cancellation);
         await host.StartAsync(Cancellation);
-        await HostExtensions.Until(() => !sender.Sent.IsEmpty, Cancellation);
+        await Wait.Until(() => !sender.Sent.IsEmpty, Cancellation);
         await host.StopAsync(Cancellation);
     }
 
@@ -324,7 +325,9 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
             }
         );
 
-        await Assert.That(receive).ThrowsException();
+        // Entity Framework Core suggests an execution strategy, with SQL Server's own error inside.
+        var failure = await Assert.That(receive).Throws<InvalidOperationException>();
+        await ( failure!.InnerException as SqlException )!.Message.Should().Contain("Snapshot isolation transaction aborted due to update conflict");
         await ( await Pads(host) ).Should().BeEmpty();
         await receive();
         await receive();

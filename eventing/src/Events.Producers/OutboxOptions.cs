@@ -76,6 +76,26 @@ public sealed class OutboxOptions
         set => field = value is { } retention ? DurationRange.Check(retention, TimeSpan.FromMinutes(1), TimeSpan.FromDays(3650), nameof(RefusedRetention)) : null;
     } = TimeSpan.FromDays(30);
 
+    /// <summary>
+    ///     How often an instance counts what is in the outbox while something listens to its metrics, 15 seconds by default. A health check that
+    ///     is asked more often gets the same answer again. Without a listener or a health check nothing is counted.
+    /// </summary>
+    public TimeSpan MeasuringInterval { get; set => field = DurationRange.Check(value, TimeSpan.FromMilliseconds(1), TimeSpan.FromHours(1), nameof(MeasuringInterval)); } = TimeSpan.FromSeconds(15);
+
+    /// <summary>
+    ///     How far the events in the outbox are counted, 10,000 by default: an outbox with more says this many. It keeps a long outbox from being
+    ///     read as a whole each time.
+    /// </summary>
+    public int MaxMeasured
+    {
+        get;
+        set
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
+            field = value;
+        }
+    } = 10_000;
+
     /// <summary>How long to wait after this many failures in a row.</summary>
     internal TimeSpan RetryDelay(int failures)
     {

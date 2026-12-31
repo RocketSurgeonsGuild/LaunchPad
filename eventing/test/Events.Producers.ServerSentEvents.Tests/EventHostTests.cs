@@ -1,4 +1,5 @@
 using System.Net;
+using System.Reflection;
 using System.Text.Json;
 using Events.Producers.ServerSentEvents.Tests.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -8,6 +9,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents;
 using HttpJsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 
 namespace Events.Producers.ServerSentEvents.Tests;
@@ -117,10 +119,15 @@ public class EventHostTests
     public async Task Should_Send_A_Refused_Client_Nothing()
     {
         await using var app = await Application.Start();
+        var clients = (ServerSentEventsClients)app.Services.GetRequiredService(typeof(LaunchEvents).GetNestedTypes(BindingFlags.NonPublic).Single(type => type.IsAssignableTo(typeof(ServerSentEventsClients))));
         using var refused = await app.Request("/events/launch", "tourist");
 
+        // The host knows no such client, and does know one it lets in.
+        await clients.Count.Should().BeEqualTo(0);
+        using var connected = await app.Connect("/events/launch", "director");
+        await clients.Count.Should().BeEqualTo(1);
         await app.Publish(_launched);
-
+        await connected.Next();
         await ( await refused.Content.ReadAsStringAsync(Cancellation) ).Should().BeEmpty();
     }
 

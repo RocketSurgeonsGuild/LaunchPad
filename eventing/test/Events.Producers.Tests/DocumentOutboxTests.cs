@@ -99,7 +99,7 @@ public partial class DocumentOutboxTests
     [Test]
     public async Task Should_Report_An_Event_In_A_Document_That_Can_Not_Be_Sent()
     {
-        var (database, logs) = (new DocumentDatabase(), new Warnings());
+        var (database, logs) = (new DocumentDatabase(), new TestLogs());
         await using var services = Services(database, new Broker { IsAway = true }, options => options.ReportAttempts = 3, logs.AddTo);
         await Launch(services, "39A", save: true);
 
@@ -110,7 +110,7 @@ public partial class DocumentOutboxTests
         }
 
         await database.Documents["39A"].Outbox.Single().Attempts.Should().BeEqualTo(5);
-        await logs.Messages.Where(message => message.Contains("can't be sent: it failed 3 times", StringComparison.Ordinal)).Should().HaveSingleItem();
+        await logs.Warnings.Where(message => message.Contains("can't be sent: it failed 3 times", StringComparison.Ordinal)).Should().HaveSingleItem();
     }
 
     // The first question to a database can take long, as it opens the connection. Nobody else has the lease, so the run has to send.
@@ -130,17 +130,17 @@ public partial class DocumentOutboxTests
     [Test]
     public async Task Should_Say_So_And_Let_Another_Send_When_The_Lease_Always_Comes_Too_Late()
     {
-        var (database, slow, fast, logs) = (new DocumentDatabase { EveryLeaseTakes = TimeSpan.FromSeconds(31) }, new Broker(), new Broker(), new Warnings());
+        var (database, slow, fast, logs) = (new DocumentDatabase { EveryLeaseTakes = TimeSpan.FromSeconds(31) }, new Broker(), new Broker(), new TestLogs());
         await using var services = Services(database, slow, options => options.LeaseDuration = TimeSpan.FromMinutes(1), logs.AddTo);
         await using var others = Services(database, fast);
         await Launch(services, "39A", save: true);
 
         // The background service asks again every few seconds, and says it once.
         for (var question = 0; question < 2; question++) await services.GetRequiredService<IOutboxSender>().SendBatchAsync(Cancellation);
-        await logs.Messages.Single().Should().Contain("OutboxOptions.LeaseDuration");
+        await logs.Warnings.Single().Should().Contain("OutboxOptions.LeaseDuration");
         // A run of a timer says it each time, or it would look like one that had nothing to send.
         for (var run = 0; run < 2; run++) await services.GetRequiredService<IOutboxSender>().SendAllAsync(Cancellation);
-        await logs.Messages.Count(message => message.Contains("OutboxOptions.LeaseDuration", StringComparison.Ordinal)).Should().BeEqualTo(3);
+        await logs.Warnings.Count(message => message.Contains("OutboxOptions.LeaseDuration", StringComparison.Ordinal)).Should().BeEqualTo(3);
 
         await slow.Sent.Should().BeEmpty();
         await database.Holder.Should().BeNull();
@@ -154,7 +154,7 @@ public partial class DocumentOutboxTests
     [Test]
     public async Task Should_End_A_Run_When_Reading_Uses_Up_The_Lease()
     {
-        var (database, broker, logs) = (new DocumentDatabase { ReadTakes = TimeSpan.FromSeconds(61) }, new Broker(), new Warnings());
+        var (database, broker, logs) = (new DocumentDatabase { ReadTakes = TimeSpan.FromSeconds(61) }, new Broker(), new TestLogs());
         await using var services = Services(
             database,
             broker,
@@ -170,7 +170,7 @@ public partial class DocumentOutboxTests
         await services.GetRequiredService<IOutboxSender>().SendAllAsync(Cancellation).WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
 
         await broker.Sent.Should().BeEmpty();
-        await logs.Messages.Single().Should().Contain("OutboxOptions.LeaseDuration");
+        await logs.Warnings.Single().Should().Contain("OutboxOptions.LeaseDuration");
         await database.Holder.Should().BeNull();
     }
 
@@ -355,6 +355,12 @@ public partial class DocumentOutboxTests
             return Task.FromResult(old.Length);
         }
 
+        public Task<OutboxBacklog> MeasureAsync(int most, CancellationToken cancellationToken)
+        {
+            OutboxMessage[] waiting = [.. Documents.Values.SelectMany(document => document.Outbox).Where(message => message.RefusedAt is null).OrderBy(message => message.Time)];
+            return Task.FromResult(new OutboxBacklog(Math.Min(waiting.Length, most), waiting.FirstOrDefault()?.Time, Math.Min(Refused.Count(), most)));
+        }
+
         private DateTime Now => Time.GetUtcNow().UtcDateTime;
 
         private IEnumerable<DocumentMessage> Refused =>
@@ -376,26 +382,6 @@ public partial class DocumentOutboxTests
                 RefusedAt = refused is null ? message.RefusedAt : Now,
                 RefusedReason = refused ?? message.RefusedReason,
             };
-    }
-
-    private sealed class Warnings : ILoggerProvider, ILogger
-    {
-        public ConcurrentQueue<string> Messages { get; } = [];
-
-        public void AddTo(IServiceCollection services) => services.AddLogging(logging => logging.AddProvider(this));
-
-        public ILogger CreateLogger(string categoryName) => this;
-
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-
-        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
-
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-        {
-            if (IsEnabled(logLevel)) Messages.Enqueue(formatter(state, exception));
-        }
-
-        public void Dispose() { }
     }
 
     private sealed class Clients : IEventPusher<Launched>

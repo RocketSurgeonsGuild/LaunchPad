@@ -97,6 +97,8 @@ public static class SignalREventHost
 
         var connections = endpoints.ServiceProvider.GetRequiredService<HubConnections>();
         var dispatcher = new HttpConnectionDispatcherOptions();
+        // The generated hub is nested in the event host.
+        var eventHost = ( typeof(THub).DeclaringType ?? typeof(THub) ).FullName!;
         var hub = endpoints.MapHub<THub>(
             route,
             options =>
@@ -117,7 +119,7 @@ public static class SignalREventHost
                     return;
                 }
 
-                endpoint.RequestDelegate = context => connections.ConnectAsync(context, next, dispatcher);
+                endpoint.RequestDelegate = context => connections.ConnectAsync(context, next, dispatcher, eventHost);
                 endpoint.DisplayName = $"{host.Name} (SignalR)";
                 endpoint.Metadata.Add(host);
             }

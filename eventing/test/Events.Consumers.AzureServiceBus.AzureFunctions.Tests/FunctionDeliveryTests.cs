@@ -96,7 +96,7 @@ public class FunctionDeliveryTests
         var receiver = new Waiting();
         var handler = new EventDeliveryHandler(Options.Create(new AzureServiceBusOptions()), _time, NullLogger<EventDeliveryHandler>.Instance);
 
-        var handling = handler.HandleAsync(new("Launched", "crew", _ => receiver), receiver, delivery);
+        var handling = handler.HandleAsync(new("Launched", "crew", "Tests.LaunchEvents", _ => receiver), receiver, delivery);
         await Pass(TimeSpan.FromSeconds(5));
         await _actions.Until(1);
         await Pass(TimeSpan.FromSeconds(4.9));
@@ -221,7 +221,7 @@ public class FunctionDeliveryTests
             }
         );
 
-        await handler.HandleAsync(new("payment.settled", "billing", _ => receiver), receiver, delivery);
+        await handler.HandleAsync(new("payment.settled", "billing", "Tests.PaymentEvents", _ => receiver), receiver, delivery);
 
         await _logs.Of(level).Single().Should().StartWith(expected);
     }
@@ -238,7 +238,8 @@ public class FunctionDeliveryTests
             stopping
         );
 
-    // What waits for the time to pass goes on on the thread pool.
+    // What waits for the time to pass goes on on the thread pool, and begins its next wait there. Only a delay can stand for "it had the chance
+    // to": a renewal that must not happen leaves nothing to look for.
     private async Task Pass(TimeSpan time)
     {
         _time.Advance(time);
@@ -303,7 +304,7 @@ public class FunctionDeliveryTests
 
         public async Task Until(int renewed)
         {
-            for (var i = 0; i < 100 && _renewed < renewed; i++) await Task.Delay(20);
+            await Wait.Until(() => _renewed >= renewed, CancellationToken.None);
             await _renewed.Should().BeEqualTo(renewed);
         }
     }

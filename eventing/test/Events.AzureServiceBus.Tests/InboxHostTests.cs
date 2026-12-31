@@ -1,5 +1,4 @@
 using System.Data.Common;
-using System.Diagnostics;
 using Azure.Messaging.ServiceBus;
 using Events.AzureServiceBus.Tests.Broker;
 using Events.AzureServiceBus.Tests.Handlers;
@@ -8,16 +7,16 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.AzureServiceBus.Tests;
 
 /// <summary>
 ///     An application that handles each event once, wired by its joints alone: the event host registers the inbox, and the behavior LaunchPad
-///     writes into a Keryx host uses it. <c>InboxTests</c> of <c>Events.EntityFramework.Tests</c> has every way a transaction can end.
+///     writes into a Keryx host uses it. <c>InboxTransactionTests</c> of <c>Events.EntityFramework.Tests</c> has every way a transaction can end.
 /// </summary>
 [NeedsDocker]
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
@@ -58,15 +57,17 @@ public class InboxHostTests(DatabaseServer server)
     {
         using var broker = new FakeServiceBus();
         var database = server.NewDatabase;
-        using var first = await Start(broker, database: database);
-        using var second = await Start(broker, database: database);
+        using var first = await Start(broker, NoSender, database);
+        using var second = await Start(broker, NoSender, database);
         var finish = new TaskCompletionSource();
         Launching(first, finish.Task);
         Launching(second, finish.Task);
 
         await Send(broker, "copied");
         await Send(broker, "copied");
-        await Until(async () => await Query(first, context => context.Database.SqlQueryRaw<int>(server.WaitingForALock).SingleAsync(Cancellation)) == 1);
+        // One handler runs, and the other's event waits for its row.
+        await Wait.Until(() => first.Services.GetRequiredService<Handling>().All.Count + second.Services.GetRequiredService<Handling>().All.Count == 1, Cancellation);
+        await Wait.Until(async () => await Query(first, context => server.WaitingForALock(context, Cancellation)) == 1, Cancellation);
         await broker.AllSettled.Should().BeEmpty();
         finish.SetResult();
         for (var i = 0; i < 2; i++) await ( await broker.Settlement() ).Outcome.Should().BeEqualTo("completed");
@@ -74,6 +75,9 @@ public class InboxHostTests(DatabaseServer server)
 
         await ( first.Services.GetRequiredService<Handling>().All.Count + second.Services.GetRequiredService<Handling>().All.Count ).Should().BeEqualTo(1);
         await ( await Launches(first) ).Should().BeEqualTo(1);
+
+        // One that asks for its lease would wait for the same lock as the second event.
+        static void NoSender(IServiceCollection services) => services.Configure<OutboxOptions>(options => options.SendInBackground = false);
     }
 
     // The database's session ends at the inbox's commit, before or after it is kept, and in both cases the application only hears that the
@@ -83,7 +87,7 @@ public class InboxHostTests(DatabaseServer server)
     [Arguments(false)]
     public async Task Should_Not_Complete_A_Message_When_Nobody_Knows_Whether_Its_Commit_Was_Kept(bool isKept)
     {
-        Skip.When(server is Sqlite, "SQLite is a file, so there is no session to lose. InboxTests has a commit whose answer is lost.");
+        Skip.When(server is Sqlite, "SQLite is a file, so there is no session to lose. InboxRetryTests has a commit whose answer is lost.");
         using var broker = new FakeServiceBus();
         var lost = new LostCommit(server, isKept);
         using var host = await Start(broker, services => services.ConfigureDbContext<LaunchContext>(options => options.AddInterceptors(lost)), server.NewDatabaseWithoutReconnecting);
@@ -157,13 +161,13 @@ public class InboxHostTests(DatabaseServer server)
     public async Task Should_Say_Why_An_Event_Fails_Whose_Handler_Caught_A_Failed_Statement()
     {
         using var broker = new FakeServiceBus();
-        var log = new LogOf<EventDeliveryHandler>();
-        using var host = await Start(broker, services => services.AddSingleton<ILogger<EventDeliveryHandler>>(log));
+        var log = new TestLogs();
+        using var host = await Start(broker, services => services.AddSingleton(log.For<EventDeliveryHandler>()));
         var holds = host.Services.GetRequiredService<Holds>();
         host.Services.GetRequiredService<Handling>().Answer = async (handled, cancellationToken) =>
         {
             if (handled.Message.DeliveryCount > 1) return new Done();
-            await Assert.That(() => holds.Handlers.Last().Database.ExecuteSqlRawAsync(server.Failure.Statement, cancellationToken)).ThrowsException();
+            await Assert.That(() => holds.Handlers.Last().Database.ExecuteSqlRawAsync(server.Failure.Statement, cancellationToken)).Throws<DbException>();
             return new Done();
         };
 
@@ -241,16 +245,6 @@ public class InboxHostTests(DatabaseServer server)
     {
         await using var scope = host.Services.CreateAsyncScope();
         return await query(scope.ServiceProvider.GetRequiredService<LaunchContext>());
-    }
-
-    private static async Task Until(Func<Task<bool>> condition)
-    {
-        var clock = Stopwatch.StartNew();
-        while (!await condition())
-        {
-            if (clock.Elapsed > TimeSpan.FromSeconds(30)) throw new TimeoutException("It did not happen in 30 seconds.");
-            await Task.Delay(20, Cancellation);
-        }
     }
 
     private static Dictionary<string, object> Attributes(string prefix, string id) =>

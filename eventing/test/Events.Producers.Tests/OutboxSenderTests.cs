@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.Producers.Tests;
 
@@ -59,7 +60,7 @@ public class OutboxSenderTests
     [Test]
     public async Task Should_Set_Only_A_Refused_Event_Aside()
     {
-        var (outbox, logs) = (new MemoryOutbox(), new MemoryLogs());
+        var (outbox, logs) = (new MemoryOutbox(), new TestLogs());
         // As a broker's client packs a request: up to the event that doesn't fit.
         var broker = new MemoryBroker(events => events[0] == "too large" ? throw new EventRefusedException("too large for the topic") : new(events.TakeWhile(e => e != "too large").Count()));
         outbox.Add("Launched", "1", "too large", "3");
@@ -69,14 +70,14 @@ public class OutboxSenderTests
 
         await broker.Sent.Should().BeEquivalentTo(["1", "3"], CollectionOrdering.Matching);
         await outbox.Messages.Single().RefusedReason.Should().BeEqualTo("too large for the topic");
-        await logs.Of(LogLevel.Error).Single().Should().Contain(outbox.Messages.Single().EventId);
+        await logs.Messages(LogLevel.Error).Single().Should().Contain(outbox.Messages.Single().EventId);
     }
 
     // A failed send says nothing about the event, and nothing about the events of another topic.
     [Test]
     public async Task Should_Keep_An_Event_That_Could_Not_Be_Sent()
     {
-        var (outbox, logs, isAway) = (new MemoryOutbox(), new MemoryLogs(), true);
+        var (outbox, logs, isAway) = (new MemoryOutbox(), new TestLogs(), true);
         var broker = new MemoryBroker(events => isAway && events[0] == "launched" ? throw new TimeoutException("the broker is away") : new(events.Count));
         outbox.Add("Launched", "launched");
         outbox.Add("Held", "held");
@@ -86,14 +87,14 @@ public class OutboxSenderTests
 
         await broker.Sent.Should().BeEquivalentTo(["held"]);
         await outbox.Waiting.Should().BeEquivalentTo(["launched"]);
-        await logs.Of(LogLevel.Error).Should().BeEmpty();
-        await logs.Of(LogLevel.Warning).Count().Should().BeEqualTo(2);
-        await logs.Of(LogLevel.Warning).First().Should().Contain("Launched of Tests.LaunchEvents could not be sent");
-        await logs.Of(LogLevel.Warning).Last().Should().BeEqualTo("The outbox of launches still has events that could not be sent, and are tried again: Launched of Tests.LaunchEvents");
+        await logs.Messages(LogLevel.Error).Should().BeEmpty();
+        await logs.Messages(LogLevel.Warning).Count().Should().BeEqualTo(2);
+        await logs.Messages(LogLevel.Warning).First().Should().Contain("Launched of Tests.LaunchEvents could not be sent");
+        await logs.Messages(LogLevel.Warning).Last().Should().BeEqualTo("The outbox of launches still has events that could not be sent, and are tried again: Launched of Tests.LaunchEvents");
 
         isAway = false;
         await host.StartAsync(Cancellation);
-        await OutboxHost.Until(() => outbox.Messages.Count == 0, Cancellation);
+        await Wait.Until(() => outbox.Messages.Count == 0, Cancellation);
         await host.StopAsync(Cancellation);
         await broker.Sent.Should().BeEquivalentTo(["held", "launched"], CollectionOrdering.Matching);
     }
@@ -102,7 +103,7 @@ public class OutboxSenderTests
     [Test]
     public async Task Should_End_While_The_Broker_Is_Away()
     {
-        var (outbox, logs) = (new MemoryOutbox(), new MemoryLogs());
+        var (outbox, logs) = (new MemoryOutbox(), new TestLogs());
         var broker = new MemoryBroker(events => events[0].StartsWith("held", StringComparison.Ordinal) ? new(events.Count) : throw new TimeoutException("the broker is away"));
         outbox.Add("Launched", "1", "2", "3", "4", "5", "6", "7");
         outbox.Add("Held", "held 1", "held 2", "held 3", "held 4");
@@ -114,7 +115,7 @@ public class OutboxSenderTests
         await outbox.Waiting.Should().BeEquivalentTo(["1", "2", "3", "4", "5", "6", "7"], CollectionOrdering.Matching);
         await broker.Sent.Should().BeEquivalentTo(["held 1", "held 2", "held 3", "held 4"], CollectionOrdering.Matching);
         // The failure, and that the run ended with it.
-        await logs.Of(LogLevel.Warning).Count().Should().BeEqualTo(2);
+        await logs.Messages(LogLevel.Warning).Count().Should().BeEqualTo(2);
     }
 
     // A sender that says it sent more than it was given, or nothing at all, would lose events or never end.
@@ -123,7 +124,7 @@ public class OutboxSenderTests
     [Arguments(3)]
     public async Task Should_Not_Believe_A_Sender_That_Can_Not_Be_Right(int says)
     {
-        var (outbox, logs) = (new MemoryOutbox(), new MemoryLogs());
+        var (outbox, logs) = (new MemoryOutbox(), new TestLogs());
         outbox.Add("Launched", "1", "2");
         using var host = OutboxHost.Build(outbox, new MemoryBroker(_ => new(says)), logs);
 
@@ -131,14 +132,14 @@ public class OutboxSenderTests
 
         await outbox.Waiting.Should().BeEquivalentTo(["1", "2"]);
         // The failure, and that the run ended with it.
-        await logs.Of(LogLevel.Warning).Count().Should().BeEqualTo(2);
+        await logs.Messages(LogLevel.Warning).Count().Should().BeEqualTo(2);
     }
 
     // An instance of a newer version can have published it.
     [Test]
     public async Task Should_Leave_An_Event_It_Does_Not_Know()
     {
-        var (outbox, broker, logs) = (new MemoryOutbox(), new MemoryBroker(), new MemoryLogs());
+        var (outbox, broker, logs) = (new MemoryOutbox(), new MemoryBroker(), new TestLogs());
         outbox.Add("Scrubbed", "scrubbed");
         outbox.Add("Launched", "launched");
         using var host = OutboxHost.Build(outbox, broker, logs);
@@ -147,9 +148,9 @@ public class OutboxSenderTests
 
         await broker.Sent.Should().BeEquivalentTo(["launched"]);
         await outbox.Waiting.Should().BeEquivalentTo(["scrubbed"]);
-        await logs.Of(LogLevel.Warning).Count().Should().BeEqualTo(2);
-        await logs.Of(LogLevel.Warning).First().Should().Contain("which this instance has no event host for");
-        await logs.Of(LogLevel.Warning).Last().Should().BeEqualTo("The outbox of launches still has events that could not be sent, and are tried again: Scrubbed of Tests.LaunchEvents");
+        await logs.Messages(LogLevel.Warning).Count().Should().BeEqualTo(2);
+        await logs.Messages(LogLevel.Warning).First().Should().Contain("which this instance has no event host for");
+        await logs.Messages(LogLevel.Warning).Last().Should().BeEqualTo("The outbox of launches still has events that could not be sent, and are tried again: Scrubbed of Tests.LaunchEvents");
     }
 
     // What the broker has taken isn't sent again only because the outbox could not be told.
@@ -248,7 +249,7 @@ public class OutboxSenderTests
     [Test]
     public async Task Should_Start_The_Delay_Of_A_Topic_Again_After_A_Success()
     {
-        var (time, logs, sends, fails) = (new FakeTimeProvider(), new MemoryLogs(), 0, true);
+        var (time, logs, sends, fails) = (new FakeTimeProvider(), new TestLogs(), 0, true);
         var outbox = new MemoryOutbox(time);
         var broker = new MemoryBroker(
             events =>
@@ -266,7 +267,7 @@ public class OutboxSenderTests
             var before = sends;
             await host.Sender().SendBatchAsync(Cancellation);
             await sends.Should().BeEqualTo(before + 1);
-            await logs.Of(LogLevel.Warning).Last().Should().EndWith($"{TimeSpan.FromSeconds(delay)}");
+            await logs.Messages(LogLevel.Warning).Last().Should().EndWith($"\"{TimeSpan.FromSeconds(delay)}\"");
 
             time.Advance(TimeSpan.FromSeconds(delay) - TimeSpan.FromTicks(1));
             outbox.Add("Held", "held");
@@ -283,24 +284,24 @@ public class OutboxSenderTests
         outbox.Add("Launched", "2");
         await host.Sender().SendBatchAsync(Cancellation);
 
-        await logs.Of(LogLevel.Warning).Last().Should().EndWith($"{TimeSpan.FromSeconds(1)}");
+        await logs.Messages(LogLevel.Warning).Last().Should().EndWith($"\"{TimeSpan.FromSeconds(1)}\"");
     }
 
     [Test]
     public async Task Should_Start_The_Delay_Of_The_Outbox_Again_After_A_Success()
     {
-        var (time, logs, reads) = (new FakeTimeProvider(), new MemoryLogs(), 0);
+        var (time, logs, reads) = (new FakeTimeProvider(), new TestLogs(), 0);
         // The eighth time it can be read.
         var outbox = new MemoryOutbox(time) { Before = (question, _) => question == nameof(IOutboxStore.ReadAsync) && ++reads != 8 ? throw new TimeoutException("the database is away") : Task.CompletedTask };
         using var host = OutboxHost.Build(outbox, new MemoryBroker(), logs, options => options.MaxRetryDelay = new OutboxOptions().MaxRetryDelay, time);
 
         await host.StartAsync(Cancellation);
-        await OutboxHost.Until(() => logs.Of(LogLevel.Error).Count() >= 9, time, Cancellation);
+        await Wait.Until(() => logs.Messages(LogLevel.Error).Count() >= 9, time, Cancellation);
         await host.StopAsync(Cancellation);
 
-        await logs.Of(LogLevel.Error)
+        await logs.Messages(LogLevel.Error)
                   .Take(9)
-                  .Select(message => TimeSpan.Parse(message[( message.LastIndexOf(' ') + 1 )..], System.Globalization.CultureInfo.InvariantCulture).TotalSeconds)
+                  .Select(message => TimeSpan.Parse(message[( message.LastIndexOf(' ') + 1 )..].Trim('"'), System.Globalization.CultureInfo.InvariantCulture).TotalSeconds)
                   .Should()
                   .BeEquivalentTo([1d, 2d, 4d, 8d, 16d, 30d, 30d, 1d, 2d], CollectionOrdering.Matching);
     }
@@ -427,35 +428,35 @@ public class OutboxSenderTests
     [Test]
     public async Task Should_Go_On_In_The_Background_After_The_Outbox_Could_Not_Be_Read()
     {
-        var (outbox, broker, logs, failures) = (new MemoryOutbox(), new MemoryBroker(), new MemoryLogs(), 0);
+        var (outbox, broker, logs, failures) = (new MemoryOutbox(), new MemoryBroker(), new TestLogs(), 0);
         outbox.Before = (question, _) => question == nameof(IOutboxStore.ReadAsync) && failures++ < 3 ? throw new TimeoutException("the database is away") : Task.CompletedTask;
         outbox.Add("Launched", "1");
         using var host = OutboxHost.Build(outbox, broker, logs);
 
         await host.StartAsync(Cancellation);
-        await OutboxHost.Until(() => outbox.Messages.Count == 0, Cancellation);
+        await Wait.Until(() => outbox.Messages.Count == 0, Cancellation);
         await host.StopAsync(Cancellation);
 
         await broker.Sent.Should().BeEquivalentTo(["1"]);
-        await logs.Of(LogLevel.Error).Count().Should().BeEqualTo(3);
+        await logs.Messages(LogLevel.Error).Count().Should().BeEqualTo(3);
     }
 
     // However long the broker is away, the events are none the worse for it.
     [Test]
     public async Task Should_Keep_Every_Event_While_The_Broker_Is_Away()
     {
-        var (outbox, logs, failures) = (new MemoryOutbox(), new MemoryLogs(), 0);
+        var (outbox, logs, failures) = (new MemoryOutbox(), new TestLogs(), 0);
         var broker = new MemoryBroker(events => failures++ < 12 ? throw new TimeoutException("the broker is away") : new(events.Count));
         outbox.Add("Launched", "1", "2", "3", "4", "5");
         using var host = OutboxHost.Build(outbox, broker, logs);
 
         await host.StartAsync(Cancellation);
-        await OutboxHost.Until(() => outbox.Messages.Count == 0, Cancellation);
+        await Wait.Until(() => outbox.Messages.Count == 0, Cancellation);
         await host.StopAsync(Cancellation);
 
         await broker.Sent.Should().BeEquivalentTo(["1", "2", "3", "4", "5"], CollectionOrdering.Matching);
-        await logs.Of(LogLevel.Error).Should().BeEmpty();
-        await logs.Of(LogLevel.Warning).Count().Should().BeEqualTo(12);
+        await logs.Messages(LogLevel.Error).Should().BeEmpty();
+        await logs.Messages(LogLevel.Warning).Count().Should().BeEqualTo(12);
     }
 
     // Both in one application: they take turns with one lease.
@@ -486,13 +487,13 @@ public class OutboxSenderTests
         using var staying = OutboxHost.Build(outbox, second, configure: options => options.LeaseDuration = TimeSpan.FromSeconds(1));
         outbox.Add("Launched", "1");
         await stopping.StartAsync(Cancellation);
-        await OutboxHost.Until(() => outbox.Messages.Count == 0, Cancellation);
+        await Wait.Until(() => outbox.Messages.Count == 0, Cancellation);
         await staying.StartAsync(Cancellation);
 
         await stopping.StopAsync(Cancellation);
         outbox.Add("Launched", "2");
 
-        await OutboxHost.Until(() => outbox.Messages.Count == 0, Cancellation);
+        await Wait.Until(() => outbox.Messages.Count == 0, Cancellation);
         await staying.StopAsync(Cancellation);
         await first.Sent.Should().BeEquivalentTo(["1"]);
         await second.Sent.Should().BeEquivalentTo(["2"]);
@@ -502,7 +503,7 @@ public class OutboxSenderTests
     [Test]
     public async Task Should_Not_Fail_When_It_Could_Not_Give_Up_The_Lease()
     {
-        var (outbox, broker, logs) = (new MemoryOutbox(), new MemoryBroker(), new MemoryLogs());
+        var (outbox, broker, logs) = (new MemoryOutbox(), new MemoryBroker(), new TestLogs());
         outbox.Before = (question, _) => question == nameof(IOutboxStore.ReleaseLeaseAsync) ? throw new TimeoutException("the database is away") : Task.CompletedTask;
         outbox.Add("Launched", "1");
         using var host = OutboxHost.Build(outbox, broker, logs);
@@ -518,7 +519,7 @@ public class OutboxSenderTests
     [Test]
     public async Task Should_Say_Why_It_Could_Not_Send_When_The_Lease_Is_In_Doubt()
     {
-        var (outbox, broker, logs) = (new MemoryOutbox(), new MemoryBroker(), new MemoryLogs());
+        var (outbox, broker, logs) = (new MemoryOutbox(), new MemoryBroker(), new TestLogs());
         outbox.Before = (question, _) => question switch
         {
             nameof(IOutboxStore.TakeLeaseAsync) => throw new TimeoutException("no answer"),

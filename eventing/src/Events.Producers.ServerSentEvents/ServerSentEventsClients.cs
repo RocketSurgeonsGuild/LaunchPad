@@ -84,7 +84,7 @@ public abstract partial class ServerSentEventsClients
             return;
         }
 
-        using var slot = _limits.Take(context.User, out var refusal);
+        using var slot = _limits.Take(context.User, _eventHost.FullName!, out var refusal);
         if (slot is null)
         {
             LogRefused(_eventHost, refusal!.Value);

@@ -4,12 +4,14 @@ using Events.Producers.ServerSentEvents.Tests.Contracts;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
 using Rocket.Surgery.LaunchPad.Events.Producers.SignalR;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.Producers.SignalR.Tests;
 
@@ -20,6 +22,7 @@ public class ConnectionTests
 {
     private const string Crew = "/events/crew";
     private const string Everyone = "/live/countdown";
+    private const string Own = "/own";
 
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
@@ -95,12 +98,15 @@ public class ConnectionTests
     [Arguments(Everyone, "tourist", true, true)]
     public async Task Should_Keep_The_Others_Connected(string route, string? role, bool expires, bool option)
     {
-        await using var app = await Application.Start(builder => builder.Services.Configure<SignalREventsOptions>(options => options.CloseOnAuthenticationExpiration = option));
+        await using var app = await Application.Start(builder => builder.Services.Configure<SignalREventsOptions>(options => options.CloseOnAuthenticationExpiration = option), app => app.MapHub<OwnHub>(Own, options => options.CloseOnAuthenticationExpiration = true));
         await using var client = new Listener(app.Client(route, role, expires: expires ? DateTimeOffset.UtcNow.AddSeconds(2) : null), ["RocketLaunched", "countdown.held"]);
         await client.Connection.Connect();
 
-        // SignalR looks once in a second.
-        await Task.Delay(TimeSpan.FromSeconds(4), Cancellation);
+        // The connection of a hub of the application's own, whose user's token expires later, is closed: SignalR has looked at this one by then.
+        await using var closed = app.Client(Own, "tourist", expires: DateTimeOffset.UtcNow.AddSeconds(3));
+        var closing = Closed(closed);
+        await closed.StartAsync(Cancellation);
+        await closing.WaitAsync(Wait.Limit, Cancellation);
 
         await client.Connection.State.Should().BeEqualTo(HubConnectionState.Connected);
         await app.Publish(new RocketLaunched(Guid.NewGuid(), "39A", LaunchWindow.Primary));
@@ -129,7 +135,7 @@ public class ConnectionTests
         await Refused(app, "grace", transport, HttpStatusCode.ServiceUnavailable);
 
         await first.DisposeAsync();
-        await Connects(app, "ada", transport);
+        await Wait.Until(() => Connects(app, "ada", transport), Cancellation);
     }
 
     // It counts for as long as it polls, and for as long after that as SignalR waits for it.
@@ -239,7 +245,7 @@ public class ConnectionTests
             await Assert.That(() => sockets.ConnectAsync(new(app.GetTestServer().BaseAddress, Crew), Cancellation)).Throws<InvalidOperationException>().WithMessageContaining("503");
         }
 
-        await Connects(app, "ada", HttpTransportType.WebSockets);
+        await Wait.Until(() => Connects(app, "ada", HttpTransportType.WebSockets), Cancellation);
     }
 
     // Nothing but the request for the socket itself can tell it to sign in again.
@@ -274,6 +280,23 @@ public class ConnectionTests
         await ( await Assert.That(() => expired.StartAsync(Cancellation)).Throws<HttpRequestException>() )!.StatusCode.Should().BeEqualTo(HttpStatusCode.Unauthorized);
     }
 
+    // The hub LaunchPad generates is nested in its event host, whose name it goes by. One that is in no class has only its own.
+    [Test]
+    [NotInParallel]
+    public async Task Should_Know_A_Hub_That_Is_In_No_Event_Host_By_Its_Own_Name()
+    {
+        using var metrics = new EventMetrics();
+        await using var app = await Application.Start(
+            builder => SignalREventHost.AddHub<StandaloneHub>(builder.Services),
+            app => SignalREventHost.MapHub<StandaloneHub>(app, "/standalone", new(nameof(StandaloneHub), []), static _ => { })
+        );
+        await using var client = await app.Connect("/standalone", null, "held");
+
+        await metrics.Now("launchpad.events.clients").Should().BeEquivalentTo([$"{typeof(StandaloneHub)} signalr: 1"]);
+        await new SignalRPusher<StandaloneHub, CountdownHeld>(app.Services, "held").PushAsync(new() { Id = "1", Time = DateTimeOffset.UtcNow, Event = new("weather") }, Cancellation);
+        await ( await client.Next() ).Event.GetProperty("reason").GetString().Should().BeEqualTo("weather");
+    }
+
     [Test]
     public async Task Should_Have_Limits_By_Default()
     {
@@ -284,6 +307,29 @@ public class ConnectionTests
         await options.CloseOnAuthenticationExpiration.Should().BeTrue();
         await Assert.That(() => options.MaxConnections = 0).Throws<ArgumentOutOfRangeException>();
         await Assert.That(() => options.MaxConnectionsPerUser = 0).Throws<ArgumentOutOfRangeException>();
+    }
+
+    // Whatever its transport is, and also when it goes without a word.
+    [Test]
+    [NotInParallel]
+    [Arguments(HttpTransportType.WebSockets)]
+    [Arguments(HttpTransportType.ServerSentEvents)]
+    [Arguments(HttpTransportType.LongPolling)]
+    public async Task Should_Say_How_Many_Clients_Each_Host_Has(HttpTransportType transport)
+    {
+        const string clients = "launchpad.events.clients";
+        using var metrics = new EventMetrics();
+        await using var app = await Application.Start();
+        await using var first = app.Client(Crew, "tourist", transport);
+        await using var second = app.Client(Crew, "tourist", transport);
+        await using var other = app.Client(Everyone, transport: transport);
+        await Task.WhenAll(first.Connect(), second.Connect(), other.Connect());
+
+        await metrics.Now(clients).Should().BeEquivalentTo([$"{typeof(CrewEvents)} signalr: 2", $"{typeof(PublicEvents)} signalr: 1"]);
+
+        await Task.WhenAll(first.StopAsync(Cancellation), other.StopAsync(Cancellation));
+        // The server hears of it a moment later.
+        await Wait.Until(() => metrics.Now(clients).SequenceEqual([$"{typeof(CrewEvents)} signalr: 1", $"{typeof(PublicEvents)} signalr: 0"]), Cancellation);
     }
 
     private static Task Closed(HubConnection connection)
@@ -304,20 +350,23 @@ public class ConnectionTests
     }
 
     // The server hears of a client that left a moment later.
-    private static async Task Connects(WebApplication app, string user, HttpTransportType transport)
+    private static async Task<bool> Connects(WebApplication app, string user, HttpTransportType transport)
     {
-        while (true)
+        await using var connection = app.Client(Crew, "tourist", transport, user: user);
+        try
         {
-            await using var connection = app.Client(Crew, "tourist", transport, user: user);
-            try
-            {
-                await connection.StartAsync(Cancellation);
-                return;
-            }
-            catch (HttpRequestException)
-            {
-                await Task.Delay(20, Cancellation);
-            }
+            await connection.StartAsync(Cancellation);
+            return true;
+        }
+        catch (HttpRequestException)
+        {
+            return false;
         }
     }
+
+    /// <summary>A hub of the application's own, whose settings are its own too.</summary>
+    private sealed class OwnHub : Hub;
 }
+
+/// <summary>A hub that is in no other class.</summary>
+internal sealed class StandaloneHub : Hub;

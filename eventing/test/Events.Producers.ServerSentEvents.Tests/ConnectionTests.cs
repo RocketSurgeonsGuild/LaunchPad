@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
 using Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.Producers.ServerSentEvents.Tests;
 
@@ -134,7 +135,27 @@ public class ConnectionTests
         await third.StatusCode.Should().BeEqualTo(HttpStatusCode.TooManyRequests);
         await third.Content.Headers.ContentType!.MediaType.Should().BeEqualTo("application/problem+json");
         first.Dispose();
-        await Until(app, Crew, "ada");
+        await Wait.Until(() => Accepts(app, Crew, "ada"), Cancellation);
+    }
+
+    [Test]
+    [NotInParallel]
+    public async Task Should_Say_How_Many_Clients_Each_Host_Has()
+    {
+        const string clients = "launchpad.events.clients";
+        using var metrics = new EventMetrics();
+        await using var app = await Start();
+        using var first = await app.Connect(Crew, "tourist", "ada");
+        using var second = await app.Connect(Crew, "tourist", "ada");
+        using var other = await app.Connect(Everyone);
+
+        // Not who they are.
+        await metrics.Now(clients).Should().BeEquivalentTo([$"{typeof(CrewEvents)} server_sent_events: 2", $"{typeof(PublicEvents)} server_sent_events: 1"]);
+
+        first.Dispose();
+        other.Dispose();
+        // The server hears of it a moment later.
+        await Wait.Until(() => metrics.Now(clients).SequenceEqual([$"{typeof(CrewEvents)} server_sent_events: 1", $"{typeof(PublicEvents)} server_sent_events: 0"]), Cancellation);
     }
 
     [Test]
@@ -149,7 +170,7 @@ public class ConnectionTests
         await third.StatusCode.Should().BeEqualTo(HttpStatusCode.ServiceUnavailable);
         await third.Content.Headers.ContentType!.MediaType.Should().BeEqualTo("application/problem+json");
         second.Dispose();
-        await Until(app, Crew, "grace");
+        await Wait.Until(() => Accepts(app, Crew, "grace"), Cancellation);
     }
 
     [Test]
@@ -177,14 +198,10 @@ public class ConnectionTests
     }
 
     // The server hears of a client that left a moment later.
-    private static async Task Until(WebApplication app, string route, string user)
+    private static async Task<bool> Accepts(WebApplication app, string route, string user)
     {
-        while (true)
-        {
-            using var response = await app.Request(route, "tourist", user);
-            if (response.IsSuccessStatusCode) return;
-            await Task.Delay(20, Cancellation);
-        }
+        using var response = await app.Request(route, "tourist", user);
+        return response.IsSuccessStatusCode;
     }
 
     private DateTimeOffset In(int minutes) => _time.GetUtcNow().AddMinutes(minutes);

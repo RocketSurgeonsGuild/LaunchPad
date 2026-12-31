@@ -27,7 +27,14 @@ Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxStore<TContext>.D
 Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxStore<TContext>.InboxStore(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, Rocket.Surgery.LaunchPad.Events.EntityFramework.EventsDatabase<TContext!>! database, System.TimeProvider! timeProvider) -> void
 Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxStore<TContext>.VerifyAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.Log
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.RecordingLoggerFactory
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.RecordingLoggerFactory.AddProvider(Microsoft.Extensions.Logging.ILoggerProvider! provider) -> void
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.RecordingLoggerFactory.CreateLogger(string! categoryName) -> Microsoft.Extensions.Logging.ILogger!
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.RecordingLoggerFactory.Dispose() -> void
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.RecordingLoggerFactory.RecordingLoggerFactory(Microsoft.Extensions.Logging.ILoggerFactory! factory) -> void
 static Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute.operator !=(Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute? left, Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute.operator ==(Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute? left, Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxRoute? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxScope<TContext>.ThrowIfTransient(TContext! context, System.IServiceProvider! services) -> void
 static Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.Log.LogRepeated(this Microsoft.Extensions.Logging.ILogger! logger, string! eventName, string! cloudEventId, string? source, string! subscription) -> void
+static Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.RecordingLoggerFactory.Begin() -> void
+static Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.RecordingLoggerFactory.Use(System.IServiceProvider! services, Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! options) -> void

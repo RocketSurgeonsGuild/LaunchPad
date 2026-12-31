@@ -19,4 +19,8 @@
         <!-- The events are the same for every transport: plain types of a contracts assembly. -->
         <ProjectReference Include="..\Events.Producers.ServerSentEvents.Tests.Contracts\Events.Producers.ServerSentEvents.Tests.Contracts.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <!-- What the suites of events share: waiting, logs, spans and metrics. -->
+        <Compile Include="..\Shared\*.cs" LinkBase="Shared" />
+    </ItemGroup>
 </Project>

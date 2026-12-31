@@ -119,9 +119,9 @@ public class SdkEventTests(string targetFramework)
     }
 
     // The SDK gives the application OpenTelemetry, and the joints do the rest. The caller's own trace goes through the request, the publish and
-    // the push of the event host.
+    // the push of the event host, and the event host says how many clients it has.
     [Test]
-    public async Task Should_Trace_An_Event_From_The_Request_That_Publishes_It()
+    public async Task Should_Trace_And_Count_Events_With_OpenTelemetry()
     {
         var packed = await PackedSdk.Pack();
         using var tree = new SdkTree(packed, targetFramework);
@@ -136,6 +136,7 @@ public class SdkEventTests(string targetFramework)
             POST /launch: Server, in the caller's trace
               publish PadCleaned: Producer, in the caller's trace
                 send PadCleaned: Client, in the caller's trace
+            launchpad.events.clients {client}: 1
             """
         );
     }
@@ -654,16 +655,19 @@ public class SdkEventTests(string targetFramework)
         using Microsoft.Extensions.DependencyInjection;
         using Microsoft.Extensions.Logging;
         using OpenTelemetry;
+        using OpenTelemetry.Metrics;
         using OpenTelemetry.Trace;
         using Rocket.Surgery.LaunchPad.Events;
         using Throwaway;
 
         const string Trace = "0af7651916cd43dd8448eb211c80319c";
         var spans = new Collector();
+        var measured = new BaseExportingMetricReader(new Measured());
         var builder = WebApplication.CreateBuilder(args);
         builder.Logging.ClearProviders();
         builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJson.Default));
         builder.Services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddProcessor(spans));
+        builder.Services.ConfigureOpenTelemetryMeterProvider(metrics => metrics.AddReader(measured));
         await using var app = await builder.ConfigureDovetail();
         app.Urls.Add("http://127.0.0.1:0");
         app.MapPadEvents();
@@ -673,6 +677,9 @@ public class SdkEventTests(string targetFramework)
         });
         await app.StartAsync();
 
+        using var browser = new HttpClient();
+        await using var stream = await browser.GetStreamAsync(new Uri(new Uri(app.Urls.First()), "/events/pad"));
+
         // An invoker adds no trace headers of its own.
         using (var client = new HttpMessageInvoker(new SocketsHttpHandler { ActivityHeadersPropagator = null }))
         using (var request = new HttpRequestMessage(HttpMethod.Post, new Uri(new Uri(app.Urls.First()), "/launch")))
@@ -681,8 +688,13 @@ public class SdkEventTests(string targetFramework)
             (await client.SendAsync(request, CancellationToken.None)).EnsureSuccessStatusCode();
         }
 
+        Measured.IsOn = true;
+        measured.Collect();
+        Measured.IsOn = false;
+        await stream.DisposeAsync();
         await app.StopAsync();
         Print("b7ad6b7169203331", "");
+        Console.WriteLine(string.Join(Environment.NewLine, Measured.Lines));
 
         void Print(string parent, string indent)
         {
@@ -698,6 +710,24 @@ public class SdkEventTests(string targetFramework)
             public ConcurrentQueue<Activity> Ended { get; } = new();
 
             public override void OnEnd(Activity data) => Ended.Enqueue(data);
+        }
+
+        internal sealed class Measured : BaseExporter<Metric>
+        {
+            public static bool IsOn { get; set; }
+            public static ConcurrentQueue<string> Lines { get; } = new();
+
+            public override ExportResult Export(in Batch<Metric> batch)
+            {
+                if (!IsOn) return ExportResult.Success;
+                foreach (var metric in batch)
+                {
+                    if (metric.MeterName != EventsInstrumentation.Name) continue;
+                    foreach (ref readonly var point in metric.GetMetricPoints()) Lines.Enqueue($"{metric.Name} {metric.Unit}: {point.GetSumLong()}");
+                }
+
+                return ExportResult.Success;
+            }
         }
 
         public record PadCleaned(string Pad);

@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -7,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.Consumers.Tests;
 
@@ -231,8 +231,8 @@ public class EventReceiverTests
     [Test]
     public async Task Should_Log_Why_An_Event_Can_Not_Be_Read()
     {
-        var log = new LogOf<IEventReceiver>();
-        await using var services = Services(collection => collection.AddSingleton<ILogger<IEventReceiver>>(log));
+        var log = new TestLogs();
+        await using var services = Services(collection => collection.AddSingleton(log.For<IEventReceiver>()));
 
         var outcome = await Receiver(services).ReceiveAsync(Incoming("""{"pad":39}"""), Cancellation);
 
@@ -240,18 +240,6 @@ public class EventReceiverTests
         await log.Entries.Single().Level.Should().BeEqualTo(LogLevel.Error);
         await log.Entries.Single().Message.Should().BeEqualTo("The body of Launched (1) can't be read as the event");
         await log.Entries.Single().Exception!.Message.Should().Contain("$.pad");
-    }
-
-    private sealed class LogOf<T> : ILogger<T>
-    {
-        public ConcurrentQueue<(LogLevel Level, string Message, Exception? Exception)> Entries { get; } = [];
-
-        public IDisposable? BeginScope<TState>(TState state)
-            where TState : notnull => null;
-
-        public bool IsEnabled(LogLevel logLevel) => true;
-
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) => Entries.Enqueue((logLevel, formatter(state, exception), exception));
     }
 
     private sealed class FailingConverter(Func<Exception> exception) : JsonConverter<string>

@@ -1,11 +1,12 @@
 #nullable enable
 Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits
 Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Check(System.Security.Claims.ClaimsPrincipal! user) -> Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal?
-Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.ConnectionLimits(int? perUser, int? total) -> void
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.ConnectionLimits(int? perUser, int? total, string! transport, System.Action? clean = null) -> void
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Dispose() -> void
 Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Slot
 Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Slot.Dispose() -> void
-Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Slot.Slot(Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits! limits, (string! Issuer, string! Id)? key) -> void
-Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Take(System.Security.Claims.ClaimsPrincipal! user, out Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal? refusal) -> Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Slot?
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Slot.Slot(Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits! limits, (string! Issuer, string! Id)? key, string! eventHost) -> void
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Take(System.Security.Claims.ClaimsPrincipal! user, string! eventHost, out Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal? refusal) -> Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Slot?
 Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal
 Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal.Instance = 1 -> Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal
 Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal.User = 0 -> Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal

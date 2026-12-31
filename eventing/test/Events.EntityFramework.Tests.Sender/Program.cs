@@ -10,6 +10,7 @@ using Rocket.Surgery.LaunchPad.Events;
 // The database, how long the lease is, and the send after which this process hangs until it is killed.
 var (database, connectionString, lease, hangAfter) = (Enum.Parse<DatabaseKind>(args[0]), args[1], TimeSpan.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), int.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture));
 var builder = Application.CreateBuilder(database, connectionString, _ => new RecordingSender(database, connectionString, hangAfter));
+builder.Services.ConfigureDbContext<LaunchContext>(options => options.AddInterceptors(new LeaseWatch()));
 // The test shows it when it waits for this process in vain.
 builder.Logging.AddSimpleConsole(
     options =>

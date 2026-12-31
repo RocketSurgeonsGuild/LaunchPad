@@ -72,7 +72,7 @@
     "branches": 92
   },
   "Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents": {
-    "lines": 93,
+    "lines": 96,
     "branches": 88
   },
   "Rocket.Surgery.LaunchPad.Events.Producers.SignalR": {

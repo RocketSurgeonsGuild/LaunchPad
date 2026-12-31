@@ -28,7 +28,7 @@ public static class ServerSentEventsEventHost
             static provider =>
             {
                 var options = provider.GetRequiredService<IOptions<ServerSentEventsOptions>>().Value;
-                return new ConnectionLimits(options.MaxConnectionsPerUser, options.MaxConnections);
+                return new ConnectionLimits(options.MaxConnectionsPerUser, options.MaxConnections, "server_sent_events");
             }
         );
         services.TryAddSingleton<TClients>();

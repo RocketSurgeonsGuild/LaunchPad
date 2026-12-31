@@ -155,5 +155,7 @@ public class HeldLeaseTests
         public Task<int> ResendRefusedAsync(string? eventId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<int> DeleteRefusedAsync(TimeSpan retention, int count, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<OutboxBacklog> MeasureAsync(int most, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }
