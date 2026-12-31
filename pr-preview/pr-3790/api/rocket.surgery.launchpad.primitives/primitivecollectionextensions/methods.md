@@ -15,7 +15,7 @@ Creates domain primitives from collections of values.
 - Name: `ToDomainPrimitiveArray(IEnumerable<TValue>)`
 - Modifiers: `extension`
 - Returns: `TPrimitive[]`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3790-merge.Sha.c721c33efce040482b75e7ebe8b0b99a58bb717c/foundation/src/Primitives/PrimitiveCollectionExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3790-merge.Sha.b596cefe501cf0e22685455799ea943786d2bf8d/foundation/src/Primitives/PrimitiveCollectionExtensions.cs)
 
 Creates a domain primitive from every value, or throws for the first value its rules reject, naming its index.
 
@@ -46,7 +46,7 @@ public static class PrimitiveCollectionExtensions
 - Name: `ToDomainPrimitiveArray(ReadOnlySpan<TValue>)`
 - Modifiers: `extension`
 - Returns: `TPrimitive[]`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3790-merge.Sha.c721c33efce040482b75e7ebe8b0b99a58bb717c/foundation/src/Primitives/PrimitiveCollectionExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3790-merge.Sha.b596cefe501cf0e22685455799ea943786d2bf8d/foundation/src/Primitives/PrimitiveCollectionExtensions.cs)
 
 Creates a domain primitive from every value, or throws for the first value its rules reject, naming its index.
 
@@ -78,7 +78,7 @@ public static class PrimitiveCollectionExtensions
 - Name: `ToDomainPrimitiveList(IEnumerable<TValue>)`
 - Modifiers: `extension`
 - Returns: `List<TPrimitive>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3790-merge.Sha.c721c33efce040482b75e7ebe8b0b99a58bb717c/foundation/src/Primitives/PrimitiveCollectionExtensions.cs#L20-L28)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3790-merge.Sha.b596cefe501cf0e22685455799ea943786d2bf8d/foundation/src/Primitives/PrimitiveCollectionExtensions.cs#L20-L28)
 
 Creates a domain primitive from every value, or throws for the first value its rules reject, naming its index.
 

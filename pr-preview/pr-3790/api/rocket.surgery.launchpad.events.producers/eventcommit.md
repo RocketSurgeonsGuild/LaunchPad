@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Events.Producers](/LaunchPad/pr-preview/pr-3790/api/rocket.surgery.launchpad.events.producers.md)
-- Version: `2.0.1-pr.1792`
+- Version: `2.0.1-pr.1800`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3790-merge.Sha.c721c33efce040482b75e7ebe8b0b99a58bb717c/eventing/src/Events.Producers/EventCommit.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3790-merge.Sha.b596cefe501cf0e22685455799ea943786d2bf8d/eventing/src/Events.Producers/EventCommit.cs)
 
 What waits for the changes one event was published with: the hosts that push the event to connected clients, which can't take a push back. Whoever saves those changes says when they are committed, with [EventCommit.Committed](/LaunchPad/pr-preview/pr-3790/api/rocket.surgery.launchpad.events.producers/eventcommit/methods.md#committed). When they are rolled back or never saved it says nothing, and nothing is pushed.
 

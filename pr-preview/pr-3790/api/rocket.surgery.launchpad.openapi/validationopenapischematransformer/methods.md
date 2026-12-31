@@ -14,7 +14,7 @@ Describes the rules of a type's members in its OpenAPI schema: required members,
 
 - Name: `TransformAsync(OpenApiSchema, OpenApiSchemaTransformerContext, CancellationToken)`
 - Returns: `Task`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3790-merge.Sha.c721c33efce040482b75e7ebe8b0b99a58bb717c/openapi/src/OpenApi/ValidationOpenApiSchemaTransformer.cs#L33-L65)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3790-merge.Sha.b596cefe501cf0e22685455799ea943786d2bf8d/openapi/src/OpenApi/ValidationOpenApiSchemaTransformer.cs#L33-L65)
 
 Transforms the specified OpenAPI schema.
 

@@ -12,7 +12,7 @@ How the outboxes of an application are sent.
 ## OutboxOptions
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3790-merge.Sha.c721c33efce040482b75e7ebe8b0b99a58bb717c/eventing/src/Events.Producers/OutboxOptions.cs#L16-L77)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3790-merge.Sha.b596cefe501cf0e22685455799ea943786d2bf8d/eventing/src/Events.Producers/OutboxOptions.cs#L16-L77)
 
 ```csharp
 public sealed class OutboxOptions

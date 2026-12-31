@@ -12,7 +12,7 @@ How access rules are checked.
 ## AccessRuleOptions
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3790-merge.Sha.c721c33efce040482b75e7ebe8b0b99a58bb717c/foundation/src/Authorization/AccessRuleOptions.cs#L20)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3790-merge.Sha.b596cefe501cf0e22685455799ea943786d2bf8d/foundation/src/Authorization/AccessRuleOptions.cs#L20)
 
 ```csharp
 public sealed class AccessRuleOptions

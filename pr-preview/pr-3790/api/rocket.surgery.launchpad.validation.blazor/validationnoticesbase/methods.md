@@ -12,7 +12,7 @@ Draws again when the validation of the surrounding form has something new to say
 ## Dispose
 
 - Name: `Dispose`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3790-merge.Sha.c721c33efce040482b75e7ebe8b0b99a58bb717c/foundation/src/Validation.Blazor/ValidationNotice.cs#L105-L107)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3790-merge.Sha.b596cefe501cf0e22685455799ea943786d2bf8d/foundation/src/Validation.Blazor/ValidationNotice.cs#L105-L107)
 
 Performs application-defined tasks associated with freeing, releasing, or resetting unmanaged resources.
 
