@@ -222,6 +222,12 @@ Rocket.Surgery.LaunchPad.Foundation.JsonTypeInfoResolverRegistration.Order.get -
 Rocket.Surgery.LaunchPad.Foundation.JsonTypeInfoResolverRegistration.Order.init -> void
 Rocket.Surgery.LaunchPad.Foundation.JsonTypeInfoResolverRegistration.Resolver.get -> System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver!
 Rocket.Surgery.LaunchPad.Foundation.JsonTypeInfoResolverRegistration.Resolver.init -> void
+Rocket.Surgery.LaunchPad.Foundation.LaunchPadHttpClientBuilderExtensions
+Rocket.Surgery.LaunchPad.Foundation.LaunchPadHttpClientOptions
+Rocket.Surgery.LaunchPad.Foundation.LaunchPadHttpClientOptions.Clients.get -> System.Collections.Generic.IDictionary<string!, bool>!
+Rocket.Surgery.LaunchPad.Foundation.LaunchPadHttpClientOptions.LaunchPadHttpClientOptions() -> void
+Rocket.Surgery.LaunchPad.Foundation.LaunchPadHttpClientOptions.RetryUnsafeMethods.get -> bool
+Rocket.Surgery.LaunchPad.Foundation.LaunchPadHttpClientOptions.RetryUnsafeMethods.set -> void
 Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonEnumConverters
 Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerOptionsExtensions
 Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonServiceCollectionExtensions
@@ -591,9 +597,9 @@ Rocket.Surgery.LaunchPad.Validation.ValidatorAssemblyAttribute.Registration.get 
 Rocket.Surgery.LaunchPad.Validation.ValidatorAssemblyAttribute.ValidatorAssemblyAttribute(System.Type! registration, string! method) -> void
 static Rocket.Surgery.LaunchPad.Foundation.Assigned<T>.Empty(T? defaultValue = default(T?)) -> Rocket.Surgery.LaunchPad.Foundation.Assigned<T>!
 static Rocket.Surgery.LaunchPad.Foundation.Assigned<T>.implicit operator Rocket.Surgery.LaunchPad.Foundation.Assigned<T>!(T value) -> Rocket.Surgery.LaunchPad.Foundation.Assigned<T>!
-static Rocket.Surgery.LaunchPad.Foundation.Assigned<T>.implicit operator T?(Rocket.Surgery.LaunchPad.Foundation.Assigned<T>! assigned) -> T?
-static Rocket.Surgery.LaunchPad.Foundation.Assigned<T>.operator !=(Rocket.Surgery.LaunchPad.Foundation.Assigned<T>! left, Rocket.Surgery.LaunchPad.Foundation.Assigned<T>! right) -> bool
-static Rocket.Surgery.LaunchPad.Foundation.Assigned<T>.operator ==(Rocket.Surgery.LaunchPad.Foundation.Assigned<T>! left, Rocket.Surgery.LaunchPad.Foundation.Assigned<T>! right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.Assigned<T>.implicit operator T?(Rocket.Surgery.LaunchPad.Foundation.Assigned<T>? assigned) -> T?
+static Rocket.Surgery.LaunchPad.Foundation.Assigned<T>.operator !=(Rocket.Surgery.LaunchPad.Foundation.Assigned<T>? left, Rocket.Surgery.LaunchPad.Foundation.Assigned<T>? right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.Assigned<T>.operator ==(Rocket.Surgery.LaunchPad.Foundation.Assigned<T>? left, Rocket.Surgery.LaunchPad.Foundation.Assigned<T>? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.Conflict.operator !=(Rocket.Surgery.LaunchPad.Foundation.Conflict? left, Rocket.Surgery.LaunchPad.Foundation.Conflict? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.Conflict.operator ==(Rocket.Surgery.LaunchPad.Foundation.Conflict? left, Rocket.Surgery.LaunchPad.Foundation.Conflict? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>.operator !=(Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>? left, Rocket.Surgery.LaunchPad.Foundation.CursorPage<T>? right) -> bool
@@ -618,6 +624,7 @@ static Rocket.Surgery.LaunchPad.Foundation.Invalid.operator !=(Rocket.Surgery.La
 static Rocket.Surgery.LaunchPad.Foundation.Invalid.operator ==(Rocket.Surgery.LaunchPad.Foundation.Invalid? left, Rocket.Surgery.LaunchPad.Foundation.Invalid? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.JsonTypeInfoResolverRegistration.operator !=(Rocket.Surgery.LaunchPad.Foundation.JsonTypeInfoResolverRegistration? left, Rocket.Surgery.LaunchPad.Foundation.JsonTypeInfoResolverRegistration? right) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.JsonTypeInfoResolverRegistration.operator ==(Rocket.Surgery.LaunchPad.Foundation.JsonTypeInfoResolverRegistration? left, Rocket.Surgery.LaunchPad.Foundation.JsonTypeInfoResolverRegistration? right) -> bool
+static Rocket.Surgery.LaunchPad.Foundation.LaunchPadHttpClientBuilderExtensions.RetryUnsafeMethods(this Microsoft.Extensions.DependencyInjection.IHttpClientBuilder! builder, bool retry = true) -> Microsoft.Extensions.DependencyInjection.IHttpClientBuilder!
 static Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonEnumConverters.AddEnumConverters(this System.Text.Json.JsonSerializerOptions! options) -> System.Text.Json.JsonSerializerOptions!
 static Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonEnumConverters.Converters.get -> System.Collections.Generic.IReadOnlyCollection<System.Text.Json.Serialization.JsonConverter!>!
 static Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonEnumConverters.Register<TEnum>(System.Text.Json.Serialization.JsonStringEnumConverter<TEnum>! converter) -> void
