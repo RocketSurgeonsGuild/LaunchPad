@@ -14,7 +14,7 @@ How much validating one request may cost, and how much an answer says of what is
 - Name: `MaxDetailSize`
 - Modifiers: `get; set`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3735-merge.Sha.bc21f007d60f7cd8e6f547399b844ed619c4a8a1/foundation/src/Foundation/Validation/ValidationLimits.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3735-merge.Sha.131c889344004a785d186f1a0cb64c8e7f0b2535/foundation/src/Foundation/Validation/ValidationLimits.cs)
 
 The size of the detail of gRPC's status, in bytes as it is sent: 1024 unless the application says otherwise.
 
@@ -29,7 +29,7 @@ public int MaxDetailSize { get; set; }
 - Name: `MaxFailures`
 - Modifiers: `get; set`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3735-merge.Sha.bc21f007d60f7cd8e6f547399b844ed619c4a8a1/foundation/src/Foundation/Validation/ValidationLimits.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3735-merge.Sha.131c889344004a785d186f1a0cb64c8e7f0b2535/foundation/src/Foundation/Validation/ValidationLimits.cs)
 
 How many failures a result has at most, warnings and information included: 100 unless the application says otherwise. Validation stops at the first failure that is one too many, once there is an error.
 
@@ -44,7 +44,7 @@ public int MaxFailures { get; set; }
 - Name: `MaxFailuresSize`
 - Modifiers: `get; set`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3735-merge.Sha.bc21f007d60f7cd8e6f547399b844ed619c4a8a1/foundation/src/Foundation/Validation/ValidationLimits.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3735-merge.Sha.131c889344004a785d186f1a0cb64c8e7f0b2535/foundation/src/Foundation/Validation/ValidationLimits.cs)
 
 The size of gRPC's `validation-failures-bin` trailer, in bytes as it is sent: 4096 unless the application says otherwise.
 
@@ -59,7 +59,7 @@ public int MaxFailuresSize { get; set; }
 - Name: `MaxNoticesSize`
 - Modifiers: `get; set`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3735-merge.Sha.bc21f007d60f7cd8e6f547399b844ed619c4a8a1/foundation/src/Foundation/Validation/ValidationLimits.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3735-merge.Sha.131c889344004a785d186f1a0cb64c8e7f0b2535/foundation/src/Foundation/Validation/ValidationLimits.cs)
 
 The size of the `Validation-Notices` header and of the `validation-notices-bin` trailer, in bytes as they are sent: 1024 unless the application says otherwise.
 
@@ -74,7 +74,7 @@ public int MaxNoticesSize { get; set; }
 - Name: `MaxPatternTime`
 - Modifiers: `get; set`
 - Returns: `TimeSpan`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3735-merge.Sha.bc21f007d60f7cd8e6f547399b844ed619c4a8a1/foundation/src/Foundation/Validation/ValidationLimits.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3735-merge.Sha.131c889344004a785d186f1a0cb64c8e7f0b2535/foundation/src/Foundation/Validation/ValidationLimits.cs)
 
 How long the patterns of one request may take altogether: 2 seconds unless the application says otherwise. A pattern that isn't done by then has failed, and so has each one that comes after. The time is looked at before each pattern, so the last one can take as long again.
 

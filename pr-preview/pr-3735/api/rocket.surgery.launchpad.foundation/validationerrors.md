@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3735/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-pr.1780`
+- Version: `2.0.1-pr.1784`
 - Namespace: `Rocket.Surgery.LaunchPad.Validation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3735-merge.Sha.bc21f007d60f7cd8e6f547399b844ed619c4a8a1/foundation/src/Foundation/Validation/ValidationErrors.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3735-merge.Sha.131c889344004a785d186f1a0cb64c8e7f0b2535/foundation/src/Foundation/Validation/ValidationErrors.cs)
 
 The errors of an [Invalid](/LaunchPad/pr-preview/pr-3735/api/rocket.surgery.launchpad.foundation/invalid.md) or [UnprocessableEntity](/LaunchPad/pr-preview/pr-3735/api/rocket.surgery.launchpad.foundation/unprocessableentity.md) case in the forms gRPC and GraphQL answer them in, which are the same whether the case is a response's or stands for a [ValidationFailedException](/LaunchPad/pr-preview/pr-3735/api/rocket.surgery.launchpad.foundation/validationfailedexception.md). HTTP writes the case itself.
 

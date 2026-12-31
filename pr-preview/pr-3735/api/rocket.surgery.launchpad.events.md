@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Events
 
 - Package: `Rocket.Surgery.LaunchPad.Events`
-- Version: `2.0.1-pr.1780`
+- Version: `2.0.1-pr.1784`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3735-merge.Sha.bc21f007d60f7cd8e6f547399b844ed619c4a8a1/eventing/src/Events)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3735-merge.Sha.131c889344004a785d186f1a0cb64c8e7f0b2535/eventing/src/Events)
 - NuGet: [Rocket.Surgery.LaunchPad.Events](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Events)
 
 ## Namespaces
