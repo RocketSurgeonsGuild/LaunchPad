@@ -1,0 +1,168 @@
+﻿{
+  asyncapi: 3.1.0,
+  info: {
+    title: Events.AsyncApi.Tests | public-v2,
+    version: 1.0.0
+  },
+  id: urn:public-v2,
+  defaultContentType: application/json,
+  servers: {
+    sse: {
+      host: localhost,
+      protocol: sse
+    }
+  },
+  channels: {
+    LaunchEvents: {
+      address: /events/launch,
+      messages: {
+        RocketLaunched: {
+          payload: {
+            $ref: #/components/schemas/rocketLaunched
+          },
+          contentType: application/json,
+          name: RocketLaunched,
+          description: A rocket left its pad.,
+          bindings: {
+            x-sse: {
+              event: RocketLaunched
+            }
+          }
+        },
+        Liftoff: {
+          payload: {
+            $ref: #/components/schemas/liftoff
+          },
+          contentType: application/json,
+          name: Liftoff,
+          description:
+The engines started.
+
+Deprecated: Use RocketLaunched.,
+          bindings: {
+            x-sse: {
+              event: Liftoff
+            }
+          }
+        }
+      },
+      description: What happens at the pad.,
+      servers: [
+        {
+          $ref: #/servers/sse
+        }
+      ],
+      bindings: {
+        x-sse: {
+          method: GET,
+          contentType: text/event-stream
+        }
+      }
+    }
+  },
+  operations: {
+    LaunchEvents.send.RocketLaunched: {
+      action: send,
+      channel: {
+        $ref: #/channels/LaunchEvents
+      },
+      description: A rocket left its pad.,
+      messages: [
+        {
+          $ref: #/channels/LaunchEvents/messages/RocketLaunched
+        }
+      ]
+    },
+    LaunchEvents.send.Liftoff: {
+      action: send,
+      channel: {
+        $ref: #/channels/LaunchEvents
+      },
+      description:
+The engines started.
+
+Deprecated: Use RocketLaunched.,
+      externalDocs: {
+        description: The deprecation of this event.,
+        url: https://example.com/liftoff
+      },
+      messages: [
+        {
+          $ref: #/channels/LaunchEvents/messages/Liftoff
+        }
+      ],
+      x-deprecation-date: 2026-01-31,
+      x-sunset-date: 2026-12-31
+    }
+  },
+  components: {
+    schemas: {
+      astronaut: {
+        type: object,
+        required: [
+          name,
+          born
+        ],
+        properties: {
+          name: {
+            type: string
+          },
+          born: {
+            type: string,
+            format: date
+          }
+        }
+      },
+      launchWindow: {
+        enum: [
+          primary,
+          backup
+        ]
+      },
+      liftoff: {
+        type: object,
+        description: The engines started.,
+        required: [
+          pad
+        ],
+        properties: {
+          pad: {
+            type: string
+          }
+        },
+        deprecated: true
+      },
+      rocketLaunched: {
+        type: object,
+        description: A rocket left its pad.,
+        required: [
+          rocketId,
+          pad,
+          window,
+          crew
+        ],
+        properties: {
+          rocketId: {
+            type: string,
+            format: uuid
+          },
+          pad: {
+            type: string
+          },
+          window: {
+            $ref: #/components/schemas/launchWindow
+          },
+          crew: {
+            type: [
+              null,
+              array
+            ],
+            items: {
+              $ref: #/components/schemas/astronaut
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -27,7 +27,7 @@ partial class LaunchContextModelSnapshot : ModelSnapshot
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-        modelBuilder.Entity("Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxLease", b =>
+        modelBuilder.Entity("Rocket.Surgery.LaunchPad.Events.EntityFramework.OutboxLease", b =>
             {
                 b.Property<int>("Id")
                     .HasColumnType("integer");

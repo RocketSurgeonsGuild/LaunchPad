@@ -52,6 +52,10 @@ _Avoid_: Marker, mapper, endpoint group, API surface
 A type that declares, one by one, the events an application sends and receives over one transport. An event only leaves or enters the application where an event host declares it.
 _Avoid_: Publisher, consumer, subscriber, bus
 
+**Producer** and **consumer**:
+The two sides of an event: a producer sends it, a consumer receives and handles it. One application can be both.
+_Avoid_: Using either for an event host, which can list events of both sides
+
 **Group**:
 The name an operation host gives its operations: the middle of their routes, the gRPC package and service.
 _Avoid_: Area, module, route prefix
@@ -77,7 +81,7 @@ A case of a union response that answers as an error on every transport, carrying
 _Avoid_: Failure, error result, fault
 
 **Mediator**:
-The library that dispatches an application's operations: Keryx. LaunchPad's packages do not depend on it; the generated servers and the templates use it in the application.
+The library that dispatches an application's operations: Keryx. Only the LaunchPad packages that need it depend on it, such as those that receive events; the generated servers and the templates use it in the application.
 _Avoid_: MediatR (as a generic term), bus, dispatcher, mediator profile (LaunchPad supports one mediator)
 
 **LaunchPad SDK**:
