@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus](/LaunchPad/api/rocket.surgery.launchpad.events.producers.azureservicebus.md)
-- Version: `2.0.1-beta.741`
+- Version: `2.0.1-beta.742`
 - Namespace: `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.463e46d07500b9bdbdd83d7e5487d387306b94fe/eventing/src/Events.Producers.AzureServiceBus/AzureServiceBusEventSender.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.d981eb1c0cbf9a74142b3328ebe5ab4d3207cf14/eventing/src/Events.Producers.AzureServiceBus/AzureServiceBusEventSender.cs)
 - Implements: `IEventSender`
 
 Sends one event of an event host to its topic. The code LaunchPad's analyzer writes for the host makes one for each event.

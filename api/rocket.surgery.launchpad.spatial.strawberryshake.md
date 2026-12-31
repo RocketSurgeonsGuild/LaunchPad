@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Spatial.StrawberryShake
 
 - Package: `Rocket.Surgery.LaunchPad.Spatial.StrawberryShake`
-- Version: `2.0.1-beta.741`
+- Version: `2.0.1-beta.742`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.463e46d07500b9bdbdd83d7e5487d387306b94fe/hotchocolate/src/Spatial.StrawberryShake)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.d981eb1c0cbf9a74142b3328ebe5ab4d3207cf14/hotchocolate/src/Spatial.StrawberryShake)
 - NuGet: [Rocket.Surgery.LaunchPad.Spatial.StrawberryShake](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Spatial.StrawberryShake)
 
 ## Namespaces

@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Grpc](/LaunchPad/api/rocket.surgery.launchpad.grpc.md)
-- Version: `2.0.1-beta.741`
+- Version: `2.0.1-beta.742`
 - Namespace: `Rocket.Surgery.LaunchPad.Grpc`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.463e46d07500b9bdbdd83d7e5487d387306b94fe/grpc/src/Grpc/ProblemDetailsInterceptor.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.d981eb1c0cbf9a74142b3328ebe5ab4d3207cf14/grpc/src/Grpc/ProblemDetailsInterceptor.cs)
 - Inherits: `Interceptor`
 
 A shared interceptor for handling problem details exceptions

@@ -14,7 +14,7 @@ Takes OpenAPI out of an application without routing, such as a worker service th
 - Name: `Priority`
 - Modifiers: `get`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.463e46d07500b9bdbdd83d7e5487d387306b94fe/foundation/src/AspNetCore/Joints/OpenApiWithoutEndpointsJoint.cs#L23)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.d981eb1c0cbf9a74142b3328ebe5ab4d3207cf14/foundation/src/AspNetCore/Joints/OpenApiWithoutEndpointsJoint.cs#L23)
 
 Runs after every joint that doesn't say when it runs, as each library with HTTP hosts registers its own documents, and before those that run last.
 
