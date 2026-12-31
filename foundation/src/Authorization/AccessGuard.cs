@@ -61,7 +61,7 @@ public sealed partial class AccessGuard : IDisposable
     /// </summary>
     internal async ValueTask<AccessDecision> CheckAsync<TRequest>(TRequest request, CancellationToken cancellationToken)
     {
-        var caller = await CallerAsync(cancellationToken).ConfigureAwait(false);
+        var caller = await AskAsync(cancellationToken).ConfigureAwait(false);
         var refusal = request is IDeliveredRequest delivered
             ? Delivered(delivered)
             : await EvaluateAsync(AccessRules.Of<TRequest>(), caller).ConfigureAwait(false);
@@ -141,7 +141,14 @@ public sealed partial class AccessGuard : IDisposable
     /// <summary>
     ///     Asks who the caller of the scope is now: a signed-in user, or null.
     /// </summary>
-    internal async ValueTask<ClaimsPrincipal?> CallerAsync(CancellationToken cancellationToken)
+    internal async ValueTask<ClaimsPrincipal?> CallerAsync(CancellationToken cancellationToken) =>
+        await AskAsync(cancellationToken).ConfigureAwait(false) is { } caller && CallerClaims.IsSignedIn(caller) ? caller : null;
+
+    /// <summary>
+    ///     Asks who the caller of the scope is now, and tells nobody from somebody who isn't known: a signed-in user, a principal without an
+    ///     authenticated identity where nobody is signed in, or null where nothing says who it is.
+    /// </summary>
+    internal async ValueTask<ClaimsPrincipal?> AskAsync(CancellationToken cancellationToken)
     {
         if (!HasScope) return null;
         ClaimsPrincipal? caller;
@@ -149,7 +156,7 @@ public sealed partial class AccessGuard : IDisposable
         else if (HasScope && _services.GetService<ICallerProvider>() is { } provider) caller = await provider.GetCallerAsync(cancellationToken).ConfigureAwait(false);
         else return null;
         // The scope may have ended meanwhile.
-        return HasScope && CallerClaims.IsSignedIn(caller) ? caller : null;
+        return HasScope ? caller : null;
     }
 
     private AccessRefusal? Delivered(IDeliveredRequest request) =>

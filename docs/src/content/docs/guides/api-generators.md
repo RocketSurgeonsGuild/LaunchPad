@@ -854,7 +854,7 @@ narrows the window for a double run and does not close it: an entry can be evict
 that runs the handler again. An application that has no distributed cache keeps its entries in memory, where only the process that ran a
 request knows its key. An application that needs the window closed registers its own `IIdempotencyStore`, for example one that
 writes the key in the same transaction as its data, and it replaces the default. Without HybridCache and without a store of its own, a
-host runs every request.
+host runs every request, and a warning in the log says so when it starts.
 
 The default store needs version 10 or later of `Microsoft.Extensions.Caching.Hybrid`. Two things can keep it from doing its work, and neither
 fails the request:
@@ -908,25 +908,96 @@ A key is scoped to the caller that sent it, so two callers who happen to choose 
 caller is named by the `IIdempotencyScope` registered in the container:
 
 - In an ASP.NET Core application, `Rocket.Surgery.LaunchPad.AspNetCore` registers `UserIdempotencyScope`, which names the authenticated
-  user by the `NameIdentifier` claim, or else the `sub` claim. Two users who send the same key each run the handler, and a user who sends
-  a key twice gets the stored response.
-- An anonymous request, a user with neither claim, and a host without the ASP.NET Core package have no caller: the key belongs to the
-  operation alone, and every caller without one shares it.
+  user by the `NameIdentifier` claim, or else the `sub` claim, and the claim's issuer, or the authentication type where the claim has none. Two users who send the same key each run the handler,
+  and a user who sends a key twice gets the stored response.
+- A caller who is signed in with neither claim can't use a key, since two of them would get each other's responses. The request fails with an
+  exception that names the operation, before anything is looked up. Only authenticated identities count, and a caller who has several needs
+  an ID in each.
+- Where the HTTP request doesn't say who it is, the scope can't tell either, and a request with a key fails: in a background service, in a
+  method of a SignalR hub over long polling, and on the connection of a hub or a WebSocket whose request nobody signed in for, as in a Blazor Server page. See below for a
+  scope of your own.
+- An anonymous HTTP request and a host without the ASP.NET Core package have no caller: the key belongs to the operation alone, and every
+  caller without one shares it.
 
 With `Rocket.Surgery.LaunchPad.Authorization` a key belongs to the caller that package checked: the token's issuer, the user's ID and the
-client, or a service identity. A signed-in caller without an ID is an error there ([Authorization](../../concepts/authorization/#stored-answers)).
+client, or a service identity. A signed-in caller without an ID is an error there too, and
+so is a service scope for which nothing says who the caller is ([Authorization](../../concepts/authorization/#stored-answers)).
 
-To scope keys otherwise, by tenant or by API client, register your own `IIdempotencyScope`. It replaces the default whether it is
-registered before or after LaunchPad's joints:
+To scope keys otherwise, register your own `IIdempotencyScope`. It replaces the default whether it is registered before or after
+LaunchPad's joints. This one is for an API that client applications call for themselves too, with tokens that have a `client_id` and no user:
 
 ```csharp
-public sealed class TenantIdempotencyScope(IHttpContextAccessor accessor) : IIdempotencyScope
+public sealed class ClientIdempotencyScope(IHttpContextAccessor accessor) : IIdempotencyScope
 {
-    public string? GetScope() => accessor.HttpContext?.User.FindFirst("tenant")?.Value;
+    private readonly UserIdempotencyScope _users = new(accessor);
+
+    public IdempotencyCaller GetCaller()
+    {
+        var user = _users.GetCaller();
+        if (!user.IsUnknown) return user;
+
+        // One token and nothing else, which says nothing of a user: that of a client that calls for itself.
+        return accessor.HttpContext?.User.Identities.Where(identity => identity.IsAuthenticated).ToArray() is [var token]
+         && !token.HasClaim(claim => claim.Type is ClaimTypes.NameIdentifier or "sub")
+         && token.FindFirst("client_id") is { } client
+         && !string.IsNullOrWhiteSpace(client.Value)
+                ? IdempotencyCaller.Named(string.Join(':', new[] { "client", client.Issuer, client.Value, token.AuthenticationType ?? "" }.Select(Uri.EscapeDataString)))
+                : IdempotencyCaller.Unknown;
+    }
 }
 
-services.AddSingleton<IIdempotencyScope, TenantIdempotencyScope>();
+services.AddSingleton<IIdempotencyScope, ClientIdempotencyScope>();
 ```
+
+Use it only where your issuer puts an ID in the token of every user. A user's token without one looks like the token of its client, and all
+users of that client would get each other's responses.
+
+Code that knows its caller better than the HTTP request can say so for the calls it makes, such as a hub filter or a worker:
+
+```csharp
+public sealed class CallIdempotencyScope(IHttpContextAccessor accessor) : IIdempotencyScope
+{
+    private static readonly AsyncLocal<Call?> Current = new();
+    private readonly UserIdempotencyScope _users = new(accessor);
+
+    // Says who the caller is until it is disposed. Call it in the async method that makes the call.
+    public static IDisposable Begin(IdempotencyCaller caller) => Current.Value = new(caller);
+
+    public IdempotencyCaller GetCaller() => Current.Value is { } call ? call.Caller : _users.GetCaller();
+
+    private sealed class Call(IdempotencyCaller caller) : IDisposable
+    {
+        public IdempotencyCaller Caller { get; private set; } = caller;
+
+        // What the call started and left running isn't the caller's any more.
+        public void Dispose() => Caller = IdempotencyCaller.Unknown;
+    }
+}
+
+public sealed class IdempotencyHubFilter : IHubFilter
+{
+    public async ValueTask<object?> InvokeMethodAsync(HubInvocationContext context, Func<HubInvocationContext, ValueTask<object?>> next)
+    {
+        // The user of the connection, by the same name as in an HTTP request.
+        var caller = context.Context.User is { } user ? UserIdempotencyScope.CallerOf(user) : IdempotencyCaller.Unknown;
+        using (CallIdempotencyScope.Begin(caller)) return await next(context);
+    }
+}
+
+services.AddSingleton<IIdempotencyScope, CallIdempotencyScope>();
+services.AddSignalR(options => options.AddFilter<IdempotencyHubFilter>());
+```
+
+A worker sends within `using (CallIdempotencyScope.Begin(IdempotencyCaller.Named("worker:clean-up")))`. So does whatever handles items of a
+queue, for each item: a loop that a user's call started would otherwise go on as that user until the call ends. An application in which nobody ever signs
+in can register a scope that always answers `IdempotencyCaller.Anonymous`. Don't answer that, or one fixed name, only because there is no
+`HttpContext`: somebody may be signed in there.
+
+A scope answers one of three things:
+
+- `IdempotencyCaller.Named(name)`: the key is this caller's alone. A name that is null, blank or not valid Unicode is the same as `Unknown`.
+- `IdempotencyCaller.Unknown`: there is a caller that can't be told from others, and the request fails.
+- `IdempotencyCaller.Anonymous`: there is no caller, and the key is shared by everyone without one.
 
 The store sees the scope in the key it is given: `{operation}:{key}` without a caller, `{operation}@{caller}:{key}` with one, the caller
 escaped so that no caller and key can make the key of another.

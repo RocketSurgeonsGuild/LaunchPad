@@ -24,6 +24,20 @@ public class WebSocketCallerTests
     }
 
     [Test]
+    public async Task Should_Not_Take_A_Connection_Nobody_Signed_In_For_As_Nobody()
+    {
+        await using var app = await Application.Start();
+        await using var alice = await Connection.Open(app, Application.Alice);
+        await using var nobody = await Connection.Open(app, null);
+        const string operation = "mutation { isCallerUnknown(request: { rocket: \"Falcon\" }) { by } }";
+
+        await ( await alice.Execute(operation) )["data"]!["isCallerUnknown"]!["by"]!.ToString().Should().BeEqualTo("known");
+        await ( await nobody.Execute(operation) )["data"]!["isCallerUnknown"]!["by"]!.ToString().Should().BeEqualTo("unknown");
+        // The one who sent an HTTP request is known to be nobody.
+        await ( await app.Post(null, operation) )["data"]!["isCallerUnknown"]!["by"]!.ToString().Should().BeEqualTo("known");
+    }
+
+    [Test]
     public async Task Should_Have_The_User_Who_Opened_The_Connection()
     {
         await using var app = await Application.Start();

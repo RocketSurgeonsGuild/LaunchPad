@@ -55,7 +55,9 @@ internal sealed class ScopeCallerProvider(IServiceProvider services, AccessGuard
         try
         {
             // What the two scopes hold is compared and not the providers: a container such as Autofac makes more than one for a scope.
-            return ReferenceEquals(http.RequestServices?.GetService<ScopeCallerProvider>(), this) ? http.User : null;
+            if (!ReferenceEquals(http.RequestServices?.GetService<ScopeCallerProvider>(), this)) return null;
+            // What runs on a WebSocket can have signed the user in itself, so there an anonymous request doesn't say that nobody is.
+            return http.WebSockets.IsWebSocketRequest && !CallerClaims.IsSignedIn(http.User) ? null : http.User;
         }
         catch (ObjectDisposedException)
         {

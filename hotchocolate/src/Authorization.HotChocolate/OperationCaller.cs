@@ -58,7 +58,8 @@ internal sealed class OperationCaller
         // own has the caller of that scope, whoever else the request names.
         if (request.Get<IServiceScopeFactory>() is { } && await scope.CallerAsync(context.RequestAborted).ConfigureAwait(false) is null)
         {
-            scope.TryGive(_ => new(operation.IsRunning ? request.Get<ClaimsPrincipal>() : null));
+            // Nobody signed in for the connection says nothing of the operation, whose user the application may keep elsewhere.
+            scope.TryGive(_ => new(operation.IsRunning && request.Get<ClaimsPrincipal>() is { } user && CallerClaims.IsSignedIn(user) ? user : null));
         }
 
         context.Features.Set(operation);
@@ -87,6 +88,6 @@ internal sealed class OperationCaller
     {
         var scope = services.GetRequiredService<AccessGuard>();
         // The operation's own scope would ask itself without end.
-        if (!ReferenceEquals(scope, _operation)) scope.TryGive(cancellationToken => IsRunning ? _operation.CallerAsync(cancellationToken) : default);
+        if (!ReferenceEquals(scope, _operation)) scope.TryGive(cancellationToken => IsRunning ? _operation.AskAsync(cancellationToken) : default);
     }
 }

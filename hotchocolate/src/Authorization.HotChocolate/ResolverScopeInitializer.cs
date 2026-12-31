@@ -14,7 +14,7 @@ internal sealed class ResolverScopeInitializer : IServiceScopeInitializer
     {
         if (OperationCaller.Of(context) is not { } operation)
         {
-            resolverScope.GetRequiredService<AccessGuard>().TryGive(requestScope.GetRequiredService<AccessGuard>().CallerAsync);
+            resolverScope.GetRequiredService<AccessGuard>().TryGive(requestScope.GetRequiredService<AccessGuard>().AskAsync);
             return;
         }
 

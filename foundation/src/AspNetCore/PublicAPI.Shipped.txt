@@ -64,7 +64,7 @@ Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLoggingOptions.IncludeQueryS
 Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLoggingOptions.LaunchPadRequestLoggingOptions() -> void
 Rocket.Surgery.LaunchPad.AspNetCore.Rivets.Exports
 Rocket.Surgery.LaunchPad.AspNetCore.UserIdempotencyScope
-Rocket.Surgery.LaunchPad.AspNetCore.UserIdempotencyScope.GetScope() -> string?
+Rocket.Surgery.LaunchPad.AspNetCore.UserIdempotencyScope.GetCaller() -> Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller
 Rocket.Surgery.LaunchPad.AspNetCore.UserIdempotencyScope.UserIdempotencyScope(Microsoft.AspNetCore.Http.IHttpContextAccessor! accessor) -> void
 static Microsoft.Extensions.DependencyInjection.RocketSurgeryLaunchPadAspNetCoreValidatorsServiceCollectionExtensions.AddRocketSurgeryLaunchPadAspNetCoreValidators(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.operator !=(Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument? left, Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument? right) -> bool
@@ -80,3 +80,4 @@ static Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLogging.DefaultEnrich
 static Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLogging.DefaultGetLevel(Microsoft.AspNetCore.Http.HttpContext! ctx, double _, System.Exception? ex) -> Serilog.Events.LogEventLevel
 static Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLoggingExtensions.UseLaunchPadRequestLogging(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 static Rocket.Surgery.LaunchPad.AspNetCore.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!
+static Rocket.Surgery.LaunchPad.AspNetCore.UserIdempotencyScope.CallerOf(System.Security.Claims.ClaimsPrincipal! user) -> Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller

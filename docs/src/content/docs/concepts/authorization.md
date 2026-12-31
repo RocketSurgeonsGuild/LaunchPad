@@ -412,16 +412,21 @@ services.AddOpenTelemetry().WithMetrics(metrics => metrics.AddMeter(Authorizatio
 An answer that is stored for an [idempotency key](../../guides/api-generators/#idempotency) belongs to the caller the check used, for open requests
 too. The package registers an `IIdempotencyScope` for that, in place of LaunchPad's own for ASP.NET Core.
 
-| The caller         | Whose key it is                                                                                                                 |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| a signed-in user   | the issuer of the ID, the ID (the `NameIdentifier` claim, or else `sub`) and the client (`client_id`, `azp` or `appid`, if any) |
-| a service identity | its name                                                                                                                        |
-| nobody             | the operation's alone, so everyone who isn't signed in shares it                                                                |
+| The caller         | Whose key it is                                                                                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| a signed-in user   | the issuer of the ID, or the authentication type where the claim has none, the ID (the `NameIdentifier` claim, or else `sub`) and the client (`client_id`, `azp` or `appid`, if any) |
+| a service identity | its name                                                                                                                                                                             |
+| nobody signed in   | the operation's alone, so everyone who isn't signed in shares it                                                                                                                     |
+| not known          | none: the request fails                                                                                                                                                              |
 
 - **A signed-in caller without an ID can't use a key.** The request fails, since two such callers would get each other's answers. A client ID alone isn't
   enough, and a caller with several authenticated identities needs an ID in each. Some issuers leave `sub` out of the token a client gets for itself.
   Add the claim to that identity in an `IClaimsTransformation`, with the issuer of the token, or clients of two issuers would share their answers:
   `identity.AddClaim(new Claim("sub", client.Value, ClaimValueTypes.String, client.Issuer))`, where `client` is the `client_id` claim.
+- **A service scope for which nothing says who the caller is can't use a key either.** That is a scope opened with `CreateScope()`, or any scope
+  once it is disposed: there may be a user behind it. Open it with `CreateAsyncScopeWithCallerOf` or a service identity. A connection over a
+  WebSocket whose HTTP request nobody signed in for is the same, unless it is a hub call or a Blazor session, which know their user. An
+  `ICallerProvider` of yours answers null where it can't tell, and a `ClaimsPrincipal` without an authenticated identity where nobody is signed in.
 - **A request that a handler sends in another service scope** is stored for the caller of that scope.
 - **Tenants** that your issuer doesn't tell apart need an `IIdempotencyScope` of yours that names the tenant and the user. Register it with `AddSingleton`, and it replaces the package's.
 - **A stored answer skips the handler**, and with it the rules in the handler. An `Unauthorized` or `Forbidden` that the handler answers itself isn't stored.

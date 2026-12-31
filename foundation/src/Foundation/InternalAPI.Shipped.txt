@@ -28,6 +28,7 @@ Rocket.Surgery.LaunchPad.Validation.ValidationLimits.Scope.Scope(Rocket.Surgery.
 Rocket.Surgery.LaunchPad.Validation.ValidationLimits.Scope.Spend(System.TimeSpan time) -> void
 Rocket.Surgery.LaunchPad.Validation.ValidationLimitsScope.ValidationLimitsScope(Rocket.Surgery.LaunchPad.Validation.ValidationLimits.Scope! scope) -> void
 static readonly Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions.MaxTime -> System.TimeSpan
+static Rocket.Surgery.LaunchPad.Foundation.IdempotencyKeys.IsBroken(string! text) -> bool
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyKeys.Problem(string! key) -> string?
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyKeys.StoreKey(string! operation, string? caller, string! key) -> string!
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.EntryNotTaken(Microsoft.Extensions.Logging.ILogger! logger) -> void
@@ -35,6 +36,7 @@ static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.InUse(Microsoft.Extens
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.KeyNotChecked(Microsoft.Extensions.Logging.ILogger! logger, System.Exception! exception) -> void
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.KeyNotReleased(Microsoft.Extensions.Logging.ILogger! logger, string! operation, System.Exception! exception) -> void
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.KeyTaken(Microsoft.Extensions.Logging.ILogger! logger, string! operation) -> void
+static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.NoStore(Microsoft.Extensions.Logging.ILogger! logger, string! requests) -> void
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.Replayed(Microsoft.Extensions.Logging.ILogger! logger, string! operation) -> void
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.ResponseNotStored(Microsoft.Extensions.Logging.ILogger! logger, string! operation, System.Exception! exception) -> void
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.TookTooLong(Microsoft.Extensions.Logging.ILogger! logger, string! operation, System.TimeSpan elapsed, System.TimeSpan inUseExpiration) -> void
