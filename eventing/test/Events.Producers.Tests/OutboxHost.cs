@@ -1,9 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Time.Testing;
 
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.Producers.Tests;
 
@@ -15,7 +15,7 @@ internal static class OutboxHost
     /// <summary>The events the instance knows.</summary>
     public static readonly string[] Known = ["Launched", "Held"];
 
-    public static IHost Build(MemoryOutbox outbox, IEventSender broker, MemoryLogs? logs = null, Action<OutboxOptions>? configure = null, TimeProvider? time = null, Action<IServiceCollection>? services = null)
+    public static IHost Build(MemoryOutbox outbox, IEventSender broker, TestLogs? logs = null, Action<OutboxOptions>? configure = null, TimeProvider? time = null, Action<IServiceCollection>? services = null)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new());
         if (time is { }) builder.Services.AddSingleton(time);
@@ -35,24 +35,4 @@ internal static class OutboxHost
     }
 
     public static IOutboxSender Sender(this IHost host) => host.Services.GetServices<IOutboxSender>().Single();
-
-    /// <summary>Waits until something is so, for half a minute at most.</summary>
-    public static async Task Until(Func<bool> condition, CancellationToken cancellationToken)
-    {
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        limit.CancelAfter(TimeSpan.FromSeconds(30));
-        while (!condition()) await Task.Delay(10, limit.Token);
-    }
-
-    /// <summary>Moves the clock until something is so. Whatever waits in the application can begin to wait at any moment, so it isn't moved once.</summary>
-    public static Task Until(Func<bool> condition, FakeTimeProvider time, CancellationToken cancellationToken) =>
-        Until(
-            () =>
-            {
-                if (condition()) return true;
-                time.Advance(TimeSpan.FromSeconds(1));
-                return false;
-            },
-            cancellationToken
-        );
 }

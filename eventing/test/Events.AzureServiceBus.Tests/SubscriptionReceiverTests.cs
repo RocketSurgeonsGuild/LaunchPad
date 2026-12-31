@@ -13,20 +13,26 @@ using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.AzureServiceBus.Tests;
 
 /// <summary>What the receiver does with one delivery when the client says something a broker can't be made to cause.</summary>
 public partial class SubscriptionReceiverTests
 {
+    private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
+
     [Test]
     public async Task Should_Not_Stop_A_Handler_For_A_Renewal_That_May_Work_The_Next_Time()
     {
-        await using var receiver = Receiver();
-        var (delivery, handler) = (new Delivery(DateTimeOffset.UtcNow.AddSeconds(30)), new Handler());
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        await using var receiver = Receiver(time);
+        var (delivery, handler) = (new Delivery(time.GetUtcNow().AddSeconds(30)), new Handler());
         var handled = receiver.HandleAsync(Subscription(handler), handler, delivery);
 
-        await delivery.LoseLock(new ServiceBusException("Away.", ServiceBusFailureReason.ServiceCommunicationProblem)).WaitAsync(TimeSpan.FromMilliseconds(200)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        _ = delivery.LoseLock(new ServiceBusException("Away.", ServiceBusFailureReason.ServiceCommunicationProblem));
+        // The lock isn't over before that, and another renewal can still come.
+        await Advance(time, 29);
         await handler.Token.IsCancellationRequested.Should().BeFalse();
         handler.Finish.SetResult(new Done());
         await handled;
@@ -66,7 +72,7 @@ public partial class SubscriptionReceiverTests
         await delivery.Settled.Should().BeNull();
         await locks.Renewed.Should().BeGreaterThan(3);
         time.Advance(TimeSpan.FromSeconds(1));
-        await Until(() => delivery.Settled is "abandoned");
+        await Wait.Until(() => delivery.Settled is "abandoned", Cancellation);
     }
 
     [Test]
@@ -82,7 +88,7 @@ public partial class SubscriptionReceiverTests
 
         await Advance(time, 300);
         // Its place is free again.
-        await Until(places.TryTake);
+        await Wait.Until(places.TryTake, Cancellation);
         await delivery.Settled.Should().BeNull();
     }
 
@@ -90,14 +96,15 @@ public partial class SubscriptionReceiverTests
     [Test]
     public async Task Should_Hold_An_Event_That_Waits_Where_No_Place_Is_Left()
     {
-        await using var receiver = Receiver(configure: options => options.RetryDelay = TimeSpan.FromMinutes(4));
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        await using var receiver = Receiver(time, options => options.RetryDelay = TimeSpan.FromMinutes(4));
         var places = new WaitingPlaces(1, new Locks());
-        var (first, second, handler) = (new Delivery(DateTimeOffset.UtcNow.AddMinutes(1)), new Delivery(DateTimeOffset.UtcNow.AddMinutes(1)), new Handler());
+        var (first, second, handler) = (new Delivery(time.GetUtcNow().AddMinutes(10)), new Delivery(time.GetUtcNow().AddMinutes(10)), new Handler());
         handler.Finish.SetResult(new Retry());
 
         await receiver.HandleAsync(Subscription(handler), handler, first, places).WaitAsync(TimeSpan.FromSeconds(20));
         var handled = receiver.HandleAsync(Subscription(handler), handler, second, places);
-        await Task.Delay(200);
+        await Advance(time, 60);
         await handled.IsCompleted.Should().BeFalse();
 
         // Both are given back at once when the application stops.
@@ -113,17 +120,17 @@ public partial class SubscriptionReceiverTests
     [Arguments(false)]
     public async Task Should_Say_When_A_Handler_Goes_On_After_Its_Time(bool stops)
     {
-        var (time, log) = (new FakeTimeProvider(), new LogOf<EventDeliveryHandler>());
-        await using var receiver = Receiver(time, options => options.MaxHandlingTime = TimeSpan.FromMinutes(2), log);
+        var (time, log) = (new FakeTimeProvider(), new TestLogs());
+        await using var receiver = Receiver(time, options => options.MaxHandlingTime = TimeSpan.FromMinutes(2), log.For<EventDeliveryHandler>());
         var (delivery, handler) = (new Delivery(DateTimeOffset.UtcNow.AddHours(1)), new Handler { IgnoresItsToken = !stops });
         var handled = receiver.HandleAsync(Subscription(handler), handler, delivery);
 
         time.Advance(TimeSpan.FromMinutes(2));
         await handler.Token.IsCancellationRequested.Should().BeTrue();
-        if (stops) await Until(() => log.Entries.Count == 1);
+        if (stops) await Wait.Until(() => log.Entries.Count == 1, Cancellation);
         time.Advance(TimeSpan.FromSeconds(5));
 
-        await log.Entries.Count(record => record.Level == LogLevel.Error && record.Message.StartsWith("The handler of RocketLaunched (1) goes on although its time of 00:02:00 is over", StringComparison.Ordinal)).Should().BeEqualTo(stops ? 0 : 1);
+        await log.Entries.Count(record => record.Level == LogLevel.Error && record.Message.StartsWith("The handler of RocketLaunched (1) goes on although its time of \"00:02:00\" is over", StringComparison.Ordinal)).Should().BeEqualTo(stops ? 0 : 1);
         handler.Finish.TrySetResult(new Done());
         await receiver.DisposeAsync();
         await handled.WaitAsync(TimeSpan.FromSeconds(20));
@@ -133,8 +140,8 @@ public partial class SubscriptionReceiverTests
     [Test]
     public async Task Should_Give_A_Message_The_Type_Of_An_Exception_Only()
     {
-        var log = new LogOf<EventDeliveryHandler>();
-        await using var receiver = Receiver(configure: options => options.RetryDelay = TimeSpan.Zero, log: log);
+        var log = new TestLogs();
+        await using var receiver = Receiver(configure: options => options.RetryDelay = TimeSpan.Zero, log: log.For<EventDeliveryHandler>());
         var (failed, asked, failing, asking) = (new Delivery(DateTimeOffset.UtcNow.AddHours(1)), new Delivery(DateTimeOffset.UtcNow.AddHours(1)), new Handler(), new Handler());
         failing.Finish.SetException(new InvalidOperationException("Password=secret"));
         asking.Finish.SetResult(new Retry { Reason = "The pad is closed." });
@@ -207,18 +214,6 @@ public partial class SubscriptionReceiverTests
             time.Advance(TimeSpan.FromSeconds(1));
             await Task.Delay(2);
         }
-    }
-
-    private static async Task Until(Func<bool> condition)
-    {
-        // Asked no more once it is true, as asking may change something.
-        for (var i = 0; i < 1000; i++)
-        {
-            if (condition()) return;
-            await Task.Delay(10);
-        }
-
-        throw new TimeoutException("It never happened.");
     }
 
     private static EventSubscription Subscription(IEventReceiver receiver) => new("RocketLaunched", "launch-control", "Tests.LaunchEvents", _ => receiver);

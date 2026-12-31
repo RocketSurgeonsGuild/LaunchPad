@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -40,7 +41,7 @@ public class OutboxSendAllTests(TestDatabase database) : OutboxTest(database)
         using var host = Build(new FakeSender(), NotInBackground);
         await host.WithContext(context => context.Database.ExecuteSqlRawAsync("DROP TABLE \"LaunchPadOutboxLease\"", Cancellation));
 
-        await Assert.That(() => Outbox(host).SendAllAsync(Cancellation)).Throws<Exception>();
+        await Assert.That(() => Outbox(host).SendAllAsync(Cancellation)).Throws<DbException>();
     }
 
     private static void NotInBackground(OutboxOptions options)

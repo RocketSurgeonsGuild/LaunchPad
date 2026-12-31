@@ -19,7 +19,7 @@ public class OutboxMetricsTests
     private const string Refused = "launchpad.events.outbox.refused";
 
     private readonly FakeTimeProvider _time = new(new(2026, 12, 30, 9, 0, 0, TimeSpan.Zero));
-    private readonly MemoryLogs _logs = new();
+    private readonly TestLogs _logs = new();
     private readonly MemoryOutbox _outbox;
     private int _measured;
 
@@ -119,7 +119,7 @@ public class OutboxMetricsTests
         await Until(() => _measured > failures + 2);
 
         await metrics.Now(OldestAge).Should().BeEmpty();
-        await _logs.Of(LogLevel.Warning).Should().BeEquivalentTo(["The events in the outbox of launches could not be counted, so its metrics are missing until they can be"]);
+        await _logs.Messages(LogLevel.Warning).Should().BeEquivalentTo(["The events in the outbox of launches could not be counted, so its metrics are missing until they can be"]);
         _outbox.Before = works;
         await Until(() => metrics.Now(Waiting) is ["launches: 0"]);
     }
@@ -169,12 +169,12 @@ public class OutboxMetricsTests
 
     [Test]
     [Arguments(0, 0, HealthStatus.Healthy)]
-    [Arguments(3, 299, HealthStatus.Healthy)]
-    [Arguments(3, 301, HealthStatus.Degraded)]
+    [Arguments(3, 119, HealthStatus.Healthy)]
+    [Arguments(3, 121, HealthStatus.Degraded)]
     [Arguments(4, 1, HealthStatus.Degraded)]
     public async Task Should_Report_An_Outbox_That_Falls_Behind(int waiting, int seconds, HealthStatus expected)
     {
-        using var host = await Start(services: services => services.Configure<OutboxHealthOptions>(options => options.MaxWaiting = 3));
+        using var host = await Start(services: services => services.Configure<OutboxHealthOptions>(options => (options.MaxWaiting, options.MaxAge) = (3, TimeSpan.FromMinutes(2))));
         for (var i = 0; i < waiting; i++) _outbox.Add("Launched", $"{i}");
         _time.Advance(TimeSpan.FromSeconds(seconds));
 
@@ -288,7 +288,7 @@ public class OutboxMetricsTests
         return host;
     }
 
-    private Task Until(Func<bool> condition) => OutboxHost.Until(condition, _time, Cancellation);
+    private Task Until(Func<bool> condition) => Wait.Until(condition, _time, Cancellation);
 
     // What waits for the clock goes on after it, and not in it.
     private async Task Tick()

@@ -222,7 +222,7 @@ public class EventPublisherTests
         await Publish(services, new Launched("39A"));
 
         outbox.Commits.Single()!.Committed();
-        await SpinUntil(() => hanging.Started == 1);
+        await Wait.Until(() => hanging.Started == 1, Cancellation);
         await Pushes(services, second);
         await second.Pushed.Count.Should().BeEqualTo(1);
         await logs.Of(LogLevel.Error).Should().BeEmpty();
@@ -284,7 +284,7 @@ public class EventPublisherTests
             collection => collection.AddSingleton<TimeProvider>(time).AddLogging(logging => logging.AddProvider(logs))
         );
         var published = Publish(services, new Launched("39A"));
-        await SpinUntil(() => pushers.All(pusher => pusher.Started == 1));
+        await Wait.Until(() => pushers.All(pusher => pusher.Started == 1), Cancellation);
         time.Advance(TimeSpan.FromSeconds(10));
         await published.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         await Pushes(services);
@@ -292,7 +292,7 @@ public class EventPublisherTests
 
         push.SetException(failure);
 
-        await SpinUntil(() => logs.Of(LogLevel.Error).Count() > before);
+        await Wait.Until(() => logs.Of(LogLevel.Error).Count() > before, Cancellation);
         await logs.Failures.Last().Should().BeSameReferenceAs(failure);
         await logs.Of(LogLevel.Error).Last().Should().Contain($"{typeof(Pusher)}");
         await logs.Of(LogLevel.Error).Count().Should().BeEqualTo(before + 1);
@@ -368,13 +368,6 @@ public class EventPublisherTests
     {
         var queue = services.GetRequiredService<EventPushQueue>();
         return ( host is { } ? queue.PushedAsync(host) : queue.PushedAsync() ).WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
-    }
-
-    private static async Task SpinUntil(Func<bool> condition)
-    {
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
-        limit.CancelAfter(TimeSpan.FromSeconds(30));
-        while (!condition()) await Task.Delay(1, limit.Token);
     }
 
     private static ServiceProvider Services(params Pusher[] pushers) => Services([], pushers);

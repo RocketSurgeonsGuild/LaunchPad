@@ -22,6 +22,7 @@ public class ConnectionTests
 {
     private const string Crew = "/events/crew";
     private const string Everyone = "/live/countdown";
+    private const string Own = "/own";
 
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
@@ -97,12 +98,15 @@ public class ConnectionTests
     [Arguments(Everyone, "tourist", true, true)]
     public async Task Should_Keep_The_Others_Connected(string route, string? role, bool expires, bool option)
     {
-        await using var app = await Application.Start(builder => builder.Services.Configure<SignalREventsOptions>(options => options.CloseOnAuthenticationExpiration = option));
+        await using var app = await Application.Start(builder => builder.Services.Configure<SignalREventsOptions>(options => options.CloseOnAuthenticationExpiration = option), app => app.MapHub<OwnHub>(Own, options => options.CloseOnAuthenticationExpiration = true));
         await using var client = new Listener(app.Client(route, role, expires: expires ? DateTimeOffset.UtcNow.AddSeconds(2) : null), ["RocketLaunched", "countdown.held"]);
         await client.Connection.Connect();
 
-        // SignalR looks once in a second.
-        await Task.Delay(TimeSpan.FromSeconds(4), Cancellation);
+        // The connection of a hub of the application's own, whose user's token expires later, is closed: SignalR has looked at this one by then.
+        await using var closed = app.Client(Own, "tourist", expires: DateTimeOffset.UtcNow.AddSeconds(3));
+        var closing = Closed(closed);
+        await closed.StartAsync(Cancellation);
+        await closing.WaitAsync(Wait.Limit, Cancellation);
 
         await client.Connection.State.Should().BeEqualTo(HubConnectionState.Connected);
         await app.Publish(new RocketLaunched(Guid.NewGuid(), "39A", LaunchWindow.Primary));
@@ -131,7 +135,7 @@ public class ConnectionTests
         await Refused(app, "grace", transport, HttpStatusCode.ServiceUnavailable);
 
         await first.DisposeAsync();
-        await Connects(app, "ada", transport);
+        await Wait.Until(() => Connects(app, "ada", transport), Cancellation);
     }
 
     // It counts for as long as it polls, and for as long after that as SignalR waits for it.
@@ -241,7 +245,7 @@ public class ConnectionTests
             await Assert.That(() => sockets.ConnectAsync(new(app.GetTestServer().BaseAddress, Crew), Cancellation)).Throws<InvalidOperationException>().WithMessageContaining("503");
         }
 
-        await Connects(app, "ada", HttpTransportType.WebSockets);
+        await Wait.Until(() => Connects(app, "ada", HttpTransportType.WebSockets), Cancellation);
     }
 
     // Nothing but the request for the socket itself can tell it to sign in again.
@@ -325,9 +329,7 @@ public class ConnectionTests
 
         await Task.WhenAll(first.StopAsync(Cancellation), other.StopAsync(Cancellation));
         // The server hears of it a moment later.
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
-        limit.CancelAfter(TimeSpan.FromSeconds(30));
-        while (!metrics.Now(clients).SequenceEqual([$"{typeof(CrewEvents)} signalr: 1", $"{typeof(PublicEvents)} signalr: 0"])) await Task.Delay(20, limit.Token);
+        await Wait.Until(() => metrics.Now(clients).SequenceEqual([$"{typeof(CrewEvents)} signalr: 1", $"{typeof(PublicEvents)} signalr: 0"]), Cancellation);
     }
 
     private static Task Closed(HubConnection connection)
@@ -348,22 +350,22 @@ public class ConnectionTests
     }
 
     // The server hears of a client that left a moment later.
-    private static async Task Connects(WebApplication app, string user, HttpTransportType transport)
+    private static async Task<bool> Connects(WebApplication app, string user, HttpTransportType transport)
     {
-        while (true)
+        await using var connection = app.Client(Crew, "tourist", transport, user: user);
+        try
         {
-            await using var connection = app.Client(Crew, "tourist", transport, user: user);
-            try
-            {
-                await connection.StartAsync(Cancellation);
-                return;
-            }
-            catch (HttpRequestException)
-            {
-                await Task.Delay(20, Cancellation);
-            }
+            await connection.StartAsync(Cancellation);
+            return true;
+        }
+        catch (HttpRequestException)
+        {
+            return false;
         }
     }
+
+    /// <summary>A hub of the application's own, whose settings are its own too.</summary>
+    private sealed class OwnHub : Hub;
 }
 
 /// <summary>A hub that is in no other class.</summary>

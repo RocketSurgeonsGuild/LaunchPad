@@ -238,7 +238,8 @@ public class FunctionDeliveryTests
             stopping
         );
 
-    // What waits for the time to pass goes on on the thread pool.
+    // What waits for the time to pass goes on on the thread pool, and begins its next wait there. Only a delay can stand for "it had the chance
+    // to": a renewal that must not happen leaves nothing to look for.
     private async Task Pass(TimeSpan time)
     {
         _time.Advance(time);
@@ -303,7 +304,7 @@ public class FunctionDeliveryTests
 
         public async Task Until(int renewed)
         {
-            for (var i = 0; i < 100 && _renewed < renewed; i++) await Task.Delay(20);
+            await Wait.Until(() => _renewed >= renewed, CancellationToken.None);
             await _renewed.Should().BeEqualTo(renewed);
         }
     }

@@ -11,7 +11,7 @@ namespace Sdk.Tests;
 
 /// <summary>
 ///     An Azure Functions application with a database, built from the packed packages, handles each event once in the real Functions host: the
-///     SDK adds the inbox beside the triggers, and nothing is set up for it. <c>InboxTests</c> of <c>Events.EntityFramework.Tests</c> has every
+///     SDK adds the inbox beside the triggers, and nothing is set up for it. <c>InboxTransactionTests</c> of <c>Events.EntityFramework.Tests</c> has every
 ///     way a transaction can end.
 /// </summary>
 /// <param name="targetFramework">The target framework of the throwaway project.</param>
@@ -36,7 +36,7 @@ public class SdkFunctionsInboxTests(string targetFramework)
         var database = $"test_{Guid.NewGuid():n}";
         var written = Path.Combine(tree.Directory, "written.txt");
         await using var client = new ServiceBusClient(broker.ConnectionString);
-        string[] handled = ["handled done 1", "handled retry 1", "handled retry 2", "handled throw 1", "handled throw 2", "handled reject 1"];
+        string[] handled = ["handled done 1", "handled retry 1", "handled retry 2", "handled throw 1", "handled throw 2", "handled reject 1", "handled next 1"];
 
         await using (var host = Start())
         {
@@ -46,27 +46,28 @@ public class SdkFunctionsInboxTests(string targetFramework)
             await host.Until(() => broker.AllSettled.Count >= 7 && Receipts().Length >= 3, Cancellation);
             await SdkFunctionsTests.Send(client, "payment.settled", "done");
             await host.Until(() => broker.AllSettled.Count >= 8, Cancellation);
-            // Nothing is sent a second time, or for what was rolled back.
-            await Task.Delay(TimeSpan.FromSeconds(2), Cancellation);
+            // What comes next is the next event and its receipt, so nothing was sent a second time, or for what was rolled back.
+            await SdkFunctionsTests.Send(client, "payment.settled", "next");
+            await host.Until(() => broker.AllSettled.Count >= 9 && Receipts().Any(receipt => receipt.Contains("next", StringComparison.Ordinal)), Cancellation);
 
             await host.Interrupt(Cancellation);
         }
 
         await broker.AllSettled.Select(settled => $"{settled.MessageId} {settled.DeliveryCount} {settled.Outcome}")
                     .Should()
-                    .BeEquivalentTo(["done 1 completed", "done 1 completed", "done 1 completed", "retry 1 abandoned", "retry 2 completed", "throw 1 abandoned", "throw 2 completed", "reject 1 dead-lettered"]);
+                    .BeEquivalentTo(["done 1 completed", "done 1 completed", "done 1 completed", "retry 1 abandoned", "retry 2 completed", "throw 1 abandoned", "throw 2 completed", "reject 1 dead-lettered", "next 1 completed"]);
         await Handled().Should().BeEquivalentTo(handled);
         await SdkFunctionsTests.Read(written).Count(line => line == "repeated done").Should().BeEqualTo(2);
         // What the handler saved and published in a delivery that was rolled back is gone with it.
-        await ( await Query(Payments) ).Should().BeEquivalentTo(["done", "retry", "throw"]);
-        await Receipts().Should().BeEquivalentTo(["""{"what":"done"}""", """{"what":"retry"}""", """{"what":"throw"}"""]);
-        await ( await Query(Inbox) ).Should().BeEquivalentTo(["done", "retry", "throw"]);
+        await ( await Query(Payments) ).Should().BeEquivalentTo(["done", "retry", "throw", "next"]);
+        await Receipts().Should().BeEquivalentTo(["""{"what":"done"}""", """{"what":"retry"}""", """{"what":"throw"}""", """{"what":"next"}"""]);
+        await ( await Query(Inbox) ).Should().BeEquivalentTo(["done", "retry", "throw", "next"]);
 
         // Azure stopped the application, and an event starts it again after more than the seven days the inbox remembers one.
         await Query("UPDATE \"LaunchPadInbox\" SET \"HandledAt\" = now() - interval '8 days' WHERE \"EventId\" = 'done'");
         await using var next = Start();
         await SdkFunctionsTests.Send(client, "payment.settled", "retry");
-        await next.Until(() => broker.AllSettled.Count >= 9, Cancellation);
+        await next.Until(() => broker.AllSettled.Count >= 10, Cancellation);
         var inbox = await Query(Inbox);
         for (var i = 0; i < 100 && inbox.Contains("done"); i++)
         {
@@ -77,7 +78,7 @@ public class SdkFunctionsInboxTests(string targetFramework)
         // It remembers the others, and has deleted the old one without a timer.
         await broker.AllSettled.Last().Outcome.Should().BeEqualTo("completed");
         await Handled().Should().BeEquivalentTo(handled);
-        await inbox.Should().BeEquivalentTo(["retry", "throw"]);
+        await inbox.Should().BeEquivalentTo(["retry", "throw", "next"]);
 
         FunctionsHost Start() =>
             SdkFunctionsTests.Start(tree, broker.ConnectionString, broker.AdministrationConnectionString, written, ("DATABASE", Database.ConnectionString(database)));

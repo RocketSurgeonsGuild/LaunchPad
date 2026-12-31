@@ -9,4 +9,8 @@
         <PackageReference Include="Microsoft.Extensions.Hosting" />
         <ProjectReference Include="..\..\src\Events.Consumers\Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <!-- What the suites of events share: waiting, logs, spans and metrics. -->
+        <Compile Include="..\Shared\*.cs" LinkBase="Shared" />
+    </ItemGroup>
 </Project>

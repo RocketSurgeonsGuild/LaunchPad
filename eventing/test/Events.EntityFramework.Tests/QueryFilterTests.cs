@@ -12,6 +12,7 @@ using Microsoft.Extensions.Time.Testing;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
 using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.EntityFramework.Tests;
 
@@ -52,7 +53,7 @@ public class QueryFilterTests(TestDatabase database) : OutboxTest(database)
         await ( await All<OutboxMessage>(host) ).Should().HaveSingleItem();
 
         await host.StartAsync(Cancellation);
-        await HostExtensions.Until(async () => ( await All<OutboxMessage>(host) ).Count == 0, Cancellation);
+        await Wait.Until(async () => ( await All<OutboxMessage>(host) ).Count == 0, Cancellation);
         await sender.SentJson.Should().BeEquivalentTo(["""{"pad":"39A"}"""]);
         await host.StopAsync(Cancellation);
 

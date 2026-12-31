@@ -27,8 +27,8 @@ public abstract class DatabaseServer : IAsyncInitializer, IAsyncDisposable
     /// <summary>A database whose connections say so when their session has ended, and don't quietly begin another one.</summary>
     public virtual string NewDatabaseWithoutReconnecting => NewDatabase;
 
-    /// <summary>How many of a database's sessions wait for a lock.</summary>
-    public abstract string WaitingForALock { get; }
+    /// <summary>How many of a database's sessions wait for a lock that another is known to have.</summary>
+    public abstract Task<int> WaitingForALock(LaunchContext context, CancellationToken cancellationToken);
 
     /// <summary>A statement that fails and leaves nothing of the transaction to commit, and what the inbox says about it.</summary>
     public abstract (string Statement, string Reason) Failure { get; }
@@ -50,7 +50,8 @@ public sealed class PostgreSql : DatabaseServer
 
     public override string NewDatabase => new Npgsql.NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = $"test_{Guid.NewGuid():n}" }.ConnectionString;
 
-    public override string WaitingForALock => "SELECT count(*)::int AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'";
+    public override Task<int> WaitingForALock(LaunchContext context, CancellationToken cancellationToken) =>
+        context.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'").SingleAsync(cancellationToken);
 
     public override (string Statement, string Reason) Failure => ("SELECT 1/0", "a statement failed in the inbox's transaction");
 
@@ -78,7 +79,8 @@ public sealed class SqlServer : DatabaseServer
 
     public override string NewDatabaseWithoutReconnecting => new SqlConnectionStringBuilder(NewDatabase) { ConnectRetryCount = 0 }.ConnectionString;
 
-    public override string WaitingForALock => $"SELECT COUNT(*) AS \"Value\" {SqlServerContainer.WaitingForALock}";
+    public override Task<int> WaitingForALock(LaunchContext context, CancellationToken cancellationToken) =>
+        context.Database.SqlQueryRaw<int>($"SELECT COUNT(*) AS \"Value\" {SqlServerContainer.WaitingForALock}").SingleAsync(cancellationToken);
 
     // SQL Server goes on after most errors, such as a division by zero, but not after this one.
     public override (string Statement, string Reason) Failure => ("SELECT CAST('x' AS int)", "ended the inbox's transaction");
@@ -111,18 +113,19 @@ public sealed class SqlServer : DatabaseServer
 public sealed class Sqlite : DatabaseServer
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("launchpad-launches-");
+    private readonly SqliteWriters _writers = new();
 
     public override string NewDatabase => new SqliteConnectionStringBuilder { DataSource = Path.Combine(_folder.FullName, $"{Guid.NewGuid():n}.db") }.ConnectionString;
 
     // A file doesn't say who waits for it.
-    public override string WaitingForALock => "SELECT 1 AS \"Value\"";
+    public override Task<int> WaitingForALock(LaunchContext context, CancellationToken cancellationToken) => Task.FromResult(_writers.Waiting(context.Database.GetConnectionString()!));
 
     // The row of the event is there twice then. SQLite ends the transaction only for a statement that says so.
     public override (string Statement, string Reason) Failure => ("INSERT OR ROLLBACK INTO \"LaunchPadInbox\" SELECT * FROM \"LaunchPadInbox\"", "ended the inbox's transaction");
 
     public override Task Disconnect(DbConnection connection) => throw new NotSupportedException("A file has no sessions.");
 
-    public override void Use(DbContextOptionsBuilder options, string connectionString) => options.UseSqlite(connectionString);
+    public override void Use(DbContextOptionsBuilder options, string connectionString) => options.UseSqlite(connectionString).AddInterceptors(_writers);
 
     public override Task InitializeAsync() => Task.CompletedTask;
 

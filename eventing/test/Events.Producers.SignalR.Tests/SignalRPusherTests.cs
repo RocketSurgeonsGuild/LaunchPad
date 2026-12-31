@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Producers.SignalR;
+using Rocket.Surgery.LaunchPad.Tests;
 using HttpJsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 
 namespace Events.Producers.SignalR.Tests;
@@ -154,18 +155,8 @@ public class SignalRPusherTests
     [Test]
     public async Task Should_Mark_The_Span_Of_The_Host_When_The_Backplane_Fails_After_A_Commit()
     {
-        var failed = new TaskCompletionSource<Activity>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var request = new Activity("request") { ActivityTraceFlags = ActivityTraceFlags.Recorded }.SetIdFormat(ActivityIdFormat.W3C).Start();
-        using var listener = new ActivityListener
-        {
-            ShouldListenTo = source => source.Name == EventsInstrumentation.Name,
-            Sample = static (ref _) => ActivitySamplingResult.AllDataAndRecorded,
-            ActivityStopped = activity =>
-            {
-                if (activity.TraceId == request.TraceId && activity.Kind == ActivityKind.Client) failed.TrySetResult(activity);
-            },
-        };
-        ActivitySource.AddActivityListener(listener);
+        using var spans = new Spans();
         var transaction = new OpenTransaction();
         await using var app = await Application.Start(
             builder =>
@@ -177,12 +168,15 @@ public class SignalRPusherTests
         );
 
         await app.Publish(new Rockets.Retired(default));
-        await failed.Task.IsCompleted.Should().BeFalse();
+        await Pushes().Should().BeEmpty();
         transaction.Commit!.Committed();
 
-        var push = await failed.Task.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+        await Wait.Until(() => Pushes().Any(), Cancellation);
+        var push = Pushes().Single();
         await push.Status.Should().BeEqualTo(ActivityStatusCode.Error);
         await push.GetTagItem("error.type").Should().BeEqualTo("System.TimeoutException");
+
+        IEnumerable<Activity> Pushes() => spans.Of(request.TraceId).Where(span => span.Kind == ActivityKind.Client);
     }
 
     [Test]

@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
+using Rocket.Surgery.LaunchPad.Tests;
 
 #pragma warning disable CA2025 // Every task that uses a host is awaited before the host is disposed
 
@@ -28,11 +29,13 @@ public class SqliteTests(TestDatabase database) : OutboxTest(database)
         await using var transaction = await context.Database.BeginTransactionAsync(Cancellation);
         await Publish("39A");
 
-        await Task.Delay(500, Cancellation);
+        // The sender has looked again, or waits to write.
+        var (writers, answered) = (( (Sqlite)Database ).Writers, ( (Sqlite)Database ).Writers.Answered(ConnectionString));
+        await Wait.Until(() => writers.Waiting(ConnectionString) > 0 || writers.Answered(ConnectionString) >= answered + 2, Cancellation);
         await sender.Sent.Should().BeEmpty();
         await transaction.CommitAsync(Cancellation);
 
-        await HostExtensions.Until(async () => await Waiting(host) == 0, Cancellation);
+        await Wait.Until(async () => await Waiting(host) == 0, Cancellation);
         await host.StopAsync(Cancellation);
         await sender.SentJson.Should().BeEquivalentTo(["""{"pad":"39A"}"""]);
 
@@ -52,7 +55,7 @@ public class SqliteTests(TestDatabase database) : OutboxTest(database)
         await host.Launch("39A", Cancellation);
         var sent = await Number(host);
         await host.StartAsync(Cancellation);
-        await HostExtensions.Until(async () => await Waiting(host) == 0, Cancellation);
+        await Wait.Until(async () => await Waiting(host) == 0, Cancellation);
         await host.StopAsync(Cancellation);
 
         await host.Launch("40", Cancellation);
@@ -104,7 +107,7 @@ public class SqliteTests(TestDatabase database) : OutboxTest(database)
                                  await Launch(context, "39A", token);
                                  await Assert.That(() => context.Database.ExecuteSqlRawAsync("INSERT OR ROLLBACK INTO \"LaunchPadInbox\" SELECT * FROM \"LaunchPadInbox\"", token)).Throws<SqliteException>();
                                  context.ChangeTracker.Clear();
-                                 await Assert.That(() => Launch(context, "40", token)).ThrowsException();
+                                 await Assert.That(() => Launch(context, "40", token)).Throws<InvalidOperationException>();
                                  context.ChangeTracker.Clear();
                                  return new Done();
                              }
@@ -164,7 +167,7 @@ public class SqliteTests(TestDatabase database) : OutboxTest(database)
         await running.Task;
 
         var cleaning = Task.Run(() => Cleaner(host).CleanAsync(Cancellation));
-        await Task.Delay(500, Cancellation);
+        await Wait.Until(async () => await Database.WaitingForALock(ConnectionString, Cancellation) is { }, Cancellation);
         await cleaning.IsCompleted.Should().BeFalse();
         finish.SetResult();
         await handling;
