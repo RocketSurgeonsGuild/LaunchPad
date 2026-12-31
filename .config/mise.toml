@@ -17,6 +17,7 @@ biome = "2.5.2"
 "dotnet:jetbrains.dottrace.globaltools" = "2025.3.3"
 "dotnet:dotnet-coverage" = "18.5.1"
 "dotnet:dotnet-outdated-tool" = "4.7.0"
+"dotnet:dotnet-stryker" = "5.2.0"
 "dotnet:verify.tool" = "0.7.0"
 "dotnet:gitreleasemanager.tool" = "0.20.0"
 "dotnet:NuGet.Mcp.Server" = "1.4.3"
@@ -28,6 +29,8 @@ oxfmt = "0.75.0"
 [tasks]
 build = { run = "dotnet run build/Build.cs" }
 filters = { run = "dotnet run build/evaluation/write-solution-filters.cs", description = "Write the solution filter of each area (foundation.slnf, ...) from the references of the projects" }
+"test:stress" = { run = "bash build/scripts/test-stress.sh", description = "Run the stress test of the gRPC model with all its rounds (50, or LAUNCHPAD_STRESS_ROUNDS), as CI does every night" }
+"test:mutation" = { run = "dotnet run build/mutation-tests.cs --", description = "Change one part of LaunchPad in small ways and report the changes no test notices, as CI does every night: outbox, inbox, event-stores, authorization, validation or idempotency" }
 "docs:api" = { run = "api-reference --solution LaunchPad.slnx --output docs/src/data/api", tools = { "dotnet:Rocket.Surgery.ApiReference" = "0.1.14" }, description = "Generate the C# API reference JSON (docs/src/data/api) from the Release build output: build first (mise run build, or dotnet build LaunchPad.slnx -c Release)" }
 docs = { run = [
   "dotnet build LaunchPad.slnx -c Release",

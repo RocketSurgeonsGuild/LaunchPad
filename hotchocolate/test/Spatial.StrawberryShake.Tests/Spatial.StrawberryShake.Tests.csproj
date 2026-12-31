@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\Spatial.StrawberryShake\Rocket.Surgery.LaunchPad.Spatial.StrawberryShake.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <Compile Include="$(SharedTests)JointContext.cs" LinkBase="Shared" />
+        <Using Include="Rocket.Surgery.LaunchPad.Testing" />
+    </ItemGroup>
+</Project>

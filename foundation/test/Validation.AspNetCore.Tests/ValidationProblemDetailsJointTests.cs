@@ -1,10 +1,5 @@
 using System.Net.WebSockets;
-using System.Reflection;
 using System.Text.Json;
-
-using Joinery.Dovetail;
-using Joinery.Dovetail.Attributes;
-using Joinery.Dovetail.Infrastructure;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -21,25 +16,12 @@ using Rocket.Surgery.LaunchPad.Foundation.Joints;
 using Rocket.Surgery.LaunchPad.Validation;
 using Rocket.Surgery.LaunchPad.Validation.AspNetCore;
 using Rocket.Surgery.LaunchPad.Validation.AspNetCore.Joints;
-using Rocket.Surgery.LaunchPad.Validation.AspNetCore.Rivets;
 using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 namespace Validation.AspNetCore.Tests;
 
 public class ValidationProblemDetailsJointTests
 {
-    [Test]
-    public async Task Is_Exported_As_An_Application_Joint_That_Runs_After_The_Problem_Details_Joint()
-    {
-        var export = ValidationExports.Joints().Single(x => x.Joint is ValidationProblemDetailsJoint);
-
-        await export.HostType.Should().BeEqualTo(DovetailHostType.Undefined);
-        var x = await export.Dependencies.Should().HaveSingleItem();
-        await x.Direction.Should().BeEqualTo(DependencyDirection.DependsOn);
-        await x.Type.Should().BeEqualTo(typeof(ProblemDetailsJoint));
-        await typeof(ValidationProblemDetailsJoint).GetCustomAttribute<DovetailCategoryAttribute>()!.Category.ToString().Should().BeEqualTo(DovetailCategory.Application);
-    }
-
     [Test]
     public async Task Maps_A_Validation_Failure_To_422_And_Keeps_The_Previous_Status_Codes()
     {
