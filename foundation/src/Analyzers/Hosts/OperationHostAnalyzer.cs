@@ -110,13 +110,14 @@ public sealed class OperationHostAnalyzer : DiagnosticAnalyzer
         AttributeSettings.NameOf(attribute.AttributeClass!)
       + ( attribute.AttributeClass!.TypeArguments is [var request] ? $"<{request.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat)}>" : "" );
 
-    // Null in generated code, where an analyzer can't report.
-    private static Location? SettingLocation(AttributeData attribute, string setting, CancellationToken cancellationToken) =>
-        attribute.ApplicationSyntaxReference is { } application
-     && !application.SyntaxTree.IsGenerated(cancellationToken)
-     && application.GetSyntax(cancellationToken) is AttributeSyntax syntax
-            ? ( syntax.ArgumentList?.Arguments.FirstOrDefault(a => a.NameEquals?.Name.Identifier.ValueText == setting) ?? (SyntaxNode)syntax ).GetLocation()
-            : null;
+    // Null in generated code, where an analyzer can't report. The attribute of a type in source has syntax, and a setting that was read a name in it.
+    private static Location? SettingLocation(AttributeData attribute, string setting, CancellationToken cancellationToken)
+    {
+        var syntax = attribute.ApplicationSyntaxReference!.GetSyntax(cancellationToken);
+        return syntax.SyntaxTree.IsGenerated(cancellationToken)
+            ? null
+            : syntax.DescendantNodes().OfType<NameEqualsSyntax>().Where(name => name.Name.Identifier.ValueText == setting).Select(static name => name.Parent!.GetLocation()).FirstOrDefault();
+    }
 
     // The descriptions of a host's operations and the registration of their documents are written into the project that declares it, and only
     // where that references OpenAPI. An application without OpenAPI has no documents at all, which is its own choice; in a library nothing shows.
