@@ -15,7 +15,7 @@ The spans of publishing an event and of each event host that sends it, and the c
 - Name: `StartSend(string, string, string, PublishedEvent<TEvent>)`
 - Modifiers: `static` `nullable`
 - Returns: `Activity?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3840-merge.Sha.eb774a7df4a0f4a8f41b50ef65c7b0333d7f1a99/eventing/src/Events.Producers/SendingInstrumentation.cs#L38-L39)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3840-merge.Sha.ced9bc58e70ba1df97876bfad26b436b73d87fdb/eventing/src/Events.Producers/SendingInstrumentation.cs#L38-L39)
 
 Starts the span of one event host sending an event. A transport calls it. The span belongs to the publish and not to what is running now, so an event that is sent later, or from a background service, stays in the trace of its publish.
 
@@ -55,7 +55,7 @@ public static class SendingInstrumentation
 - Name: `StartSend(string, string, OutgoingEvent)`
 - Modifiers: `static` `nullable`
 - Returns: `Activity?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3840-merge.Sha.eb774a7df4a0f4a8f41b50ef65c7b0333d7f1a99/eventing/src/Events.Producers/SendingInstrumentation.cs#L52-L53)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3840-merge.Sha.ced9bc58e70ba1df97876bfad26b436b73d87fdb/eventing/src/Events.Producers/SendingInstrumentation.cs#L52-L53)
 
 Starts the span of one event host sending an event an outbox kept. A transport calls it. The span belongs to the trace the event was published in, however long ago that was, and not to the outbox that sends it.
 

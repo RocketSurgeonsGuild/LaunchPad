@@ -15,7 +15,7 @@ Says what LaunchPad's resilience handler does for one client.
 - Name: `RetryUnsafeMethods(IHttpClientBuilder, bool)`
 - Modifiers: `extension`
 - Returns: `IHttpClientBuilder`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3840-merge.Sha.eb774a7df4a0f4a8f41b50ef65c7b0333d7f1a99/foundation/src/Foundation/LaunchPadHttpClientBuilderExtensions.cs#L20-L30)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3840-merge.Sha.ced9bc58e70ba1df97876bfad26b436b73d87fdb/foundation/src/Foundation/LaunchPadHttpClientBuilderExtensions.cs#L20-L30)
 
 Has this client retry a request whatever its method, POST included, or not. Use it where the server handles a repeated request once, for example by an idempotency key.
 

@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Events.Consumers](/LaunchPad/pr-preview/pr-3840/api/rocket.surgery.launchpad.events.consumers.md)
-- Version: `2.0.1-pr.1581`
+- Version: `2.0.1-pr.1582`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3840-merge.Sha.eb774a7df4a0f4a8f41b50ef65c7b0333d7f1a99/eventing/src/Events.Consumers/ReceivingInstrumentation.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3840-merge.Sha.ced9bc58e70ba1df97876bfad26b436b73d87fdb/eventing/src/Events.Consumers/ReceivingInstrumentation.cs)
 
 The span of each delivery of an event to an application that handles it, and the count of deliveries by their outcome ( `launchpad.events.deliveries`). They belong to the activity source and the meter of `Events.EventsInstrumentation`.
 

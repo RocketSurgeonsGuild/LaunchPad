@@ -13,7 +13,7 @@ Registers an [ICallerProvider](/LaunchPad/pr-preview/pr-3840/api/rocket.surgery.
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3840-merge.Sha.eb774a7df4a0f4a8f41b50ef65c7b0333d7f1a99/foundation/src/Authorization/Joints/CallerProviderJoint.cs#L28-L30)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3840-merge.Sha.ced9bc58e70ba1df97876bfad26b436b73d87fdb/foundation/src/Authorization/Joints/CallerProviderJoint.cs#L28-L30)
 
 Register the Service part.
 

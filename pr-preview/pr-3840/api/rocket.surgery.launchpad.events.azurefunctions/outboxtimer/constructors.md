@@ -13,7 +13,7 @@ The function that sends the committed events of every outbox of the application,
 ## OutboxTimer(IEnumerable<IOutboxSender>, IEnumerable<IInboxCleaner>)
 
 - Name: `Constructor(IEnumerable<IOutboxSender>, IEnumerable<IInboxCleaner>)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3840-merge.Sha.eb774a7df4a0f4a8f41b50ef65c7b0333d7f1a99/eventing/src/Events.AzureFunctions/OutboxTimer.cs#L17)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3840-merge.Sha.ced9bc58e70ba1df97876bfad26b436b73d87fdb/eventing/src/Events.AzureFunctions/OutboxTimer.cs#L17)
 
 The function that sends the committed events of every outbox of the application, and deletes old events from its inboxes. Azure Functions finds it in this package, so the application declares nothing; its schedule is the application setting [OutboxTimer.ScheduleSetting](/LaunchPad/pr-preview/pr-3840/api/rocket.surgery.launchpad.events.azurefunctions/outboxtimer/fields.md#schedulesetting), which has to be set.
 

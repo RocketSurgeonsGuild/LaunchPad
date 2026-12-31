@@ -12,7 +12,7 @@ What waits for the changes one event was published with: the hosts that push the
 ## Committed
 
 - Name: `Committed`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3840-merge.Sha.eb774a7df4a0f4a8f41b50ef65c7b0333d7f1a99/eventing/src/Events.Producers/EventCommit.cs#L37-L38)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3840-merge.Sha.ced9bc58e70ba1df97876bfad26b436b73d87fdb/eventing/src/Events.Producers/EventCommit.cs#L37-L38)
 
 Says that the changes are committed, which has every event host push the event in the background. Only the first call does anything, so a commit that is reported twice pushes once.
 

@@ -15,7 +15,7 @@ The default `Foundation.IIdempotencyScope` of an ASP.NET Core application: the u
 - Name: `CallerOf(ClaimsPrincipal)`
 - Modifiers: `static`
 - Returns: `IdempotencyCaller`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3840-merge.Sha.eb774a7df4a0f4a8f41b50ef65c7b0333d7f1a99/foundation/src/AspNetCore/Idempotency/UserIdempotencyScope.cs#L44-L50)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3840-merge.Sha.ced9bc58e70ba1df97876bfad26b436b73d87fdb/foundation/src/AspNetCore/Idempotency/UserIdempotencyScope.cs#L44-L50)
 
 Names a user as this scope does, for a scope of the application's own that knows the user from somewhere else, such as the connection of a SignalR hub.
 
@@ -45,7 +45,7 @@ public sealed class UserIdempotencyScope
 
 - Name: `GetCaller`
 - Returns: `IdempotencyCaller`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3840-merge.Sha.eb774a7df4a0f4a8f41b50ef65c7b0333d7f1a99/foundation/src/AspNetCore/Idempotency/UserIdempotencyScope.cs#L26-L30)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3840-merge.Sha.ced9bc58e70ba1df97876bfad26b436b73d87fdb/foundation/src/AspNetCore/Idempotency/UserIdempotencyScope.cs#L26-L30)
 
 The caller of the request being handled: `IdempotencyCaller.Named`, `IdempotencyCaller.Anonymous` where there is none, or `IdempotencyCaller.Unknown` where there is one that can't be told from others, whose request then fails.
 
