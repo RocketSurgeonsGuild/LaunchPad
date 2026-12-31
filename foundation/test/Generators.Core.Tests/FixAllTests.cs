@@ -278,7 +278,7 @@ public class FixAllTests
                 using Microsoft.EntityFrameworkCore;
                 using Microsoft.EntityFrameworkCore.Design;
                 using Rocket.Surgery.LaunchPad.Events;
-                using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+                using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 
                 namespace Sample;
 

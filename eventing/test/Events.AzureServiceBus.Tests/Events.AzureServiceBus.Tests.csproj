@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!--
+        The outbox and the inbox run on PostgreSQL and SQL Server in containers and on SQLite, so it needs Docker, and so does the Service Bus emulator (ServiceBusEmulator.cs).
+    -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <!-- An application's build writes its JSON context from the manifests of its references; a test project has to ask for it. -->
+        <LaunchPadGenerateJsonContext>true</LaunchPadGenerateJsonContext>
+        <!-- CTJ001: an analyzer of Corvus.Text.Json that advises on code that uses System.Text.Json. -->
+        <NoWarn>$(NoWarn);CTJ001</NoWarn>
+        <LaunchPadDovetailHosts>GenericHost;WebApplication</LaunchPadDovetailHosts>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Corvus.Text.Json.Validator" />
+        <PackageReference Include="Floci.Testcontainers.Az" />
+        <PackageReference Include="Joinery.Dovetail.Hosting" />
+        <!-- Makes this test project a Keryx host: it gets the mediator and LaunchPad's validation behavior. -->
+        <PackageReference Include="Keryx" />
+        <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
+        <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+        <PackageReference Include="Microsoft.Extensions.Hosting" />
+        <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+        <PackageReference Include="Testcontainers.PostgreSql" />
+        <ProjectReference Include="..\Events.AzureServiceBus.Tests.Broker\Events.AzureServiceBus.Tests.Broker.csproj" />
+        <ProjectReference Include="..\Events.AzureServiceBus.Tests.Handlers\Events.AzureServiceBus.Tests.Handlers.csproj" />
+        <!-- The events of an application, in its contracts assembly. -->
+        <ProjectReference Include="..\Events.Producers.ServerSentEvents.Tests.Contracts\Events.Producers.ServerSentEvents.Tests.Contracts.csproj" />
+        <ProjectReference Include="..\..\src\Events.AsyncApi\Rocket.Surgery.LaunchPad.Events.AsyncApi.csproj" />
+        <ProjectReference Include="..\..\src\Events.Consumers.AzureServiceBus\Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.csproj" />
+        <ProjectReference Include="..\..\src\Events.Producers.AzureServiceBus\Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.csproj" />
+        <ProjectReference Include="..\..\src\Events.Consumers.EntityFramework\Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.csproj" />
+        <ProjectReference Include="..\..\src\Events.Producers.EntityFramework\Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.csproj" />
+        <ProjectReference Include="..\..\src\Events.Producers.ServerSentEvents\Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.csproj" />
+        <ProjectReference Include="..\..\src\Events.Producers.SignalR\Rocket.Surgery.LaunchPad.Events.Producers.SignalR.csproj" />
+        <!-- The official schema of an AsyncAPI 3.1 document. -->
+        <Compile Include="..\Events.AsyncApi.Tests\AsyncApiSchema.cs" Link="AsyncApiSchema.cs" />
+        <Compile Include="$(SharedTests)SqlServerContainer.cs" Link="Shared\SqlServerContainer.cs" />
+        <Compile Include="$(SharedTests)JsonSchemaExtensions.cs" Link="Shared\JsonSchemaExtensions.cs" />
+        <EmbeddedResource Include="..\Events.AsyncApi.Tests\Schema\asyncapi-3.1.0.json" LogicalName="asyncapi-3.1.0.json" />
+    </ItemGroup>
+</Project>

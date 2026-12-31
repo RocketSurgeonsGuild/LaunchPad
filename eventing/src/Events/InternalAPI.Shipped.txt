@@ -1,0 +1,7 @@
+#nullable enable
+Rocket.Surgery.LaunchPad.Durations.DurationRange
+Rocket.Surgery.LaunchPad.Events.AssemblyInfo
+Rocket.Surgery.LaunchPad.Events.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.Events.AssemblyInfo.Strings
+static Rocket.Surgery.LaunchPad.Durations.DurationRange.Check(System.TimeSpan value, System.TimeSpan minimum, System.TimeSpan maximum, string! name) -> System.TimeSpan
+static Rocket.Surgery.LaunchPad.Events.DocumentBuild.IsTool(System.Reflection.AssemblyName? program) -> bool

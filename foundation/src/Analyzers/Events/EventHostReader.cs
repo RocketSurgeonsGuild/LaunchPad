@@ -77,19 +77,18 @@ internal static class EventHostReader
         var sends = Sends(listings);
         var isBroker = transport is EventTransportKind.AzureServiceBus;
         var receives = isBroker && listings.Any(EventNames.IsReceived);
-        foreach (var (name, package, type) in EventNames.Packages(transport, sends, receives))
+        foreach (var (does, name, package, type) in EventNames.Packages(transport, sends, receives))
         {
             if (compilation.GetTypeByMetadataName(type) is { }) continue;
-            Report(EventDiagnostics.PackageNotReferenced, attributeLocation, host.Name, sends && package != EventNames.ReceivingPackage ? "sends" : "receives", name, package);
+            Report(EventDiagnostics.PackageNotReferenced, attributeLocation, host.Name, does, name, package);
             canEmit = false;
         }
 
         var hasOutbox = isBroker && sends;
         var hasInbox = receives && HasInbox(attribute);
-        // For a host that sends it is reported already.
-        if (hasInbox && !sends && compilation.GetTypeByMetadataName(EventNames.InboxExtensions) is null)
+        if (hasInbox && compilation.GetTypeByMetadataName(EventNames.InboxExtensions) is null)
         {
-            Report(EventDiagnostics.InboxPackageNotReferenced, attributeLocation, host.Name, EventNames.OutboxPackage);
+            Report(EventDiagnostics.InboxPackageNotReferenced, attributeLocation, host.Name, EventNames.InboxPackage);
             canEmit = false;
         }
 
