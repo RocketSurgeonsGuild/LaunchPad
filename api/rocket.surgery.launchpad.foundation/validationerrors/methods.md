@@ -15,7 +15,7 @@ The errors of an [Invalid](/LaunchPad/api/rocket.surgery.launchpad.foundation/in
 - Name: `Describe(string?, IReadOnlyDictionary<string, ValidationError[]>)`
 - Modifiers: `static` `nullable`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b4e4a20ca9a0be03694e039be1f4adc79db64726/foundation/src/Foundation/Validation/ValidationErrors.cs#L44-L49)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.2b52b3069afe672e43bc9aa68ec1b18f52999bdf/foundation/src/Foundation/Validation/ValidationErrors.cs#L44-L49)
 
 The detail of a gRPC status, for a person who doesn't read the trailer: the case's own detail, then a line for each error ( `Stages[2].Thrust: Thrust must be greater than 0`), no more than fit in [ValidationLimits.MaxDetailSize](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationlimits/properties.md#maxdetailsize). A detail that leaves the errors no room is shortened.
 
@@ -50,7 +50,7 @@ public static class ValidationErrors
 - Name: `ToExtension(IReadOnlyDictionary<string, ValidationError[]>)`
 - Modifiers: `static`
 - Returns: `IReadOnlyDictionary<string, object?>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b4e4a20ca9a0be03694e039be1f4adc79db64726/foundation/src/Foundation/Validation/ValidationErrors.cs#L60-L73)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.2b52b3069afe672e43bc9aa68ec1b18f52999bdf/foundation/src/Foundation/Validation/ValidationErrors.cs#L60-L73)
 
 The `errors` extension of a GraphQL error: the same object as HTTP's `errors`, made of dictionaries, which are what a GraphQL server writes without knowing the type.
 
@@ -82,7 +82,7 @@ public static class ValidationErrors
 - Name: `ToUtf8Json(IReadOnlyDictionary<string, ValidationError[]>)`
 - Modifiers: `static` `nullable`
 - Returns: `byte[]?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b4e4a20ca9a0be03694e039be1f4adc79db64726/foundation/src/Foundation/Validation/ValidationErrors.cs#L24-L31)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.2b52b3069afe672e43bc9aa68ec1b18f52999bdf/foundation/src/Foundation/Validation/ValidationErrors.cs#L24-L31)
 
 The value of gRPC's `validation-failures-bin` trailer: a JSON array with an object for each error, of its `path`, `code`, `message` and `arguments`. There are no more than fit in [ValidationLimits.MaxFailuresSize](/LaunchPad/api/rocket.surgery.launchpad.foundation/validationlimits/properties.md#maxfailuressize).
 

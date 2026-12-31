@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Events.EntityFramework](/LaunchPad/api/rocket.surgery.launchpad.events.entityframework.md)
-- Version: `2.0.1-beta.721`
+- Version: `2.0.1-beta.735`
 - Namespace: `Rocket.Surgery.LaunchPad.Events.EntityFramework`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b4e4a20ca9a0be03694e039be1f4adc79db64726/eventing/src/Events.EntityFramework/OutboxLease.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.2b52b3069afe672e43bc9aa68ec1b18f52999bdf/eventing/src/Events.EntityFramework/OutboxLease.cs)
 
 The one row that says which instance of the application sends the outbox, and until when. The sender inserts it when it is missing: a row seeded by the model would be in every migration.
 

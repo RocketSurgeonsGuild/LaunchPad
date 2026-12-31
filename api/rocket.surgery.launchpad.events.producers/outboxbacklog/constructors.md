@@ -13,7 +13,7 @@ What is in an outbox at one moment.
 ## OutboxBacklog(int, DateTime?, int)
 
 - Name: `Constructor(int, DateTime?, int)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b4e4a20ca9a0be03694e039be1f4adc79db64726/eventing/src/Events.Producers/OutboxBacklog.cs#L10)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.2b52b3069afe672e43bc9aa68ec1b18f52999bdf/eventing/src/Events.Producers/OutboxBacklog.cs#L10)
 
 What is in an outbox at one moment.
 

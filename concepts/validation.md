@@ -216,3 +216,7 @@ Put `<LaunchPadValidator />` inside the `EditForm`. The whole model is validated
 The design and the decisions behind it are in
 [`docs/design/validation.md`](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/design/validation.md) and
 [ADR-0013](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0013-launchpad-owns-validation.md).
+
+## Diagnostics
+
+[Validation](../../diagnostics/validation/) has every diagnostic from LPAD3001 to LPAD3113, with what is wrong and how to fix it.

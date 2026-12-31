@@ -457,24 +457,7 @@ An answer that is stored for an [idempotency key](../../guides/api-generators/#i
 
 [Section titled “What the build reports”](#what-the-build-reports)
 
-LaunchPad’s analyzer reports a request nobody guards, and rules that nobody asks, in every project that references the package. All of these are errors, apart from the warnings LPAD6007, LPAD6011 and LPAD6013:
-
-| ID       | What is wrong                                                                                                                                                     | Code fix                                         |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| LPAD6001 | A request has no access rule. An application is also told about the requests of the libraries it references                                                       | writes `[RequireScope("")]`, for you to fill in  |
-| LPAD6002 | The response of a request with a rule can carry neither `Unauthorized` and `Forbidden` nor `Problem`                                                              | adds the missing cases to a union of your own    |
-| LPAD6003 | A name that can’t exist: a blank scope, policy or service, none at all, or a scope with white space                                                               |                                                  |
-| LPAD6004 | An access rule or a `[RunAsServiceIdentity]` where nothing asks it, such as a rule on a notification, a received event, a handler or the class around the request | moves it to the request, where the class has one |
-| LPAD6005 | A request that patches another one lacks a rule of that request, so a refused caller could learn whether the thing exists                                         | adds the missing rules                           |
-| LPAD6006 | `[assembly: ExcludeBehavior(typeof(AuthorizationCheck))]` takes the check out                                                                                     | removes it                                       |
-| LPAD6007 | Warning: a behavior runs before the check, so it sees requests that will be refused and could answer them                                                         |                                                  |
-| LPAD6008 | An application doesn’t have the package, and a library it references has requests with access rules                                                               |                                                  |
-| LPAD6009 | `[AllowAnonymousRequest]` beside a rule                                                                                                                           |                                                  |
-| LPAD6010 | An event host has an access rule, and its project doesn’t have the package that asks it, `Rocket.Surgery.LaunchPad.Authorization.AspNetCore`                      |                                                  |
-| LPAD6011 | Warning: a web application has the package and not the one for ASP.NET Core, and no `ICallerProvider` in it or a library, so no user is signed in                 |                                                  |
-| LPAD6012 | An event host over server-sent events or SignalR says nothing about who may connect                                                                               |                                                  |
-| LPAD6013 | Warning: the rules make more than 16 sets of scopes, and the documents list the first 16                                                                          |                                                  |
-| LPAD6014 | An authorization attribute that isn’t LaunchPad’s on a request, a base class of it, the class around it or its handler, or on a notification or its handler       |                                                  |
+LaunchPad’s analyzer reports a request nobody guards, and rules that nobody asks, in every project that references the package. [Authorization](../../diagnostics/authorization/) has each of them, LPAD6001 to LPAD6014, with how to fix it. All are errors but the warnings LPAD6007, LPAD6011 and LPAD6013.
 
 * **No code fix decides who may send a request.** The one for a missing rule leaves an error behind until you name the scope. None can be applied to a whole project at once, and `dotnet format` applies none of them.
 * **An application without the package sees none of them**, except LPAD6008.
@@ -1114,41 +1097,7 @@ A rejected value also adds a `domain_primitive.validation.failure` event to the 
 
 [Section titled “Analyzers”](#analyzers)
 
-LPAD2001 to LPAD2026 are analyzers. LPAD2024 is LaunchPad’s own analyzer, which every LaunchPad application runs, as Primitives’ analyzers don’t run in an application that only gets Primitives through a library. LPAD2101 to LPAD2105 are reported by the generator itself: they are declarations it has to refuse to complete as written, so it is the generator that finds them. LPADSPR2001 isn’t a diagnostic: it suppresses CS0282 on a record struct smart enum that carries data (see [a record struct](#a-record-struct)).
-
-| ID       | Severity | Reports                                                                                                                                                                                                                                                                                 |
-| -------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| LPAD2001 | Error    | A domain primitive that isn’t `partial`, or a type that contains one and isn’t `partial` (code fix).                                                                                                                                                                                    |
-| LPAD2002 | Error    | A record struct domain primitive, a record struct smart enum among them, that isn’t `readonly` (code fix).                                                                                                                                                                              |
-| LPAD2003 | Error    | A domain primitive that isn’t a record, or a smart enum that is neither a `closed partial class` nor a `readonly partial record struct`: a record class, or a struct that isn’t a record (code fix).                                                                                    |
-| LPAD2004 | Error    | An invalid `[Regex]` pattern.                                                                                                                                                                                                                                                           |
-| LPAD2005 | Error    | Both `[LowerCase]` and `[UpperCase]` (code fix).                                                                                                                                                                                                                                        |
-| LPAD2006 | Error    | A minimum greater than the maximum: in the rules, in the bounds or defaults of the kind, or above `LaunchPadPrimitivesMaxLength`.                                                                                                                                                       |
-| LPAD2007 | Warning  | `default`, `new()` or `new T()` of a struct domain primitive (a record struct smart enum among them), which bypasses its rules.                                                                                                                                                         |
-| LPAD2008 | Error    | A value object property with `set` instead of `init` (code fix, unless the property is set after the value object is created).                                                                                                                                                          |
-| LPAD2009 | Warning  | A `[StringPrimitive]`, `[NumericPrimitive<T>]`, `[DatePrimitive]` or string strong ID without a rule that checks its value (code fix for a `[StringPrimitive]`: add `[NotEmpty]`). A `[StringPrimitive]` isn’t reported when `LaunchPadPrimitivesNotEmpty` is `true`.                   |
-| LPAD2010 | Warning  | A string compared using `==` or `!=` with a domain primitive whose value is a string (code fix).                                                                                                                                                                                        |
-| LPAD2011 | Warning  | A domain primitive whose value is a string used where a `string` is expected (code fix).                                                                                                                                                                                                |
-| LPAD2012 | Warning  | A public constructor, which bypasses the rules (code fix).                                                                                                                                                                                                                              |
-| LPAD2013 | Info     | Two domain primitives, other than strong IDs, with the same kind and rules.                                                                                                                                                                                                             |
-| LPAD2014 | Info     | A domain primitive with more public members than its kind should need.                                                                                                                                                                                                                  |
-| LPAD2015 | Info     | A public member of a domain primitive without XML documentation (code fix).                                                                                                                                                                                                             |
-| LPAD2016 | Info     | A factory method not named `Create`, `TryCreate`, `Parse` or `TryParse` (code fix).                                                                                                                                                                                                     |
-| LPAD2017 | Error    | A `LaunchPadPrimitivesExceptionType` the project can’t find, can’t access or finds in two references, or that isn’t an exception with an accessible constructor taking a message.                                                                                                       |
-| LPAD2018 | Warning  | A value object property that is a mutable collection or an array.                                                                                                                                                                                                                       |
-| LPAD2019 | Error    | A record class domain primitive that isn’t `sealed`, or a class smart enum that isn’t `closed` (code fix).                                                                                                                                                                              |
-| LPAD2020 | Error    | `PastOnly` or `FutureOnly` on a `Duration`, `Period`, `Offset` or `AnnualDate`, or both on one domain primitive.                                                                                                                                                                        |
-| LPAD2021 | Warning  | A NodaTime domain primitive in a project that doesn’t reference `Rocket.Surgery.LaunchPad.NodaTime`.                                                                                                                                                                                    |
-| LPAD2022 | Warning  | A rule that doesn’t apply to the kind: a string rule on a number, a date or a `Guid` strong ID, `[PrimitiveRange]` on a string, a string strong ID or a `Guid` strong ID, a `[PrimitiveRange]` of numbers on a date or of text on a number, any rule on a smart enum or a value object. |
-| LPAD2023 | Info     | A `[Regex]` without its own `ErrorCode` or `ErrorMessage`, which can be a `[GeneratedRegex]` member (code fix).                                                                                                                                                                         |
-| LPAD2024 | Error    | An application (not a test project) that uses the domain primitives of its references with OpenAPI, HotChocolate, EF Core or Dapper but doesn’t reference Primitives itself, so it gets none of the Primitives Joints.                                                                  |
-| LPAD2025 | Warning  | A pattern that ECMA-262 can’t express, so [the published documents](#patterns-and-the-published-documents) leave it out.                                                                                                                                                                |
-| LPAD2026 | Warning  | A `[GeneratedRegex]` that accepts or rejects a value its published pattern doesn’t, with the value and another way to write it.                                                                                                                                                         |
-| LPAD2101 | Error    | A value type the primitive attribute doesn’t support (a strong ID of a `double`, say), or a date `Kind` whose type the project doesn’t reference.                                                                                                                                       |
-| LPAD2102 | Error    | More than one primitive attribute on a type.                                                                                                                                                                                                                                            |
-| LPAD2103 | Error    | An invalid argument or declaration: a `GuidVersion` other than 4 or 7, or on a strong ID not of a `Guid`, a `Kind` the attribute doesn’t take, a domain primitive in a generic type, a `[Money]` or range named like its values, or a [smart enum](#smart-enums) it can’t complete.     |
-| LPAD2104 | Error    | A member of a class smart enum that isn’t made with `new` of its own class, named after the member with an underscore (`Pending = new Pending_(...)`, or `new OrderStatus.Pending_(...)`), or whose class is declared outside the smart enum.                                           |
-| LPAD2105 | Error    | Two members of a smart enum, a closed class or a record struct, made with the same constant value (the argument named `value`, or else the first argument without a name).                                                                                                              |
+Analyzers check how a domain primitive is declared and used, and most of what they report has a code fix. What the generator can’t complete, it reports itself. [Domain primitives](../../diagnostics/domain-primitives/) has every diagnostic from LPAD2001 to LPAD2105, with what is wrong and how to fix it.
 
 ## Credits
 
@@ -2277,32 +2226,7 @@ LPAD1030 reports an event that no JSON context declares, and publishing one thro
 
 [Section titled “Diagnostics”](#diagnostics)
 
-| ID       | Reported when                                                                                             |
-| -------- | --------------------------------------------------------------------------------------------------------- |
-| LPAD4001 | an event host is not a top-level static partial class; the code fix makes it one                          |
-| LPAD4002 | the project doesn’t reference the package of the host’s transport                                         |
-| LPAD4003 | a host lists an event to send, or to receive, twice                                                       |
-| LPAD4004 | an event’s name has other characters than letters, digits, `.`, `_` and `-`, or is `open` or `error`      |
-| LPAD4005 | two events of a host have the same name                                                                   |
-| LPAD4006 | a listed type can’t be an event, such as an array or a type the host can’t name                           |
-| LPAD4007 | a version is not a number like `2.1` or a date like `2024-12-01`, with or without a status (`-beta`)      |
-| LPAD4008 | two hosts have the same route                                                                             |
-| LPAD4009 | a host lists no event, or a class lists events without `[EventHost]` (a warning)                          |
-| LPAD4010 | a host allows anonymous clients and asks for authorization, with a setting or an access rule              |
-| LPAD4011 | a host has an attribute that limits who may connect, such as `[Authorize]`, which has no effect there     |
-| LPAD4012 | a setting of a host or an event is empty, blank or can’t be read when the host is generated               |
-| LPAD4020 | two events of a SignalR host have names that differ only in case                                          |
-| LPAD4030 | a Service Bus host that sends names no `DbContext`, and the application has none or several               |
-| LPAD4031 | the type a host names as its `DbContext` isn’t one the application can have                               |
-| LPAD4032 | an event’s name can’t be the name of a topic                                                              |
-| LPAD4033 | two events have the same topic, or two Service Bus hosts send, or receive, one event                      |
-| LPAD4034 | a host has a setting its transport doesn’t use, such as `Policy` over Service Bus                         |
-| LPAD4036 | a received event has no request derived from `Received<TEvent>` that can be used; the code fix writes one |
-| LPAD4037 | a received event has several requests derived from `Received<TEvent>`                                     |
-| LPAD4038 | a host that receives names no `Subscription`, or one that can’t be the name of a subscription             |
-| LPAD4039 | a host receives an event over a transport that only sends                                                 |
-| LPAD4040 | a host that only receives names no `DbContext` for its inbox, and the application has none or several     |
-| LPAD4041 | the project doesn’t reference the package of the inbox                                                    |
+[Events](../../diagnostics/events/) has every diagnostic from LPAD4001 to LPAD4041, with what is wrong and how to fix it.
 
 # Host models
 
@@ -3023,6 +2947,1211 @@ Put `<LaunchPadValidator />` inside the `EditForm`. The whole model is validated
 
 The design and the decisions behind it are in [`docs/design/validation.md`](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/design/validation.md) and [ADR-0013](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0013-launchpad-owns-validation.md).
 
+## Diagnostics
+
+[Section titled “Diagnostics”](#diagnostics)
+
+[Validation](../../diagnostics/validation/) has every diagnostic from LPAD3001 to LPAD3113, with what is wrong and how to fix it.
+
+# Diagnostics
+
+> Every error, warning and suggestion LaunchPad reports while you build, with what is wrong and how to fix it.
+
+LaunchPad reports what it can’t generate, and what would go wrong when the application runs, while you build it. Each ID has an entry here with what is wrong, how to fix it and its severity. The link on an ID in your editor opens its entry.
+
+| IDs                       | About                                                                |
+| ------------------------- | -------------------------------------------------------------------- |
+| LPAD0001 to LPAD0009      | [Copied and tracked members](members/)                               |
+| LPAD1001 to LPAD1061      | [Operations](operations/): hosts, requests, responses and their JSON |
+| LPAD2001 to LPAD2105      | [Domain primitives](domain-primitives/)                              |
+| LPAD3001 to LPAD3113      | [Validation](validation/)                                            |
+| LPAD4001 to LPAD4041      | [Events](events/)                                                    |
+| LPAD5001                  | [Entity Framework Core](entity-framework/)                           |
+| LPAD6001 to LPAD6014      | [Authorization](authorization/)                                      |
+| LPADSDK0001, LPADAUTH0001 | [Build errors](build/) of LaunchPad’s packages                       |
+
+LPAD0003, LPAD0004, LPAD0006, LPAD0007, LPAD0008, LPAD1011, LPAD1012, LPAD1013, LPAD1016, LPAD1018 and LPAD1022 are retired. Nothing reports them, and they aren’t used again.
+
+## Turning one off
+
+[Section titled “Turning one off”](#turning-one-off)
+
+Add the ID to `NoWarn` in the project, or set its severity in a `.globalconfig` file:
+
+```xml
+<NoWarn>$(NoWarn);LPAD2013</NoWarn>
+```
+
+`#pragma warning disable` works for what an analyzer reports, and not for all that a source generator does. Turning an **error** off doesn’t repair what it is about: what a generator left out stays out, and what clashes does so when the application runs. The [build errors](build/) can’t be turned off.
+
+# Authorization diagnostics
+
+> What LPAD6001 to LPAD6014 mean, which are about the access rules of requests and event hosts.
+
+These are about the access rules of requests and event hosts, in a project that references `Rocket.Surgery.LaunchPad.Authorization`. LPAD6008 is for one that doesn’t. [What the build reports](../../concepts/authorization/#what-the-build-reports) says when an application is told about the requests of its libraries, and what no code fix decides for you.
+
+Don’t turn these off. Most of the mistakes only make LaunchPad refuse the request, but some **let it run**: a package the application doesn’t have (LPAD6008), a behavior that answers before the check (LPAD6007), and a rule on a separate handler class (LPAD6004, LPAD6014).
+
+## LPAD6001
+
+[Section titled “LPAD6001”](#lpad6001)
+
+**Error.** A request says nothing about who may send it, so everyone is refused.
+
+**To fix it:** add `[RequireScope]`, `[RequireAnyScope]`, `[RequirePolicy]` or `[RequireSignedIn]`, or `[AllowAnonymousRequest]` if anyone may send it. The code fix writes `[RequireScope("")]` for you to fill in.
+
+## LPAD6002
+
+[Section titled “LPAD6002”](#lpad6002)
+
+**Error.** A request has a rule, and its response can’t say that the caller was refused, as it has no case for it or only one of the two.
+
+**To fix it:** make the response a union with `Unauthorized` and `Forbidden` cases, or with a `Problem` case. The code fix adds them to a union of your own.
+
+## LPAD6003
+
+[Section titled “LPAD6003”](#lpad6003)
+
+**Error.** A rule names a scope or a policy that can’t exist: none, a blank one, or a scope with white space in it. Or a `[RunAsServiceIdentity]` names no service.
+
+**To fix it:** write each scope as an argument of its own, and give a policy or a service its name.
+
+## LPAD6004
+
+[Section titled “LPAD6004”](#lpad6004)
+
+**Error.** An access rule or a `[RunAsServiceIdentity]` is where nothing asks it, such as a rule on a notification, a received event, a handler or the class around a request.
+
+**To fix it:** put it on the request. The code fix moves it where the class has one. Remove it from a received event, which comes from no user. `[RunAsServiceIdentity]` belongs on a type derived from `Received<TEvent>`, and on each of them, as it is not inherited.
+
+## LPAD6005
+
+[Section titled “LPAD6005”](#lpad6005)
+
+**Error.** A request that patches another one lacks a rule of that one, so a caller who will be refused could learn whether the thing exists.
+
+**To fix it:** add the missing rules. The code fix does.
+
+## LPAD6006
+
+[Section titled “LPAD6006”](#lpad6006)
+
+**Error.** `[assembly: ExcludeBehavior(typeof(AuthorizationCheck))]` takes the check out of the application, so nothing asks the rules.
+
+**To fix it:** remove it. The code fix does.
+
+## LPAD6007
+
+[Section titled “LPAD6007”](#lpad6007)
+
+**Warning.** A behavior can run before the check, so it sees requests that will be refused, and could answer them.
+
+**To fix it:** give it the phase `Outermost` or a later one, and an order above `int.MinValue`.
+
+## LPAD6008
+
+[Section titled “LPAD6008”](#lpad6008)
+
+**Error.** A library states who may send its requests, and the application can’t see the package that asks, so everyone may send them.
+
+**To fix it:** add a `PackageReference` to `Rocket.Surgery.LaunchPad.Authorization` to the application.
+
+## LPAD6009
+
+[Section titled “LPAD6009”](#lpad6009)
+
+**Error.** A request says `[AllowAnonymousRequest]` and has an access rule, itself or from a base class. The rule is asked and the other is ignored.
+
+**To fix it:** keep the one that is meant.
+
+## LPAD6010
+
+[Section titled “LPAD6010”](#lpad6010)
+
+**Error.** An event host has an access rule, and its project doesn’t have the package whose endpoint asks it. The host gets no `Map{Host}()`, so nobody can connect to it.
+
+**To fix it:** add a `PackageReference` to `Rocket.Surgery.LaunchPad.Authorization.AspNetCore` to the project of the host, a library too.
+
+## LPAD6011
+
+[Section titled “LPAD6011”](#lpad6011)
+
+**Warning.** A web application has `Rocket.Surgery.LaunchPad.Authorization` and not `Rocket.Surgery.LaunchPad.Authorization.AspNetCore`, and neither it nor a library has an `ICallerProvider`. So no user is signed in, and a request with an access rule is refused unless a service sends it. The LaunchPad SDK adds the package only where the application references `Rocket.Surgery.LaunchPad.Authorization` itself.
+
+**To fix it:** add a `PackageReference` to `Rocket.Surgery.LaunchPad.Authorization.AspNetCore` to the application.
+
+## LPAD6012
+
+[Section titled “LPAD6012”](#lpad6012)
+
+**Error.** An event host over server-sent events or SignalR says nothing about who may connect, so every signed-in client that the default policy lets in may.
+
+**To fix it:** add an access rule, such as `[RequireScope]`, or `[RequireSignedIn]` if a sign-in is enough. Or set `Policy`, `Roles`, `AuthenticationSchemes` or `AllowAnonymous = true` in its `[EventHost]`. See [who receives an event](../../concepts/events/#who-receives-an-event).
+
+## LPAD6013
+
+[Section titled “LPAD6013”](#lpad6013)
+
+**Warning.** The rules of a request or an event host make more than 16 sets of scopes, each of which is enough. Each `[RequireAnyScope]` multiplies them. The OpenAPI and AsyncAPI documents and the GraphQL schema list the first 16, so a client that has only another set doesn’t learn that it may call. All of the rules are checked.
+
+**To fix it:** join the `[RequireAnyScope]` rules, or use fewer scopes. See [what the OpenAPI documents say](../../concepts/authorization/#what-the-openapi-documents-say).
+
+## LPAD6014
+
+[Section titled “LPAD6014”](#lpad6014)
+
+**Error.** An authorization attribute that isn’t LaunchPad’s, such as `[Authorize]`, is on a request, a class it derives from, the class around it, a notification or a handler, where nothing checks it.
+
+**To fix it:** put what it asks for in a policy and name that with `[RequirePolicy]` on the request.
+
+# Build errors
+
+> What LPADSDK0001 and LPADAUTH0001 mean, which LaunchPad's packages report before a project is compiled.
+
+LaunchPad’s packages stop a build with these before anything is compiled.
+
+## LPADSDK0001
+
+[Section titled “LPADSDK0001”](#lpadsdk0001)
+
+**Error.** A project applies a LaunchPad SDK and targets a framework older than LaunchPad does.
+
+**To fix it:** target `net11.0` or later, or remove the SDK from the project. See [the LaunchPad SDK](../../concepts/launchpad-sdk/).
+
+## LPADAUTH0001
+
+[Section titled “LPADAUTH0001”](#lpadauth0001)
+
+**Error.** A library references an authorization package of LaunchPad with `PrivateAssets`, which hides it from the applications that use the library. Nobody would ask the access rules of its requests.
+
+**To fix it:** remove `PrivateAssets` from the reference. See [authorization](../../concepts/authorization/#stating-who-may-send-a-request).
+
+# Domain primitives
+
+> What LPAD2001 to LPAD2105 mean, which are about how a domain primitive is declared and used.
+
+These are about [domain primitives](../../concepts/domain-primitives/). The analyzers of `Rocket.Surgery.LaunchPad.Primitives` report LPAD2001 to LPAD2026, apart from LPAD2024, which LaunchPad’s own analyzer reports, as those of Primitives don’t run in an application that only gets it through a library. The generator reports LPAD2101 to LPAD2105: it can’t complete such a type as it is written.
+
+LPADSPR2001 is no diagnostic. It suppresses the compiler’s CS0282 on a [record struct smart enum](../../concepts/domain-primitives/#smart-enums) that carries data.
+
+## LPAD2001
+
+[Section titled “LPAD2001”](#lpad2001)
+
+**Error.** A domain primitive, or a type that contains one, isn’t `partial`, so the rest of it can’t be written.
+
+**To fix it:** add `partial`. The code fix does.
+
+## LPAD2002
+
+[Section titled “LPAD2002”](#lpad2002)
+
+**Error.** A domain primitive that is a record struct, a smart enum among them, isn’t `readonly`.
+
+**To fix it:** declare it `readonly partial record struct`. The code fix does.
+
+## LPAD2003
+
+[Section titled “LPAD2003”](#lpad2003)
+
+**Error.** A domain primitive isn’t a record, or a smart enum is neither a `closed partial class` nor a `readonly partial record struct`.
+
+**To fix it:** declare it as the message says. The code fix does.
+
+## LPAD2004
+
+[Section titled “LPAD2004”](#lpad2004)
+
+**Error.** The pattern of `[Regex]` is no regular expression.
+
+**To fix it:** correct it. The message has what .NET says about it.
+
+## LPAD2005
+
+[Section titled “LPAD2005”](#lpad2005)
+
+**Error.** A domain primitive has both `[LowerCase]` and `[UpperCase]`.
+
+**To fix it:** remove one. The code fix does.
+
+## LPAD2006
+
+[Section titled “LPAD2006”](#lpad2006)
+
+**Error.** A minimum is greater than its maximum, so no value is valid. Either can come from a rule, from the kind or from `LaunchPadPrimitivesMaxLength`.
+
+**To fix it:** correct one of the two.
+
+## LPAD2007
+
+[Section titled “LPAD2007”](#lpad2007)
+
+**Warning.** `default`, `new()` or `new T()` makes a struct domain primitive that no rule has checked.
+
+**To fix it:** make it with `Create` or `TryCreate`.
+
+## LPAD2008
+
+[Section titled “LPAD2008”](#lpad2008)
+
+**Error.** A property of a value object can be set after it was created.
+
+**To fix it:** use `init`. The code fix does, unless something sets the property later.
+
+## LPAD2009
+
+[Section titled “LPAD2009”](#lpad2009)
+
+**Warning.** A `[StringPrimitive]`, `[NumericPrimitive<T>]`, `[DatePrimitive]` or strong ID of a string has no rule that checks its value, so it accepts every value of the type it wraps.
+
+**To fix it:** add a rule. A strong ID of a string needs a length, a pattern or a `[CustomValidator]`. For a date `PastOnly` or `FutureOnly` is one. The code fix adds `[NotEmpty]` to a `[StringPrimitive]`, and `LaunchPadPrimitivesNotEmpty` does it for a whole project.
+
+## LPAD2010
+
+[Section titled “LPAD2010”](#lpad2010)
+
+**Warning.** A string is compared with a domain primitive whose value is a string, using `==` or `!=`.
+
+**To fix it:** compare it with the primitive’s `Value`, which the code fix does, or make a primitive from the string first.
+
+## LPAD2011
+
+[Section titled “LPAD2011”](#lpad2011)
+
+**Warning.** A domain primitive whose value is a string is used where a `string` is expected.
+
+**To fix it:** use its `Value`. The code fix does.
+
+## LPAD2012
+
+[Section titled “LPAD2012”](#lpad2012)
+
+**Warning.** A public constructor makes a domain primitive without running its rules.
+
+**To fix it:** make it private, which the code fix does, and use the generated `Create` and `TryCreate`.
+
+## LPAD2013
+
+[Section titled “LPAD2013”](#lpad2013)
+
+**Info.** Two domain primitives have the same kind and the same rules, so one may be a copy of the other. Strong IDs, smart enums and value objects aren’t compared.
+
+**To fix it:** merge them if they are the same concept, and turn it off if they aren’t.
+
+## LPAD2014
+
+[Section titled “LPAD2014”](#lpad2014)
+
+**Info.** A domain primitive has more public members than one of its kind should need.
+
+**To fix it:** move what isn’t about its value to another type.
+
+## LPAD2015
+
+[Section titled “LPAD2015”](#lpad2015)
+
+**Info.** A public member of a domain primitive has no XML documentation.
+
+**To fix it:** document it. The code fix adds an empty comment.
+
+## LPAD2016
+
+[Section titled “LPAD2016”](#lpad2016)
+
+**Info.** A method that makes a domain primitive has a name of its own.
+
+**To fix it:** name it `Create`, `TryCreate`, `Parse` or `TryParse`. The code fix does.
+
+## LPAD2017
+
+[Section titled “LPAD2017”](#lpad2017)
+
+**Error.** `LaunchPadPrimitivesExceptionType` names a type the project can’t use: it isn’t found, isn’t accessible, is in two references, or isn’t an exception with a constructor that takes the message.
+
+**To fix it:** name another type, written as in C# (`Namespace.Outer.Inner`). See [settings](../../concepts/domain-primitives/#settings).
+
+## LPAD2018
+
+[Section titled “LPAD2018”](#lpad2018)
+
+**Warning.** A property of a value object is an array or a collection that can be changed in place.
+
+**To fix it:** use `ImmutableArray<T>` or another immutable collection.
+
+## LPAD2019
+
+[Section titled “LPAD2019”](#lpad2019)
+
+**Error.** A domain primitive that is a record class isn’t `sealed`, or a smart enum that is a class isn’t `closed`.
+
+**To fix it:** declare it `sealed partial record` or `closed partial class`. The code fix does.
+
+## LPAD2020
+
+[Section titled “LPAD2020”](#lpad2020)
+
+**Error.** `PastOnly` or `FutureOnly` is set on a kind that is no point in time or date, such as a `Duration`, or both are set.
+
+**To fix it:** remove the one that doesn’t apply.
+
+## LPAD2021
+
+[Section titled “LPAD2021”](#lpad2021)
+
+**Warning.** A domain primitive wraps a NodaTime type, and the project doesn’t reference the package whose JSON converters it uses.
+
+**To fix it:** add a `PackageReference` to `Rocket.Surgery.LaunchPad.NodaTime`.
+
+## LPAD2022
+
+[Section titled “LPAD2022”](#lpad2022)
+
+**Warning.** A rule does nothing on a value of this kind: a rule for text on a number, a date or an ID that is a `Guid`, a range on text, bounds written as text on a number, a range of numbers on a date, or any rule on a smart enum or a value object.
+
+**To fix it:** remove the rule, or use one for the kind.
+
+## LPAD2023
+
+[Section titled “LPAD2023”](#lpad2023)
+
+**Info.** The pattern of a `[Regex]` without an error of its own is built when the application runs, and native AOT interprets it.
+
+**To fix it:** declare it as a `[GeneratedRegex]` member. The code fix does.
+
+## LPAD2024
+
+[Section titled “LPAD2024”](#lpad2024)
+
+**Error.** An application uses the domain primitives of its references with OpenAPI, HotChocolate, Entity Framework Core or Dapper, and doesn’t reference Primitives itself. It gets none of the Joints that describe a domain primitive to them. Test projects aren’t reported.
+
+**To fix it:** add a `PackageReference` to `Rocket.Surgery.LaunchPad.Primitives` to the application.
+
+## LPAD2025
+
+[Section titled “LPAD2025”](#lpad2025)
+
+**Warning.** A pattern can’t be said in ECMA-262, which the published documents use, so they leave it out. The value is still checked.
+
+**To fix it:** write the pattern with what both have, or turn this off where the documents needn’t say it. See [patterns](../../concepts/domain-primitives/#patterns-and-the-published-documents).
+
+## LPAD2026
+
+[Section titled “LPAD2026”](#lpad2026)
+
+**Warning.** A `[GeneratedRegex]` takes or rejects a value that its published pattern doesn’t. The message names a value, if it finds one.
+
+**To fix it:** write the pattern as the message suggests. See [patterns](../../concepts/domain-primitives/#patterns-and-the-published-documents).
+
+## LPAD2101
+
+[Section titled “LPAD2101”](#lpad2101)
+
+**Error.** The attribute doesn’t take this type of value, such as a strong ID of a `double`, or the project doesn’t reference the type of a date’s `Kind`.
+
+**To fix it:** use a type the message names, or reference NodaTime for one of its types.
+
+## LPAD2102
+
+[Section titled “LPAD2102”](#lpad2102)
+
+**Error.** A type has more than one primitive attribute.
+
+**To fix it:** keep one: a domain primitive has one kind.
+
+## LPAD2103
+
+[Section titled “LPAD2103”](#lpad2103)
+
+**Error.** An argument or a declaration isn’t valid: a `GuidVersion` other than 4 or 7 or on an ID that isn’t a `Guid`, a `Kind` the attribute doesn’t take, a domain primitive in a generic type, a value object without values, one of `[Money]` or a range named like its values, or a field of a smart enum that is no member of it.
+
+**To fix it:** the message says what is wrong. For a smart enum see [smart enums](../../concepts/domain-primitives/#smart-enums).
+
+## LPAD2104
+
+[Section titled “LPAD2104”](#lpad2104)
+
+**Error.** A member of a smart enum that is a class isn’t made with its own class, which the generator writes.
+
+**To fix it:** make it with `new` of its name and an underscore: `Pending = new Pending_(...)`.
+
+## LPAD2105
+
+[Section titled “LPAD2105”](#lpad2105)
+
+**Error.** Two members of a smart enum have the same value. Only constants are compared.
+
+**To fix it:** give each its own. A second name for a member is a computed property: `public static Size Default => Small;`.
+
+# Entity Framework Core
+
+> What LPAD5001 means, which is about a design-time factory that leaves out what the joints configure.
+
+This one is about what `dotnet ef` makes migrations from.
+
+## LPAD5001
+
+[Section titled “LPAD5001”](#lpad5001)
+
+**Warning.** An `IDesignTimeDbContextFactory` makes a `DbContext` without the application’s Joints, so its migrations leave out what they add: the outbox and inbox of an event host, the conversions of domain primitives, or what a Joint of the project sets with `ConfigureDbContext`.
+
+**To fix it:** remove the factory if nothing needs it, as `dotnet ef` then takes the `DbContext` from the application. Otherwise make its options with a `JointDbContextOptionsBuilder`. A factory in a class library can’t, so call `modelBuilder.AddLaunchPadEvents()` in the `DbContext` there. A code fix is offered for each where it can be done safely. See [a design-time factory](../../concepts/events/#a-design-time-factory).
+
+# Event diagnostics
+
+> What LPAD4001 to LPAD4041 mean, which are about event hosts and the events they list.
+
+These are about [event hosts](../../concepts/events/) and the events they list. Turning an error off doesn’t repair what it is about: an event that can’t be sent or received is left out of the generated host, and a host that can’t be generated isn’t. Two hosts with one route or one topic (LPAD4008, LPAD4033) are both generated, and clash when the application runs.
+
+## LPAD4001
+
+[Section titled “LPAD4001”](#lpad4001)
+
+**Error.** An event host is no top-level static partial class, or it has type parameters.
+
+**To fix it:** declare it `public static partial class`, at the top level and without type parameters. The code fix adds the modifiers.
+
+## LPAD4002
+
+[Section titled “LPAD4002”](#lpad4002)
+
+**Error.** The project doesn’t reference a package the host needs: that of its transport, which for Azure Service Bus is one to send and another to receive, or that of the outbox, which sending over Azure Service Bus needs too.
+
+**To fix it:** add a `PackageReference` to the package the message names.
+
+## LPAD4003
+
+[Section titled “LPAD4003”](#lpad4003)
+
+**Error.** A host lists an event twice, to send or to receive it. The first one counts.
+
+**To fix it:** remove one of the two.
+
+## LPAD4004
+
+[Section titled “LPAD4004”](#lpad4004)
+
+**Error.** The name of an event has other characters than letters, digits, `.`, `_` and `-`, or is `open` or `error`, which browsers use themselves.
+
+**To fix it:** name it with `[Event(Name = "...")]` on its type.
+
+## LPAD4005
+
+[Section titled “LPAD4005”](#lpad4005)
+
+**Error.** Two events of a host have the same name, so a client can’t tell them apart.
+
+**To fix it:** name one of them with `[Event(Name = "...")]` on its type.
+
+## LPAD4006
+
+[Section titled “LPAD4006”](#lpad4006)
+
+**Error.** A listed type can’t be an event, such as an array, a simple value or a type the host can’t name.
+
+**To fix it:** list a class, record, struct, union or interface of your own.
+
+## LPAD4007
+
+[Section titled “LPAD4007”](#lpad4007)
+
+**Error.** The version of a listed event isn’t a version.
+
+**To fix it:** write a number (`2` or `2.1`) or a date (`2024-12-01`), with a status after it if you like (`2.1-beta`).
+
+## LPAD4008
+
+[Section titled “LPAD4008”](#lpad4008)
+
+**Error.** Two hosts have the same route.
+
+**To fix it:** give one of them another `Group` or `RoutePrefix`.
+
+## LPAD4009
+
+[Section titled “LPAD4009”](#lpad4009)
+
+**Warning.** A host lists no event, or a class lists events without `[EventHost]`, so it does nothing.
+
+**To fix it:** add what is missing, or remove the class.
+
+## LPAD4010
+
+[Section titled “LPAD4010”](#lpad4010)
+
+**Error.** A host sets `AllowAnonymous` beside `Policy`, `Roles` or `AuthenticationSchemes`, which it would turn off, or beside an access rule.
+
+**To fix it:** keep one of them.
+
+## LPAD4011
+
+[Section titled “LPAD4011”](#lpad4011)
+
+**Error.** An attribute on the class of a host, or on one of its hooks, says who may connect, from where or how often, such as `[Authorize]` or `[EnableCors]`. ASP.NET Core never sees that class, so nothing reads it.
+
+**To fix it:** use the settings of `[EventHost]`, or say it in the hook the message names. See [who receives an event](../../concepts/events/#who-receives-an-event).
+
+## LPAD4012
+
+[Section titled “LPAD4012”](#lpad4012)
+
+**Error.** A setting of a host or an event can’t be read, or one that says who may connect is empty or blank. The generator can’t see a constant that another source generator writes.
+
+**To fix it:** write a literal, or a constant declared in your own code.
+
+## LPAD4020
+
+[Section titled “LPAD4020”](#lpad4020)
+
+**Error.** Two events of a SignalR host have names that differ only in case, which SignalR’s clients ignore.
+
+**To fix it:** name one of them with `[Event(Name = "...")]` on its type.
+
+## LPAD4030
+
+[Section titled “LPAD4030”](#lpad4030)
+
+**Error.** A Service Bus host keeps what it sends in the outbox of a `DbContext`, names none, and the application has none or several.
+
+**To fix it:** name the one your changes are saved with: `DbContext = typeof(...)`. An application without one needs a `DbContext` first.
+
+## LPAD4031
+
+[Section titled “LPAD4031”](#lpad4031)
+
+**Error.** The type a host names as its `DbContext` isn’t one the application can have.
+
+**To fix it:** name a class derived from `DbContext` that isn’t abstract and that the host can name.
+
+## LPAD4032
+
+[Section titled “LPAD4032”](#lpad4032)
+
+**Error.** The name of an event can’t be the name of a topic.
+
+**To fix it:** give the event a name that starts and ends with a letter or a digit and has 260 characters at most.
+
+## LPAD4033
+
+[Section titled “LPAD4033”](#lpad4033)
+
+**Error.** Two events have the same topic, whose name ignores case, or two Service Bus hosts send, or receive, one event.
+
+**To fix it:** list the event on one host, and give each event a name of its own.
+
+## LPAD4034
+
+[Section titled “LPAD4034”](#lpad4034)
+
+**Error.** A host has a setting its transport doesn’t use, such as `Policy` over Service Bus.
+
+**To fix it:** remove the setting.
+
+## LPAD4036
+
+[Section titled “LPAD4036”](#lpad4036)
+
+**Error.** A host receives an event, and there is no request for its handler to take, or none that can be used.
+
+**To fix it:** derive one: `public sealed record Message(Launched Event) : Received<Launched>(Event)`. The code fix does. See [receiving events](../../concepts/events/#receiving-events).
+
+## LPAD4037
+
+[Section titled “LPAD4037”](#lpad4037)
+
+**Error.** Several requests are derived from the `Received<TEvent>` of one event, which is handed to one handler.
+
+**To fix it:** keep one.
+
+## LPAD4038
+
+[Section titled “LPAD4038”](#lpad4038)
+
+**Error.** A host receives events, and its `Subscription` is missing or can’t be the name of one.
+
+**To fix it:** name the application’s subscription, with letters, digits, `.`, `_` and `-`, a letter or digit at each end, and 50 characters at most.
+
+## LPAD4039
+
+[Section titled “LPAD4039”](#lpad4039)
+
+**Error.** A host lists an event to receive, and its transport only sends to clients.
+
+**To fix it:** list it on a host over Azure Service Bus.
+
+## LPAD4040
+
+[Section titled “LPAD4040”](#lpad4040)
+
+**Error.** A host that only receives records what it receives in the inbox of a `DbContext`, names none, and the application has none or several. One that sends as well gets [LPAD4030](#lpad4030).
+
+**To fix it:** name the one the handlers save with, or set `Inbox = false` where every handler can safely run twice for one event. See [handled once](../../concepts/events/#handled-once).
+
+## LPAD4041
+
+[Section titled “LPAD4041”](#lpad4041)
+
+**Error.** A host records what it receives in an inbox, and the project doesn’t reference the package that has it.
+
+**To fix it:** add a `PackageReference` to `Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework`, or set `Inbox = false` as for [LPAD4040](#lpad4040).
+
+# Copied and tracked members
+
+> What LPAD0001 to LPAD0009 mean, which are about InheritFrom, Mutable and property tracking.
+
+The generators that write members into your types report these: `[InheritFrom]`, `[Mutable]`, `IPropertyTracking<T>` and `IOptionalTracking<T>`.
+
+## LPAD0001
+
+[Section titled “LPAD0001”](#lpad0001)
+
+**Error.** A generator has members to write into a type, and the type or one that contains it isn’t `partial`. The message names the one to change.
+
+**To fix it:** add `partial` to the type the message names.
+
+## LPAD0002
+
+[Section titled “LPAD0002”](#lpad0002)
+
+**Warning.** `[InheritFrom]` can’t copy a member from a type in another assembly. Only the members a reference shows can be copied: public properties with a `set` or `init` accessor, and public fields that aren’t read only. The other members are copied.
+
+**To fix it:** leave the member out with `Exclude`, and declare it yourself if the type needs it.
+
+## LPAD0005
+
+[Section titled “LPAD0005”](#lpad0005)
+
+**Error.** A type that tracks the changes of another one is a class where that one is a record, or a record where it is a class. Nothing is written for it.
+
+**To fix it:** declare it as the message says. The input of an `IOptionalTracking<T>` can be either where `T` is a struct.
+
+## LPAD0009
+
+[Section titled “LPAD0009”](#lpad0009)
+
+**Error.** `[InheritFrom]` names a type that has nothing to copy, such as an enum, a delegate or `typeof(Page<>)`.
+
+**To fix it:** name a class, a record, a struct or an interface, and give a generic type its type arguments: `typeof(Page<Rocket>)`.
+
+# Operations
+
+> What LPAD1001 to LPAD1061 mean, which are about operation hosts, requests, responses and the JSON they are read and written as.
+
+The [API generators](../../guides/api-generators/) and their analyzers report these about operation hosts, the requests they list and what those answer. Turning an error off doesn’t repair what it is about: most of these operations are left out of the generated server, and stay out. Two operations with one route (LPAD1008) are both generated, and clash when the application runs.
+
+LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed, and LPAD1016 to the support for other mediators. Their IDs aren’t used again.
+
+## LPAD1001
+
+[Section titled “LPAD1001”](#lpad1001)
+
+**Error.** A type listed on a host is no Keryx request: it implements none of `IRequest<TResponse>`, `IRequest` and `IStreamRequest<TItem>`.
+
+**To fix it:** implement the interface that fits what the operation answers. [The mediator](../../guides/api-generators/#the-mediator) has the three.
+
+## LPAD1002
+
+[Section titled “LPAD1002”](#lpad1002)
+
+**Error.** The project of the host doesn’t reference Keryx, which the generated server sends its requests through.
+
+**To fix it:** add a `PackageReference` to `Keryx`.
+
+## LPAD1003
+
+[Section titled “LPAD1003”](#lpad1003)
+
+**Error.** The route has a token, such as `{id}`, and the request has no member with that name to give the value to.
+
+**To fix it:** rename the token or the member, or add the member.
+
+## LPAD1004
+
+[Section titled “LPAD1004”](#lpad1004)
+
+**Error.** A member is marked `[ApiRoute]`, but the route of the operation has no token of its name.
+
+**To fix it:** add the token to the route, or remove `[ApiRoute]`.
+
+## LPAD1005
+
+[Section titled “LPAD1005”](#lpad1005)
+
+**Error.** A member that isn’t a single value or an array of them would be bound from the route or the query string, such as an object or a `List<int>`. GET and DELETE take every member from there.
+
+**To fix it:** use a verb with a body, use an array (`int[]`), mark the member `[ApiBody]`, or leave it out with `[ApiIgnore]`. See [binding](../../guides/api-generators/#binding-and-responses).
+
+## LPAD1006
+
+[Section titled “LPAD1006”](#lpad1006)
+
+**Error.** The server can’t build the request: a member is neither a parameter of its constructor nor settable.
+
+**To fix it:** add a `set` accessor or make the type a record. Where the request has no body, an `init` accessor or a constructor parameter is enough.
+
+## LPAD1007
+
+[Section titled “LPAD1007”](#lpad1007)
+
+**Error.** A member is bound from the route, the query string or a header, and its type can’t be read from text.
+
+**To fix it:** use a type that implements `IParsable<T>` or has a static `TryParse`, such as a [domain primitive](../../concepts/domain-primitives/), or send it in the body.
+
+## LPAD1008
+
+[Section titled “LPAD1008”](#lpad1008)
+
+**Error.** Two operations have the same verb and route, so ASP.NET Core couldn’t tell which one to call.
+
+**To fix it:** give one of them another `Route`, `Verb` or `Group`. See [names, groups and routes](../../guides/api-generators/#names-groups-and-routes).
+
+## LPAD1009
+
+[Section titled “LPAD1009”](#lpad1009)
+
+**Error.** Two GraphQL mutations have the same field name, on one host or on two.
+
+**To fix it:** name one of them with `[ApiOperation(GraphQLName = "...")]`, or list the operation once.
+
+## LPAD1010
+
+[Section titled “LPAD1010”](#lpad1010)
+
+**Error.** The generator writes members into an operation host, so the host has to be `partial`, and `static partial` for a Minimal API.
+
+**To fix it:** add the modifiers, which the code fix does, and move a host that is inside another type to the top level.
+
+## LPAD1014
+
+[Section titled “LPAD1014”](#lpad1014)
+
+**Warning.** A type is sent over code-first gRPC, and nothing says in which order its members are written.
+
+**To fix it:** mark it `[DataContract]` and its members `[DataMember(Order = 1)]` and up, or use `[ProtoContract]`.
+
+## LPAD1015
+
+[Section titled “LPAD1015”](#lpad1015)
+
+**Warning.** A GraphQL host lists an operation that answers a stream. A stream is no mutation, so it is skipped.
+
+**To fix it:** list it on a host of another transport.
+
+## LPAD1017
+
+[Section titled “LPAD1017”](#lpad1017)
+
+**Error.** Nothing says which transport the host is for, the project doesn’t reference the library of that transport, or the class is a GraphQL **query** host, which isn’t generated.
+
+**To fix it:** derive the class from `ControllerBase`, mark it `[ExtendObjectType("Mutation")]`, or name it as [operation hosts](../../guides/api-generators/#operation-hosts) lists, and reference the library the message names. Write queries [by hand](../../guides/api-generators/#graphql-mutations).
+
+## LPAD1019
+
+[Section titled “LPAD1019”](#lpad1019)
+
+**Error.** An operation that is a query is listed on a mutation host. An operation is a mutation unless its verb is GET.
+
+**To fix it:** mark a mutation `[ApiOperation(GraphQLOperation = GraphQLOperation.Mutation)]`, or remove it from the host: queries are [written by hand](../../guides/api-generators/#graphql-mutations).
+
+## LPAD1020
+
+[Section titled “LPAD1020”](#lpad1020)
+
+**Error.** The type an operation names as its `Input` can’t be turned into the request.
+
+**To fix it:** give it a public instance method `Create()` without parameters that returns the request.
+
+## LPAD1021
+
+[Section titled “LPAD1021”](#lpad1021)
+
+**Warning.** A setting of `[OperationHost]` does nothing on the transport of the host, such as `Group` where a `.proto` names the service.
+
+**To fix it:** remove the setting.
+
+## LPAD1023
+
+[Section titled “LPAD1023”](#lpad1023)
+
+**Warning.** A response marked `[Creates]` or `[Starts<T>]` is answered without a `Location`, as no operation the message names can be found for it, or one of its route values is missing.
+
+**To fix it:** list the operation that reads the resource on a host of the same transport, and give the response the members its route needs.
+
+## LPAD1024
+
+[Section titled “LPAD1024”](#lpad1024)
+
+**Warning.** A host takes its versions from the query string, and the project doesn’t reference the package that maps them.
+
+**To fix it:** reference `Asp.Versioning.Http` for a Minimal API, or `Asp.Versioning.Mvc` for controllers.
+
+## LPAD1025
+
+[Section titled “LPAD1025”](#lpad1025)
+
+**Error.** A patch handler implements `GetRequest` and has nothing to send the patched request with.
+
+**To fix it:** add a constructor parameter, field or property that is a Keryx `ISender`.
+
+## LPAD1026
+
+[Section titled “LPAD1026”](#lpad1026)
+
+**Error.** `HandlePatch` is written into the handler, and a type that contains the handler isn’t `partial`.
+
+**To fix it:** add `partial` to the type the message names.
+
+## LPAD1027
+
+[Section titled “LPAD1027”](#lpad1027)
+
+**Error.** `GetRequest` of a patch handler returns something else than the request it is about.
+
+**To fix it:** return `Task<TRequest>` or `ValueTask<TRequest>`.
+
+## LPAD1028
+
+[Section titled “LPAD1028”](#lpad1028)
+
+**Error.** A union response has a case besides its value case, and nothing says which status it is answered with.
+
+**To fix it:** name it so that it starts or ends with a [status name](../../guides/api-generators/#union-responses), or mark it `[ApiError(statusCode)]`.
+
+## LPAD1029
+
+[Section titled “LPAD1029”](#lpad1029)
+
+**Error.** A patch handler patches a type that isn’t a Keryx request with a response, so there is nothing to send the patched request as.
+
+**To fix it:** patch a request, or write the whole handler and apply the patch with `ApplyChanges`.
+
+## LPAD1030
+
+[Section titled “LPAD1030”](#lpad1030)
+
+**Warning.** A Minimal API endpoint, generated or written by you, or an event host reads or writes a type as JSON, or an endpoint maps a form to it, and no `JsonSerializerContext` declares it. LaunchPad never uses reflection for JSON. The message says what fails: that endpoint, every endpoint of the application, or the OpenAPI document that describes it. It also reports a handler that returns a stream, which can’t be written as JSON.
+
+**To fix it:** add `[JsonSerializable(typeof(...))]` to a context and chain the context, which the code fix does as far as it can. Return `TypedResults.Stream` for a stream. See [JSON and native AOT](../../guides/json-and-native-aot/).
+
+## LPAD1040
+
+[Section titled “LPAD1040”](#lpad1040)
+
+**Error.** A proto-first host lists an operation, and the service in the `.proto` has no rpc of that name.
+
+**To fix it:** rename the rpc, or name the operation after it with `[Operation<T>(Name = "...")]`.
+
+## LPAD1041
+
+[Section titled “LPAD1041”](#lpad1041)
+
+**Error.** A proto-first host maps its messages with ZeroAlloc.Mapping, which the project doesn’t reference.
+
+**To fix it:** add a `PackageReference` to `ZeroAlloc.Mapping`.
+
+## LPAD1042
+
+[Section titled “LPAD1042”](#lpad1042)
+
+**Error.** An operation doesn’t fit its rpc.
+
+**To fix it:** declare a unary rpc for an operation that answers once or not at all, and a server streaming rpc for a stream.
+
+## LPAD1043
+
+[Section titled “LPAD1043”](#lpad1043)
+
+**Error.** An operation needs a mapping between a proto message and one of your types that isn’t declared.
+
+**To fix it:** declare the `[Map]` the message shows on a static partial class of the project.
+
+## LPAD1044
+
+[Section titled “LPAD1044”](#lpad1044)
+
+**Error.** A mapping to a proto message only fills constructor parameters, and such a message has none, so it would stay empty.
+
+**To fix it:** declare the form that fills an existing object, which the message shows.
+
+## LPAD1045
+
+[Section titled “LPAD1045”](#lpad1045)
+
+**Error.** A request has validation rules, and its response has no case to answer the failures with. It doesn’t matter where the rules are declared: in attributes (where the request says `[Validate]`), in a `Validate` function or validator class, or for a type the request derives from. For a request of another project it is reported at the function that adds the rules.
+
+**To fix it:** make the response a union with an `UnprocessableEntity` or `Problem` case, or remove the rules. See [validation](../../guides/api-generators/#validation).
+
+## LPAD1046
+
+[Section titled “LPAD1046”](#lpad1046)
+
+**Error.** A member marked `[ETag]` or `[IfMatch]` has a type that can’t be an entity tag.
+
+**To fix it:** use a `string`, a `byte[]`, or a type that implements both `ISpanParsable<T>` and `ISpanFormattable`. An `[IfMatch]` member may also be a list or an array of one of these, whose items aren’t nullable.
+
+## LPAD1047
+
+[Section titled “LPAD1047”](#lpad1047)
+
+**Error.** A response is marked both `[Starts<T>]` (202, work that finishes later) and `[Creates]` (201, a resource that exists now).
+
+**To fix it:** keep the one that is true.
+
+## LPAD1048
+
+[Section titled “LPAD1048”](#lpad1048)
+
+**Error.** A member marked `[RetryAfter]` is no number of seconds.
+
+**To fix it:** make it an `int`, a `long` or a `TimeSpan`.
+
+## LPAD1049
+
+[Section titled “LPAD1049”](#lpad1049)
+
+**Error.** A member marked `[IdempotencyKey]` isn’t a string. The key is whatever text the caller sends.
+
+**To fix it:** make it a `string`.
+
+## LPAD1050
+
+[Section titled “LPAD1050”](#lpad1050)
+
+**Error.** A patch request has an `[IfMatch]` member, and the request it patches has none `HandlePatch` can give the entity tag to: none at all, one of another type, one that can’t be set, or one that must have a value where the patch’s may be null.
+
+**To fix it:** give the full request an `[IfMatch]` member of the same type that can be set. See [entity tags on a patch](../../guides/api-generators/#entity-tags-on-a-patch).
+
+## LPAD1051
+
+[Section titled “LPAD1051”](#lpad1051)
+
+**Error.** A request has an idempotency key, and its response can’t say that a key was sent again with a different request, or while the first one still runs.
+
+**To fix it:** make the response a union with `UnprocessableEntity` and `Conflict` cases, or with a `Problem` case. See [idempotency](../../guides/api-generators/#idempotency).
+
+## LPAD1052
+
+[Section titled “LPAD1052”](#lpad1052)
+
+**Error.** A request has `[Deprecated]`, which gives dates, and isn’t `[Obsolete]`, which is what deprecates its operation.
+
+**To fix it:** mark it `[Obsolete]` too.
+
+## LPAD1053
+
+[Section titled “LPAD1053”](#lpad1053)
+
+**Error.** A date of `[Deprecated]` isn’t a day, or the sunset comes before the deprecation.
+
+**To fix it:** write each date as `yyyy-MM-dd`, the sunset last.
+
+## LPAD1054
+
+[Section titled “LPAD1054”](#lpad1054)
+
+**Warning.** A host lists a request with `[Deprecated]`, and the server doesn’t reference the package that sends the `Deprecation`, `Sunset` and `Link` headers.
+
+**To fix it:** add a `PackageReference` to `Asp.Versioning.Http`.
+
+## LPAD1055
+
+[Section titled “LPAD1055”](#lpad1055)
+
+**Warning.** The action of a controller you wrote reads or writes a type no `JsonSerializerContext` declares. The action works, and the OpenAPI document that lists it answers 500.
+
+**To fix it:** add the type to a context, as for [LPAD1030](#lpad1030). The code fix does. See [controllers](../../guides/json-and-native-aot/#controllers).
+
+## LPAD1056
+
+[Section titled “LPAD1056”](#lpad1056)
+
+**Error.** An operation on a GraphQL host sets `AuthenticationSchemes`. A GraphQL request is authenticated once, before any of its fields.
+
+**To fix it:** put the schemes on the endpoint (`MapGraphQL().RequireAuthorization(...)`) and authorize the operation with `Policy` or `Roles`. See [authorization](../../guides/api-generators/#authorization).
+
+## LPAD1057
+
+[Section titled “LPAD1057”](#lpad1057)
+
+**Error.** `AllowAnonymous` stands beside `Policy`, `Roles` or `AuthenticationSchemes`, on the operation or its host, and would turn them off.
+
+**To fix it:** keep one of them.
+
+## LPAD1058
+
+[Section titled “LPAD1058”](#lpad1058)
+
+**Error.** An attribute on the class of a host, on a class a controller or gRPC service derives from, or on a `Configure{Operation}` method, says who may call, from where or how often, and the transport never reads it. No operation of the host is generated.
+
+**To fix it:** say it the way the message names, such as `RequireCors(...)` on what `Map{Host}()` returns. The table in [authorization](../../guides/api-generators/#authorization) has what each transport reads.
+
+## LPAD1059
+
+[Section titled “LPAD1059”](#lpad1059)
+
+**Error.** A setting says who may call an operation, where it is served, which document describes it or what a header is called, and it is blank or can’t be read. The generator can’t see a constant that another source generator writes, nor what a route attribute of your own says. A role or scheme with a comma in it is reported too.
+
+**To fix it:** write a literal or a constant declared in your own code, use ASP.NET Core’s `[Route]`, and name each role or scheme on its own.
+
+## LPAD1060
+
+[Section titled “LPAD1060”](#lpad1060)
+
+**Error.** An operation or its host lets anyone call, and the request has an access rule that would refuse them.
+
+**To fix it:** remove `AllowAnonymous`, or replace the rules of the request with `[AllowAnonymousRequest]`. See [authorization](../../concepts/authorization/).
+
+## LPAD1061
+
+[Section titled “LPAD1061”](#lpad1061)
+
+**Warning.** A library has a Minimal API or controller host and doesn’t reference OpenAPI, so no document describes the operations of that host. LaunchPad writes the descriptions into the project of the host. A test project is not reported.
+
+**To fix it:** reference `Rocket.Surgery.LaunchPad.OpenApi` in the library. If no document should have them, set `LaunchPadEnableOpenApi` to `false` there. See [OpenAPI documents](../../guides/api-generators/#openapi-documents).
+
+# Validation diagnostics
+
+> What LPAD3001 to LPAD3113 mean, which are about validation rules and the validators written from them.
+
+These are about LaunchPad’s [validation](../../concepts/validation/). The analyzers report LPAD3001 and LPAD3002. The generator reports the others, about rules it can’t write a validator for, or not all of it.
+
+| ID                    | Severity | What is wrong                                        |
+| --------------------- | -------- | ---------------------------------------------------- |
+| [LPAD3001](#lpad3001) | Warning  | A member has a type with rules                       |
+| [LPAD3002](#lpad3002) | Warning  | A rule is on a member of a type that isn’t validated |
+| [LPAD3101](#lpad3101) | Error    | A generic type has rules                             |
+| [LPAD3102](#lpad3102) | Error    | The validator can’t reach a type or a member         |
+| [LPAD3103](#lpad3103) | Error    | A rule doesn’t fit the type of its member            |
+| [LPAD3104](#lpad3104) | Warning  | A DataAnnotations attribute isn’t checked            |
+| [LPAD3105](#lpad3105) | Error    | The argument of a rule isn’t valid                   |
+| [LPAD3106](#lpad3106) | Error    | A nested member can’t be validated                   |
+| [LPAD3107](#lpad3107) | Error    | A `Validate` body does more than declare rules       |
+| [LPAD3108](#lpad3108) | Error    | A rule can’t be read                                 |
+| [LPAD3109](#lpad3109) | Error    | The type that declares rules isn’t partial           |
+| [LPAD3110](#lpad3110) | Error    | Rules can’t be declared for the type                 |
+| [LPAD3111](#lpad3111) | Error    | An argument has to be a constant                     |
+| [LPAD3112](#lpad3112) | Warning  | The rules of a copied member are left behind         |
+| [LPAD3113](#lpad3113) | Warning  | A pattern isn’t published                            |
+
+## LPAD3001
+
+[Section titled “LPAD3001”](#lpad3001)
+
+**Warning.** A type with rules has a member whose own type has rules, and nothing says whether they are checked. They aren’t.
+
+**To fix it:** add `[ValidateNested]` to check them, or `[SkipValidation]` to say that it is meant. There is a code fix for each.
+
+## LPAD3002
+
+[Section titled “LPAD3002”](#lpad3002)
+
+**Warning.** A member has one of LaunchPad’s rule attributes, and its type doesn’t say `[Validate]`, so nothing checks the rule.
+
+**To fix it:** add `[Validate]` to the type. The code fix does.
+
+## LPAD3101
+
+[Section titled “LPAD3101”](#lpad3101)
+
+**Error.** A type with rules is generic or inside a generic type, which no validator is written for yet.
+
+**To fix it:** declare the rules on a type that isn’t generic.
+
+## LPAD3102
+
+[Section titled “LPAD3102”](#lpad3102)
+
+**Error.** The validator is a class of its own, and the type, a type that contains it, or a member that has a rule or that a rule names is private or protected.
+
+**To fix it:** make it `internal` or `public`.
+
+## LPAD3103
+
+[Section titled “LPAD3103”](#lpad3103)
+
+**Error.** A rule can’t check a value of the member’s type, such as a length on a number.
+
+**To fix it:** use a rule for the type. The message says what this one takes.
+
+## LPAD3104
+
+[Section titled “LPAD3104”](#lpad3104)
+
+**Warning.** A `System.ComponentModel.DataAnnotations` attribute, or a setting of one, isn’t compiled into the validator, so it isn’t checked.
+
+**To fix it:** use a rule of LaunchPad’s, or write the check with `Must` in a `Validate` function.
+
+## LPAD3105
+
+[Section titled “LPAD3105”](#lpad3105)
+
+**Error.** An argument of a rule attribute can’t be used: it names no other member, can’t be read as the member’s type, or is missing.
+
+**To fix it:** correct the argument. The message says what is wrong.
+
+## LPAD3106
+
+[Section titled “LPAD3106”](#lpad3106)
+
+**Error.** A member says `[ValidateNested]` or `[ValidateWith<T>]`, and its type is none a validator is written for, such as a simple value, an enum or a type parameter.
+
+**To fix it:** remove the attribute.
+
+## LPAD3107
+
+[Section titled “LPAD3107”](#lpad3107)
+
+**Error.** A `Validate` body is read at build time and never runs, so it can hold nothing but calls on its builder.
+
+**To fix it:** move the code into a `Must` or `When` lambda, which does run.
+
+## LPAD3108
+
+[Section titled “LPAD3108”](#lpad3108)
+
+**Error.** A call on the builder isn’t one the generator understands, such as one that is not written as a chain that starts with the builder.
+
+**To fix it:** write it as the message says.
+
+## LPAD3109
+
+[Section titled “LPAD3109”](#lpad3109)
+
+**Error.** The rules of a `Validate` function or a class validator are written into the type that has it, which isn’t `partial`, is generic or can’t be reached.
+
+**To fix it:** make it `partial`, `public` or `internal`, and not generic.
+
+## LPAD3110
+
+[Section titled “LPAD3110”](#lpad3110)
+
+**Error.** A `Validate` function is for a type that no validator is written for, such as a type parameter, an enum or a `Received<TEvent>` request.
+
+**To fix it:** declare the rules for the type that has the values. For a received event that is the event.
+
+## LPAD3111
+
+[Section titled “LPAD3111”](#lpad3111)
+
+**Error.** An argument is written into the validator when the project is built, and its value isn’t known then.
+
+**To fix it:** use a literal or a `const`.
+
+## LPAD3112
+
+[Section titled “LPAD3112”](#lpad3112)
+
+**Warning.** `[InheritFrom]` or `Include<T>()` copies a member whose rules can’t be checked for the type that takes it.
+
+**To fix it:** declare them for that type, or leave the member out.
+
+## LPAD3113
+
+[Section titled “LPAD3113”](#lpad3113)
+
+**Warning.** A pattern can’t be said in ECMA-262, which the published documents use, so they leave it out. The value is still checked.
+
+**To fix it:** write the pattern with what both have. A `[GeneratedRegex]` passed to `Matches` isn’t published either, but says that you mean it. See [patterns](../../concepts/validation/#patterns).
+
 # Getting Started
 
 > Build an application with the LaunchPad SDK, from an empty project to one that applies LaunchPad's Joints.
@@ -3361,7 +4490,7 @@ public static partial class FleetEndpoints
 | On `[Operation<T>]`                                          | Effect                                                                                      |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
 | `Route`, `Verb`, `Name`                                      | Override the path, verb and endpoint name.                                                  |
-| `Summary`, `Description`, `Tags`                             | OpenAPI metadata.                                                                           |
+| `Summary`, `Description`, `Tags`                             | OpenAPI metadata. The summary and description also describe a GraphQL field.                |
 | `Policy`, `Roles`, `AuthenticationSchemes`, `AllowAnonymous` | Who may call the operation, on every transport (see [authorization](#authorization)).       |
 | `Input`                                                      | Bind a transport-specific input type and convert it with its `Create()` (LPAD1020).         |
 | `Version`                                                    | The API version of the operation, overriding the host’s (see below).                        |
@@ -3651,7 +4780,8 @@ builder.Services.AddGraphQLServer().AddQueryType().AddMutationType().AddRocketMu
 * A void operation answers `Boolean!` (`true`). A stream isn’t a mutation (LPAD1015, skipped).
 * An operation is a mutation unless its verb is GET; one inferred as a query on a mutation host is LPAD1019. Set `[ApiOperation(GraphQLOperation = GraphQLOperation.Mutation)]` to keep it.
 * `Input` types work as on HTTP. An input implementing LaunchPad’s `IOptionalTracking<TRequest>` gets its `Create()` from another generator, which counts.
-* The summary (or XML documentation) is the field’s description; `Policy`, `Roles` and `AllowAnonymous` become HotChocolate authorization, and `AuthenticationSchemes` is LPAD1056 (see [authorization](#authorization)).
+* The field’s description is the operation’s summary followed by its description, or whichever of the two there is. They come from the same places as those of an OpenAPI operation.
+* `Policy`, `Roles` and `AllowAnonymous` become HotChocolate authorization, and `AuthenticationSchemes` is LPAD1056 (see [authorization](#authorization)).
 * A request with [access rules](../../concepts/authorization/#graphql) puts HotChocolate’s `@requiresScopes` or `@authenticated` on its field.
 
 **Queries aren’t generated.** They usually return `IQueryable` with paging, filtering and projections, which a mediator response can’t; a `*Queries` host is LPAD1017. Write queries by hand.
@@ -3664,6 +4794,7 @@ builder.Services.AddGraphQLServer().AddQueryType().AddMutationType().AddRocketMu
 * GET and DELETE take the other members from the query string; complex members there are LPAD1005. POST, PUT and PATCH take the whole request as the JSON body, and route values are applied on top (`request with { Id = id }` for records).
 * Route, query and header values must be parsable: primitives, enums, `Guid`, date and time types, or anything with `IParsable<T>` or a static `TryParse` (LPAD1007). [Domain primitives](../../concepts/domain-primitives/) of one value, strong IDs among them, and smart enums implement `IParsable<T>`, so they bind. A type may implement the interface explicitly, as `bool` and `char` do.
 * `[ApiQuery]`, `[ApiHeader]`, `[IfMatch]` (see [optimistic concurrency](#optimistic-concurrency)), `[ApiBody]`, `[ApiService]` and `[ApiIgnore]` on a member override the defaults; ASP.NET Core’s `[FromRoute]` and friends are honoured too. The `Name` of the attribute that binds a member is its name on the wire, whatever name another attribute, such as `[Display]`, gives it.
+* gRPC and GraphQL carry the request as one value, so `[ApiRoute]`, `[ApiQuery]`, `[ApiHeader]`, `[ApiBody]` and ASP.NET Core’s `[FromRoute]` and friends have no effect there, and one request can be served over HTTP and over them. A member with `[IfMatch]` or `[IdempotencyKey]` is sent like any other, and means the same to the handler.
 
 | Response              | Server answers                                                                       |
 | --------------------- | ------------------------------------------------------------------------------------ |
@@ -4564,56 +5695,7 @@ LaunchPad’s nested `X.Request` types share a simple name, so each `[JsonSerial
 
 [Section titled “Diagnostics”](#diagnostics)
 
-| ID       | Severity | Meaning                                                                                                    |
-| -------- | -------- | ---------------------------------------------------------------------------------------------------------- |
-| LPAD1001 | Error    | The type isn’t a Keryx request: it implements none of `IRequest<T>`, `IRequest`, `IStreamRequest<T>`.      |
-| LPAD1002 | Error    | The host’s project doesn’t reference Keryx.                                                                |
-| LPAD1003 | Error    | A route token has no matching member.                                                                      |
-| LPAD1004 | Error    | An `[ApiRoute]` member isn’t in the route.                                                                 |
-| LPAD1005 | Error    | A complex member is bound from the route or query string.                                                  |
-| LPAD1006 | Error    | The request can’t be built from the bound values.                                                          |
-| LPAD1007 | Error    | A route, query or header member isn’t parsable.                                                            |
-| LPAD1008 | Error    | Two operations share a verb and route.                                                                     |
-| LPAD1009 | Error    | A GraphQL field is declared on two mutation hosts.                                                         |
-| LPAD1010 | Error    | The host isn’t `partial` (Minimal API: `static partial`). Has a code fix.                                  |
-| LPAD1014 | Warning  | A gRPC request or response has no `[DataContract]` or `[ProtoContract]`.                                   |
-| LPAD1015 | Warning  | A stream operation on a GraphQL host is skipped.                                                           |
-| LPAD1017 | Error    | The host’s transport can’t be inferred, or its library isn’t referenced.                                   |
-| LPAD1019 | Error    | A query operation is listed on a mutation host.                                                            |
-| LPAD1020 | Error    | An `Input` type has no parameterless `Create()` returning the request.                                     |
-| LPAD1021 | Warning  | An `[OperationHost]` setting doesn’t apply to the host’s transport.                                        |
-| LPAD1023 | Warning  | A `[Creates]` or `[Starts<T>]` response has no reachable location target; it answers without a `Location`. |
-| LPAD1024 | Warning  | A host with `VersionInQueryString` lacks the Asp.Versioning package for its transport.                     |
-| LPAD1025 | Error    | A patch handler has no constructor parameter, field or property that is a Keryx `ISender`.                 |
-| LPAD1026 | Error    | A patch handler is nested in a type that isn’t `partial`.                                                  |
-| LPAD1027 | Error    | A patch handler’s `GetRequest` doesn’t return `Task<TRequest>` or `ValueTask<TRequest>`.                   |
-| LPAD1028 | Error    | A union has a case besides its value case that has no status: no name rule and no `[ApiError]`.            |
-| LPAD1029 | Error    | A patch handler patches a type that isn’t a Keryx request with a response.                                 |
-| LPAD1030 | Warning  | A Minimal API body or response type, or a form mapped to an object, no `JsonSerializerContext` declares.   |
-| LPAD1040 | Error    | A proto-first host lists an operation its service base has no rpc for.                                     |
-| LPAD1041 | Error    | A proto-first host is in a project that doesn’t reference ZeroAlloc.Mapping.                               |
-| LPAD1042 | Error    | An operation doesn’t fit its rpc: unary to unary, stream to server streaming.                              |
-| LPAD1043 | Error    | A mapping a proto-first operation needs isn’t declared; the message names the `[Map]` to add.              |
-| LPAD1044 | Error    | A mapping to a proto message has no update-in-place form, so the message would stay empty.                 |
-| LPAD1045 | Error    | The response of a request with rules isn’t a union with an `UnprocessableEntity` (or `Problem`) case.      |
-| LPAD1046 | Error    | An `[ETag]` or `[IfMatch]` member has a type no entity tag, or list of them for `[IfMatch]`, is read as.   |
-| LPAD1047 | Error    | A response is marked both `[Starts<T>]` and `[Creates]`.                                                   |
-| LPAD1048 | Error    | A `[RetryAfter]` member is neither a whole number of seconds nor a `TimeSpan`.                             |
-| LPAD1049 | Error    | An `[IdempotencyKey]` member isn’t a string.                                                               |
-| LPAD1050 | Error    | A patch request’s `[IfMatch]` member has no `[IfMatch]` member of its type on the request it patches.      |
-| LPAD1051 | Error    | An `[IdempotencyKey]` request’s response can’t carry `UnprocessableEntity` and `Conflict`.                 |
-| LPAD1052 | Error    | A request with `[Deprecated]` isn’t `[Obsolete]`.                                                          |
-| LPAD1053 | Error    | A `[Deprecated]` date isn’t a day (`yyyy-MM-dd`), or its sunset comes before its deprecation.              |
-| LPAD1054 | Warning  | A `[Deprecated]` request is on an HTTP host whose server doesn’t reference `Asp.Versioning.Http`.          |
-| LPAD1055 | Warning  | No JSON context declares a body or response type of a hand-written controller’s action.                    |
-| LPAD1056 | Error    | An operation sets `AuthenticationSchemes` on a GraphQL host, which can’t enforce it.                       |
-| LPAD1057 | Error    | An operation sets `Policy`, `Roles` or `AuthenticationSchemes`, but it or its host allows anyone.          |
-| LPAD1058 | Error    | An attribute on a host’s class limits who may call it, but its transport never reads it.                   |
-| LPAD1059 | Error    | An authorization setting is blank, or it, a route, an audience or a header’s name can’t be read.           |
-| LPAD1060 | Error    | An operation or its host allows anyone, but its request has an access rule.                                |
-| LPAD1061 | Warning  | A library with a Minimal API or controller host doesn’t reference OpenAPI, so no document describes it.    |
-
-LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed, and LPAD1016 to the support for other mediators. The IDs aren’t reused.
+[Operations](../../diagnostics/operations/) has every diagnostic from LPAD1001 to LPAD1061, with what is wrong and how to fix it.
 
 ## Limitations
 

@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Authorization
 
 - Package: `Rocket.Surgery.LaunchPad.Authorization`
-- Version: `2.0.1-beta.721`
+- Version: `2.0.1-beta.735`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.b4e4a20ca9a0be03694e039be1f4adc79db64726/foundation/src/Authorization)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.2b52b3069afe672e43bc9aa68ec1b18f52999bdf/foundation/src/Authorization)
 - NuGet: [Rocket.Surgery.LaunchPad.Authorization](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Authorization)
 
 ## Namespaces
@@ -20,9 +20,9 @@
 - [CallerServiceScopeExtensions](/LaunchPad/api/rocket.surgery.launchpad.authorization/callerservicescopeextensions.md) -- `class` `static` -- Opens a service scope with the caller of another one.
 - [IAuthorizationRefusal<TResponse>](/LaunchPad/api/rocket.surgery.launchpad.authorization/iauthorizationrefusal-1.md) -- `interface` -- Makes the response that refuses a request: its `Foundation.Unauthorized` or its `Foundation.Forbidden` case. Without one registered for a response, a refusal throws `Foundation.NotAuthenticatedException` or `Foundation.NotAuthorizedException`.
 - [ICallerProvider](/LaunchPad/api/rocket.surgery.launchpad.authorization/icallerprovider.md) -- `interface` -- Says who the caller of its service scope is. LaunchPad asks it for every request that is sent in the scope, open ones too, and remembers nothing, so a caller that changes within the scope is seen.
-- [Request](/LaunchPad/api/rocket.surgery.launchpad.authorization/rocket.surgery.launchpad.authorization.request.md) -- `struct` `readonly` -- The request.
-- [Request](/LaunchPad/api/rocket.surgery.launchpad.authorization/rocket.surgery.launchpad.authorization.request.md) -- `struct` `readonly` -- The request.
-- [Request](/LaunchPad/api/rocket.surgery.launchpad.authorization/rocket.surgery.launchpad.authorization.request.md) -- `struct` `readonly` -- The request.
+- [Request](/LaunchPad/api/rocket.surgery.launchpad.authorization/rocket.surgery.launchpad.authorization.authorizationprobes.streamed.request.md) -- `struct` `readonly` -- The request.
+- [Request](/LaunchPad/api/rocket.surgery.launchpad.authorization/rocket.surgery.launchpad.authorization.authorizationprobes.withoutresponse.request.md) -- `struct` `readonly` -- The request.
+- [Request](/LaunchPad/api/rocket.surgery.launchpad.authorization/rocket.surgery.launchpad.authorization.authorizationprobes.withresponse.request.md) -- `struct` `readonly` -- The request.
 - [RequireAnyScopeAttribute](/LaunchPad/api/rocket.surgery.launchpad.authorization/requireanyscopeattribute.md) -- `class` `sealed` -- Only a caller with at least one of the scopes it names may send the request.
 - [RequirePolicyAttribute](/LaunchPad/api/rocket.surgery.launchpad.authorization/requirepolicyattribute.md) -- `class` `sealed` -- Only a caller who passes the ASP.NET Core policy of this name may send the request.
 - [RequireScopeAttribute](/LaunchPad/api/rocket.surgery.launchpad.authorization/requirescopeattribute.md) -- `class` `sealed` -- Only a caller with every scope it names may send the request.
