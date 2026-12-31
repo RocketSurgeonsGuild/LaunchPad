@@ -104,11 +104,17 @@ public class InboxTests(TestDatabase database) : InboxTest(database)
     [Test]
     public async Task Should_Tell_Events_Apart()
     {
-        using var host = Build(services => services.AddInboxEvent<LaunchContext, Launched>("audit", nameof(Launched)));
+        using var host = Build(
+            services => services
+                       .AddInboxEvent<LaunchContext, Launched>("audit", nameof(Launched))
+                       // Its name and that of the event together have the same letters as those above.
+                       .AddInboxEvent<LaunchContext, Launched>("auditLaun", "ched")
+                       .AddInboxEvent<LaunchContext, Launched>("audi", "tLaunched")
+        );
         var longest = new string('x', 10_000);
         (string Id, string? Source, string Subscription)[] events =
         [
-            ("1", Source, Control), ("1", Source, "audit"), ("1", null, Control), ("1", "", Control), ("1", "/mission.control", Control), ("a", Source, Control), ("A", Source, Control),
+            ("1", Source, Control), ("1", Source, "audit"), ("1", Source, "auditLaun"), ("1", Source, "audi"), ("1", null, Control), ("1", "", Control), ("1", "/mission.control", Control), ("a", Source, Control), ("A", Source, Control),
             // The same letters in other places.
             ("b", $"{Source}a", Control), ("ab", Source, Control),
             // More than an index of PostgreSQL takes, and a character its text can't have.
