@@ -6,4 +6,6 @@
     <ItemGroup>
         <ProjectReference Include="..\..\src\Events\Rocket.Surgery.LaunchPad.Events.csproj" />
     </ItemGroup>
+    <ItemGroup>
+    </ItemGroup>
 </Project>

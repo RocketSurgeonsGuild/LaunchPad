@@ -131,13 +131,13 @@
     "lines": 81,
     "branches": 65
   },
+  "Rocket.Surgery.LaunchPad.Spatial.StrawberryShake": {
+    "lines": 35,
+    "branches": 20
+  },
   "Rocket.Surgery.LaunchPad.StrawberryShake": {
     "lines": 77,
     "branches": 0
-  },
-  "Rocket.Surgery.LaunchPad.StrawberryShake.Spatial": {
-    "lines": 35,
-    "branches": 20
   },
   "Rocket.Surgery.LaunchPad.Validation.AspNetCore": {
     "lines": 97,

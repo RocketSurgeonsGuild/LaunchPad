@@ -6,6 +6,8 @@ The alternative was one package per technology that ships its integration code a
 
 The consequence is many small packages; the SDK hides that count from applications.
 
+A technology that `PackageRules` in `foundation/test/Repository.Tests` lists, such as Entity Framework Core or HotChocolate, comes only with a package that has it in its name. `PackageArchitectureTests` fails for any other that brings it.
+
 ## Amendment (2026-11-08): the API generators are one package
 
 Superseded by [ADR 0004](0004-one-generator-assembly.md): the API generators are still one assembly, but it is `Rocket.Surgery.LaunchPad.Analyzers`, packed into `Rocket.Surgery.LaunchPad.Foundation`, and the `Rocket.Surgery.LaunchPad.Api` package no longer exists. The text below is kept as it was decided.

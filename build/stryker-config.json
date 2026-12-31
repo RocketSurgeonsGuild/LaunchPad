@@ -1,0 +1,6 @@
+{
+  "stryker-config": {
+    "break-on-initial-test-failure": true,
+    "ignore-methods": ["ConfigureAwait", "ArgumentNullException.ThrowIfNull", "*Exception.ctor"]
+  }
+}
