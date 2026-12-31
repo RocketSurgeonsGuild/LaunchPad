@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (4,25)-(4,66),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4002,
       MessageFormat: {0} {1} its events over {2}, which needs a PackageReference to {3},
       Message: LaunchEvents sends its events over Azure Service Bus, which needs a PackageReference to Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus,
       Category: LaunchPad.Events
@@ -16,6 +17,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (4,25)-(4,66),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4002,
       MessageFormat: {0} {1} its events over {2}, which needs a PackageReference to {3},
       Message: LaunchEvents sends its events over Azure Service Bus, which needs a PackageReference to Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework,
       Category: LaunchPad.Events

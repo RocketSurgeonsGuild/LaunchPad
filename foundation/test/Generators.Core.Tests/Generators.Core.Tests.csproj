@@ -17,6 +17,8 @@
         <ProjectReference Include="$(EventingSource)Events.Producers.EntityFramework/Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.csproj" />
         <ProjectReference Include="$(FoundationSource)Primitives/Rocket.Surgery.LaunchPad.Primitives.csproj" />
         <ProjectReference Include="$(FoundationSource)Primitives.Analyzers/Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj" />
+        <!-- Repository: where the files of the repository are. -->
+        <ProjectReference Include="../Builds.TestSupport/Builds.TestSupport.csproj" />
         <ProjectReference Include="../Generators.TestSupport/Generators.TestSupport.csproj" />
         <Using Include="Generators.TestSupport" />
     </ItemGroup>

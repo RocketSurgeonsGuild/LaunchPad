@@ -17,7 +17,8 @@ internal static class EventDiagnostics
         "{0} is an event host, so it must be a top-level static partial class without type parameters: the generator writes its members",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4001")
     );
 
     public static readonly DiagnosticDescriptor PackageNotReferenced = new(
@@ -26,7 +27,8 @@ internal static class EventDiagnostics
         "{0} {1} its events over {2}, which needs a PackageReference to {3}",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4002")
     );
 
     public static readonly DiagnosticDescriptor EventListedTwice = new(
@@ -35,7 +37,8 @@ internal static class EventDiagnostics
         "{0} lists {1} twice, but {2}",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4003")
     );
 
     public static readonly DiagnosticDescriptor EventNameNotValid = new(
@@ -44,7 +47,8 @@ internal static class EventDiagnostics
         "{0} lists {1}, whose name on the wire is '{2}'; a name has letters (A-Z), digits, '.', '_' and '-' only, and is not 'open' or 'error', which a browser's EventSource raises itself; name the event with [Event(Name = \"...\")] on its type",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4004")
     );
 
     public static readonly DiagnosticDescriptor EventNameNotUnique = new(
@@ -53,7 +57,8 @@ internal static class EventDiagnostics
         "{0} lists {1} and {2}, which are both named '{3}' on the wire, so a client can't tell them apart; name one of them with [Event(Name = \"...\")] on its type",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4005")
     );
 
     public static readonly DiagnosticDescriptor TypeNotAnEvent = new(
@@ -62,7 +67,8 @@ internal static class EventDiagnostics
         "{0} lists {1}, which can't be an event: {2}; an event is a class, record, struct, union or interface of its own that the host can name",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4006")
     );
 
     public static readonly DiagnosticDescriptor VersionNotValid = new(
@@ -71,7 +77,8 @@ internal static class EventDiagnostics
         "{0} lists {1} with the version '{2}'; a version is a number like \"2\" or \"2.1\", or a date like \"2024-12-01\", with an optional status like \"2.1-beta\"",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4007")
     );
 
     public static readonly DiagnosticDescriptor DuplicateRoute = new(
@@ -80,7 +87,8 @@ internal static class EventDiagnostics
         "{0} and {1} are both mapped to GET {2}; give one of them another Group or RoutePrefix in its [EventHost]",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4008")
     );
 
     public static readonly DiagnosticDescriptor HostSendsNothing = new(
@@ -89,7 +97,8 @@ internal static class EventDiagnostics
         "{0} {1}, so it does nothing; an event host has an [EventHost], and a [Sends<T>] or [Receives<T>] for each of its events",
         Category,
         DiagnosticSeverity.Warning,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4009")
     );
 
     public static readonly DiagnosticDescriptor AnonymousWithAuthorization = new(
@@ -98,7 +107,8 @@ internal static class EventDiagnostics
         "{0} sets AllowAnonymous together with {1}; keep one of them, as AllowAnonymous turns every other authorization setting off",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4010")
     );
 
     // LPAD4011 and LPAD4012: the host is not generated either, so it never lets in more clients than it says, even where the error is turned off.
@@ -109,7 +119,8 @@ internal static class EventDiagnostics
         "[{0}] on {1} has no effect, as ASP.NET Core never sees the class of an event host; {2}",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4011")
     );
 
     public static readonly DiagnosticDescriptor SettingNotReadable = new(
@@ -118,7 +129,8 @@ internal static class EventDiagnostics
         "{0} sets {1}, but {2}",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4012")
     );
 
     public static readonly DiagnosticDescriptor EventNameDiffersOnlyInCase = new(
@@ -127,7 +139,8 @@ internal static class EventDiagnostics
         "{0} lists {1} and {2}, which are named '{3}' and '{4}' on the wire, but SignalR's clients ignore case, so they can't tell them apart; name one of them with [Event(Name = \"...\")] on its type",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4020")
     );
 
     // LPAD4030 and up: the event hosts over a broker.
@@ -137,7 +150,8 @@ internal static class EventDiagnostics
         "{0} keeps its events in the outbox of a DbContext until they are sent, but {1}; name the one the application saves its changes with: [EventHost(..., DbContext = typeof(...))]",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4030")
     );
 
     public static readonly DiagnosticDescriptor NotADbContext = new(
@@ -146,7 +160,8 @@ internal static class EventDiagnostics
         "{0} names {1} as its DbContext, which is not a DbContext the application can have: a class derived from Microsoft.EntityFrameworkCore.DbContext that isn't abstract and that the host can name",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4031")
     );
 
     public static readonly DiagnosticDescriptor TopicNameNotValid = new(
@@ -155,7 +170,8 @@ internal static class EventDiagnostics
         "{0} lists {1}, whose name '{2}' can't be the name of its topic: a topic's name starts and ends with a letter or a digit and has 260 characters at most; name the event with [Event(Name = \"...\")] on its type",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4032")
     );
 
     public static readonly DiagnosticDescriptor DuplicateTopic = new(
@@ -164,7 +180,8 @@ internal static class EventDiagnostics
         "{0} on {1} and {2} on {3} are both {4} the topic '{5}', whose name ignores case, but every event has a topic of its own; list an event on one host, and name different events differently with [Event(Name = \"...\")] on their types",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4033")
     );
 
     public static readonly DiagnosticDescriptor SettingNotUsed = new(
@@ -173,7 +190,8 @@ internal static class EventDiagnostics
         "{0} sets {1}, which does nothing {2}; remove it",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4034")
     );
 
     // LPAD4036 and up: the events a host receives.
@@ -183,7 +201,8 @@ internal static class EventDiagnostics
         "{0} receives {1}, but {2}; derive the one request its handler takes: public sealed record Message({1} Event) : Received<{1}>(Event)",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4036")
     );
 
     public static readonly DiagnosticDescriptor ReceivedRequestNotUnique = new(
@@ -192,7 +211,8 @@ internal static class EventDiagnostics
         "{0} receives {1}, but several requests are derived from Received<{1}>: {2}; keep one, as an event is handed to one handler",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4037")
     );
 
     public static readonly DiagnosticDescriptor SubscriptionNotValid = new(
@@ -201,7 +221,8 @@ internal static class EventDiagnostics
         "{0} receives events, but {1}; name the application's own with [EventHost(..., Subscription = \"...\")], which starts and ends with a letter or a digit, has letters (A-Z), digits, '.', '_' and '-' only and 50 characters at most",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4038")
     );
 
     public static readonly DiagnosticDescriptor TransportReceivesNothing = new(
@@ -210,7 +231,8 @@ internal static class EventDiagnostics
         "{0} lists {1} with [Receives<T>], but its transport only sends events to clients; list it on an event host over a broker: [EventHost(EventTransport.AzureServiceBus, Subscription = \"...\")]",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4039")
     );
 
     // LPAD4040 and up: the inbox of a host that receives events.
@@ -220,7 +242,8 @@ internal static class EventDiagnostics
         "{0} records each event it receives in the inbox of a DbContext, so that it is handled once, but {1}; name the one its handlers save their changes with: [EventHost(..., DbContext = typeof(...))], or turn the inbox off with Inbox = false if every handler is safe to run twice for one event",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4040")
     );
 
     public static readonly DiagnosticDescriptor InboxPackageNotReferenced = new(
@@ -229,6 +252,7 @@ internal static class EventDiagnostics
         "{0} records each event it receives in the inbox of a DbContext, so that it is handled once, which needs a PackageReference to {1}; turn the inbox off with Inbox = false if every handler is safe to run twice for one event",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4041")
     );
 }

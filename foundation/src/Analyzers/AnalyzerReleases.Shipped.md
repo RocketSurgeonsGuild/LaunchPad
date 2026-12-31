@@ -7,6 +7,57 @@
 
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
+LPAD0001 | LaunchPad | Error | GeneratorDiagnostics
+LPAD0002 | LaunchPad | Warning | GeneratorDiagnostics
+LPAD0005 | LaunchPad | Error | GeneratorDiagnostics
+LPAD0009 | LaunchPad | Error | GeneratorDiagnostics
+LPAD1001 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1002 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1003 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1004 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1005 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1006 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1007 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1008 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1009 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1010 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1014 | LaunchPad.Api | Warning | ApiDiagnostics
+LPAD1015 | LaunchPad.Api | Warning | ApiDiagnostics
+LPAD1017 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1019 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1020 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1021 | LaunchPad.Api | Warning | ApiDiagnostics
+LPAD1023 | LaunchPad.Api | Warning | ApiDiagnostics
+LPAD1024 | LaunchPad.Api | Warning | ApiDiagnostics
+LPAD1025 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1026 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1027 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1028 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1029 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1030 | LaunchPad.Api | Warning | ApiDiagnostics
+LPAD1040 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1041 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1042 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1043 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1044 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1045 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1046 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1047 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1048 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1049 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1050 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1051 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1052 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1053 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1054 | LaunchPad.Api | Warning | ApiDiagnostics
+LPAD1055 | LaunchPad.Api | Warning | ApiDiagnostics
+LPAD1056 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1057 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1058 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1059 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1060 | LaunchPad.Api | Error | ApiDiagnostics
+LPAD1061 | LaunchPad.Api | Warning | ApiDiagnostics
+LPAD2024 | LaunchPad.Primitives.Usage | Error | PrimitivesReferenceAnalyzer
 LPAD3001 | LaunchPad.Validation | Warning | NestedValidationAnalyzer, a member whose type has rules says neither [ValidateNested] nor [SkipValidation]
 LPAD3002 | LaunchPad.Validation | Warning | ValidateAnalyzer, a member carries a LaunchPad rule attribute and its type does not say [Validate]
 LPAD3101 | LaunchPad.Validation | Error | ValidatorGenerator, a generic type can't be validated yet

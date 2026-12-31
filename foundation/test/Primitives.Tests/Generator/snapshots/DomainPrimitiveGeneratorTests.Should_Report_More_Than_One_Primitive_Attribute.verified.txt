@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (6,38)-(6,45),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2102,
       MessageFormat: {0} has more than one primitive attribute ({1}); a domain primitive has exactly one kind,
       Message: Contact has more than one primitive attribute (Email, Slug); a domain primitive has exactly one kind,
       Category: LaunchPad.Primitives
@@ -19,6 +20,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (6,38)-(6,45),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2102,
         MessageFormat: {0} has more than one primitive attribute ({1}); a domain primitive has exactly one kind,
         Message: Contact has more than one primitive attribute (Email, Slug); a domain primitive has exactly one kind,
         Category: LaunchPad.Primitives

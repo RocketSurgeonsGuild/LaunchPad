@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (12,38)-(12,46),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2103,
       MessageFormat: {0}: {1},
       Message: LegacyId: GuidVersion applies only to a strong ID of a Guid,
       Category: LaunchPad.Primitives
@@ -16,6 +17,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (15,38)-(15,42),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2103,
       MessageFormat: {0}: {1},
       Message: Stay: [DateRange]'s Kind is DateOnly or LocalDate,
       Category: LaunchPad.Primitives
@@ -26,6 +28,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (20,42)-(20,48),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2103,
       MessageFormat: {0}: {1},
       Message: Amount: a [Money] can't be named Amount, the name of one of its values,
       Category: LaunchPad.Primitives
@@ -36,6 +39,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (26,33)-(26,39),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2103,
       MessageFormat: {0}: {1},
       Message: PageId: a domain primitive can't be nested in a generic type (Page),
       Category: LaunchPad.Primitives
@@ -46,6 +50,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (6,38)-(6,42),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2103,
       MessageFormat: {0}: {1},
       Message: Born: [BirthDate] is a date: its Kind is DateOnly or LocalDate,
       Category: LaunchPad.Primitives
@@ -56,6 +61,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (9,38)-(9,45),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2103,
       MessageFormat: {0}: {1},
       Message: OrderId: GuidVersion is 4 or 7, not 5,
       Category: LaunchPad.Primitives
@@ -69,6 +75,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (12,38)-(12,46),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2103,
         MessageFormat: {0}: {1},
         Message: LegacyId: GuidVersion applies only to a strong ID of a Guid,
         Category: LaunchPad.Primitives
@@ -79,6 +86,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (15,38)-(15,42),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2103,
         MessageFormat: {0}: {1},
         Message: Stay: [DateRange]'s Kind is DateOnly or LocalDate,
         Category: LaunchPad.Primitives
@@ -89,6 +97,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (20,42)-(20,48),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2103,
         MessageFormat: {0}: {1},
         Message: Amount: a [Money] can't be named Amount, the name of one of its values,
         Category: LaunchPad.Primitives
@@ -99,6 +108,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (26,33)-(26,39),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2103,
         MessageFormat: {0}: {1},
         Message: PageId: a domain primitive can't be nested in a generic type (Page),
         Category: LaunchPad.Primitives
@@ -109,6 +119,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (6,38)-(6,42),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2103,
         MessageFormat: {0}: {1},
         Message: Born: [BirthDate] is a date: its Kind is DateOnly or LocalDate,
         Category: LaunchPad.Primitives
@@ -119,6 +130,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (9,38)-(9,45),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2103,
         MessageFormat: {0}: {1},
         Message: OrderId: GuidVersion is 4 or 7, not 5,
         Category: LaunchPad.Primitives

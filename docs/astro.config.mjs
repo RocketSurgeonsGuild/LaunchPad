@@ -65,6 +65,12 @@ export default defineConfig({
                             items: [{ autogenerate: { directory: "concepts" } }],
                         },
                         {
+                            label: "Diagnostics",
+                            link: "/diagnostics/",
+                            icon: "error",
+                            items: [{ autogenerate: { directory: "diagnostics" } }],
+                        },
+                        {
                             label: "API Reference",
                             link: "/api/",
                             icon: "code-branch",

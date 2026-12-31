@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (10,39)-(10,44),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2104,
       MessageFormat: {0}.{1} must be made with new {1}_(value, ...), its own class, which the generator writes,
       Message: TargetTyped.First must be made with new First_(value, ...), its own class, which the generator writes,
       Category: LaunchPad.Primitives
@@ -32,6 +33,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (16,34)-(16,39),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2104,
       MessageFormat: {0}.{1} must be made with new {1}_(value, ...), its own class, which the generator writes,
       Message: Itself.First must be made with new First_(value, ...), its own class, which the generator writes,
       Category: LaunchPad.Primitives
@@ -58,6 +60,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (22,35)-(22,40),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2104,
       MessageFormat: {0}.{1} must be made with new {1}_(value, ...), its own class, which the generator writes,
       Message: Outside.First must be made with new First_(value, ...), its own class, which the generator writes,
       Category: LaunchPad.Primitives
@@ -100,6 +103,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (29,34)-(29,39),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2104,
       MessageFormat: {0}.{1} must be made with new {1}_(value, ...), its own class, which the generator writes,
       Message: Shared.Right must be made with new Right_(value, ...), its own class, which the generator writes,
       Category: LaunchPad.Primitives
@@ -126,6 +130,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (35,36)-(35,41),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2104,
       MessageFormat: {0}.{1} must be made with new {1}_(value, ...), its own class, which the generator writes,
       Message: Misnamed.First must be made with new First_(value, ...), its own class, which the generator writes,
       Category: LaunchPad.Primitives
@@ -155,6 +160,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (10,39)-(10,44),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2104,
         MessageFormat: {0}.{1} must be made with new {1}_(value, ...), its own class, which the generator writes,
         Message: TargetTyped.First must be made with new First_(value, ...), its own class, which the generator writes,
         Category: LaunchPad.Primitives
@@ -165,6 +171,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (16,34)-(16,39),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2104,
         MessageFormat: {0}.{1} must be made with new {1}_(value, ...), its own class, which the generator writes,
         Message: Itself.First must be made with new First_(value, ...), its own class, which the generator writes,
         Category: LaunchPad.Primitives
@@ -175,6 +182,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (22,35)-(22,40),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2104,
         MessageFormat: {0}.{1} must be made with new {1}_(value, ...), its own class, which the generator writes,
         Message: Outside.First must be made with new First_(value, ...), its own class, which the generator writes,
         Category: LaunchPad.Primitives
@@ -185,6 +193,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (29,34)-(29,39),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2104,
         MessageFormat: {0}.{1} must be made with new {1}_(value, ...), its own class, which the generator writes,
         Message: Shared.Right must be made with new Right_(value, ...), its own class, which the generator writes,
         Category: LaunchPad.Primitives
@@ -195,6 +204,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (35,36)-(35,41),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/domain-primitives/#lpad2104,
         MessageFormat: {0}.{1} must be made with new {1}_(value, ...), its own class, which the generator writes,
         Message: Misnamed.First must be made with new First_(value, ...), its own class, which the generator writes,
         Category: LaunchPad.Primitives

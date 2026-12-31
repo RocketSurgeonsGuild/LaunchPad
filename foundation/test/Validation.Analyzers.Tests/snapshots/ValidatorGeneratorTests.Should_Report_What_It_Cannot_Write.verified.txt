@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (15,25)-(15,31),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3102,
       MessageFormat: {0} must be public or internal for its rules to be checked: the generated validator is a class of its own,
       Message: 'Hidden' and the types that contain it must be public or internal for its rules to be checked: the generated validator is a class of its own,
       Category: LaunchPad.Validation
@@ -16,6 +17,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (26,20)-(26,26),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3102,
       MessageFormat: {0} must be public or internal for its rules to be checked: the generated validator is a class of its own,
       Message: 'Secret' must be public or internal for its rules to be checked: the generated validator is a class of its own,
       Category: LaunchPad.Validation
@@ -26,6 +28,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (28,5)-(28,23),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3103,
       MessageFormat: [{0}] can't be checked on '{1}', which is of type {2}: {3},
       Message: [EmailAddress] can't be checked on 'NotAString', which is of type int: no Rocket.Surgery.LaunchPad.Validation.Rules.Rule.EmailAddress takes that type,
       Category: LaunchPad.Validation
@@ -36,6 +39,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (31,5)-(31,30),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3105,
       MessageFormat: [{0}] on '{1}': {2},
       Message: [GreaterThan] on 'NotParsable': "soon" can't be read as a Uri?, which has no Parse(string, IFormatProvider),
       Category: LaunchPad.Validation
@@ -46,6 +50,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (34,5)-(34,22),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3105,
       MessageFormat: [{0}] on '{1}': {2},
       Message: [GreaterThan] on 'NoValue': it needs a value, or the name of another member in Member,
       Category: LaunchPad.Validation
@@ -56,6 +61,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (37,5)-(37,39),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3105,
       MessageFormat: [{0}] on '{1}': {2},
       Message: [LessThan] on 'NoSuchMember': 'Mistakes' has no other member 'Missing' to compare it with,
       Category: LaunchPad.Validation
@@ -66,6 +72,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (40,5)-(40,26),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3105,
       MessageFormat: [{0}] on '{1}': {2},
       Message: [Must] on 'NoSuchMethod': 'Mistakes' has no method 'Missing' that takes the member's value and returns bool,
       Category: LaunchPad.Validation
@@ -76,6 +83,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (43,5)-(43,31),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3105,
       MessageFormat: [{0}] on '{1}': {2},
       Message: [Must] on 'Asynchronous': 'IsFree' is asynchronous, which an attribute can't declare yet: declare the rule with MustAsync in a Validate function,
       Category: LaunchPad.Validation
@@ -86,6 +94,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (46,5)-(46,34),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3102,
       MessageFormat: {0} must be public or internal for its rules to be checked: the generated validator is a class of its own,
       Message: 'IsPrivate' must be public or internal for its rules to be checked: the generated validator is a class of its own,
       Category: LaunchPad.Validation
@@ -96,6 +105,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (49,5)-(49,25),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3106,
       MessageFormat: '{0}' is marked for nested validation, but {1},
       Message: 'NotNested' is marked for nested validation, but its type, int, is not one a validator is written for,
       Category: LaunchPad.Validation
@@ -106,6 +116,7 @@
       Severity: Warning,
       WarningLevel: 1,
       Location: Input0.cs: (52,12)-(52,22),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3104,
       MessageFormat: [{0}] on '{1}' is not checked by the generated validator: {2},
       Message: [CreditCard] on 'Phone' is not checked by the generated validator: use a LaunchPad rule attribute, or [Must] with a method of the type,
       Category: LaunchPad.Validation
@@ -116,6 +127,7 @@
       Severity: Warning,
       WarningLevel: 1,
       Location: Input0.cs: (52,5)-(52,10),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3104,
       MessageFormat: [{0}] on '{1}' is not checked by the generated validator: {2},
       Message: [Phone] on 'Phone' is not checked by the generated validator: use a LaunchPad rule attribute, or [Must] with a method of the type,
       Category: LaunchPad.Validation
@@ -126,6 +138,7 @@
       Severity: Warning,
       WarningLevel: 1,
       Location: Input0.cs: (55,5)-(55,56),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3104,
       MessageFormat: [{0}] on '{1}' is not checked by the generated validator: {2},
       Message: [Range] on 'Reflected' is not checked by the generated validator: a range of a type and two strings is converted through reflection; use [InclusiveBetween], which parses its strings at build time,
       Category: LaunchPad.Validation
@@ -136,6 +149,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (6,20)-(6,27),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3101,
       MessageFormat: '{0}' has rules, but it is generic or inside a generic type, which the generator doesn't write a validator for yet,
       Message: 'Generic<T>' has rules, but it is generic or inside a generic type, which the generator doesn't write a validator for yet,
       Category: LaunchPad.Validation
@@ -149,6 +163,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (15,25)-(15,31),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3102,
         MessageFormat: {0} must be public or internal for its rules to be checked: the generated validator is a class of its own,
         Message: 'Hidden' and the types that contain it must be public or internal for its rules to be checked: the generated validator is a class of its own,
         Category: LaunchPad.Validation
@@ -159,6 +174,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (26,20)-(26,26),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3102,
         MessageFormat: {0} must be public or internal for its rules to be checked: the generated validator is a class of its own,
         Message: 'Secret' must be public or internal for its rules to be checked: the generated validator is a class of its own,
         Category: LaunchPad.Validation
@@ -169,6 +185,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (28,5)-(28,23),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3103,
         MessageFormat: [{0}] can't be checked on '{1}', which is of type {2}: {3},
         Message: [EmailAddress] can't be checked on 'NotAString', which is of type int: no Rocket.Surgery.LaunchPad.Validation.Rules.Rule.EmailAddress takes that type,
         Category: LaunchPad.Validation
@@ -179,6 +196,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (31,5)-(31,30),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3105,
         MessageFormat: [{0}] on '{1}': {2},
         Message: [GreaterThan] on 'NotParsable': "soon" can't be read as a Uri?, which has no Parse(string, IFormatProvider),
         Category: LaunchPad.Validation
@@ -189,6 +207,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (34,5)-(34,22),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3105,
         MessageFormat: [{0}] on '{1}': {2},
         Message: [GreaterThan] on 'NoValue': it needs a value, or the name of another member in Member,
         Category: LaunchPad.Validation
@@ -199,6 +218,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (37,5)-(37,39),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3105,
         MessageFormat: [{0}] on '{1}': {2},
         Message: [LessThan] on 'NoSuchMember': 'Mistakes' has no other member 'Missing' to compare it with,
         Category: LaunchPad.Validation
@@ -209,6 +229,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (40,5)-(40,26),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3105,
         MessageFormat: [{0}] on '{1}': {2},
         Message: [Must] on 'NoSuchMethod': 'Mistakes' has no method 'Missing' that takes the member's value and returns bool,
         Category: LaunchPad.Validation
@@ -219,6 +240,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (43,5)-(43,31),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3105,
         MessageFormat: [{0}] on '{1}': {2},
         Message: [Must] on 'Asynchronous': 'IsFree' is asynchronous, which an attribute can't declare yet: declare the rule with MustAsync in a Validate function,
         Category: LaunchPad.Validation
@@ -229,6 +251,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (46,5)-(46,34),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3102,
         MessageFormat: {0} must be public or internal for its rules to be checked: the generated validator is a class of its own,
         Message: 'IsPrivate' must be public or internal for its rules to be checked: the generated validator is a class of its own,
         Category: LaunchPad.Validation
@@ -239,6 +262,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (49,5)-(49,25),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3106,
         MessageFormat: '{0}' is marked for nested validation, but {1},
         Message: 'NotNested' is marked for nested validation, but its type, int, is not one a validator is written for,
         Category: LaunchPad.Validation
@@ -249,6 +273,7 @@
         Severity: Warning,
         WarningLevel: 1,
         Location: Input0.cs: (52,12)-(52,22),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3104,
         MessageFormat: [{0}] on '{1}' is not checked by the generated validator: {2},
         Message: [CreditCard] on 'Phone' is not checked by the generated validator: use a LaunchPad rule attribute, or [Must] with a method of the type,
         Category: LaunchPad.Validation
@@ -259,6 +284,7 @@
         Severity: Warning,
         WarningLevel: 1,
         Location: Input0.cs: (52,5)-(52,10),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3104,
         MessageFormat: [{0}] on '{1}' is not checked by the generated validator: {2},
         Message: [Phone] on 'Phone' is not checked by the generated validator: use a LaunchPad rule attribute, or [Must] with a method of the type,
         Category: LaunchPad.Validation
@@ -269,6 +295,7 @@
         Severity: Warning,
         WarningLevel: 1,
         Location: Input0.cs: (55,5)-(55,56),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3104,
         MessageFormat: [{0}] on '{1}' is not checked by the generated validator: {2},
         Message: [Range] on 'Reflected' is not checked by the generated validator: a range of a type and two strings is converted through reflection; use [InclusiveBetween], which parses its strings at build time,
         Category: LaunchPad.Validation
@@ -279,6 +306,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input0.cs: (6,20)-(6,27),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/validation/#lpad3101,
         MessageFormat: '{0}' has rules, but it is generic or inside a generic type, which the generator doesn't write a validator for yet,
         Message: 'Generic<T>' has rules, but it is generic or inside a generic type, which the generator doesn't write a validator for yet,
         Category: LaunchPad.Validation

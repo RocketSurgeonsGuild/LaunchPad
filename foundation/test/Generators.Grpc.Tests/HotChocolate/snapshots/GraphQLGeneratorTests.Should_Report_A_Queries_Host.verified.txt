@@ -7,6 +7,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input1.cs: (3,52)-(3,66),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1017,
         MessageFormat: The transport of operation host {0} cannot be inferred: {1}. A host is a ControllerBase subclass or [ExtendObjectType] type, or is named *Controller, *Endpoints/*Api (static), *Service or *Queries/*Mutations.,
         Message: The transport of operation host RocketsQueries cannot be inferred: GraphQL query hosts aren't generated: queries usually return IQueryable for paging, filtering and projections, so write them by hand; list mutations on a *Mutations host. A host is a ControllerBase subclass or [ExtendObjectType] type, or is named *Controller, *Endpoints/*Api (static), *Service or *Queries/*Mutations.,
         Category: LaunchPad.Api
@@ -20,6 +21,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (3,52)-(3,66),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1017,
       MessageFormat: The transport of operation host {0} cannot be inferred: {1}. A host is a ControllerBase subclass or [ExtendObjectType] type, or is named *Controller, *Endpoints/*Api (static), *Service or *Queries/*Mutations.,
       Message: The transport of operation host RocketsQueries cannot be inferred: GraphQL query hosts aren't generated: queries usually return IQueryable for paging, filtering and projections, so write them by hand; list mutations on a *Mutations host. A host is a ControllerBase subclass or [ExtendObjectType] type, or is named *Controller, *Endpoints/*Api (static), *Service or *Queries/*Mutations.,
       Category: LaunchPad.Api

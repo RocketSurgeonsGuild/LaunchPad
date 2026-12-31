@@ -14,7 +14,8 @@ internal static class GeneratorDiagnostics
         "{0} can't hold {1}: {2}",
         "LaunchPad.Primitives",
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD2101")
     );
 
     public static readonly DiagnosticDescriptor MoreThanOnePrimitiveAttribute = new(
@@ -23,7 +24,8 @@ internal static class GeneratorDiagnostics
         "{0} has more than one primitive attribute ({1}); a domain primitive has exactly one kind",
         "LaunchPad.Primitives",
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD2102")
     );
 
     public static readonly DiagnosticDescriptor InvalidAttributeArgument = new(
@@ -32,7 +34,8 @@ internal static class GeneratorDiagnostics
         "{0}: {1}",
         "LaunchPad.Primitives",
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD2103")
     );
 
     public static readonly DiagnosticDescriptor SmartEnumMemberClass = new(
@@ -41,7 +44,8 @@ internal static class GeneratorDiagnostics
         "{0}.{1} must be made with new {1}_(value, ...), its own class, which the generator writes",
         "LaunchPad.Primitives",
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD2104")
     );
 
     public static readonly DiagnosticDescriptor SmartEnumSharedValue = new(
@@ -50,6 +54,7 @@ internal static class GeneratorDiagnostics
         "{0}'s members {1} and {2} have the same value",
         "LaunchPad.Primitives",
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD2105")
     );
 }

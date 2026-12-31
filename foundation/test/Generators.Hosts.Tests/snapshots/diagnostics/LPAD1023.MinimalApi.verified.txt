@@ -6,6 +6,7 @@
       Severity: Warning,
       WarningLevel: 1,
       Location: Input1.cs: (8,5)-(8,36),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1023,
       MessageFormat: {0} answers {1} without a Location: {2},
       Message: CreateRocket answers 201 Created without a Location: no Minimal API host exposes Sample.Contracts.Rockets.GetRocket.Request as a GET,
       Category: LaunchPad.Api

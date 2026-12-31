@@ -6,8 +6,9 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (8,5)-(8,90),
-      MessageFormat: {0} sets {1}, which {2} can't enforce, as it is a {3} host: a GraphQL request is authenticated once, before any of its fields. Authenticate the GraphQL endpoint with the schemes (MapGraphQL().RequireAuthorization(...)) and authorize the operation with Policy or Roles,
-      Message: CreateRocket sets AuthenticationSchemes, which RocketsMutations can't enforce, as it is a GraphQL mutation host: a GraphQL request is authenticated once, before any of its fields. Authenticate the GraphQL endpoint with the schemes (MapGraphQL().RequireAuthorization(...)) and authorize the operation with Policy or Roles,
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1056,
+      MessageFormat: {0} sets {1}, which {2} can't enforce, as it is a {3} host: a GraphQL request is authenticated once, before any of its fields; authenticate the GraphQL endpoint with the schemes (MapGraphQL().RequireAuthorization(...)) and authorize the operation with Policy or Roles,
+      Message: CreateRocket sets AuthenticationSchemes, which RocketsMutations can't enforce, as it is a GraphQL mutation host: a GraphQL request is authenticated once, before any of its fields; authenticate the GraphQL endpoint with the schemes (MapGraphQL().RequireAuthorization(...)) and authorize the operation with Policy or Roles,
       Category: LaunchPad.Api
     }
   ]

@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (4,122)-(4,133),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4033,
       MessageFormat: {0} on {1} and {2} on {3} are both {4} the topic '{5}', whose name ignores case, but every event has a topic of its own; list an event on one host, and name different events differently with [Event(Name = "...")] on their types,
       Message: Sample.Contracts.RocketLaunched on CrewEvents and Sample.Host.Mine on LaunchEvents are both on the topic 'rocketlaunched', whose name ignores case, but every event has a topic of its own; list an event on one host, and name different events differently with [Event(Name = "...")] on their types,
       Category: LaunchPad.Events

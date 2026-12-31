@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (8,5)-(8,54),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1004,
       MessageFormat: {0}.{1} is marked [ApiRoute] but the route '{2}' has no '{{{3}}}' token,
       Message: Request.Id is marked [ApiRoute] but the route 'locate' has no '{id}' token,
       Category: LaunchPad.Api

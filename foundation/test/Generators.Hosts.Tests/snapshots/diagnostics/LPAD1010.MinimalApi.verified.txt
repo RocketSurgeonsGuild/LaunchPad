@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input0.cs: (8,56)-(8,72),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1010,
       MessageFormat: Operation host {0} must be {1},
       Message: Operation host RocketsEndpoints must be static partial,
       Category: LaunchPad.Api

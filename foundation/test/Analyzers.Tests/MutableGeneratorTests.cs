@@ -151,25 +151,26 @@ public class MutableGeneratorTests() : GeneratorTest()
     ///     The generator fills in the view model, so it must be partial.
     /// </summary>
     [Test]
-    public async Task Should_Require_A_Partial_View_Model()
+    [Arguments("namespace Sample.Core.Operations.Rockets;", "")]
+    [Arguments("namespace Sample.Core.Operations.Rockets {", "}")]
+    public async Task Should_Require_A_Partial_View_Model(string start, string end)
     {
         var result = await Builder
                           .AddSources(
-                               """
-                               namespace Sample.Core.Operations.Rockets
-                               {
-                                   public readonly record struct Request(Guid Id);
+                               $$"""
+                               {{start}}
+                               public readonly record struct Request(Guid Id);
 
-                                   [Mutable<Request>]
-                                   public class RequestViewModel;
-                               }
+                               [Mutable<Request>]
+                               public class RequestViewModel;
+                               {{end}}
                                """
                            )
                           .CompileAsync(TestContext.CancellationToken);
         await result.TryGetResult<MutableGenerator>(out var output).Should().BeTrue();
         var diagnostic = await output!.Diagnostics.Should().HaveSingleItem();
         await diagnostic.Id.Should().BeEqualTo("LPAD0001");
-        await diagnostic.ToString().Should().Contain("Type RequestViewModel must be made partial.");
+        await diagnostic.ToString().Should().Contain("Type Sample.Core.Operations.Rockets.RequestViewModel must be made partial");
     }
 
     public override async Task InitializeAsync()

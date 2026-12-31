@@ -9,6 +9,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (3,1)-(3,29),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1046,
       MessageFormat: {0}.{1} is marked [{2}], but its type {3} cannot be an entity tag: an entity tag member is a string, a byte[] (sent as base 64) or a type that implements both ISpanParsable<T> and ISpanFormattable, and an [IfMatch] member may be a list or an array of one of these,
       Message: RocketModel.Version is marked [ETag], but its type object cannot be an entity tag: an entity tag member is a string, a byte[] (sent as base 64) or a type that implements both ISpanParsable<T> and ISpanFormattable, and an [IfMatch] member may be a list or an array of one of these,
       Category: LaunchPad.Api
@@ -19,6 +20,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (4,1)-(4,32),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1046,
       MessageFormat: {0}.{1} is marked [{2}], but its type {3} cannot be an entity tag: an entity tag member is a string, a byte[] (sent as base 64) or a type that implements both ISpanParsable<T> and ISpanFormattable, and an [IfMatch] member may be a list or an array of one of these,
       Message: Request.Version is marked [IfMatch], but its type Sample.Contracts.Stamp cannot be an entity tag: an entity tag member is a string, a byte[] (sent as base 64) or a type that implements both ISpanParsable<T> and ISpanFormattable, and an [IfMatch] member may be a list or an array of one of these,
       Category: LaunchPad.Api
@@ -32,6 +34,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input1.cs: (3,1)-(3,29),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1046,
         MessageFormat: {0}.{1} is marked [{2}], but its type {3} cannot be an entity tag: an entity tag member is a string, a byte[] (sent as base 64) or a type that implements both ISpanParsable<T> and ISpanFormattable, and an [IfMatch] member may be a list or an array of one of these,
         Message: RocketModel.Version is marked [ETag], but its type object cannot be an entity tag: an entity tag member is a string, a byte[] (sent as base 64) or a type that implements both ISpanParsable<T> and ISpanFormattable, and an [IfMatch] member may be a list or an array of one of these,
         Category: LaunchPad.Api
@@ -42,6 +45,7 @@
         Severity: Error,
         WarningLevel: 0,
         Location: Input1.cs: (4,1)-(4,32),
+        HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1046,
         MessageFormat: {0}.{1} is marked [{2}], but its type {3} cannot be an entity tag: an entity tag member is a string, a byte[] (sent as base 64) or a type that implements both ISpanParsable<T> and ISpanFormattable, and an [IfMatch] member may be a list or an array of one of these,
         Message: Request.Version is marked [IfMatch], but its type Sample.Contracts.Stamp cannot be an entity tag: an entity tag member is a string, a byte[] (sent as base 64) or a type that implements both ISpanParsable<T> and ISpanFormattable, and an [IfMatch] member may be a list or an array of one of these,
         Category: LaunchPad.Api

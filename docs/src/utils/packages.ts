@@ -89,7 +89,8 @@ export function getPackages(): Promise<PackageCollectionEntry[]> {
 
 /**
  * Type pages are addressed by name (and generic arity). Where two types in a package share both, e.g. extension classes
- * of the same name in different namespaces, each gets a namespace-qualified slug instead, so neither page is lost.
+ * of the same name in different namespaces or `Request` in two classes, each gets the slug of its full name instead, so
+ * neither page is lost.
  */
 function assignTypeSlugs(entries: CollectionEntry<"packages">[]): PackageCollectionEntry[] {
     for (const { data } of entries) {
@@ -100,8 +101,8 @@ function assignTypeSlugs(entries: CollectionEntry<"packages">[]): PackageCollect
             counts.set(slug, (counts.get(slug) ?? 0) + 1);
         }
         for (const type of types) {
-            if ((counts.get(slugify(type.name, genericArity(type))) ?? 0) > 1 && type.namespace) {
-                type.slug = slugify(`${type.namespace}.${type.name}`, genericArity(type));
+            if ((counts.get(slugify(type.name, genericArity(type))) ?? 0) > 1 && type.fullName) {
+                type.slug = slugify(type.fullName.replace(/<[^>]*>/g, ""), genericArity(type));
             }
         }
     }
@@ -141,7 +142,7 @@ export function slugify(name: string, arity: number = 0): string {
     return arity > 0 ? `${slug}-${arity}` : slug;
 }
 
-/** The URL segment of a type's page: its namespace-qualified slug when its name is ambiguous in the package. */
+/** The URL segment of a type's page: the slug of its full name when its name is ambiguous in the package. */
 export function typeSlugOf(type: { name: string; slug?: string; genericParameters?: GenericParameter[] }): string {
     return type.slug ?? slugify(type.name, genericArity(type));
 }

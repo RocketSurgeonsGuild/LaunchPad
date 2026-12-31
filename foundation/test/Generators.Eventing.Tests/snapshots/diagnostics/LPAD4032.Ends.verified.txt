@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (4,166)-(4,178),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4032,
       MessageFormat: {0} lists {1}, whose name '{2}' can't be the name of its topic: a topic's name starts and ends with a letter or a digit and has 260 characters at most; name the event with [Event(Name = "...")] on its type,
       Message: LaunchEvents lists First, whose name '-launched' can't be the name of its topic: a topic's name starts and ends with a letter or a digit and has 260 characters at most; name the event with [Event(Name = "...")] on its type,
       Category: LaunchPad.Events
@@ -16,6 +17,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (4,181)-(4,192),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4032,
       MessageFormat: {0} lists {1}, whose name '{2}' can't be the name of its topic: a topic's name starts and ends with a letter or a digit and has 260 characters at most; name the event with [Event(Name = "...")] on its type,
       Message: LaunchEvents lists Last, whose name 'launched.' can't be the name of its topic: a topic's name starts and ends with a letter or a digit and has 260 characters at most; name the event with [Event(Name = "...")] on its type,
       Category: LaunchPad.Events

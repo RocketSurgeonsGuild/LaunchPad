@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (4,25)-(4,127),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4034,
       MessageFormat: {0} sets {1}, which does nothing {2}; remove it,
       Message: LaunchEvents sets Group and Policy and AllowAnonymous, which does nothing over a broker, which decides itself who may read from it; remove it,
       Category: LaunchPad.Events
