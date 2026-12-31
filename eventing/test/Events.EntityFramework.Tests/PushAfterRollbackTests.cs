@@ -574,13 +574,7 @@ public class PushAfterRollbackTests(TestDatabase database) : PushTest(database)
                 await Assert.That(() => context.Database.ExecuteSqlRawAsync(Database.FailingStatement, Cancellation)).Throws<DbException>();
                 break;
             case "cancelled query":
-                using (var soon = new CancellationTokenSource(TimeSpan.FromMilliseconds(200)))
-                {
-                    // SqlClient says that the query failed when it was cancelled.
-                    var cancelled = await Assert.That(() => context.Database.ExecuteSqlRawAsync(Database.Sleep, soon.Token)).Throws<Exception>();
-                    await ( cancelled is OperationCanceledException or DbException ).Should().BeTrue();
-                }
-
+                await Interrupt(context, Database.Sleep);
                 break;
             case "save":
                 context.Bookings.Add(new() { Id = 7 });

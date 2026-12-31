@@ -58,6 +58,7 @@ public class InboxPublishTests(TestDatabase database) : InboxTest(database)
         // As EventsJoint does. The inbox needs no publisher of its own.
         builder.Services.AddLaunchPadEvents();
         builder.Services.AddDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, ConnectionString));
+        Unchecked(builder.Services);
         builder.Services.AddInboxEvent<LaunchContext, Launched>(Control, nameof(Launched));
         clients.Register(builder.Services);
         using var host = builder.Build();

@@ -27,7 +27,7 @@ public abstract class TestDatabase : IAsyncInitializer, IAsyncDisposable
     /// <summary>What Entity Framework Core asks the database's clock with.</summary>
     public abstract string Clock { get; }
 
-    /// <summary>A statement that takes ten seconds.</summary>
+    /// <summary>A statement that takes longer than any test waits for it.</summary>
     public abstract string Sleep { get; }
 
     /// <summary>A query of integers whose third row fails, when the statement has begun to answer.</summary>
@@ -70,6 +70,12 @@ public abstract class TestDatabase : IAsyncInitializer, IAsyncDisposable
     /// <summary>A session that waits for a lock, or null. Something else is known to have it.</summary>
     public abstract Task<int?> WaitingForALock(string connectionString, CancellationToken cancellationToken);
 
+    /// <summary>How many sessions wait for a lock.</summary>
+    public abstract Task<int> CountWaitingForALock(string connectionString, CancellationToken cancellationToken);
+
+    /// <summary>Whether a session is in the middle of a statement that sleeps.</summary>
+    public abstract Task<bool> IsAsleep(string connectionString, int session, CancellationToken cancellationToken);
+
     /// <summary>Puts events in the inbox that were handled some time ago.</summary>
     public abstract FormattableString HandledBefore(int count, TimeSpan age, string prefix);
 
@@ -111,7 +117,7 @@ public sealed class PostgreSql : TestDatabase
 
     public override string Clock => "now()";
 
-    public override string Sleep => "SELECT pg_sleep(10)";
+    public override string Sleep => "SELECT pg_sleep(60)";
 
     public override string FailingQuery => "SELECT 10 / (3 - g) AS \"Value\" FROM generate_series(1, 3) g";
 
@@ -145,6 +151,12 @@ public sealed class PostgreSql : TestDatabase
 
     public override async Task<int?> WaitingForALock(string connectionString, CancellationToken cancellationToken) =>
         (int?)await Ask(connectionString, "SELECT pid FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'", cancellationToken);
+
+    public override async Task<int> CountWaitingForALock(string connectionString, CancellationToken cancellationToken) =>
+        (int)( await Ask(connectionString, "SELECT count(*)::int FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'", cancellationToken) )!;
+
+    public override async Task<bool> IsAsleep(string connectionString, int session, CancellationToken cancellationToken) =>
+        await Ask(connectionString, $"SELECT 1 FROM pg_stat_activity WHERE pid = {session} AND wait_event = 'PgSleep'", cancellationToken) is { };
 
     public override FormattableString HandledBefore(int count, TimeSpan age, string prefix) =>
         $"""
@@ -188,7 +200,7 @@ public sealed class SqlServer : TestDatabase
 
     public override string Clock => "GETUTCDATE()";
 
-    public override string Sleep => "WAITFOR DELAY '00:00:10'";
+    public override string Sleep => "WAITFOR DELAY '00:01:00'";
 
     public override string FailingQuery => "SELECT 10 / (3 - value) AS \"Value\" FROM GENERATE_SERIES(1, 3)";
 
@@ -240,6 +252,12 @@ public sealed class SqlServer : TestDatabase
 
     public override async Task<int?> WaitingForALock(string connectionString, CancellationToken cancellationToken) =>
         (int?)await Ask(connectionString, $"SELECT TOP 1 CAST(request.session_id AS int) {SqlServerContainer.WaitingForALock}", cancellationToken);
+
+    public override async Task<int> CountWaitingForALock(string connectionString, CancellationToken cancellationToken) =>
+        (int)( await Ask(connectionString, $"SELECT COUNT(DISTINCT request.session_id) {SqlServerContainer.WaitingForALock}", cancellationToken) )!;
+
+    public override async Task<bool> IsAsleep(string connectionString, int session, CancellationToken cancellationToken) =>
+        await Ask(connectionString, $"SELECT 1 FROM sys.dm_exec_requests WHERE session_id = {session} AND wait_type = 'WAITFOR'", cancellationToken) is { };
 
     public override FormattableString HandledBefore(int count, TimeSpan age, string prefix) =>
         $"""
@@ -339,6 +357,10 @@ public sealed class Sqlite : TestDatabase
 
     public override Task<int?> WaitingForALock(string connectionString, CancellationToken cancellationToken) =>
         Task.FromResult<int?>(Writers.Waiting(connectionString) > 0 ? 0 : null);
+
+    public override Task<int> CountWaitingForALock(string connectionString, CancellationToken cancellationToken) => Task.FromResult(Writers.Waiting(connectionString));
+
+    public override Task<bool> IsAsleep(string connectionString, int session, CancellationToken cancellationToken) => throw Without("cancels no statement that runs");
 
     /// <summary>Who waits to write, as a file doesn't say it.</summary>
     internal SqliteWriters Writers { get; } = new();

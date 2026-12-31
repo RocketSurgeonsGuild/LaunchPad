@@ -27,7 +27,8 @@ public class OutboxLeaseTests(TestDatabase database) : OutboxTest(database)
         {
             var leases = Enumerable.Range(0, 16).Select(_ => Lease(host, TimeSpan.FromMinutes(1))).ToArray();
 
-            var held = await Task.WhenAll(leases.Select(lease => lease.HoldAsync(TimeSpan.FromSeconds(30), Cancellation)));
+            // Each on a thread of its own, as SQLite's client does everything on the one that asks.
+            var held = await Task.WhenAll(leases.Select(lease => Task.Run(() => lease.HoldAsync(TimeSpan.FromSeconds(30), Cancellation), Cancellation)));
 
             await held.Count(answer => answer == LeaseAnswer.Held).Should().BeEqualTo(1);
             await held.Count(answer => answer == LeaseAnswer.Elsewhere).Should().BeEqualTo(15);
@@ -104,7 +105,12 @@ public class OutboxLeaseTests(TestDatabase database) : OutboxTest(database)
     public async Task Should_Give_Up_A_Lease_It_Got_While_It_Was_Stopped()
     {
         var (taking, second) = (new Taking(), new FakeSender());
-        using var stopping = Build(new FakeSender(), options => options.LeaseDuration = TimeSpan.FromHours(1), services => services.ConfigureDbContext<LaunchContext>(options => options.AddInterceptors(taking)));
+        // By a clock that stands still, as it gives up on a database that takes long to take the lease back.
+        using var stopping = Build(
+            new FakeSender(),
+            options => options.LeaseDuration = TimeSpan.FromHours(1),
+            services => services.AddSingleton<TimeProvider>(new FakeTimeProvider()).ConfigureDbContext<LaunchContext>(options => options.AddInterceptors(taking))
+        );
         using var other = Build(second);
         await stopping.StartAsync(Cancellation);
         await taking.Taken.WaitAsync(Cancellation);

@@ -276,7 +276,7 @@ public class EventPublisherTests
     public async Task Should_Log_A_Push_That_Fails_After_It_Was_Given_Up(bool afterACommit)
     {
         var (logs, time, failure, push) = (new TestLogs(), new FakeTimeProvider(_now), new InvalidOperationException("the backplane is gone"), new TaskCompletionSource());
-        var outbox = new Outbox { CommitsAtOnce = true };
+        var outbox = new Outbox();
         Pusher[] pushers = [new() { Hangs = _ => push.Task }, new() { Hangs = token => Task.Delay(Timeout.Infinite, token) }];
         await using var services = Services(
             afterACommit ? [outbox] : [],
@@ -284,6 +284,13 @@ public class EventPublisherTests
             collection => collection.AddSingleton<TimeProvider>(time).AddLogging(logging => logging.AddProvider(logs))
         );
         var published = Publish(services, new Launched("39A"));
+        if (afterACommit)
+        {
+            // Or the publisher would push it itself, as it does what is committed before it is done.
+            await published;
+            outbox.Commits.Single()!.Committed();
+        }
+
         await Wait.Until(() => pushers.All(pusher => pusher.Started == 1), Cancellation);
         time.Advance(TimeSpan.FromSeconds(10));
         await published.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);

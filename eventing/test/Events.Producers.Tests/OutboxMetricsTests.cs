@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Time.Testing;
 
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Tests;
@@ -18,7 +17,9 @@ public class OutboxMetricsTests
     private const string OldestAge = "launchpad.events.outbox.oldest_age";
     private const string Refused = "launchpad.events.outbox.refused";
 
-    private readonly FakeTimeProvider _time = new(new(2026, 12, 30, 9, 0, 0, TimeSpan.Zero));
+    private static readonly TimeSpan _interval = new OutboxOptions().MeasuringInterval;
+
+    private readonly WaitedClock _time = new(new(2026, 12, 30, 9, 0, 0, TimeSpan.Zero));
     private readonly TestLogs _logs = new();
     private readonly MemoryOutbox _outbox;
     private int _measured;
@@ -43,21 +44,26 @@ public class OutboxMetricsTests
         _outbox.Add("Launched", "bad");
         await host.Sender().SendAllAsync(Cancellation);
         _outbox.Add("Held", "1");
-        _time.Advance(TimeSpan.FromSeconds(30));
+        await Measured(1);
+        _time.Advance(_interval);
+        await Measured(2);
         _outbox.Add("Held", "2", "3");
+        _time.Advance(_interval);
+        await Measured(3);
 
-        await Until(() => metrics.Now(Waiting) is ["launches: 3"]);
+        await metrics.Now(Waiting).Should().BeEquivalentTo(["launches: 3"]);
 
         await metrics.Now(Refused).Should().BeEquivalentTo(["launches: 1"]);
         // It grows between two measurements too, as time does.
-        var age = Age(metrics);
-        await age.Should().BeGreaterThanOrEqualTo(30);
+        await Age(metrics).Should().BeEqualTo(30);
         _time.Advance(TimeSpan.FromSeconds(1));
-        await Age(metrics).Should().BeEqualTo(age + 1);
+        await Age(metrics).Should().BeEqualTo(31);
         await metrics.Counted("launchpad.events.refusals").Should().BeEquivalentTo([$"{OutboxHost.EventHost} Launched: 1"]);
 
         await host.Sender().SendAllAsync(Cancellation);
-        await Until(() => metrics.Now(Waiting) is ["launches: 0"]);
+        _time.Advance(_interval);
+        await Measured(4);
+        await metrics.Now(Waiting).Should().BeEquivalentTo(["launches: 0"]);
         await Age(metrics).Should().BeEqualTo(0);
         await metrics.Now(Refused).Should().BeEquivalentTo(["launches: 1"]);
     }
@@ -84,7 +90,7 @@ public class OutboxMetricsTests
     public async Task Should_Read_The_Outbox_Only_While_Something_Listens()
     {
         using var host = await Start();
-        for (var i = 0; i < 100; i++) await Tick();
+        await Rounds(1, 3);
         await _measured.Should().BeEqualTo(0);
 
         using (var metrics = new EventMetrics())
@@ -95,9 +101,21 @@ public class OutboxMetricsTests
             await Until(() => _measured == 2);
         }
 
-        var before = _measured;
-        for (var i = 0; i < 100; i++) await Tick();
-        await _measured.Should().BeEqualTo(before);
+        // The third of those above, and one for each time it measured.
+        await Rounds(6, 8);
+        await _measured.Should().BeEqualTo(2);
+
+        // The monitor comes round to look for a listener, and waits again.
+        async Task Rounds(int from, int to)
+        {
+            for (var round = from; round <= to; round++)
+            {
+                await Measured(round);
+                _time.Advance(_interval);
+            }
+
+            await Measured(to + 1);
+        }
     }
 
     // No number is better than one that is not true any more.
@@ -130,7 +148,7 @@ public class OutboxMetricsTests
     {
         using var metrics = new EventMetrics();
         using var host = await Start();
-        await Until(() => metrics.Now(Waiting) is ["launches: 0"]);
+        await Measured(1);
         var (asked, answer) = (new TaskCompletionSource(), new TaskCompletionSource());
         _outbox.Before = (method, _) =>
         {
@@ -138,10 +156,11 @@ public class OutboxMetricsTests
             asked.TrySetResult();
             return answer.Task;
         };
-        await Until(() => asked.Task.IsCompleted);
+        _time.Advance(_interval);
+        await asked.Task.WaitAsync(Wait.Limit, Cancellation);
         await metrics.Now(Waiting).Should().BeEquivalentTo(["launches: 0"]);
 
-        _time.Advance(new OutboxOptions().MeasuringInterval * 3);
+        _time.Advance(_interval * 3);
         await metrics.Now(Waiting).Should().BeEmpty();
 
         answer.SetResult();
@@ -220,7 +239,9 @@ public class OutboxMetricsTests
         };
 
         var check = Check(host);
-        await Until(() => check.IsCompleted);
+        var limit = TimeSpan.FromMilliseconds(800);
+        await Wait.Until(() => _time.Waits(limit) == 1, Cancellation);
+        _time.Advance(limit);
 
         await ( await check ).Status.Should().BeEqualTo(HealthStatus.Degraded);
         answer.SetResult();
@@ -290,10 +311,6 @@ public class OutboxMetricsTests
 
     private Task Until(Func<bool> condition) => Wait.Until(condition, _time, Cancellation);
 
-    // What waits for the clock goes on after it, and not in it.
-    private async Task Tick()
-    {
-        _time.Advance(TimeSpan.FromSeconds(1));
-        await Task.Delay(1, Cancellation);
-    }
+    /// <summary>Waits until the monitor is done for the time being, which it is when it waits for the next interval.</summary>
+    private Task Measured(int times) => Wait.Until(() => _time.Waits(_interval) == times, Cancellation);
 }

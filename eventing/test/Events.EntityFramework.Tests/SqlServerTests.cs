@@ -31,13 +31,17 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
     [Arguments(false)]
     public async Task Should_Not_Start_Without_Read_Committed_Snapshot(bool sends)
     {
-        using var host = sends ? Build(new FakeSender()) : BuildReceiver(ConnectionString);
+        using var host = sends ? Build(new FakeSender(), services: Checked) : BuildReceiver(ConnectionString, services: Checked);
         await Execute(host, Off);
 
         await Assert.That(() => host.StartAsync(Cancellation)).Throws<InvalidOperationException>().WithMessageContaining(Message);
 
         await Execute(host, On);
+        // That disconnected the others, and a client may find out only when it uses one of them.
+        await ClearPool(host);
         await host.StartAsync(Cancellation);
+        // It starts as well when it can't check.
+        await Logs.Of(LogLevel.Warning).Should().BeEmpty();
         await host.StopAsync(Cancellation);
     }
 
@@ -57,7 +61,14 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
         await Execute(admin, $"USE master; DENY VIEW ANY DATABASE TO {name}; DENY VIEW ANY DEFINITION TO {name}");
         var sender = new FakeSender();
         var few = new SqlConnectionStringBuilder(ConnectionString) { UserID = name, Password = password }.ConnectionString;
-        using var host = Build(sender, services: services => services.ConfigureDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, few)));
+        using var host = Build(
+            sender,
+            services: services =>
+            {
+                Checked(services);
+                services.ConfigureDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, few));
+            }
+        );
 
         if (!isOn)
         {
@@ -84,6 +95,7 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
             sender,
             services: services =>
             {
+                Checked(services);
                 services.ConfigureDbContext<LaunchContext>(options => options.UseSqlServer(address), ServiceLifetime.Scoped);
                 services.AddInboxEvent<LaunchContext, Launched>("crew", nameof(Launched));
             }
@@ -94,13 +106,14 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
         await admin.Launch("39A", Cancellation);
         address = ConnectionString;
 
-        // A delivery can wait for a check that began with the old address, and is made again then, as the broker does.
+        // A delivery can wait for a check that began with the old address, and is made again then, as the broker does. That one ends with an error of
+        // the client, or with one that says that nobody answered.
         Exception? refusal = null;
         await Wait.Until(
             async () =>
             {
                 refusal = await Record(() => Receive(host, "1", (_, _) => Task.FromResult<Outcome>(new Done())));
-                return refusal is not SqlException;
+                return refusal is null or InvalidOperationException;
             },
             Cancellation
         );
@@ -121,7 +134,7 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
     [Arguments("ROLLBACK")]
     [Arguments("ROLLBACK; BEGIN TRANSACTION")]
     // A procedure that times out, where it begins with this setting.
-    [Arguments("SET XACT_ABORT ON; BEGIN TRANSACTION; WAITFOR DELAY '00:00:10'; COMMIT")]
+    [Arguments("SET XACT_ABORT ON; BEGIN TRANSACTION; WAITFOR DELAY '00:01:00'; COMMIT")]
     public async Task Should_Not_Let_The_Handler_Go_On_After_An_Error_That_Ends_The_Transaction(string sql)
     {
         using var host = BuildReceiver(ConnectionString);
@@ -134,9 +147,7 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
                              {
                                  context.Launches.Add(new() { Pad = "before" });
                                  await context.SaveChangesAsync(token);
-                                 context.Database.SetCommandTimeout(2);
-                                 await Try(() => context.Database.ExecuteSqlRawAsync(sql, token));
-                                 context.Database.SetCommandTimeout(null);
+                                 await Run(context, sql, token);
                                  await Try(() => context.Database.ExecuteSqlRawAsync("INSERT INTO \"Launches\" (\"Pad\") VALUES ('statement')", token));
                                  context.Launches.Add(new() { Pad = "after" });
                                  await Try(() => context.SaveChangesAsync(token));
@@ -177,7 +188,7 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
     // A procedure that times out leaves the transaction it began open inside the inbox's. SQL Server then commits nothing, and says nothing.
     [Test]
     [Arguments("BEGIN TRANSACTION")]
-    [Arguments("BEGIN TRANSACTION; WAITFOR DELAY '00:00:10'; COMMIT")]
+    [Arguments("BEGIN TRANSACTION; WAITFOR DELAY '00:01:00'; COMMIT")]
     public async Task Should_Not_Take_An_Event_For_Handled_That_A_Nested_Transaction_Keeps_From_Being_Committed(string sql)
     {
         using var host = BuildReceiver(ConnectionString);
@@ -189,8 +200,7 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
             {
                 context.Launches.Add(new() { Pad = "39A" });
                 await context.SaveChangesAsync(token);
-                context.Database.SetCommandTimeout(1);
-                if (statement is { }) await Try(() => context.Database.ExecuteSqlRawAsync(statement, token));
+                if (statement is { }) await Run(context, statement, token);
                 return new Done();
             }
         );
@@ -199,7 +209,7 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
         await receive(null);
         await receive(null);
 
-        SqlConnection.ClearAllPools();
+        await ClearPool(host);
         await ( await Pads(host) ).Should().BeEquivalentTo(["39A"]);
     }
 
@@ -231,7 +241,7 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
             else ambient!.Complete();
         }
 
-        SqlConnection.ClearAllPools();
+        await ClearPool(host);
         await ( await Waiting(host) ).Should().BeEqualTo(1);
         await Pushes(host);
         await pushed.All.Should().BeEquivalentTo(["39A"]);
@@ -244,8 +254,8 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
     [Arguments(IsolationLevel.Snapshot, true)]
     public async Task Should_Not_Leave_Its_Isolation_Level_On_The_Connection(IsolationLevel level, bool succeeds)
     {
-        // The check needs two connections, and the one there is here says what was left on it.
-        using var host = BuildReceiver(Database.WithConnections(ConnectionString, 1), level, services => services.Configure<EventsDatabaseOptions>(options => options.CheckIsolation = false));
+        // The one connection there is says what was left on it.
+        using var host = BuildReceiver(Database.WithConnections(ConnectionString, 1), level);
         await Execute(host, Database.AllowSnapshots);
 
         await Receive(host, "1", async (context, token) => succeeds ? await Launch("39A")(context, token) : new Retry());
@@ -355,11 +365,25 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
         builder.Services.AddDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, address));
         builder.Services.AddInboxEvent<LaunchContext, Launched>("crew", nameof(Launched));
         builder.Services.Configure<InboxOptions>(options => options.IsolationLevel = level);
+        Unchecked(builder.Services);
         services?.Invoke(builder.Services);
         return builder.Build();
     }
 
     private static Task<int> Execute(IHost host, string sql) => host.WithContext(context => context.Database.ExecuteSqlRawAsync(sql, Cancellation));
+
+    // A statement that runs out of time is cancelled as one is that somebody cancels, but a slow machine can take that time before it begins.
+    private Task Run(LaunchContext context, string sql, CancellationToken cancellationToken) =>
+        sql.Contains("WAITFOR", StringComparison.Ordinal) ? Interrupt(context, sql) : Try(() => context.Database.ExecuteSqlRawAsync(sql, cancellationToken));
+
+    // Not all of them: a test that runs beside this one can count on getting the same connection again.
+    private static Task<int> ClearPool(IHost host) => host.WithContext(
+        context =>
+        {
+            SqlConnection.ClearPool((SqlConnection)context.Database.GetDbConnection());
+            return Task.FromResult(0);
+        }
+    );
 
     private static async Task Try(Func<Task> action)
     {

@@ -257,6 +257,16 @@ public class EventsDatabaseTests(TestDatabase database) : OutboxTest(database)
         await Untested.Should().BeEmpty();
     }
 
+    private new IHost Build(IEventSender sender, Action<OutboxOptions>? configure = null, Action<IServiceCollection>? services = null) => base.Build(
+        sender,
+        configure,
+        collection =>
+        {
+            Checked(collection);
+            services?.Invoke(collection);
+        }
+    );
+
     private IHost BuildWith(IInterceptor interceptor) =>
         Build(new FakeSender(), services: services => services.ConfigureDbContext<LaunchContext>(options => options.AddInterceptors(interceptor)));
 

@@ -279,6 +279,8 @@ public class EventPushQueueTests
                             .AddSingleton<IEventPusher<Counted>>(new Pusher<Counted>(clients, counted => counted.Pad));
         }
 
+        // Nobody moves it, so no push is given up on because the machine was slow. A test of such a limit has a clock of its own.
+        builder.Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
         configure?.Invoke(builder.Services);
         return builder.Build();
     }

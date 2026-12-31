@@ -207,8 +207,6 @@ public class FunctionDeliveryTests
         var receiver = new Receiver(
             () =>
             {
-                // What is to be delivered again waits no longer than the application runs.
-                if (how is "retry" or "fail") stopping.CancelAfter(TimeSpan.FromMilliseconds(100));
                 if (how == "stop") stopping.Cancel();
                 stopping.Token.ThrowIfCancellationRequested();
                 return how switch
@@ -221,7 +219,11 @@ public class FunctionDeliveryTests
             }
         );
 
-        await handler.HandleAsync(new("payment.settled", "billing", "Tests.PaymentEvents", _ => receiver), receiver, delivery);
+        var handling = handler.HandleAsync(new("payment.settled", "billing", "Tests.PaymentEvents", _ => receiver), receiver, delivery);
+        await Wait.Until(() => _logs.Of(level).Any(), CancellationToken.None);
+        // What is to be delivered again waits no longer than the application runs.
+        await stopping.CancelAsync();
+        await handling;
 
         await _logs.Of(level).Single().Should().StartWith(expected);
     }

@@ -3,6 +3,7 @@ using System.Net;
 using Events.Producers.ServerSentEvents.Tests.Contracts;
 
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -32,15 +33,17 @@ public class ConnectionTests
     [Arguments(HttpTransportType.LongPolling)]
     public async Task Should_Disconnect_A_Client_When_Its_Sign_In_Expires(HttpTransportType transport)
     {
-        await using var app = await Application.Start();
-        // A sign-in keeps the second it expires in, and nothing below it.
-        var expires = DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 6);
+        var time = Behind();
+        await using var app = await Application.Start(builder => AddClock(builder, time), Scan.Map);
+        await using var scan = await Scan.Hold(app);
+        var expires = time.GetUtcNow().AddMinutes(10);
         await using var connection = app.Client(Crew, "tourist", transport, expires: expires);
         var closed = Closed(connection);
 
         await connection.Connect();
-        await closed.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
-        await ( DateTimeOffset.UtcNow >= expires ).Should().BeTrue();
+        scan.GoOn();
+        await closed.WaitAsync(Wait.Limit, Cancellation);
+        time.Advance(TimeSpan.FromMinutes(10));
 
         // One whose host names the authentication scheme, and one whose host doesn't.
         foreach (var (route, role) in new[] { (Crew, "tourist"), ("/events/staff", "engineer") })
@@ -62,14 +65,24 @@ public class ConnectionTests
     [Arguments(HttpTransportType.LongPolling, true)]
     public async Task Should_Disconnect_A_Client_Whose_User_A_Middleware_Replaced(HttpTransportType transport, bool beforeAuthorization)
     {
-        await using var app = await Application.Start(map: app => Application.ReplaceUser(app, beforeAuthorization));
-        await using var connection = app.Client(Crew, "tourist", transport, expires: DateTimeOffset.UtcNow.AddSeconds(4));
+        var time = Behind();
+        await using var app = await Application.Start(
+            builder => AddClock(builder, time),
+            app =>
+            {
+                Application.ReplaceUser(app, beforeAuthorization);
+                Scan.Map(app);
+            }
+        );
+        await using var scan = await Scan.Hold(app);
+        await using var connection = app.Client(Crew, "tourist", transport, expires: time.GetUtcNow().AddMinutes(10));
         var closed = Closed(connection);
 
         await connection.Connect();
+        scan.GoOn();
 
-        await closed.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
-        await using var old = app.Client(Crew, "tourist", transport, expires: DateTimeOffset.UtcNow.AddSeconds(-1));
+        await closed.WaitAsync(Wait.Limit, Cancellation);
+        await using var old = app.Client(Crew, "tourist", transport, expires: time.GetUtcNow().AddSeconds(-1));
         await ( await Assert.That(() => old.StartAsync(Cancellation)).Throws<HttpRequestException>() )!.StatusCode.Should().BeEqualTo(HttpStatusCode.Unauthorized);
     }
 
@@ -98,15 +111,29 @@ public class ConnectionTests
     [Arguments(Everyone, "tourist", true, true)]
     public async Task Should_Keep_The_Others_Connected(string route, string? role, bool expires, bool option)
     {
-        await using var app = await Application.Start(builder => builder.Services.Configure<SignalREventsOptions>(options => options.CloseOnAuthenticationExpiration = option), app => app.MapHub<OwnHub>(Own, options => options.CloseOnAuthenticationExpiration = true));
-        await using var client = new Listener(app.Client(route, role, expires: expires ? DateTimeOffset.UtcNow.AddSeconds(2) : null), ["RocketLaunched", "countdown.held"]);
+        await using var app = await Application.Start(
+            builder =>
+            {
+                builder.Services.Configure<SignalREventsOptions>(options => options.CloseOnAuthenticationExpiration = option);
+                Scan.Add(builder);
+            },
+            app =>
+            {
+                app.MapHub<OwnHub>(Own, options => options.CloseOnAuthenticationExpiration = true);
+                Scan.Map(app);
+            }
+        );
+        await using var scan = await Scan.Hold(app);
+        await using var client = new Listener(app.Client(route, role, expires: expires ? DateTimeOffset.UtcNow.AddMinutes(-1) : null), ["RocketLaunched", "countdown.held"]);
         await client.Connection.Connect();
 
-        // The connection of a hub of the application's own, whose user's token expires later, is closed: SignalR has looked at this one by then.
-        await using var closed = app.Client(Own, "tourist", expires: DateTimeOffset.UtcNow.AddSeconds(3));
+        // The connection of a hub of the application's own is closed, so SignalR does look for clients whose sign-in has expired.
+        await using var closed = app.Client(Own, "tourist", expires: DateTimeOffset.UtcNow.AddMinutes(-1));
         var closing = Closed(closed);
         await closed.StartAsync(Cancellation);
+        scan.GoOn();
         await closing.WaitAsync(Wait.Limit, Cancellation);
+        await scan.Completed();
 
         await client.Connection.State.Should().BeEqualTo(HubConnectionState.Connected);
         await app.Publish(new RocketLaunched(Guid.NewGuid(), "39A", LaunchWindow.Primary));
@@ -172,7 +199,21 @@ public class ConnectionTests
     [Test]
     public async Task Should_Give_The_Place_Of_A_Client_Back_Once_When_It_Leaves_While_It_Polls()
     {
-        await using var app = await Application.Start(builder => builder.Services.Configure<SignalREventsOptions>(options => options.MaxConnections = 1));
+        var polls = 0;
+        var polling = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var app = await Application.Start(
+            builder => builder.Services.Configure<SignalREventsOptions>(options => options.MaxConnections = 1),
+            app => app.Use(
+                async (context, next) =>
+                {
+                    var isSecondPoll = HttpMethods.IsGet(context.Request.Method) && Interlocked.Increment(ref polls) == 2;
+                    var running = next(context);
+                    // It has its place by the time it waits for something to send.
+                    if (isSecondPoll && !running.IsCompleted) polling.TrySetResult();
+                    await running;
+                }
+            )
+        );
         using var client = app.GetTestClient();
         client.DefaultRequestHeaders.Add("X-Role", "tourist");
         using var negotiated = await client.PostAsync(new Uri($"{Crew}/negotiate?negotiateVersion=1", UriKind.Relative), null, Cancellation);
@@ -182,6 +223,7 @@ public class ConnectionTests
         using var first = await client.GetAsync(connection, Cancellation);
         await first.StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
         var open = client.GetAsync(connection, Cancellation);
+        await polling.Task.WaitAsync(Wait.Limit, Cancellation);
 
         using var left = await client.DeleteAsync(connection, Cancellation);
         using var last = await open.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
@@ -330,6 +372,16 @@ public class ConnectionTests
         await Task.WhenAll(first.StopAsync(Cancellation), other.StopAsync(Cancellation));
         // The server hears of it a moment later.
         await Wait.Until(() => metrics.Now(clients).SequenceEqual([$"{typeof(CrewEvents)} signalr: 1", $"{typeof(PublicEvents)} signalr: 0"]), Cancellation);
+    }
+
+    // LaunchPad's clock, for a sign-in that has expired by the real one, which SignalR goes by, and by this one has not: the client can connect, and is
+    // closed as soon as SignalR looks.
+    private static FakeTimeProvider Behind() => new(DateTimeOffset.UtcNow.AddHours(-1));
+
+    private static void AddClock(WebApplicationBuilder builder, TimeProvider time)
+    {
+        builder.Services.AddSingleton(time);
+        Scan.Add(builder);
     }
 
     private static Task Closed(HubConnection connection)

@@ -170,6 +170,7 @@ public class EventTimeTests(TestDatabase database) : OutboxTest(database)
         builder.Logging.AddProvider(Logs);
         Application.ConfigureJson(builder.Services);
         builder.Services.AddDbContext<TimedContext<TRule>>(options => options.UseDatabase(Database.Kind, ConnectionString));
+        Unchecked(builder.Services);
         builder.Services.AddOutboxEvent<TimedContext<TRule>, Launched>(Application.EventHost, nameof(Launched), _ => sender);
         builder.Services.AddOutboxEvent<TimedContext<TRule>, Held>(Application.EventHost, nameof(Held), _ => sender);
         builder.Services.AddInboxEvent<TimedContext<TRule>, Launched>("crew", nameof(Launched));

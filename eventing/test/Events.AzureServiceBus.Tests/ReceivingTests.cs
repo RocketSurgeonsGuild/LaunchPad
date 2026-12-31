@@ -6,6 +6,7 @@ using Events.AzureServiceBus.Tests.Handlers;
 using Events.Producers.ServerSentEvents.Tests.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Time.Testing;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Tests;
@@ -58,9 +59,9 @@ public class ReceivingTests(PostgreSql postgreSql)
     {
         using var spans = new Spans();
         using var broker = new FakeServiceBus();
-        var pusher = new HeldPusher();
-        using var host = await Start(broker, options => options.RetryDelay = TimeSpan.Zero, services => services.AddSingleton<IEventPusher<CountdownHeld>>(pusher));
         var (saved, commit) = (new TaskCompletionSource(), new TaskCompletionSource());
+        var pusher = new HeldPusher { MayPush = () => commit.Task.IsCompleted };
+        using var host = await Start(broker, options => options.RetryDelay = TimeSpan.Zero, services => services.AddSingleton<IEventPusher<CountdownHeld>>(pusher));
         var attempts = 0;
         host.Services.GetRequiredService<Holds>().BeforeCommit = () =>
         {
@@ -82,7 +83,6 @@ public class ReceivingTests(PostgreSql postgreSql)
         }
 
         await Wait.Until(() => broker.Messages.Any(sent => sent.Body.Contains("\"40\"", StringComparison.Ordinal)), Cancellation);
-        await pusher.Pushed.IsEmpty.Should().BeTrue();
         await broker.Messages.Any(sent => sent.Topic == "countdown.held").Should().BeFalse();
 
         commit.SetResult();
@@ -92,6 +92,7 @@ public class ReceivingTests(PostgreSql postgreSql)
         // The event itself, and the one its handler published, which the application receives too.
         await settled.Select(one => $"{one.Subscription} {one.Outcome}").Should().BeEquivalentTo(["RocketLaunched/Subscriptions/launch-control completed", "countdown.held/Subscriptions/launch-control completed"]);
         var held = broker.Messages.Single(sent => sent.Topic == "countdown.held");
+        await pusher.PushedEarly.Should().BeEqualTo(0);
         var pushed = pusher.Pushed.Single();
         await pushed.Id.Should().BeEqualTo((string)held.Properties["cloudEvents_id"]);
         await pushed.TraceParent.Should().BeEqualTo((string)held.Properties["traceparent"]);
@@ -215,15 +216,15 @@ public class ReceivingTests(PostgreSql postgreSql)
         using var host = await Start(broker, options => options.MaxConcurrentEvents = 1);
         var handling = host.Services.GetRequiredService<Handling>();
         var finish = new TaskCompletionSource();
-        CancellationToken token = default;
+        var running = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
         handling.Answer = async (_, cancellationToken) =>
         {
-            token = cancellationToken;
+            running.SetResult(cancellationToken);
             await finish.Task;
             return new Done();
         };
         await Send(broker, Message("running"));
-        await handling.Next();
+        var token = await running.Task.WaitAsync(Wait.Limit, Cancellation);
 
         var stop = host.StopAsync(Cancellation);
         // The host says so once the receiver was told to take no more, and right before it is asked to stop.
@@ -243,12 +244,12 @@ public class ReceivingTests(PostgreSql postgreSql)
     public async Task Should_Give_Back_What_Waits_For_Its_Next_Delivery_When_It_Stops()
     {
         using var broker = new FakeServiceBus();
-        using var host = await Start(broker, options => options.RetryDelay = TimeSpan.FromMinutes(5));
+        using var host = await Start(broker, options => (options.MaxConcurrentEvents, options.RetryDelay) = (1, TimeSpan.FromMinutes(5)));
         var handling = host.Services.GetRequiredService<Handling>();
         handling.Answer = (handled, _) => Task.FromResult<Outcome>(handled.Message.Id == "waiting" ? new Retry() : new Done());
         await Send(broker, Message("waiting"));
         await handling.Next();
-        // One that comes later is settled before it.
+        // There is a place for one that comes later only once this one waits.
         await Send(broker, Message("next"));
         await ( await broker.Settlement() ).MessageId.Should().BeEqualTo("next");
 
@@ -294,7 +295,8 @@ public class ReceivingTests(PostgreSql postgreSql)
     public async Task Should_Cancel_A_Handler_That_Takes_Too_Long()
     {
         using var broker = new FakeServiceBus();
-        using var host = await Start(broker, options => (options.MaxHandlingTime, options.RetryDelay) = (TimeSpan.FromMilliseconds(200), TimeSpan.Zero));
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        using var host = await Start(broker, options => (options.MaxHandlingTime, options.RetryDelay) = (TimeSpan.FromMinutes(1), TimeSpan.Zero), services => services.AddSingleton<TimeProvider>(time));
         host.Services.GetRequiredService<Handling>().Answer = async (handled, cancellationToken) =>
         {
             if (handled.Message.DeliveryCount == 1) await Task.Delay(Timeout.Infinite, cancellationToken);
@@ -302,6 +304,8 @@ public class ReceivingTests(PostgreSql postgreSql)
         };
 
         await Send(broker, Message("slow"));
+        // The clock stands still again for the second delivery, so that one has all the time it takes.
+        await Wait.Until(() => !broker.AllSettled.IsEmpty, time, Cancellation);
 
         await ( await broker.Settlement() ).Outcome.Should().BeEqualTo("abandoned");
         await ( await broker.Settlement() ).Outcome.Should().BeEqualTo("completed");
@@ -385,10 +389,17 @@ public class ReceivingTests(PostgreSql postgreSql)
     /// <summary>Stands for the clients of an event host that pushes.</summary>
     private sealed class HeldPusher : IEventPusher<CountdownHeld>
     {
+        private int _pushedEarly;
+
         public ConcurrentQueue<PublishedEvent<CountdownHeld>> Pushed { get; } = [];
+
+        public required Func<bool> MayPush { get; init; }
+
+        public int PushedEarly => _pushedEarly;
 
         public ValueTask PushAsync(PublishedEvent<CountdownHeld> published, CancellationToken cancellationToken)
         {
+            if (!MayPush()) Interlocked.Increment(ref _pushedEarly);
             Pushed.Enqueue(published);
             return ValueTask.CompletedTask;
         }

@@ -103,11 +103,13 @@ public class OutboxSenderTests
     [Test]
     public async Task Should_End_While_The_Broker_Is_Away()
     {
-        var (outbox, logs) = (new MemoryOutbox(), new TestLogs());
+        // It stands still, or a second after the failure the broker would be asked again.
+        var time = new FakeTimeProvider();
+        var (outbox, logs) = (new MemoryOutbox(time), new TestLogs());
         var broker = new MemoryBroker(events => events[0].StartsWith("held", StringComparison.Ordinal) ? new(events.Count) : throw new TimeoutException("the broker is away"));
         outbox.Add("Launched", "1", "2", "3", "4", "5", "6", "7");
         outbox.Add("Held", "held 1", "held 2", "held 3", "held 4");
-        using var host = OutboxHost.Build(outbox, broker, logs, options => (options.BatchSize, options.MaxRetryDelay) = (3, TimeSpan.FromHours(1)));
+        using var host = OutboxHost.Build(outbox, broker, logs, options => (options.BatchSize, options.MaxRetryDelay) = (3, TimeSpan.FromHours(1)), time);
 
         // On another thread, as nothing here ever waits: a sender that doesn't end would hold up the test.
         await Task.Run(() => host.Sender().SendAllAsync(Cancellation), Cancellation).WaitAsync(TimeSpan.FromSeconds(30), Cancellation);

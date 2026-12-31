@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Transactions;
 using Events.EntityFramework.Tests.Sender;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -25,11 +26,44 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
     [Test]
     public async Task Should_Not_Warn_Of_A_Database_LaunchPad_Is_Tested_On()
     {
-        using var host = Build(new FakeSender());
+        using var host = Build(new FakeSender(), services: Checked);
 
         await host.Services.GetRequiredService<EventsDatabase<LaunchContext>>().EnsureAsync(Cancellation);
 
         await Untested.Should().BeEmpty();
+    }
+
+    // It takes two transactions of its own, which it couldn't have in that of whoever asks first.
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Should_Check_The_Database_Outside_The_Transaction_It_Is_First_Used_In(bool retries)
+    {
+        SkipSqlite("has no support for System.Transactions");
+        using var host = Build(
+            new FakeSender(),
+            services: services =>
+            {
+                Checked(services);
+                services.ConfigureDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, ConnectionString, retries: retries));
+            }
+        );
+        await using var scope = host.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
+
+        await context.Database.CreateExecutionStrategy()
+                     .ExecuteAsync(
+                          async () =>
+                          {
+                              using var ambient = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+                              context.Launches.Add(new() { Pad = "39A" });
+                              await context.SaveChangesAsync(Cancellation);
+                              await host.Services.GetRequiredService<EventsDatabase<LaunchContext>>().EnsureAsync(Cancellation);
+                              ambient.Complete();
+                          }
+                      );
+
+        await ( await host.WithContext(c => c.Launches.CountAsync(Cancellation)) ).Should().BeEqualTo(1);
     }
 
     [Test]

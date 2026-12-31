@@ -1,8 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Time.Testing;
 
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.Consumers.Tests;
 
@@ -41,22 +41,18 @@ public class InboxBackgroundServiceTests
     [Test]
     public async Task Should_Clean_Again_When_The_Interval_Is_Over_By_The_Applications_Clock()
     {
-        var (inbox, time) = (new Inbox(), new FakeTimeProvider());
-        using var host = Build(services => services.AddSingleton<TimeProvider>(time).Configure<InboxOptions>(options => options.CleaningInterval = TimeSpan.FromHours(3)).TryAddInbox("launches", _ => inbox));
+        var (inbox, time) = (new Inbox(), new WaitedClock(DateTimeOffset.UtcNow));
+        var interval = TimeSpan.FromHours(3);
+        using var host = Build(services => services.AddSingleton<TimeProvider>(time).Configure<InboxOptions>(options => options.CleaningInterval = interval).TryAddInbox("launches", _ => inbox));
         await host.StartAsync(Cancellation);
-        await inbox.Cleaned.Task.WaitAsync(_limit, Cancellation);
-        var start = time.GetUtcNow();
 
-        // It begins to wait a moment after it cleaned, so the clock is moved until it has.
-        using var limit = new CancellationTokenSource(_limit);
-        while (inbox.Runs == 1)
-        {
-            time.Advance(TimeSpan.FromMinutes(30));
-            await Task.Delay(5, limit.Token);
-        }
+        // It begins to wait a moment after it cleaned.
+        await Wait.Until(() => time.Waits(interval) == 1, Cancellation);
+        await inbox.Runs.Should().BeEqualTo(1);
+        time.Advance(interval);
+        await Wait.Until(() => inbox.Runs == 2, Cancellation);
 
         await host.StopAsync(Cancellation);
-        await ( time.GetUtcNow() - start ).Should().BeGreaterThanOrEqualTo(TimeSpan.FromHours(3));
     }
 
     private static IHost Build(Action<IServiceCollection> configure)
