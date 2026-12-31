@@ -8,8 +8,10 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.EntityFramework.Tests;
 
@@ -126,11 +128,23 @@ public class PushAfterCommitTests(TestDatabase database) : PushTest(database)
                 return backplane.Task;
             },
         };
-        using var host = Build(clients);
+        // The push has all the time there is, so a commit that waits for it doesn't end.
+        using var host = Build(clients, services => services.AddSingleton<TimeProvider>(new FakeTimeProvider()));
         await using var app = new Scope(host);
 
-        using (var ambient = how == "scope" ? new TransactionScope(TransactionScopeAsyncFlowOption.Enabled) : null)
+        await Task.Run(Commit, Cancellation).WaitAsync(Wait.Limit, Cancellation);
+
+        await pushing.Task.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+        await ( await host.WithContext(context => context.Launches.CountAsync(Cancellation)) ).Should().BeEqualTo(1);
+        await clients.Pushed.Should().BeEmpty();
+
+        backplane.SetResult();
+        await Pushes(host);
+        await clients.Pushed.Should().BeEquivalentTo(["39A"]);
+
+        async Task Commit()
         {
+            using var ambient = how == "scope" ? new TransactionScope(TransactionScopeAsyncFlowOption.Enabled) : null;
             await using var transaction = how is "scope" or "save" or "save sync" ? null : await app.Context.Database.BeginTransactionAsync(Cancellation);
             if (how == "only clients") await app.PublishOnlyToClients("39A");
             else await app.Publish("39A");
@@ -141,16 +155,6 @@ public class PushAfterCommitTests(TestDatabase database) : PushTest(database)
             else if (transaction is { }) await transaction.CommitAsync(Cancellation);
             ambient?.Complete();
         }
-
-        await pushing.Task.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
-        await ( await host.WithContext(context => context.Launches.CountAsync(Cancellation)) ).Should().BeEqualTo(1);
-        // It wasn't given up meanwhile, which is what a commit that waits comes to in the end.
-        await clients.Tokens.Single().IsCancellationRequested.Should().BeFalse();
-        await clients.Pushed.Should().BeEmpty();
-
-        backplane.SetResult();
-        await Pushes(host);
-        await clients.Pushed.Should().BeEquivalentTo(["39A"]);
     }
 
     // The context still shows the transaction that is over.

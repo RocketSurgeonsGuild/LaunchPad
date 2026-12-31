@@ -132,7 +132,7 @@ public class InboxConcurrencyTests(TestDatabase database) : InboxTest(database)
             );
             await running.Task;
             var others = Enumerable.Range(0, 6).Select(_ => Receive(host, id, Launch(id))).ToArray();
-            await Wait.Until(async () => await WaitingForALock() is { }, Cancellation);
+            await Wait.Until(async () => await Database.CountWaitingForALock(ConnectionString, Cancellation) == others.Length, Cancellation);
             finish.SetResult();
             await first;
 
@@ -169,6 +169,7 @@ public class InboxConcurrencyTests(TestDatabase database) : InboxTest(database)
         );
 
         var lost = 0;
+        var done = new[] { new TaskCompletionSource(), new TaskCompletionSource() };
         await Task.WhenAll(until(1, 2), until(2, 1));
 
         await lost.Should().BeEqualTo(1);
@@ -181,11 +182,14 @@ public class InboxConcurrencyTests(TestDatabase database) : InboxTest(database)
             try
             {
                 await receive(first, then);
+                done[first - 1].SetResult();
             }
             // Entity Framework Core wraps what may be tried again.
             catch (Exception e) when (e.GetBaseException() is DbException)
             {
                 Interlocked.Increment(ref lost);
+                // Until the winner has woken up and taken it, the row it waits for is free, and this one could take it again first.
+                await done[then - 1].Task.WaitAsync(Wait.Limit, Cancellation);
                 await receive(first, then);
             }
         }
@@ -211,7 +215,7 @@ public class InboxConcurrencyTests(TestDatabase database) : InboxTest(database)
             async (context, token) =>
             {
                 var outcome = await Launch(pad)(context, token);
-                await Task.Run(() => both.SignalAndWait(TimeSpan.FromSeconds(30), token), token);
+                await ( await Task.Run(() => both.SignalAndWait(Wait.Limit, token), token) ).Should().BeTrue();
                 return outcome;
             };
     }

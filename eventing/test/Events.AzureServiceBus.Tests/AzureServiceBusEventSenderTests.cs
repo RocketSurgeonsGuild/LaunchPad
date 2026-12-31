@@ -178,13 +178,13 @@ public class AzureServiceBusEventSenderTests
         // Connects first, which alone can take a busy machine a second.
         await sender.SendAsync([Event("first")], Cancellation);
         broker.Hang = true;
-        var start = Stopwatch.GetTimestamp();
 
-        await Assert.That(async () => await sender.SendAsync([.. Enumerable.Range(0, events).Select(i => Event($"{i}"))], Cancellation)).Throws<TimeoutException>();
+        var late = await Assert.That(async () => await sender.SendAsync([.. Enumerable.Range(0, events).Select(i => Event($"{i}"))], Cancellation).AsTask().WaitAsync(Wait.Limit, Cancellation)).Throws<TimeoutException>();
 
-        await Stopwatch.GetElapsedTime(start).Should().BeLessThan(TimeSpan.FromSeconds(15));
+        // Its own limit, and not that of this test.
+        await late!.Message.Should().Contain("within 00:00:05");
         await sender.MaxSendDuration.Should().BeEqualTo(TimeSpan.FromSeconds(25));
-        await broker.Transfers.Should().BeEqualTo(2);
+        await Wait.Until(() => broker.Transfers == 2, Cancellation);
     }
 
     [Test]
@@ -199,11 +199,11 @@ public class AzureServiceBusEventSenderTests
                 options.SendTimeout = TimeSpan.FromSeconds(1);
             }
         );
-        var start = Stopwatch.GetTimestamp();
 
-        await Assert.That(async () => await Sender(services).SendAsync([Event("1"), Event("2")], Cancellation)).Throws<ServiceBusException>();
+        var failure = await Assert.That(async () => await Sender(services).SendAsync([Event("1"), Event("2")], Cancellation).AsTask().WaitAsync(Wait.Limit, Cancellation)).Throws<Exception>();
 
-        await Stopwatch.GetElapsedTime(start).Should().BeLessThan(TimeSpan.FromSeconds(13));
+        // Whichever comes first: that nothing listens, or that the time is over.
+        await ( failure is ServiceBusException || failure!.Message.Contains("within 00:00:01", StringComparison.Ordinal) ).Should().BeTrue();
     }
 
     [Test]

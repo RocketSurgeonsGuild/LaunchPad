@@ -219,6 +219,7 @@ public class InboxTests(TestDatabase database) : InboxTest(database)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new());
         builder.Services.AddDbContext<ShortContext>(options => options.UseDatabase(Database.Kind, ConnectionString));
+        Unchecked(builder.Services);
         builder.Services.AddInboxEvent<ShortContext, Launched>(Control, nameof(Launched));
         using var host = builder.Build();
         await using (var scope = host.Services.CreateAsyncScope()) await scope.ServiceProvider.GetRequiredService<ShortContext>().GetService<IRelationalDatabaseCreator>().CreateTablesAsync(Cancellation);

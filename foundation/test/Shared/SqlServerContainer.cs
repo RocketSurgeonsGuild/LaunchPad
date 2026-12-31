@@ -176,14 +176,27 @@ internal sealed class SqlServerContainer : IAsyncInitializer, IAsyncDisposable
             var ofThisEmulator = new ContainersListParameters { All = true, Filters = new Dictionary<string, IDictionary<string, bool>> { ["label"] = label } };
             ContainerListResponse? server;
             while (( server = ( await docker.Containers.ListContainersAsync(ofThisEmulator, cancellationToken) ).FirstOrDefault(IsServer) ) is null) await Task.Delay(500, cancellationToken);
+            // Asked for before it ends, as there is nobody to ask once the emulator has removed the container.
+            var ended = docker.Containers.WaitContainerAsync(server.ID, cancellationToken);
             using (var log = await docker.Containers.GetContainerLogsAsync(server.ID, new() { ShowStdout = true, ShowStderr = true, Follow = true }, cancellationToken))
                 await log.CopyOutputToAsync(Stream.Null, written, written, cancellationToken);
-            var state = ( await docker.Containers.InspectContainerAsync(server.ID, cancellationToken) ).State;
-            written.Write(Encoding.UTF8.GetBytes($"It ended with exit code {state.ExitCode}{( state.OOMKilled ? ", as it had no memory left" : "" )}."));
+            written.Write(Encoding.UTF8.GetBytes($"It ended with exit code {( await ended ).StatusCode}{( await HadNoMemory(server.ID) ? ", as it had no memory left" : "" )}."));
         }
         catch (Exception exception)
         {
             written.Write(Encoding.UTF8.GetBytes($"(Not followed any further: {exception.Message})"));
+        }
+
+        async Task<bool> HadNoMemory(string container)
+        {
+            try
+            {
+                return ( await docker.Containers.InspectContainerAsync(container, cancellationToken) ).State.OOMKilled;
+            }
+            catch (DockerContainerNotFoundException)
+            {
+                return false;
+            }
         }
 
         // Docker ends the log of a container that hasn't started at once, empty.

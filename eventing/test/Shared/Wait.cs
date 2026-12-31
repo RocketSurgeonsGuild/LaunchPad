@@ -26,7 +26,10 @@ internal static class Wait
     public static Task Until(Func<bool> condition, CancellationToken cancellationToken, [CallerArgumentExpression(nameof(condition))] string? what = null) =>
         Until(() => Task.FromResult(condition()), cancellationToken, what);
 
-    /// <summary>Moves the clock until something is so. Whatever waits in the application can begin to wait at any moment, so it isn't moved once.</summary>
+    /// <summary>
+    ///     Moves the clock until something is so. Whatever waits in the application can begin to wait at any moment, so it isn't moved once. Nobody
+    ///     knows how far it was moved then: where that matters, a <see cref="WaitedClock" /> says when it is waited for.
+    /// </summary>
     /// <exception cref="TimeoutException">It was not so in time.</exception>
     public static Task Until(Func<bool> condition, FakeTimeProvider time, CancellationToken cancellationToken, [CallerArgumentExpression(nameof(condition))] string? what = null) =>
         Until(

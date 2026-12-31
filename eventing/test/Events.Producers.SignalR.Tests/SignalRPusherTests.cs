@@ -133,7 +133,10 @@ public class SignalRPusherTests
             await ( await fast.Next() ).Method.Should().BeEqualTo("held");
         }
 
-        await slow.IsFull.Should().BeTrue();
+        // What is written to it waits for what was written before, and nobody waits for that, so it may be full only now.
+        await Wait.Until(() => slow.IsFull, Cancellation);
+        await pusher.PushAsync(Publish(new CountdownHeld("weather")), Cancellation).AsTask().WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+        await ( await fast.Next() ).Event.GetProperty("reason").GetString().Should().BeEqualTo("weather");
     }
 
     // What a backplane does is waited for: it can fail to take the event, and then the publish fails.
@@ -168,11 +171,12 @@ public class SignalRPusherTests
         );
 
         await app.Publish(new Rockets.Retired(default));
-        await Pushes().Should().BeEmpty();
+        var committed = DateTime.UtcNow;
         transaction.Commit!.Committed();
 
         await Wait.Until(() => Pushes().Any(), Cancellation);
         var push = Pushes().Single();
+        await push.StartTimeUtc.Should().BeGreaterThanOrEqualTo(committed);
         await push.Status.Should().BeEqualTo(ActivityStatusCode.Error);
         await push.GetTagItem("error.type").Should().BeEqualTo("System.TimeoutException");
 
@@ -215,7 +219,17 @@ public class SignalRPusherTests
         private const int Capacity = 4096;
 
         /// <summary>Whether the connection holds as much as it takes.</summary>
-        public bool IsFull => toClient.Reader.TryRead(out var read) && read.Buffer.Length >= Capacity;
+        public bool IsFull
+        {
+            get
+            {
+                if (!toClient.Reader.TryRead(out var read)) return false;
+                var isFull = read.Buffer.Length >= Capacity;
+                // Nothing is taken from it.
+                toClient.Reader.AdvanceTo(read.Buffer.Start);
+                return isFull;
+            }
+        }
 
         public static async Task<SlowClient> Connect(IServiceProvider services)
         {

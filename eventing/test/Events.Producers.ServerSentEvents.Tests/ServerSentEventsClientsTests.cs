@@ -22,7 +22,8 @@ public class ServerSentEventsClientsTests
     [Test]
     public async Task Should_Disconnect_A_Client_That_Cannot_Keep_Up_And_Send_The_Others_Everything()
     {
-        await using var app = await Application.Start(builder => builder.Services.Configure<ServerSentEventsOptions>(options => options.ClientBufferCapacity = 2));
+        // Without the comments that keep a client connected, which would come between the events after 15 seconds.
+        await using var app = await Application.Start(builder => builder.Services.Configure<ServerSentEventsOptions>(options => (options.ClientBufferCapacity, options.KeepAliveInterval) = (2, Timeout.InfiniteTimeSpan)));
         var clients = new TestClients(app.Services);
         using var slow = Connect(clients);
         using var fast = Connect(clients);
@@ -77,7 +78,9 @@ public class ServerSentEventsClientsTests
         await ( await client.Body.Next() ).Should().Contain("weather");
 
         time.Advance(TimeSpan.FromSeconds(14));
-        await client.Body.IsEmpty.Should().BeTrue();
+        // One that came too early would be before the event.
+        await Push(clients, "still too windy");
+        await ( await client.Body.Next() ).Should().Contain("still too windy");
         time.Advance(TimeSpan.FromSeconds(1));
         await ( await client.Body.Next() ).Should().BeEqualTo(": keep-alive\n\n");
         time.Advance(TimeSpan.FromSeconds(15));
@@ -174,8 +177,6 @@ public class ServerSentEventsClientsTests
         private volatile bool _block;
 
         public Task Blocked => _blockedWrite.Task;
-
-        public bool IsEmpty => !_writes.Reader.TryPeek(out _);
 
         public override bool CanRead => false;
         public override bool CanSeek => false;

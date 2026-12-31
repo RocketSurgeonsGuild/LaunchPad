@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using Rocket.Surgery.LaunchPad.AspNetCore;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
@@ -27,7 +28,9 @@ public class OutboxHealthTests(Sqlite server)
     public async Task Should_Stay_Ready_While_Its_Outbox_Falls_Behind()
     {
         using var broker = new FakeServiceBus();
-        await using var app = await Start(broker);
+        // How long a measurement may take is over when this clock says so, and not when the machine is slow.
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        await using var app = await Start(broker, time);
         await ( await Get(app, "/health/ready") ).Should().BeEqualTo((HttpStatusCode.OK, "Healthy"));
 
         await app.Launch(new(Guid.NewGuid(), "39A", LaunchWindow.Primary));
@@ -36,6 +39,8 @@ public class OutboxHealthTests(Sqlite server)
             await scope.ServiceProvider.GetRequiredService<LaunchContext>().Set<OutboxMessage>().ExecuteUpdateAsync(set => set.SetProperty(message => message.Time, _ => DateTime.UtcNow.AddHours(-1)), Cancellation);
         }
 
+        // The outbox is measured again.
+        time.Advance(TimeSpan.FromSeconds(1));
         await ( await Get(app, "/health/ready") ).Should().BeEqualTo((HttpStatusCode.OK, "Degraded"));
         await ( await Get(app, "/health/live") ).Should().BeEqualTo((HttpStatusCode.OK, "Healthy"));
         await ( await Get(app, "/health") ).Text.Should().Contain("The event that is first in line has waited for");
@@ -47,14 +52,14 @@ public class OutboxHealthTests(Sqlite server)
         return (response.StatusCode, await response.Content.ReadAsStringAsync(Cancellation));
     }
 
-    private async Task<WebApplication> Start(FakeServiceBus broker)
+    private async Task<WebApplication> Start(FakeServiceBus broker, TimeProvider time)
     {
         var database = server.NewDatabase;
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = "Production", ApplicationName = "Launch.Control" });
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders();
         builder.Services.AddDbContext<LaunchContext>(options => server.Use(options, database));
-        builder.Services.AddSingleton<Handling>().AddSingleton<Holds>();
+        builder.Services.AddSingleton<Handling>().AddSingleton<Holds>().AddSingleton(time);
         builder.Services.Configure<AzureServiceBusOptions>(
             options => (options.ConnectionString, options.AdministrationConnectionString, options.CreateTopics) = (broker.ConnectionString, broker.AdministrationConnectionString, true)
         );

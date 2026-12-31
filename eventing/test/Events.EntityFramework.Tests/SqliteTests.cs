@@ -1,11 +1,12 @@
-using System.Diagnostics;
 using Events.EntityFramework.Tests.Sender;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
+using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 using Rocket.Surgery.LaunchPad.Tests;
 
 #pragma warning disable CA2025 // Every task that uses a host is awaited before the host is disposed
@@ -24,6 +25,8 @@ public class SqliteTests(TestDatabase database) : OutboxTest(database)
         await host.StartAsync(Cancellation);
         await using var scope = host.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
+        // Without the lease it would wait to write that, and look for nothing.
+        await Wait.Until(() => context.Set<OutboxLease>().AnyAsync(lease => lease.Holder != Guid.Empty, Cancellation), Cancellation);
         await using (var undone = await context.Database.BeginTransactionAsync(Cancellation)) await Publish("undone");
         context.ChangeTracker.Clear();
         await using var transaction = await context.Database.BeginTransactionAsync(Cancellation);
@@ -139,10 +142,10 @@ public class SqliteTests(TestDatabase database) : OutboxTest(database)
         );
         await running.Task;
 
-        var started = Stopwatch.GetTimestamp();
+        // One that waited would fail in the end, as the handler goes on only after both.
         await Receive(host, "1", (_, _) => throw new InvalidOperationException("It was handled."));
         await Cleaner(host).CleanAsync(Cancellation);
-        await Stopwatch.GetElapsedTime(started).Should().BeLessThan(TimeSpan.FromSeconds(5));
+        await Logs.Of(LogLevel.Warning).Concat(Logs.Of(LogLevel.Error)).Should().BeEmpty();
 
         finish.SetResult();
         await handling;

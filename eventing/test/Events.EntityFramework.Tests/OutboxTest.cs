@@ -1,3 +1,5 @@
+using System.Data.Common;
+using System.Transactions;
 using Events.EntityFramework.Tests.Sender;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -47,8 +49,39 @@ public abstract class OutboxTest(TestDatabase database)
             }
         );
         database.Watch(builder.Services);
+        Unchecked(builder.Services);
         services?.Invoke(builder.Services);
         return builder.Build();
+    }
+
+    /// <summary>
+    ///     Leaves the check of the database out, which a test that isn't about it has no use for: it gives the database 15 seconds, and Entity Framework
+    ///     Core reports an error for each read that a busy machine was too slow for, although it is tried again.
+    /// </summary>
+    protected static void Unchecked(IServiceCollection services) => services.Configure<EventsDatabaseOptions>(options => options.CheckIsolation = false);
+
+    /// <summary>Has an instance check its database before it uses it, as an application does.</summary>
+    protected static void Checked(IServiceCollection services) => services.Configure<EventsDatabaseOptions>(options => options.CheckIsolation = true);
+
+    /// <summary>
+    ///     Runs a statement that sleeps, and cancels it once the database is at it: before that the client may cancel it without having asked the
+    ///     database for anything.
+    /// </summary>
+    protected async Task Interrupt(LaunchContext context, string sql)
+    {
+        var session = database.SessionOf(context.Database.GetDbConnection());
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
+        var statement = context.Database.ExecuteSqlRawAsync(sql, stop.Token);
+        // The connection that asks is no part of a transaction around the test.
+        using (new TransactionScope(TransactionScopeOption.Suppress, TransactionScopeAsyncFlowOption.Enabled))
+        {
+            await Wait.Until(async () => statement.IsCompleted || await database.IsAsleep(ConnectionString, session, Cancellation), Cancellation);
+        }
+
+        await stop.CancelAsync();
+        // SqlClient says that the query failed when it was cancelled.
+        var cancelled = await Assert.That(() => statement).Throws<Exception>();
+        await ( cancelled is OperationCanceledException or DbException ).Should().BeTrue();
     }
 
     /// <summary>The store of an application's outbox, without the sender.</summary>
