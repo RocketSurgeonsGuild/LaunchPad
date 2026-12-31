@@ -1,6 +1,6 @@
 ﻿{
   AnalyzerDiagnostics: {
-    Rocket.Surgery.LaunchPad.Analyzers.Api.OperationHostAnalyzer: []
+    Rocket.Surgery.LaunchPad.Analyzers.Hosts.OperationHostAnalyzer: []
   },
   FinalDiagnostics: [
     {
@@ -25,7 +25,7 @@
     }
   ],
   GeneratorDiagnostics: {
-    Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi.MinimalApiGenerator: [
+    Rocket.Surgery.LaunchPad.Analyzers.Hosts.MinimalApi.MinimalApiGenerator: [
       {
         Id: LPAD1046,
         Title: Entity tag member has a type that cannot be an entity tag,

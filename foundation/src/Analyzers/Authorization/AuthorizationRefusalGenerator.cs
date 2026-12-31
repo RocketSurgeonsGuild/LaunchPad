@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Core;
 using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Authorization;

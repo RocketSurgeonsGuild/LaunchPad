@@ -49,8 +49,8 @@ Contents:
 
 LaunchPad does not write the OpenAPI document. It annotates endpoints, and ASP.NET Core builds the document at run time:
 
-- A generated endpoint carries its document name as its group name ([`MinimalApiGenerator.cs`](../../foundation/src/Analyzers/Api/MinimalApi/MinimalApiGenerator.cs#L230), [`ControllerGenerator.cs`](../../foundation/src/Analyzers/Api/Controllers/ControllerGenerator.cs#L193)). The name is the audience and, when there is one, the version ([`Models.cs`](../../foundation/src/Analyzers/Api/Core/Models.cs#L289-L303)).
-- [`OpenApiDocumentsGenerator`](../../foundation/src/Analyzers/Api/OpenApiDocumentsGenerator.cs#L21-L45) writes `AddLaunchPadOpenApiDocuments()`, and a [template in Foundation](../../foundation/src/Foundation/build/LaunchPadOpenApiDocumentsJoint.cs.template) supplies the joint that calls it.
+- A generated endpoint carries its document name as its group name ([`MinimalApiGenerator.cs`](../../foundation/src/Analyzers/Hosts/MinimalApi/MinimalApiGenerator.cs#L230), [`ControllerGenerator.cs`](../../foundation/src/Analyzers/Hosts/Controllers/ControllerGenerator.cs#L193)). The name is the audience and, when there is one, the version (`HttpHost.DocumentName` in [`HttpModels.cs`](../../foundation/src/Analyzers/Hosts/Http/HttpModels.cs)).
+- [`OpenApiDocumentsGenerator`](../../foundation/src/Analyzers/OpenApi/OpenApiDocumentsGenerator.cs#L21-L45) writes `AddLaunchPadOpenApiDocuments()`, and a [template in Foundation](../../foundation/src/Foundation/build/LaunchPadOpenApiDocumentsJoint.cs.template) supplies the joint that calls it.
 - [`OpenApiJoint`](../../openapi/src/OpenApi/Joints/OpenApiJoint.cs) always calls `AddOpenApi()` and puts LaunchPad's transformers on every document.
 - [`ScalarJoint`](../../openapi/src/Scalar/Joints/ScalarJoint.cs) maps the documents and the viewer. It finds names [only among `OpenApiOptions` registrations](../../openapi/src/Scalar/OpenApiDocumentNames.cs#L20-L35), so it would not see an AsyncAPI document.
 - Files are written at build time by `Microsoft.Extensions.ApiDescription.Server`, which each project opts into ([`Sample.Minimal`](../../sample/Sample.Minimal/Sample.Minimal.csproj)). No LaunchPad package adds it. _(Single source)_
@@ -59,7 +59,7 @@ LaunchPad does not write the OpenAPI document. It annotates endpoints, and ASP.N
 
 ### What already crosses the wire
 
-- **Streams.** A Keryx stream request is answered over HTTP as `application/x-ndjson`, one JSON item per line ([generator](../../foundation/src/Analyzers/Api/MinimalApi/MinimalApiGenerator.cs#L473-L519)), and over gRPC as server streaming ([`GrpcEmit.cs`](../../foundation/src/Analyzers/Api/Core/GrpcEmit.cs#L48)). GraphQL hosts skip it with LPAD1015 ([`GraphQLMutationGenerator.cs`](../../foundation/src/Analyzers/Api/GraphQL/GraphQLMutationGenerator.cs#L45-L49)).
+- **Streams.** A Keryx stream request is answered over HTTP as `application/x-ndjson`, one JSON item per line ([generator](../../foundation/src/Analyzers/Hosts/MinimalApi/MinimalApiGenerator.cs#L473-L519)), and over gRPC as server streaming ([`GrpcEmit.cs`](../../foundation/src/Analyzers/Grpc/GrpcEmit.cs#L48)). GraphQL hosts skip it with LPAD1015 ([`GraphQLMutationGenerator.cs`](../../foundation/src/Analyzers/HotChocolate/GraphQLMutationGenerator.cs#L45-L49)).
 - **These streams are already documented.** The OpenAPI document lists the NDJSON response as an array of its items ([snapshot](../../sample/test/Sample.Minimal.Tests/snapshots/FoundationTests.OpenApiDocument_name=private-v1.DotNet11_0.verified.txt#L1372-L1385)), which [OpenAPI 3.2 defines](https://github.com/OAI/OpenAPI-Specification/blob/3.2.0/versions/3.2.0.md) for sequential media types. One gap: the error line that can end a stream of unions is not in the 200 schema.
 - **GraphQL subscriptions were dropped** in phase 4 of the [API generators plan](api-generators-plan.md). No ADR or design note decides anything about AsyncAPI, events or brokers.
 
@@ -77,8 +77,8 @@ Separately, the draft [Keryx PR #11](https://github.com/RocketSurgeonsGuild/Kery
 
 ### What a new generator can reuse
 
-- **As it is:** finding hosts, names, groups, versions, audiences, summaries, deprecation, union cases and the reader of validation rule attributes ([`HostPipeline.cs`](../../foundation/src/Analyzers/Api/Core/HostPipeline.cs), [`Models.cs`](../../foundation/src/Analyzers/Api/Core/Models.cs), [`SchemaRules.cs`](../../foundation/src/Analyzers/Api/Core/SchemaRules.cs)). This covers requests and streams; the model has no shape for an event.
-- **Not reusable:** verbs, routes, statuses, headers and all of [`OpenApiEmit.cs`](../../foundation/src/Analyzers/Api/Core/OpenApiEmit.cs), which is written against Microsoft.OpenApi.
+- **As it is:** finding hosts, names, groups, versions, audiences, summaries, deprecation, union cases and the reader of validation rule attributes ([`HostPipeline.cs`](../../foundation/src/Analyzers/Hosts/Operations/HostPipeline.cs), [`Models.cs`](../../foundation/src/Analyzers/Hosts/Operations/Models.cs), [`SchemaRules.cs`](../../foundation/src/Analyzers/Hosts/Operations/SchemaRules.cs)). This covers requests and streams; the model has no shape for an event.
+- **Not reusable:** verbs, routes, statuses, headers and all of [`OpenApiEmit.cs`](../../foundation/src/Analyzers/Hosts/Http/OpenApiEmit.cs), which is written against Microsoft.OpenApi.
 - **Rules from a `Validate` function** exist only at run time, in [`ValidationManifest`](../../foundation/src/Foundation/Validation/ValidationManifest.cs). It is plain data that an AsyncAPI schema step could read. _(Single source)_
 
 The house rules split the work in two: generator code in the one analyzer assembly ([ADR-0004](../adr/0004-one-generator-assembly.md)) and run-time code in an integration package ([ADR-0002](../adr/0002-package-per-integration.md)). The Scalar package (commit `b87de63825`, [#3449](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3449)) is the closest example of adding one.
@@ -294,7 +294,7 @@ It ran in a host and in a referenced library, under JIT and native AOT, with Lau
 
 **Duplicates.** LaunchPad's [idempotency behavior](../adr/0016-idempotency-is-a-mediator-behavior.md) is not an inbox as it stands:
 
-- It does not run for a request with no response, and [no diagnostic says so](../../foundation/src/Analyzers/Idempotency/IdempotentRequestGenerator.cs#L97-L98).
+- It does not run for a request with no response, and [no diagnostic says so](../../foundation/src/Analyzers/Mediator/IdempotentRequestGenerator.cs#L97-L98).
 - With a union response it skips duplicates, but a delivery count in the request changes the [hash it compares](../../foundation/src/Foundation/Idempotency/IdempotencyBehavior.cs), so a redelivery is answered as a misused key. A process that dies in a handler leaves the key in use until it expires, 24 hours by default.
 - Its [default store](../../foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs) can lose entries. ADR-0016 expects an application that needs more to replace the store.
 

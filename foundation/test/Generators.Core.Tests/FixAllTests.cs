@@ -7,10 +7,10 @@ using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
-using Rocket.Surgery.LaunchPad.Analyzers.Api;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.CodeFixes;
-using Rocket.Surgery.LaunchPad.Analyzers.EntityFramework;
-using Rocket.Surgery.LaunchPad.Analyzers.Events;
+using Rocket.Surgery.LaunchPad.Analyzers.Eventing;
+using Rocket.Surgery.LaunchPad.Analyzers.Eventing.EntityFramework;
+using Rocket.Surgery.LaunchPad.Analyzers.Hosts;
+using Rocket.Surgery.LaunchPad.Analyzers.Json;
 using Rocket.Surgery.LaunchPad.Analyzers.Validation;
 using Rocket.Surgery.LaunchPad.Primitives.Analyzers;
 using Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes;
@@ -92,7 +92,7 @@ public class FixAllTests
                 """
             ) { Other = Requests },
             new(
-                typeof(MakeHostPartialCodeFix),
+                typeof(MakeEventHostPartialCodeFix),
                 "LPAD4001",
                 2,
                 "Make the event host static partial",

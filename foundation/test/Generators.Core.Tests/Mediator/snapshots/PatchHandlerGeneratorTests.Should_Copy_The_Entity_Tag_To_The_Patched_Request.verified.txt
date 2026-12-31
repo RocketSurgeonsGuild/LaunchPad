@@ -1,6 +1,6 @@
 ﻿{
   FinalDiagnostics: [],
   GeneratorDiagnostics: {
-    Rocket.Surgery.LaunchPad.Analyzers.Api.Patch.PatchHandlerGenerator: []
+    Rocket.Surgery.LaunchPad.Analyzers.Mediator.PatchHandlerGenerator: []
   }
 }

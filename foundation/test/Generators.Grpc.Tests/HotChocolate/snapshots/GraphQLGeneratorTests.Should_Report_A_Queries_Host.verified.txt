@@ -1,6 +1,6 @@
 ﻿{
   AnalyzerDiagnostics: {
-    Rocket.Surgery.LaunchPad.Analyzers.Api.OperationHostAnalyzer: [
+    Rocket.Surgery.LaunchPad.Analyzers.Hosts.OperationHostAnalyzer: [
       {
         Id: LPAD1017,
         Title: Operation host transport cannot be inferred,
@@ -26,6 +26,6 @@
     }
   ],
   GeneratorDiagnostics: {
-    Rocket.Surgery.LaunchPad.Analyzers.Api.GraphQL.GraphQLMutationGenerator: []
+    Rocket.Surgery.LaunchPad.Analyzers.HotChocolate.GraphQLMutationGenerator: []
   }
 }

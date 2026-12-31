@@ -1,5 +1,5 @@
 using Rocket.Surgery.Extensions.Testing.SourceGenerators;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Patch;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 
 namespace Generators.Core.Tests;
 

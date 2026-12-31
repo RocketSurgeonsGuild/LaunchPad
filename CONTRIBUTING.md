@@ -36,6 +36,11 @@ bring in most of the solution. Among them are `Analyzers.Tests`, most of the `Ge
 `foundation`, which every area builds on. CI always builds, tests and packs the whole solution. `sample/Sample.Sdk` has a solution of its own and is in no
 filter.
 
+The generators, analyzers and code fixes in `foundation/src/Analyzers` are one assembly, sorted into areas of their own, a folder for each: `Core`,
+`Members`, `Mediator`, `Json`, `Authorization`, `Validation`, `Hosts`, `Grpc`, `HotChocolate`, `OpenApi` and `Eventing`.
+[ADR-0026](docs/adr/0026-the-generators-are-one-assembly-in-areas.md) says which may use which, and `GeneratorAreaTests` in
+`foundation/test/Repository.Tests` fails for any other use.
+
 The filters are generated. After you add, move or remove a project or a reference between projects, write them again and commit them:
 
 ```bash

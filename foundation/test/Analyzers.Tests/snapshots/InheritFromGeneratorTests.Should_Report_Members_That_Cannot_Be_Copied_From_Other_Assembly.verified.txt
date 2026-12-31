@@ -82,7 +82,7 @@
     }
   ],
   GeneratorDiagnostics: {
-    Rocket.Surgery.LaunchPad.Analyzers.InheritFromGenerator: [
+    Rocket.Surgery.LaunchPad.Analyzers.Members.InheritFromGenerator: [
       {
         Id: LPAD0002,
         Title: Member of a type from another assembly cannot be copied,

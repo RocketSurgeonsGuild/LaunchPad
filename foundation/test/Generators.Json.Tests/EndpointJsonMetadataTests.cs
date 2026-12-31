@@ -3,8 +3,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Rocket.Surgery.Extensions.Testing.SourceGenerators;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.CodeFixes;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi;
+using Rocket.Surgery.LaunchPad.Analyzers.Hosts.MinimalApi;
+using Rocket.Surgery.LaunchPad.Analyzers.Json;
 using Rocket.Surgery.LaunchPad.AspNetCore.Joints;
 
 namespace Generators.Json.Tests;

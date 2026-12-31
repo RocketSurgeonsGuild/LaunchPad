@@ -9,6 +9,7 @@ internal static class OtherLibraries
     /// <summary>The names, without a namespace.</summary>
     public static IReadOnlySet<string> Types { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
+        "AllowNullAttribute",
         "CancellationToken",
         "CompareAttribute",
         "CompilerGeneratedAttribute",
@@ -16,9 +17,11 @@ internal static class OtherLibraries
         "DateTimeOffset",
         "DbContext",
         "DbSet",
+        "DisallowNullAttribute",
         "DovetailExportAttribute",
         "DovetailHostTypeAttribute",
         "Exception",
+        "ExperimentalAttribute",
         "GeneratedRegexAttribute",
         "Guid",
         "Half",
@@ -34,6 +37,8 @@ internal static class OtherLibraries
         "JsonPolymorphicAttribute",
         "LocalDate",
         "LocalTime",
+        "MaybeNullAttribute",
+        "ObsoleteAttribute",
         "RangeAttribute",
         "Regex",
         "RegularExpressionAttribute",

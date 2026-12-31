@@ -22,8 +22,7 @@ internal static class TestBuilder
 
     public static GeneratorTestContextBuilder Create(bool services = false)
     {
-        var builder = GeneratorTestContextBuilder
-                     .Create()
+        var builder = GeneratorTestCompilation.Builder
                      .WithProjectName("Application")
                      .WithLanguageVersion(LanguageVersion.Preview)
                      .AddReferences(typeof(IValidator<>).Assembly)

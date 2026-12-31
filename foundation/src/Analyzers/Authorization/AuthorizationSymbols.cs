@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Core;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Authorization;
 
@@ -147,7 +147,7 @@ internal static class AccessStatements
     }
 
     /// <summary>A rule as it is written, with the name of its attribute as short as it goes.</summary>
-    public static string ShortText(AttributeData rule) => HostReader.AttributeName(rule.AttributeClass!) + Arguments(rule);
+    public static string ShortText(AttributeData rule) => AttributeSettings.NameOf(rule.AttributeClass!) + Arguments(rule);
 
     /// <summary>A rule as it can be written anywhere.</summary>
     public static string Text(AttributeData rule) => rule.AttributeClass!.FullyQualified() + Arguments(rule);

@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
+using Rocket.Surgery.LaunchPad.Analyzers.Members;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
 
@@ -20,9 +21,10 @@ internal static class LinkReader
         var inherits = ImmutableArray.CreateBuilder<InheritLinkModel>();
         var locations = ImmutableArray.CreateBuilder<LocationInfo>();
         MutableLinkModel? mutable = null;
+        var inheritFrom = InheritFromMembers.Attributes(type);
         foreach (var attribute in type.GetAttributes())
         {
-            if (InheritFromMembers.IsInheritFrom(attribute) && InheritFromMembers.Source(attribute) is { } source)
+            if (inheritFrom.Contains(attribute) && InheritFromMembers.Source(attribute) is { } source)
             {
                 var copied = CopiedOf(InheritFromMembers.Copied(compilation, type, attribute));
                 if (copied.Length == 0) continue;

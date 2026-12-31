@@ -123,7 +123,7 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
         if (PrimitiveReader.PrimitiveValueOf(type, compilation) is not { } value) return null;
         var isStrongId = IsStrongId(type);
         var memberClasses = new List<string>();
-        foreach (var memberClass in PrimitiveReader.SmartEnumMemberClasses(type, compilation, cancellationToken))
+        foreach (var memberClass in SmartEnumSyntax.SmartEnumMemberClasses(type, compilation, cancellationToken))
         {
             memberClasses.Add($"{name}.{memberClass}");
         }
@@ -169,63 +169,59 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
         if (!primitivesReferenced || registry is null && !hasDapper)
             return new(false, false, hasMetrics, hasTracing, EquatableArray<PrimitiveEntry>.Empty, EquatableArray<string>.Empty, EquatableArray<string>.Empty, null, null);
 
-        var primitives = new List<PrimitiveEntry>();
-        var valueObjects = new List<string>();
-        foreach (var type in ReferencedTypes(compilation, Library, cancellationToken))
-        {
-            // A type of this compilation is a domain primitive only when the generator completes it: a record, or a smart enum that is a closed
-            // class or a record struct. A record struct of a referenced assembly isn't a record in metadata (only a record class has a <Clone>$ to tell), so there
-            // the interfaces decide.
-            if (type is not { IsGenericType: false, IsFileLocal: false, TypeKind: TypeKind.Class or TypeKind.Struct }) continue;
-            if (!compilation.IsSymbolAccessibleWithin(type, compilation.Assembly)) continue;
-            var name = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-            if (IsValueObject(type))
-            {
-                valueObjects.Add(name);
-                continue;
-            }
-
-            if (Entry(type, name, compilation, cancellationToken) is { } primitive) primitives.Add(primitive);
-        }
-
-        var dbContexts = new List<string>();
-        string? dbContextParameter = null;
-        string? converterParameter = null;
-        if (registry is not null
-         && registry.GetMembers("ForEachDbContext").OfType<IMethodSymbol>().FirstOrDefault() is { IsPartialDefinition: true, Parameters: [var dbContextVisitor] }
-         && compilation.GetTypeByMetadataName("Microsoft.EntityFrameworkCore.DbContext") is { } dbContext)
-        {
-            dbContextParameter = dbContextVisitor.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-            foreach (var type in ReferencedTypes(compilation, "Microsoft.EntityFrameworkCore", cancellationToken))
-            {
-                if (type is not { TypeKind: TypeKind.Class, IsAbstract: false, IsGenericType: false, IsFileLocal: false }) continue;
-                if (!compilation.IsSymbolAccessibleWithin(type, compilation.Assembly) || !DerivesFrom(type, dbContext)) continue;
-                dbContexts.Add(type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
-            }
-        }
-
-        if (registry?.GetMembers("ForEachConverter").OfType<IMethodSymbol>().FirstOrDefault() is { IsPartialDefinition: true, Parameters: [var converterVisitor] })
-            converterParameter = converterVisitor.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-
+        var (primitives, valueObjects) = ReferencedPrimitives(compilation, cancellationToken);
+        var dbContext = compilation.GetTypeByMetadataName("Microsoft.EntityFrameworkCore.DbContext");
+        var dbContextParameter = dbContext is null ? null : VisitorOf(registry, "ForEachDbContext");
         return new(
             registry is not null,
             hasDapper,
             hasMetrics,
             hasTracing,
-            primitives.OrderBy(static z => z.Type, StringComparer.Ordinal).ToEquatableArray(),
-            valueObjects.OrderBy(static z => z, StringComparer.Ordinal).ToEquatableArray(),
-            dbContexts.OrderBy(static z => z, StringComparer.Ordinal).ToEquatableArray(),
+            primitives,
+            valueObjects,
+            dbContextParameter is null ? EquatableArray<string>.Empty : ReferencedDbContexts(compilation, dbContext!, cancellationToken),
             dbContextParameter,
-            converterParameter
+            VisitorOf(registry, "ForEachConverter")
         );
     }
+
+    // The type of the visitor a template's registry declares a partial method for; null when it declares none, so nothing is written for it.
+    private static string? VisitorOf(INamedTypeSymbol? registry, string method) =>
+        registry?.GetMembers(method).OfType<IMethodSymbol>().FirstOrDefault() is { IsPartialDefinition: true, Parameters: [var visitor] }
+            ? visitor.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+            : null;
+
+    // A record struct of a referenced assembly isn't a record in metadata (only a record class has a <Clone>$ to tell), so the interfaces decide.
+    private static (EquatableArray<PrimitiveEntry> Primitives, EquatableArray<string> ValueObjects) ReferencedPrimitives(Compilation compilation, CancellationToken cancellationToken)
+    {
+        var primitives = new List<PrimitiveEntry>();
+        var valueObjects = new List<string>();
+        foreach (var type in ReferencedTypes(compilation, Library, cancellationToken))
+        {
+            if (type is not { IsGenericType: false, IsFileLocal: false, TypeKind: TypeKind.Class or TypeKind.Struct }) continue;
+            if (!compilation.IsSymbolAccessibleWithin(type, compilation.Assembly)) continue;
+            var name = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+            if (IsValueObject(type)) valueObjects.Add(name);
+            else if (Entry(type, name, compilation, cancellationToken) is { } primitive) primitives.Add(primitive);
+        }
+
+        return (primitives.OrderBy(static z => z.Type, StringComparer.Ordinal).ToEquatableArray(), valueObjects.OrderBy(static z => z, StringComparer.Ordinal).ToEquatableArray());
+    }
+
+    private static EquatableArray<string> ReferencedDbContexts(Compilation compilation, INamedTypeSymbol dbContext, CancellationToken cancellationToken) =>
+        ReferencedTypes(compilation, "Microsoft.EntityFrameworkCore", cancellationToken)
+           .Where(static z => z is { TypeKind: TypeKind.Class, IsAbstract: false, IsGenericType: false, IsFileLocal: false })
+           .Where(z => compilation.IsSymbolAccessibleWithin(z, compilation.Assembly) && DerivesFrom(z, dbContext))
+           .Select(static z => z.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))
+           .OrderBy(static z => z, StringComparer.Ordinal)
+           .ToEquatableArray();
 
     // What the domain primitive generator completes in this compilation: a smart enum that is a closed class or a record struct (never a record
     // class), and any other kind on a record.
     private static bool IsCompleted(INamedTypeSymbol type, CancellationToken cancellationToken) =>
         PrimitiveKind(type) == "SmartEnum"
             ? type is { TypeKind: TypeKind.Struct, IsRecord: true }
-           || type is { TypeKind: TypeKind.Class, IsRecord: false } && PrimitiveReader.IsClosed(type, cancellationToken)
+           || type is { TypeKind: TypeKind.Class, IsRecord: false } && SmartEnumSyntax.IsClosed(type, cancellationToken)
             : type.IsRecord;
 
     private static bool IsValueObject(INamedTypeSymbol type)

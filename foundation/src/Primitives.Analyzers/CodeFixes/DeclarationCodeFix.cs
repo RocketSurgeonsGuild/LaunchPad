@@ -301,7 +301,7 @@ public sealed class DeclarationCodeFix : CodeFixProvider
         );
         return declaration.WithMembers(SyntaxFactory.List(members));
 
-        bool IsMember(ISymbol? symbol) => symbol is { } && PrimitiveReader.IsStaticOfItsType(symbol, smartEnum);
+        bool IsMember(ISymbol? symbol) => symbol is { } && SmartEnumSyntax.IsStaticOfItsType(symbol, smartEnum);
 
         // `Level?` is the smart enum in a class, but Nullable<Level> in a record struct, which isn't a member: the struct form drops the `?`.
         TypeSyntax AsStructType(TypeSyntax type) =>
@@ -322,7 +322,7 @@ public sealed class DeclarationCodeFix : CodeFixProvider
                                                           && SymbolEqualityComparer.Default.Equals(model.GetTypeInfo(creation, cancellationToken).Type, smartEnum) =>
                     creation.WithType(SyntaxFactory.IdentifierName(memberClass).WithTriviaFrom(creation.Type)),
                 ObjectCreationExpressionSyntax creation when !toMemberClasses
-                                                          && PrimitiveReader.IsMemberClass(creation.Type, memberClass, smartEnum, model, cancellationToken) =>
+                                                          && SmartEnumSyntax.IsMemberClass(creation.Type, memberClass, smartEnum, model, cancellationToken) =>
                     SyntaxFactory.ImplicitObjectCreationExpression(
                         creation.NewKeyword.WithTrailingTrivia(creation.Type.GetTrailingTrivia()),
                         creation.ArgumentList ?? SyntaxFactory.ArgumentList(),
