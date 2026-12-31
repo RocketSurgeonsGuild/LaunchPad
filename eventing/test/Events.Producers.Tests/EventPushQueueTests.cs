@@ -330,8 +330,10 @@ public class EventPushQueueTests
 
         public async ValueTask Push(string pad, CancellationToken cancellationToken)
         {
+            // Counted only when it has begun: a test that sees it moves the clock, and a delay that begins after that never ends.
+            var push = OnPush(pad, cancellationToken);
             Interlocked.Increment(ref _started);
-            await OnPush(pad, cancellationToken);
+            await push;
             Pushed.Enqueue(pad);
         }
     }
