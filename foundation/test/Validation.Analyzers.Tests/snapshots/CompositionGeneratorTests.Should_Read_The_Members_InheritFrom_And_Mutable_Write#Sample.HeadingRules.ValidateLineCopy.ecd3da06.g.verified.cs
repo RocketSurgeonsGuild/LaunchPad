@@ -9,7 +9,7 @@ using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 namespace Sample
 {
-    partial class HeadingRules
+    static partial class HeadingRules
     {
         /// <summary>
         ///     The rules Validate declares for <see cref="Sample.LineCopy.Count" />.

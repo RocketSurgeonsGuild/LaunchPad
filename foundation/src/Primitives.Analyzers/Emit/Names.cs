@@ -22,21 +22,11 @@ internal static class Names
 
     public static string Literal(string value) => PrimitiveReader.Literal(value);
 
-    /// <summary>A name as C# code: with <c>@</c> when it is a keyword (a smart enum member named <c>@class</c>).</summary>
-    public static string Identifier(string name) => SyntaxFacts.IsReserved(name) ? "@" + name : name;
-
-    /// <summary>
-    ///     The name of a type as C# code. A type also needs the <c>@</c> for a word that is a keyword in some places only, such as <c>@record</c>
-    ///     and <c>@required</c>.
-    /// </summary>
-    public static string TypeIdentifier(string name) =>
-        Microsoft.CodeAnalysis.CSharp.SyntaxFacts.GetContextualKeywordKind(name) == Microsoft.CodeAnalysis.CSharp.SyntaxKind.None ? Identifier(name) : "@" + name;
-
     /// <summary>
     ///     A member of a smart enum as written inside a generic method of it (Match&lt;TResult&gt;): qualified by the smart enum's name, so a
     ///     member named like the method's type parameter (<c>TResult</c>) isn't bound to it (CS0704).
     /// </summary>
-    public static string SmartEnumMember(string smartEnum, string member) => $"{TypeIdentifier(smartEnum)}.{Identifier(member)}";
+    public static string SmartEnumMember(string smartEnum, string member) => $"{Identifiers.EscapeType(smartEnum)}.{Identifiers.Escape(member)}";
 
     public static string NewError(string code, string message) => $"new {Error}({Literal(code)}, {message})";
 
@@ -58,7 +48,7 @@ internal static class Names
                 unique = candidate + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture);
             }
 
-            result[i] = Identifier(unique);
+            result[i] = Identifiers.Escape(unique);
         }
 
         return result;
@@ -96,27 +86,4 @@ internal static class Names
     /// </summary>
     public static string NewError(Check check, string defaultMessage) =>
         $"new {Error}({Literal(check.Code)}, {( check.Message is null ? defaultMessage : Literal(check.Message) )})";
-
-    /// <summary>
-    ///     The camel case form of a name, as JsonNamingPolicy.CamelCase writes it.
-    /// </summary>
-    public static string CamelCase(string name)
-    {
-        if (string.IsNullOrEmpty(name) || !char.IsUpper(name[0])) return name;
-        var chars = name.ToCharArray();
-        for (var i = 0; i < chars.Length; i++)
-        {
-            if (i == 1 && !char.IsUpper(chars[i])) break;
-            var hasNext = i + 1 < chars.Length;
-            if (i > 0 && hasNext && !char.IsUpper(chars[i + 1]))
-            {
-                if (chars[i + 1] == ' ') chars[i] = char.ToLowerInvariant(chars[i]);
-                break;
-            }
-
-            chars[i] = char.ToLowerInvariant(chars[i]);
-        }
-
-        return new(chars);
-    }
 }

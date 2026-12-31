@@ -23,8 +23,8 @@ public class RocketIndexModel : PageModel
     {
         if (!( await Mediator.Send(new ListRockets.Request(null, PageNumber), HttpContext.RequestAborted) ).Value.TryGetValue<OffsetPage<RocketModel>>(out var rockets, out var problem))
         {
-            // the only problem is a page number out of range
-            return StatusCode(StatusCodes.Status422UnprocessableEntity, problem.Message());
+            // the only other problem is a page number out of range
+            return this.Refusal(problem) ?? StatusCode(StatusCodes.Status422UnprocessableEntity, problem.Message());
         }
 
         Rockets = rockets;

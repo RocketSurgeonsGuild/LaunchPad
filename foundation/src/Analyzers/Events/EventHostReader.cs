@@ -324,7 +324,7 @@ internal static class EventHostReader
             return null;
         }
 
-        INamedTypeSymbol[] Find(IEnumerable<IAssemblySymbol> assemblies) => [.. assemblies.SelectMany(a => Types(a.GlobalNamespace, cancellationToken)).Where(t => !t.IsGenericType && IsUsable(t))];
+        INamedTypeSymbol[] Find(IEnumerable<IAssemblySymbol> assemblies) => [.. assemblies.SelectMany(a => AssemblyTypes.Of(a, cancellationToken)).Where(t => !t.IsGenericType && IsUsable(t))];
         var found = Find([host.ContainingAssembly]);
         if (found.Length == 0)
         {
@@ -357,19 +357,8 @@ internal static class EventHostReader
     /// </summary>
     public static IEnumerable<IAssemblySymbol> EntityFrameworkAssemblies(Compilation compilation, INamedTypeSymbol dbContext) =>
         compilation.SourceModule.ReferencedAssemblySymbols.Where(
-            a => !a.Name.StartsWith("Microsoft.", StringComparison.Ordinal) && a.Modules.Any(m => m.ReferencedAssemblies.Any(r => r.Name == dbContext.ContainingAssembly.Name))
+            a => !a.Name.StartsWith("Microsoft.", StringComparison.Ordinal) && a.References(dbContext.ContainingAssembly.Name)
         );
-
-    /// <summary>Every type of a namespace, nested ones included.</summary>
-    public static IEnumerable<INamedTypeSymbol> Types(INamespaceOrTypeSymbol container, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        foreach (var member in container.GetMembers().OfType<INamespaceOrTypeSymbol>())
-        {
-            if (member is INamedTypeSymbol type) yield return type;
-            foreach (var nested in Types(member, cancellationToken)) yield return nested;
-        }
-    }
 
     private static List<(EventListingModel Listing, LocationInfo Location)> ReadEvents(
         INamedTypeSymbol host,
@@ -524,10 +513,9 @@ internal static class EventHostReader
     // RocketLaunched, or RocketsLaunched for Rockets.Launched, and ChangedOfRocket for Changed<Rocket>: as LaunchPad names a type in a JSON context.
     internal static string DefaultName(ITypeSymbol type)
     {
-        if (type is IArrayTypeSymbol array) return DefaultName(array.ElementType) + "Array";
-        var nesting = new Stack<string>();
-        for (var current = type; current is { }; current = current.ContainingType) nesting.Push(current.Name);
-        return JsonTypeInfoPropertyName.Compose(nesting, type is INamedTypeSymbol named ? named.TypeArguments.Select(DefaultName) : [], 0);
+        return type is IArrayTypeSymbol array
+            ? DefaultName(array.ElementType) + "Array"
+            : JsonTypeInfoPropertyName.Compose([.. ContainingTypes.Around(type).Select(static z => z.Name).Reverse(), type.Name], type is INamedTypeSymbol named ? named.TypeArguments.Select(DefaultName) : [], 0);
     }
 
     // LaunchEvents is launch, LaunchUpdates is launch-updates, and Events itself is events.
@@ -549,12 +537,11 @@ internal static class EventHostReader
     // [Obsolete] on the event or on a type it is nested in, both of which warn where the generated code names it.
     private static bool IsObsolete(ITypeSymbol type)
     {
-        for (var current = type; current is { }; current = current.ContainingType)
-        {
-            if (current.GetAttributes().Any(a => a.AttributeClass.Is(KnownNames.ObsoleteAttribute))) return true;
-        }
+        return type.GetAttributes().Any(IsObsoleteAttribute)
+            || ContainingTypes.Around(type).Any(static z => z.GetAttributes().Any(IsObsoleteAttribute))
+            || type is INamedTypeSymbol named && named.TypeArguments.Any(IsObsolete);
 
-        return type is INamedTypeSymbol named && named.TypeArguments.Any(IsObsolete);
+        static bool IsObsoleteAttribute(AttributeData attribute) => attribute.AttributeClass.Is(KnownNames.ObsoleteAttribute);
     }
 
     // DeprecatedAnalyzer reports a [Deprecated] that doesn't count: one without [Obsolete] (LPAD1052), or with dates that aren't valid (LPAD1053).

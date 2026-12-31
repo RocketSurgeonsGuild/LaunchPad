@@ -12,6 +12,8 @@ The package is being built ([#3324](https://github.com/RocketSurgeonsGuild/Launc
 The [settings of an operation](../../guides/api-generators/#authorization) work without this package.
 :::
 
+[Decide who may do what](../../guides/authorization/) takes an application there step by step.
+
 The package is opt-in. Reference it in the projects that declare requests, and in the application:
 
 ```xml
@@ -19,8 +21,11 @@ The package is opt-in. Reference it in the projects that declare requests, and i
 ```
 
 To an ASP.NET Core application that references it the [LaunchPad SDK](../launchpad-sdk/) adds
-`Rocket.Surgery.LaunchPad.Authorization.AspNetCore`, which says who the caller is ([below](#aspnet-core)). An application that gets the rules only
-through a library doesn't get that package, and refuses every request that not everyone may send.
+`Rocket.Surgery.LaunchPad.Authorization.AspNetCore`, which says who the caller is ([below](#aspnet-core)), and to one that also references HotChocolate
+`Rocket.Surgery.LaunchPad.Authorization.HotChocolate` ([below](#graphql)). An application that gets the rules only through a library doesn't get these
+packages, so no user is signed in and the requests with a rule are refused. The warning LPAD6011 says so where the
+library doesn't bring the ASP.NET Core package either. Reference `Rocket.Surgery.LaunchPad.Authorization.AspNetCore` in the application itself, and the SDK adds the
+one for HotChocolate. If the library brings that package, nothing warns of the one for HotChocolate that is missing.
 
 The package uses ASP.NET Core's policies, requirements and handlers without the ASP.NET Core shared framework, so a worker or a console application can use
 it too. It supports native AOT.
@@ -301,7 +306,9 @@ A host over Azure Service Bus takes no rules: the broker decides who may read fr
 
 HotChocolate opens service scopes of its own: one for each query field, for each operation over a WebSocket and for each event of a subscription.
 A caller belongs to one scope, so without help nobody is the caller there. `Rocket.Surgery.LaunchPad.Authorization.HotChocolate` hands the caller of
-the operation to all of them. Reference it in the application, beside the package for ASP.NET Core:
+the operation to all of them. The LaunchPad SDK adds it to a GraphQL server that references `Rocket.Surgery.LaunchPad.Authorization` or
+`Rocket.Surgery.LaunchPad.Authorization.AspNetCore` itself. Without the SDK,
+reference it in the application, beside the package for ASP.NET Core:
 
 ```xml
 <PackageReference Include="Rocket.Surgery.LaunchPad.Authorization.HotChocolate" Version="1.0.0" />
@@ -319,6 +326,8 @@ the operation to all of them. Reference it in the application, beside the packag
 - **The user of a WebSocket is the `HttpContext.User` of its connection.** HotChocolate's `DefaultSocketSessionInterceptor` reads it for each
   operation. Derive yours from it, and set that user in `OnConnectAsync` if your clients send their token in the first message. One
   that overrides `OnRequestAsync` and doesn't call its base has no caller, and guarded requests are refused.
+- **An `ICallerProvider` of your own decides here too.** It is asked in the scope of each operation, also over a WebSocket, and whom it names is the
+  caller. Where it answers null there is no caller: the user of the connection doesn't take its place. One that wraps LaunchPad's gets that user from it.
 - **A subscription keeps the user it began with**, also after their token expired. Close the connection to end it. An
   [event host](../events/#who-receives-an-event) does that itself.
 - **A data loader with a service scope of its own has no caller**, and HotChocolate's `[DataLoader]` methods have one unless they say
@@ -440,16 +449,21 @@ services.AddOpenTelemetry().WithMetrics(metrics => metrics.AddMeter(Authorizatio
 An answer that is stored for an [idempotency key](../../guides/api-generators/#idempotency) belongs to the caller the check used, for open requests
 too. The package registers an `IIdempotencyScope` for that, in place of LaunchPad's own for ASP.NET Core.
 
-| The caller         | Whose key it is                                                                                                                 |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| a signed-in user   | the issuer of the ID, the ID (the `NameIdentifier` claim, or else `sub`) and the client (`client_id`, `azp` or `appid`, if any) |
-| a service identity | its name                                                                                                                        |
-| nobody             | the operation's alone, so everyone who isn't signed in shares it                                                                |
+| The caller         | Whose key it is                                                                                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| a signed-in user   | the issuer of the ID, or the authentication type where the claim has none, the ID (the `NameIdentifier` claim, or else `sub`) and the client (`client_id`, `azp` or `appid`, if any) |
+| a service identity | its name                                                                                                                                                                             |
+| nobody signed in   | the operation's alone, so everyone who isn't signed in shares it                                                                                                                     |
+| not known          | none: the request fails                                                                                                                                                              |
 
 - **A signed-in caller without an ID can't use a key.** The request fails, since two such callers would get each other's answers. A client ID alone isn't
   enough, and a caller with several authenticated identities needs an ID in each. Some issuers leave `sub` out of the token a client gets for itself.
   Add the claim to that identity in an `IClaimsTransformation`, with the issuer of the token, or clients of two issuers would share their answers:
   `identity.AddClaim(new Claim("sub", client.Value, ClaimValueTypes.String, client.Issuer))`, where `client` is the `client_id` claim.
+- **A service scope for which nothing says who the caller is can't use a key either.** That is a scope opened with `CreateScope()`, or any scope
+  once it is disposed: there may be a user behind it. Open it with `CreateAsyncScopeWithCallerOf` or a service identity. A connection over a
+  WebSocket whose HTTP request nobody signed in for is the same, unless it is a hub call or a Blazor session, which know their user. An
+  `ICallerProvider` of yours answers null where it can't tell, and a `ClaimsPrincipal` without an authenticated identity where nobody is signed in.
 - **A request that a handler sends in another service scope** is stored for the caller of that scope.
 - **Tenants** that your issuer doesn't tell apart need an `IIdempotencyScope` of yours that names the tenant and the user. Register it with `AddSingleton`, and it replaces the package's.
 - **A stored answer skips the handler**, and with it the rules in the handler. An `Unauthorized` or `Forbidden` that the handler answers itself isn't stored.
@@ -457,7 +471,7 @@ too. The package registers an `IIdempotencyScope` for that, in place of LaunchPa
 ## What the build reports
 
 LaunchPad's analyzer reports a request nobody guards, and rules that nobody asks, in every project that references the package. All of these are
-errors, apart from the warnings LPAD6007 and LPAD6013:
+errors, apart from the warnings LPAD6007, LPAD6011 and LPAD6013:
 
 | ID       | What is wrong                                                                                                                                                     | Code fix                                         |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
@@ -471,6 +485,7 @@ errors, apart from the warnings LPAD6007 and LPAD6013:
 | LPAD6008 | An application doesn't have the package, and a library it references has requests with access rules                                                               |                                                  |
 | LPAD6009 | `[AllowAnonymousRequest]` beside a rule                                                                                                                           |                                                  |
 | LPAD6010 | An event host has an access rule, and its project doesn't have the package that asks it, `Rocket.Surgery.LaunchPad.Authorization.AspNetCore`                      |                                                  |
+| LPAD6011 | Warning: a web application has the package and not the one for ASP.NET Core, and no `ICallerProvider` in it or a library, so no user is signed in                 |                                                  |
 | LPAD6012 | An event host over server-sent events or SignalR says nothing about who may connect                                                                               |                                                  |
 | LPAD6013 | Warning: the rules make more than 16 sets of scopes, and the documents list the first 16                                                                          |                                                  |
 | LPAD6014 | An authorization attribute that isn't LaunchPad's on a request, a base class of it, the class around it or its handler, or on a notification or its handler       |                                                  |
@@ -500,7 +515,15 @@ check and answers by itself.
 
 ## What stays with your application
 
+The [guide](../../guides/authorization/#rules-about-the-data) has an example or an answer for each of these.
+
 - **Rules about the data.** "Only the owner may edit" needs the data, so the handler checks it and answers `Forbidden` or `NotFound`.
-- **Lists.** A handler that lists what a caller may see filters it.
-- **Code without a request**, such as an endpoint that reads the database itself.
-- **A stream that is running.** The caller is checked when its first item is asked for.
+- **Lists.** A handler that lists what a caller may see filters it. A filter that was forgotten gives no error.
+- **Code without a request**, such as a page or a GraphQL field that reads the database itself.
+- **Endpoints without a request**, such as health checks, files and those you write yourself.
+- **A stored answer.** It skips the handler, and with it the rules in the handler.
+- **What you cache** for one caller and then give another.
+- **A stream or connection that is running.** The caller is checked when it begins.
+- **A behavior you put before the check.**
+- **A policy provider of your own** that makes a policy for any name, a misspelled one too.
+- **The claims of a sign-in cookie.** It has a `scope` only if your application adds one.

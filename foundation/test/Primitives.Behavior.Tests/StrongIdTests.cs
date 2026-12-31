@@ -246,6 +246,16 @@ public class SmartEnumTests
         await OrderStatus.Description.AllowedValues.Should().BeEquivalentTo(["completed", "pending", "processing"], CollectionOrdering.Matching);
         await Role.Description.AllowedValues.Should().BeEquivalentTo(["admin", "readOnlyAuditor", "user"], CollectionOrdering.Matching);
     }
+
+    // The documents list these values, so each has to be the one the JSON has.
+    [Test]
+    public async Task Should_Describe_Members_By_The_Names_Json_Has()
+    {
+        await Settlement.Description.AllowedValues.Should().BeEquivalentTo(["ioStream", "usd"], CollectionOrdering.Matching);
+        await SettlementCode.Description.AllowedValues.Should().BeEquivalentTo(["ioStream", "usd"], CollectionOrdering.Matching);
+        await System.Text.Json.JsonSerializer.Serialize(Settlement.USD).Should().BeEqualTo("\"usd\"");
+        await System.Text.Json.JsonSerializer.Serialize(SettlementCode.USD).Should().BeEqualTo("\"usd\"");
+    }
 }
 
 /// <summary>

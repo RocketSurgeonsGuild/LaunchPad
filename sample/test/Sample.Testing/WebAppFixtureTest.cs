@@ -1,5 +1,7 @@
 using Alba;
 
+using Sample.Core;
+
 using Serilog.Events;
 
 using TUnit.Core.Interfaces;
@@ -47,4 +49,9 @@ public abstract class WebAppFixtureTest<TEntryPoint>(LogEventLevel logEventLevel
     ///     The Service Provider
     /// </summary>
     protected IServiceProvider ServiceProvider => AlbaHost.Services;
+
+    /// <summary>
+    ///     A client whose user may do everything.
+    /// </summary>
+    protected HttpClient CreateClient() => AlbaHost.CreateClient(Scopes.All);
 }

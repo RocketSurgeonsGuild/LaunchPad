@@ -27,6 +27,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- each request states who may send it -->
+    <ProjectReference Include="$(FoundationSource)Authorization/Rocket.Surgery.LaunchPad.Authorization.csproj" />
     <ProjectReference Include="$(FoundationSource)Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" />
     <ProjectReference Include="$(FoundationSource)NodaTime/Rocket.Surgery.LaunchPad.NodaTime.csproj" />
     <!-- the strong IDs of the models (RocketId, LaunchRecordId) are domain primitives -->

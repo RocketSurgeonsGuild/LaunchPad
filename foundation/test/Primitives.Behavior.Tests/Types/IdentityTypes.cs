@@ -65,6 +65,21 @@ public closed partial class Priority
     public static readonly Priority High = new High_(10);
 }
 
+// Members named with an acronym, which JSON writes as usd and ioStream.
+[SmartEnum<int>]
+public closed partial class Settlement
+{
+    public static readonly Settlement USD = new USD_(1);
+    public static readonly Settlement IOStream = new IOStream_(2);
+}
+
+[SmartEnum<int>]
+public readonly partial record struct SettlementCode
+{
+    public static readonly SettlementCode USD = new(1);
+    public static readonly SettlementCode IOStream = new(2);
+}
+
 // A smart enum can be a readonly partial record struct too: its members are its static readonly fields made with new(value).
 [SmartEnum<int>]
 public readonly partial record struct DeliveryStatus

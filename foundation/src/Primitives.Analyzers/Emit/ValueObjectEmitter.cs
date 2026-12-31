@@ -287,7 +287,7 @@ internal static class ValueObjectEmitter
         var first = true;
         foreach (var member in members)
         {
-            var camel = Names.Literal(Names.CamelCase(member.Name));
+            var camel = Names.Literal(Identifiers.JsonCamelCase(member.Name));
             writer.Line(
                 $"{( first ? "if" : "else if" )} (string.Equals(property, {camel}, global::System.StringComparison.OrdinalIgnoreCase) || string.Equals(property, Name(options, {Names.Literal(member.Name)}, {camel}), global::System.StringComparison.Ordinal))"
             );
@@ -325,7 +325,7 @@ internal static class ValueObjectEmitter
         writer.Line("writer.WriteStartObject();");
         foreach (var member in members)
         {
-            writer.Line($"writer.WritePropertyName(Name(options, {Names.Literal(member.Name)}, {Names.Literal(Names.CamelCase(member.Name))}));");
+            writer.Line($"writer.WritePropertyName(Name(options, {Names.Literal(member.Name)}, {Names.Literal(Identifiers.JsonCamelCase(member.Name))}));");
             if (member.IsNullable)
             {
                 writer.Line($"if (value.{member.Identifier} is null) writer.WriteNullValue();");

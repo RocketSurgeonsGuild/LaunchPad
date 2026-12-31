@@ -11,31 +11,9 @@ mutation UpdateRocket($req: EditRocketRequest!) {
         version
     }
 }
-mutation PatchRocket($req: EditRocketPatchRequestInput!) {
-    patchRocket(request: $req) {
-        id
-        type
-        serialNumber: sn
-        version
-    }
-}
-mutation DeleteRocket($req: DeleteRocketRequest!) {
-    deleteRocket(request: $req)
-}
 mutation CreateLaunchRecord($req: CreateLaunchRecordRequest!) {
     createLaunchRecord(request: $req) {
         id
-    }
-}
-mutation UpdateLaunchRecord($req: EditLaunchRecordRequest!) {
-    editLaunchRecord(request: $req) {
-        id
-        partner
-        scheduledLaunchDate
-        actualLaunchDate
-        rocketSerialNumber
-        rocketType
-        version
     }
 }
 mutation DeleteLaunchRecord($req: DeleteLaunchRecordRequest!) {

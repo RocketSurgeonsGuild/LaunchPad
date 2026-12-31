@@ -34,9 +34,7 @@ internal sealed record PrimitiveModel(
     /// <summary>
     ///     The type as written inside its own declaration: its name, with the <c>@</c> a keyword needs.
     /// </summary>
-    public string Identifier => Emit.Names.TypeIdentifier(Name);
-
-    public string ValueDisplay => Value?.Display ?? "object";
+    public string Identifier => Identifiers.EscapeType(Name);
 }
 
 internal enum PrimitiveShape
@@ -132,9 +130,9 @@ internal sealed record MemberInfo(
 )
 {
     /// <summary>The name as C# code writes it.</summary>
-    public string Identifier => Emit.Names.Identifier(Name);
+    public string Identifier => Identifiers.Escape(Name);
 
-    public string Parameter => char.ToLowerInvariant(Name[0]) + Name[1..] is var name && SyntaxFacts.IsReserved(name) ? "@" + name : name;
+    public string Parameter => Identifiers.Escape(Identifiers.CamelCase(Name));
 }
 
 /// <summary>
@@ -155,24 +153,6 @@ internal sealed record SmartEnumData(string Name, string Type)
 {
     /// <summary>The name of its constructor parameter: the name in camel case, without the underscores a private field starts with.</summary>
     public string Parameter => Name.TrimStart('_') is { Length: > 0 } trimmed
-        ? char.ToLowerInvariant(trimmed[0]) + trimmed[1..] is var name && SyntaxFacts.IsReserved(name) ? "@" + name : name
+        ? Identifiers.Escape(Identifiers.CamelCase(trimmed))
         : "data";
-}
-
-internal static class SyntaxFacts
-{
-    public static bool IsReserved(string name) =>
-        Microsoft.CodeAnalysis.CSharp.SyntaxFacts.GetKeywordKind(name) != Microsoft.CodeAnalysis.CSharp.SyntaxKind.None;
-}
-
-/// <summary>
-///     A diagnostic of the generator, equatable so it can travel through the incremental pipeline.
-/// </summary>
-internal sealed record DiagnosticInfo(string Id, string? FilePath, Microsoft.CodeAnalysis.Text.TextSpan Span, Microsoft.CodeAnalysis.Text.LinePositionSpan LineSpan, EquatableArray<string> Arguments)
-{
-    public static DiagnosticInfo Create(string id, Microsoft.CodeAnalysis.Location? location, params string[] arguments) =>
-        new(id, location?.SourceTree?.FilePath, location?.SourceSpan ?? default, location?.GetLineSpan().Span ?? default, arguments.ToEquatableArray());
-
-    public Microsoft.CodeAnalysis.Location ToLocation() =>
-        FilePath is null ? Microsoft.CodeAnalysis.Location.None : Microsoft.CodeAnalysis.Location.Create(FilePath, Span, LineSpan);
 }

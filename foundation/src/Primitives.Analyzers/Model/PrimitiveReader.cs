@@ -4,7 +4,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
-using Rocket.Surgery.LaunchPad.Analyzers;
 using Rocket.Surgery.LaunchPad.Patterns;
 
 namespace Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model;
@@ -97,7 +96,7 @@ internal static class PrimitiveReader
         var kinds = attributes.Where(z => IsPrimitiveAttribute(z.AttributeClass)).ToArray();
         if (kinds.Length > 1)
         {
-            diagnostics.Add(DiagnosticInfo.Create("LPAD2102", location, type.Name, string.Join(", ", kinds.Select(z => KindOf(z.AttributeClass!)))));
+            diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.MoreThanOnePrimitiveAttribute, location, type.Name, string.Join(", ", kinds.Select(z => KindOf(z.AttributeClass!)))));
             return (null, diagnostics.ToImmutable());
         }
 
@@ -111,10 +110,9 @@ internal static class PrimitiveReader
         if (!shapeAccepted) return (null, diagnostics.ToImmutable());
 
         // The converters are named in attributes on the type, and an attribute can't name a type nested in a generic type (CS0416).
-        for (var containing = type.ContainingType; containing is not null; containing = containing.ContainingType)
+        if (ContainingTypes.Around(type).FirstOrDefault(static z => z.IsGenericType) is { } containing)
         {
-            if (!containing.IsGenericType) continue;
-            diagnostics.Add(DiagnosticInfo.Create("LPAD2103", location, type.Name, $"a domain primitive can't be nested in a generic type ({containing.Name})"));
+            diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.InvalidAttributeArgument, location, type.Name, $"a domain primitive can't be nested in a generic type ({containing.Name})"));
             return (null, diagnostics.ToImmutable());
         }
 
@@ -145,13 +143,13 @@ internal static class PrimitiveReader
                 valueType = DateKindValue(dateKind, compilation);
                 if (valueType is null)
                 {
-                    diagnostics.Add(DiagnosticInfo.Create("LPAD2101", location, type.Name, DateKindName(dateKind), "the type is not referenced"));
+                    diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.UnsupportedValueType, location, type.Name, DateKindName(dateKind), "the type is not referenced"));
                     return (null, diagnostics.ToImmutable());
                 }
 
                 if (kind != "DatePrimitive" && valueType.MetadataName is not ( "DateOnly" or "LocalDate" ))
                 {
-                    diagnostics.Add(DiagnosticInfo.Create("LPAD2103", location, type.Name, $"[{kind}] is a date: its Kind is DateOnly or LocalDate"));
+                    diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.InvalidAttributeArgument, location, type.Name, $"[{kind}] is a date: its Kind is DateOnly or LocalDate"));
                     return (null, diagnostics.ToImmutable());
                 }
 
@@ -165,14 +163,14 @@ internal static class PrimitiveReader
         if (shape == PrimitiveShape.StrongId && valueType!.SpecialType is not ( SpecialType.System_Int32 or SpecialType.System_Int64 or SpecialType.System_String )
                                              && valueType.MetadataName != "Guid")
         {
-            diagnostics.Add(DiagnosticInfo.Create("LPAD2101", location, type.Name, valueType.ToDisplayString(), "a strong ID is a Guid, int, long or string"));
+            diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.UnsupportedValueType, location, type.Name, valueType.ToDisplayString(), "a strong ID is a Guid, int, long or string"));
             return (null, diagnostics.ToImmutable());
         }
 
         var value = valueType is null ? null : ValueTypeInfo.From(valueType);
         if (value is { Category: ValueCategory.Other } && shape is not PrimitiveShape.SmartEnum)
         {
-            diagnostics.Add(DiagnosticInfo.Create("LPAD2101", location, type.Name, valueType!.ToDisplayString(), "the value must be a string, a number, a Guid, a date or time, or a NodaTime type"));
+            diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.UnsupportedValueType, location, type.Name, valueType!.ToDisplayString(), "the value must be a string, a number, a Guid, a date or time, or a NodaTime type"));
             return (null, diagnostics.ToImmutable());
         }
 
@@ -198,12 +196,12 @@ internal static class PrimitiveReader
             var explicitVersion = Named(primitive, "GuidVersion") is { IsNull: false };
             if (value!.Category == ValueCategory.Guid && guidVersion is not ( 4 or 7 ))
             {
-                diagnostics.Add(DiagnosticInfo.Create("LPAD2103", location, type.Name, $"GuidVersion is 4 or 7, not {guidVersion}"));
+                diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.InvalidAttributeArgument, location, type.Name, $"GuidVersion is 4 or 7, not {guidVersion}"));
                 return (null, diagnostics.ToImmutable());
             }
 
             if (value.Category != ValueCategory.Guid && explicitVersion)
-                diagnostics.Add(DiagnosticInfo.Create("LPAD2103", location, type.Name, "GuidVersion applies only to a strong ID of a Guid"));
+                diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.InvalidAttributeArgument, location, type.Name, "GuidVersion applies only to a strong ID of a Guid"));
         }
 
         var rules = attributes.Where(z => IsRuleAttribute(z.AttributeClass)).ToArray();
@@ -230,13 +228,13 @@ internal static class PrimitiveReader
         var members = shape == PrimitiveShape.ValueObject ? ReadMembers(type, kind, primitive, compilation) : EquatableArray<MemberInfo>.Empty;
         if (kind is "Money" or "DateRange" or "TimeRange" && members.Any(z => z.Name == type.Name))
         {
-            diagnostics.Add(DiagnosticInfo.Create("LPAD2103", location, type.Name, $"a [{kind}] can't be named {type.Name}, the name of one of its values"));
+            diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.InvalidAttributeArgument, location, type.Name, $"a [{kind}] can't be named {type.Name}, the name of one of its values"));
             return (null, diagnostics.ToImmutable());
         }
 
         if (kind == "ValueObject" && members.Length == 0)
         {
-            diagnostics.Add(DiagnosticInfo.Create("LPAD2103", location, type.Name, "a [ValueObject] holds at least one value: declare its values as init properties"));
+            diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.InvalidAttributeArgument, location, type.Name, "a [ValueObject] holds at least one value: declare its values as init properties"));
             return (null, diagnostics.ToImmutable());
         }
 
@@ -244,7 +242,7 @@ internal static class PrimitiveReader
         {
             diagnostics.Add(
                 DiagnosticInfo.Create(
-                    "LPAD2103",
+                    GeneratorDiagnostics.InvalidAttributeArgument,
                     location,
                     type.Name,
                     kind == "DateRange" ? "[DateRange]'s Kind is DateOnly or LocalDate" : "[TimeRange]'s Kind is TimeOnly or LocalTime"
@@ -270,7 +268,7 @@ internal static class PrimitiveReader
         cancellationToken.ThrowIfCancellationRequested();
         var model = new PrimitiveModel(
             type.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : null,
-            ContainingTypes(type),
+            ContainingTypes.Declarations(type),
             type.Name,
             HintNames.Of(type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), "Primitive"),
             isStruct,
@@ -671,7 +669,7 @@ internal static class PrimitiveReader
                 case MemberDeclaration.Computed:
                     break;
                 case MemberDeclaration.NotAMember:
-                    diagnostics.Add(DiagnosticInfo.Create("LPAD2103", memberLocation, type.Name, NotAMember(symbol)));
+                    diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.InvalidAttributeArgument, memberLocation, type.Name, NotAMember(symbol)));
                     failed = true;
                     break;
                 case MemberDeclaration.Member:
@@ -692,7 +690,7 @@ internal static class PrimitiveReader
                     {
                         diagnostics.Add(
                             DiagnosticInfo.Create(
-                                "LPAD2103",
+                                GeneratorDiagnostics.InvalidAttributeArgument,
                                 memberLocation,
                                 type.Name,
                                 initializer is null or BaseObjectCreationExpressionSyntax
@@ -772,7 +770,7 @@ internal static class PrimitiveReader
         if (!Emit.Names.IsGeneratedSmartEnumMember(symbol.Name, type.Name, isStruct)) return false;
         diagnostics.Add(
             DiagnosticInfo.Create(
-                "LPAD2103",
+                GeneratorDiagnostics.InvalidAttributeArgument,
                 location,
                 type.Name,
                 $"{symbol.Name} is a name the generator writes into the smart enum, so neither a member nor its data can have it"
@@ -809,7 +807,7 @@ internal static class PrimitiveReader
         if (ConvertConstant(constant, valueType) is not { } key) return true;
         if (values.TryGetValue(key, out var shared))
         {
-            diagnostics.Add(DiagnosticInfo.Create("LPAD2105", location, type.Name, shared, symbol.Name));
+            diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.SmartEnumSharedValue, location, type.Name, shared, symbol.Name));
             return false;
         }
 
@@ -919,7 +917,7 @@ internal static class PrimitiveReader
                         // Every member's class takes the data in its internal constructor (CS0051).
                         diagnostics.Add(
                             DiagnosticInfo.Create(
-                                "LPAD2103",
+                                GeneratorDiagnostics.InvalidAttributeArgument,
                                 memberLocation,
                                 type.Name,
                                 $"the data of a smart enum must be of a type at least internal, as every member's class takes it ({symbol.Name} is {DataType(symbol).ToDisplayString()})"
@@ -936,7 +934,7 @@ internal static class PrimitiveReader
                 case MemberDeclaration.Computed:
                     break;
                 case MemberDeclaration.NotAMember:
-                    diagnostics.Add(DiagnosticInfo.Create("LPAD2103", memberLocation, type.Name, NotAMember(symbol)));
+                    diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.InvalidAttributeArgument, memberLocation, type.Name, NotAMember(symbol)));
                     failed = true;
                     break;
                 case MemberDeclaration.Member:
@@ -952,7 +950,7 @@ internal static class PrimitiveReader
                         if (Initializer(symbol, cancellationToken) is not ObjectCreationExpressionSyntax creation
                          || !IsMemberClass(creation.Type, className, type, compilation.GetSemanticModel(creation.SyntaxTree), cancellationToken))
                         {
-                            diagnostics.Add(DiagnosticInfo.Create("LPAD2104", memberLocation, type.Name, symbol.Name));
+                            diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.SmartEnumMemberClass, memberLocation, type.Name, symbol.Name));
                             failed = true;
                             break;
                         }
@@ -1060,7 +1058,7 @@ internal static class PrimitiveReader
         {
             if (declaredIn is null) return false;
             var insidePrivate = false;
-            for (var current = smartEnum; current is not null; current = current.ContainingType)
+            foreach (var current in ContainingTypes.SelfAndAround(smartEnum))
             {
                 if (SymbolEqualityComparer.Default.Equals(current, declaredIn)) return insidePrivate;
                 if (current.DeclaredAccessibility == Accessibility.Private) insidePrivate = true;
@@ -1082,10 +1080,7 @@ internal static class PrimitiveReader
                     foreach (var part in Restricted(pointer.PointedAtType)) yield return part;
                     break;
                 case INamedTypeSymbol named:
-                    for (var current = named; current is not null; current = current.ContainingType)
-                    {
-                        if (IsRestricted(current)) yield return current;
-                    }
+                    foreach (var part in ContainingTypes.SelfAndAround(named).Where(IsRestricted)) yield return part;
 
                     foreach (var argument in named.TypeArguments)
                     {
@@ -1209,27 +1204,6 @@ internal static class PrimitiveReader
      && ( named.GetAttributes().FirstOrDefault(z => IsPrimitiveAttribute(z.AttributeClass)) is { AttributeClass: { } attribute }
             ? KindOf(attribute) == "SmartEnum"
             : named.GetMembers("TryFromName").OfType<IMethodSymbol>().Any(static z => z is { IsStatic: true, DeclaredAccessibility: Accessibility.Public, Parameters: [{ Type.SpecialType: SpecialType.System_String }, { Type.SpecialType: SpecialType.System_Boolean }, { RefKind: RefKind.Out }] }) );
-
-    private static EquatableArray<string> ContainingTypes(INamedTypeSymbol type)
-    {
-        var list = new List<string>();
-        for (var current = type.ContainingType; current is not null; current = current.ContainingType)
-        {
-            var keyword = current switch
-            {
-                { IsRecord: true, IsValueType: true } => "record struct",
-                { IsRecord: true } => "record",
-                { TypeKind: TypeKind.Struct } => "struct",
-                { TypeKind: TypeKind.Interface } => "interface",
-                _ => "class",
-            };
-            var parameters = current.TypeParameters.Length == 0 ? "" : "<" + string.Join(", ", current.TypeParameters.Select(z => z.Name)) + ">";
-            var modifiers = current.IsStatic ? "static partial" : "partial";
-            list.Insert(0, $"{modifiers} {keyword} {Emit.Names.TypeIdentifier(current.Name)}{parameters}");
-        }
-
-        return list.ToEquatableArray();
-    }
 
     /// <summary>
     ///     A C# string literal.

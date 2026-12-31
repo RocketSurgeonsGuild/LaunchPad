@@ -1,7 +1,8 @@
-using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 using Rocket.Surgery.LaunchPad.Mediators;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Json;
@@ -27,12 +28,6 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
     private const string ManifestAttribute = "Rocket.Surgery.LaunchPad.Foundation.JsonContextTypeAttribute";
     private const string IncludeAttribute = "Rocket.Surgery.LaunchPad.Foundation.IncludeInJsonContextAttribute";
     private const string PropertyTracking = "Rocket.Surgery.LaunchPad.Foundation.IPropertyTracking`1";
-    private const string UnionAttribute = "System.Runtime.CompilerServices.UnionAttribute";
-    private const string UnionInterface = "System.Runtime.CompilerServices.IUnion";
-    private const string Problem = "Rocket.Surgery.LaunchPad.Foundation.Problem";
-    private const string ProblemDetailsData = "Rocket.Surgery.LaunchPad.Foundation.IProblemDetailsData";
-    private static readonly HashSet<string> PageTypes = [with(StringComparer.Ordinal), "Rocket.Surgery.LaunchPad.Foundation.CursorPage`1", "Rocket.Surgery.LaunchPad.Foundation.OffsetPage`1"];
-
     private static readonly SymbolDisplayFormat FullyQualified = SymbolDisplayFormat.FullyQualifiedFormat;
 
     /// <inheritdoc />
@@ -81,40 +76,42 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
             var unwrapped = Unwrap(candidate);
             if (IsListable(unwrapped)) listed.Add(unwrapped.ToDisplayString(FullyQualified));
             // A page of Foundation's (CursorPage<T>, OffsetPage<T>) lists its item type too, as a response of its own would be.
-            if (unwrapped is INamedTypeSymbol { TypeArguments: [var item] } page && PageTypes.Contains(MetadataName(page.OriginalDefinition))) Add(item);
+            if (Pages.ItemOf(unwrapped) is { } item) Add(item);
         }
 
         foreach (var listing in events) Add(listing);
         if (type.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() is IncludeAttribute or EventNames.EventAttribute)) Add(type);
 
-        foreach (var implemented in type.AllInterfaces)
+        foreach (var tracking in type.AllInterfaces.Where(implemented => implemented.Is(PropertyTracking)))
         {
-            var name = MetadataName(implemented.OriginalDefinition);
-            if (name == PropertyTracking)
-            {
-                Add(type);
-                Add(implemented.TypeArguments[0]);
-                continue;
-            }
-
-            if (RequestInterface(name) is not { } request || type.AllInterfaces.Any(i => i.ToDisplayString() == EventNames.ReceivedEvent)) continue;
             Add(type);
-            if (request.Shape is MediatorRequestShape.Void || implemented.TypeArguments.Length <= request.ResponseTypeArgumentIndex) continue;
-            var response = implemented.TypeArguments[request.ResponseTypeArgumentIndex];
+            Add(tracking.TypeArguments[0]);
+        }
+
+        // An event an application receives is read with its own type, which its host lists.
+        if (type.AllInterfaces.Any(i => i.Is(EventNames.ReceivedEvent))) return string.Join("\n", listed);
+
+        foreach (var (shape, answer) in Requests.All(type))
+        {
+            Add(type);
+            if (answer is not { } response) continue;
             // A union response travels as its cases, never as the union: the transports write the value case, and an error case as its
-            // transport's error shape. LaunchPad's standard problems need no listing; a custom error case's members do.
-            if (UnionCases(response) is { } cases)
+            // transport's error shape. An error case that is one of LaunchPad's standard problems needs no listing, as every transport writes
+            // it as problem details; a custom one's members do.
+            if (UnionResults.TryRead(response, out _, out var cases, out _))
             {
-                foreach (var unionCase in cases)
+                var value = UnionResults.ValueCase(cases);
+                if (!UnionResults.AnswersNothing(shape, value)) Add(Unwrap(value));
+                foreach (var error in cases.Where(unionCase => !SymbolEqualityComparer.IncludeNullability.Equals(unionCase, value)).Select(Unwrap))
                 {
-                    if (!IsUnit(unionCase) && !IsProblem(unionCase)) Add(unionCase);
+                    if (!UnionResults.IsUnit(error) && !UnionResults.IsProblem(error)) Add(error);
                 }
             }
-            else if (!IsUnit(response))
+            else if (!UnionResults.AnswersNothing(shape, response))
             {
                 Add(response);
                 // A stream is described as IAsyncEnumerable<T> (the OpenAPI document reads its metadata), and written item by item.
-                if (request.Shape is MediatorRequestShape.Stream
+                if (shape is MediatorRequestShape.Stream
                  && compilation.GetTypeByMetadataName("System.Collections.Generic.IAsyncEnumerable`1") is { } asyncEnumerable)
                 {
                     Add(asyncEnumerable.Construct(Unwrap(response)));
@@ -125,46 +122,10 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
         return string.Join("\n", listed);
     }
 
-    private static MediatorRequestInterface? RequestInterface(string name)
-    {
-        foreach (var request in KeryxMediator.Requests)
-        {
-            if (request.MetadataName == name) return request;
-        }
-
-        return null;
-    }
-
-    // The union contract the operation host generators read (foundation/src/Analyzers/Api/Core/UnionResults.cs): [Union] or IUnion by full name, with a
-    // public one-parameter constructor per case. Null when the type isn't a union.
-    private static IReadOnlyList<ITypeSymbol>? UnionCases(ITypeSymbol type)
-    {
-        if (Unwrap(type) is not INamedTypeSymbol named) return null;
-        if (!named.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == UnionAttribute)
-         && !named.AllInterfaces.Any(i => i.ToDisplayString() == UnionInterface))
-        {
-            return null;
-        }
-
-        // Not IsImplicitlyDeclared: the case constructors of a native `union` declaration are, while it is in source.
-        var cases = named.InstanceConstructors
-                         .Where(c => c is { DeclaredAccessibility: Accessibility.Public, Parameters.Length: 1, IsGenericMethod: false })
-                         .Where(c => c.Parameters[0].RefKind is RefKind.None or RefKind.In)
-                         .Select(c => c.Parameters[0].Type)
-                         .ToArray();
-        return cases.Length < 2 ? null : cases;
-    }
-
-    // LaunchPad's standard problems (not found, invalid, …) are written as problem details by every transport.
-    private static bool IsProblem(ITypeSymbol type) =>
-        Unwrap(type).ToDisplayString() == Problem || Unwrap(type).AllInterfaces.Any(i => i.ToDisplayString() == ProblemDetailsData);
-
     private static ITypeSymbol Unwrap(ITypeSymbol type) =>
         type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T, TypeArguments: [var underlying] }
             ? underlying
             : type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
-
-    private static bool IsUnit(ITypeSymbol type) => MetadataName(type.OriginalDefinition) == KeryxMediator.UnitType;
 
     // The application's context names the type, so it must be public all the way down; primitives need no listing.
     private static bool IsListable(ITypeSymbol type) =>
@@ -179,33 +140,22 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
 
     private static bool IsPublic(ITypeSymbol type)
     {
-        if (type is IArrayTypeSymbol array) return IsPublic(array.ElementType);
-        for (ISymbol? current = type; current is INamedTypeSymbol; current = current.ContainingType)
-        {
-            if (current.DeclaredAccessibility != Accessibility.Public) return false;
-        }
-
-        return type is INamedTypeSymbol named ? named.TypeArguments.All(a => a.SpecialType != SpecialType.None || IsPublic(a)) : type.SpecialType != SpecialType.None;
+        return type is IArrayTypeSymbol array
+            ? IsPublic(array.ElementType)
+            : type is INamedTypeSymbol named ? ContainingTypes.SelfAndAround(named).All(static z => z.DeclaredAccessibility == Accessibility.Public) && named.TypeArguments.All(a => a.SpecialType != SpecialType.None || IsPublic(a)) : type.SpecialType != SpecialType.None;
     }
-
-    private static string MetadataName(ITypeSymbol type) =>
-        type.ContainingType is { } containing
-            ? MetadataName(containing) + "+" + type.MetadataName
-            : type.ContainingNamespace is { IsGlobalNamespace: false } ns
-                ? ns.ToDisplayString() + "." + type.MetadataName
-                : type.MetadataName;
 
     private static string Emit(IEnumerable<string> types)
     {
-        var builder = new StringBuilder();
-        builder.AppendLine("// <auto-generated/>");
-        builder.AppendLine("// The types of this assembly that cross the wire as JSON: the applications that reference it declare them in their JSON context.");
-        builder.AppendLine("#pragma warning disable");
+        var writer = new SourceWriter();
+        writer.Line("// <auto-generated/>");
+        writer.Line("// The types of this assembly that cross the wire as JSON: the applications that reference it declare them in their JSON context.");
+        writer.Line("#pragma warning disable");
         foreach (var type in types)
         {
-            builder.Append("[assembly: global::").Append(ManifestAttribute).Append("(typeof(").Append(type).AppendLine("))]");
+            writer.Line($"[assembly: global::{ManifestAttribute}(typeof({type}))]");
         }
 
-        return builder.ToString();
+        return writer.ToString();
     }
 }

@@ -9,7 +9,7 @@ using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 namespace Sample
 {
-    partial class DraftRules
+    static partial class DraftRules
     {
     }
 }

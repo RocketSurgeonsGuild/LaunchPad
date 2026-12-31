@@ -33,7 +33,7 @@ public static class CallerServiceScopeExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         var other = services.GetRequiredService<AccessGuard>();
-        return new(Open(scopes, other.CallerAsync));
+        return new(Open(scopes, other.AskAsync));
     }
 
     /// <summary>

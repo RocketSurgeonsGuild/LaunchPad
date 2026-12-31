@@ -57,7 +57,7 @@ internal static class DesignTimeFactoryReader
     /// </summary>
     public static IEnumerable<string> LeftOut(INamedTypeSymbol context, Compilation compilation, CancellationToken cancellationToken)
     {
-        var (Host, Kept) = EventHostReader.Types(compilation.Assembly.GlobalNamespace, cancellationToken)
+        var (Host, Kept) = AssemblyTypes.Of(compilation.Assembly, cancellationToken)
                                     .Concat(ReferencedHosts(compilation, cancellationToken))
                                     .Select(t => (Host: t, Kept: EventHostReader.EventsContext(t, compilation, cancellationToken)))
                                     .FirstOrDefault(t => SymbolEqualityComparer.Default.Equals(t.Kept?.DbContext, context));
@@ -82,8 +82,8 @@ internal static class DesignTimeFactoryReader
 
     private static IEnumerable<INamedTypeSymbol> ReferencedHosts(Compilation compilation, CancellationToken cancellationToken) =>
         compilation.SourceModule.ReferencedAssemblySymbols
-                   .Where(a => a.Modules.Any(m => m.ReferencedAssemblies.Any(r => EventNames.StoreAssemblies.Contains(r.Name))))
-                   .SelectMany(a => EventHostReader.Types(a.GlobalNamespace, cancellationToken));
+                   .Where(static a => EventNames.StoreAssemblies.Any(a.References))
+                   .SelectMany(a => AssemblyTypes.Of(a, cancellationToken));
 
     // Whether the override a DbContext has of a method reaches a call, or null when it has none.
     private static bool? Overrides(INamedTypeSymbol context, string name, Func<IMethodSymbol, bool> isTarget, string? assembly, Compilation compilation, CancellationToken cancellationToken)
@@ -161,7 +161,7 @@ internal static class DesignTimeFactoryReader
         if (!seen.Add(method)) return false;
         if (!SymbolEqualityComparer.Default.Equals(method.ContainingAssembly, compilation.Assembly))
         {
-            return assembly is { } && method.ContainingAssembly.Modules.Any(m => m.ReferencedAssemblies.Any(r => r.Name == assembly));
+            return assembly is { } && method.ContainingAssembly.References(assembly);
         }
 
         foreach (var reference in method.DeclaringSyntaxReferences)

@@ -219,6 +219,57 @@ public static partial class PatchRocketName
     }
 }
 
+/// <summary>What this library's joints would register in a Dovetail application, for a server that applies none.</summary>
+public static class ContractsServices
+{
+    /// <summary>Adds what makes the UnprocessableEntity case that a request with broken rules is answered with.</summary>
+    /// <param name="services">The services.</param>
+    public static void AddValidationResults(Microsoft.Extensions.DependencyInjection.IServiceCollection services) =>
+        Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidationResults.AddLaunchPadValidationResults(services);
+}
+
+// What a patch does to each kind of member, served only by the GraphQL mutations: an enum, and a text that must not be empty. Nothing is stored:
+// every rocket is a Falcon in its first stage.
+public enum RocketStage { First, Second }
+
+[DataContract] public sealed record StagedRocket([property: DataMember(Order = 1)] string Name, [property: DataMember(Order = 2)] RocketStage Stage);
+
+[System.Runtime.CompilerServices.Union]
+public readonly struct StageRocketResult : System.Runtime.CompilerServices.IUnion
+{
+    public StageRocketResult(StagedRocket value) => Value = value;
+    public StageRocketResult(UnprocessableEntity value) => Value = value;
+    public object? Value { get; }
+}
+
+public static partial class StageRocket
+{
+    [DataContract, Rules.Validate]
+    public readonly record struct Request(
+        [property: DataMember(Order = 1)] Guid Id,
+        [property: DataMember(Order = 2), Rules.NotEmpty] string Name,
+        [property: DataMember(Order = 3)] RocketStage Stage
+    ) : IRequest<StageRocketResult>;
+
+    public sealed partial class Handler
+    {
+        private ValueTask<StageRocketResult> Handle(Request request, CancellationToken cancellationToken) => new(new StageRocketResult(new StagedRocket(request.Name, request.Stage)));
+    }
+}
+
+public static partial class PatchRocketStage
+{
+    [DataContract]
+    public readonly partial record struct Request([property: DataMember(Order = 1)] Guid Id) : IRequest<StageRocketResult>, IPropertyTracking<StageRocket.Request>;
+
+    public sealed partial class Handler(ISender sender)
+    {
+        private ValueTask<StageRocketResult> Handle(Request request, CancellationToken cancellationToken) => HandlePatch(request, cancellationToken);
+
+        private partial ValueTask<StageRocket.Request> GetRequest(Request request, CancellationToken cancellationToken) => new(new StageRocket.Request(request.Id, "Falcon", RocketStage.First));
+    }
+}
+
 // Work accepted and finished later, served only by the Launches* Minimal API and controller hosts: StartCountdown answers 202 with a Location
 // for GetCountdown's operation, and its [RetryAfter] member is sent as Retry-After. The countdown is done as soon as it starts.
 [DataContract] public sealed record Countdown([property: DataMember(Order = 1)] Guid Id, [property: DataMember(Order = 2)] bool Done);
