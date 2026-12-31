@@ -130,9 +130,9 @@ public class WaitingEventsTests
             Handled.Enqueue(incoming.Id);
             await Task.Delay(Takes, cancellationToken);
             lock (_lock) _running--;
-            return  incoming.Id == "bad" 
-                ?   new Reject("bad")  
-                :   incoming.Id.StartsWith("fails", StringComparison.Ordinal) || ( incoming.Id.StartsWith("again", StringComparison.Ordinal) && incoming.DeliveryCount == 1 ) ? new Retry() : new Done();
+            return incoming.Id == "bad"
+                ? new Reject("bad")
+                : incoming.Id.StartsWith("fails", StringComparison.Ordinal) || ( incoming.Id.StartsWith("again", StringComparison.Ordinal) && incoming.DeliveryCount == 1 ) ? new Retry() : new Done();
         }
     }
 }
