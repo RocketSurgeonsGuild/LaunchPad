@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Globalization;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -11,6 +12,8 @@ using Rocket.Surgery.LaunchPad.Api;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents;
+using Rocket.Surgery.LaunchPad.Events.Producers.SignalR;
 
 var builder = WebApplication.CreateSlimBuilder(args);
 builder.Services.AddKeryx();
@@ -20,6 +23,8 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResol
 // This server applies no joints, so it registers its event hosts itself.
 builder.Services.AddRocketEvents();
 builder.Services.AddRocketUpdates();
+builder.Services.Configure<ServerSentEventsOptions>(options => options.MaxConnectionsPerUser = 1);
+builder.Services.Configure<SignalREventsOptions>(options => options.MaxConnectionsPerUser = 1);
 builder.Services.AddAuthentication("Header").AddScheme<AuthenticationSchemeOptions, HeaderAuthenticationHandler>("Header", null);
 builder.Services.AddAuthorizationBuilder().AddPolicy("crew", policy => policy.RequireRole("crew"));
 // Where there is a namespace to send to: verify.sh starts something that looks like one.
@@ -121,11 +126,14 @@ namespace Api.Aot.Server
     internal sealed class HeaderAuthenticationHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
         : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
     {
-        protected override Task<AuthenticateResult> HandleAuthenticateAsync() =>
-            Task.FromResult(
-                Request.Headers["X-Role"] is [{ } role]
-                    ? AuthenticateResult.Success(new(new(new ClaimsIdentity([new(ClaimTypes.Role, role)], Scheme.Name)), Scheme.Name))
-                    : AuthenticateResult.NoResult()
-            );
+        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+        {
+            if (Request.Headers["X-Role"] is not [{ } role]) return Task.FromResult(AuthenticateResult.NoResult());
+            var identity = new ClaimsIdentity([new(ClaimTypes.Role, role)], Scheme.Name);
+            if (Request.Headers["X-User"] is [{ } user]) identity.AddClaim(new("sub", user));
+            var properties = new AuthenticationProperties();
+            if (Request.Headers["X-Expires-In"] is [{ } seconds]) properties.ExpiresUtc = DateTimeOffset.UtcNow.AddSeconds(int.Parse(seconds, CultureInfo.InvariantCulture));
+            return Task.FromResult(AuthenticateResult.Success(new(new(identity), properties, Scheme.Name)));
+        }
     }
 }

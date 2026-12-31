@@ -1,4 +1,6 @@
 #nullable enable
+const Rocket.Surgery.LaunchPad.Events.EventsInstrumentation.EventHostTag = "launchpad.event.host" -> string!
+const Rocket.Surgery.LaunchPad.Events.EventsInstrumentation.EventNameTag = "launchpad.event.name" -> string!
 const Rocket.Surgery.LaunchPad.Events.EventsInstrumentation.Name = "Rocket.Surgery.LaunchPad.Events" -> string!
 override Rocket.Surgery.LaunchPad.Events.EventDeprecation.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Events.EventDeprecation.GetHashCode() -> int
@@ -105,5 +107,7 @@ static Rocket.Surgery.LaunchPad.Events.EventHostServiceCollectionExtensions.AddE
 static Rocket.Surgery.LaunchPad.Events.EventListing.operator !=(Rocket.Surgery.LaunchPad.Events.EventListing? left, Rocket.Surgery.LaunchPad.Events.EventListing? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.EventListing.operator ==(Rocket.Surgery.LaunchPad.Events.EventListing? left, Rocket.Surgery.LaunchPad.Events.EventListing? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.EventsInstrumentation.ActivitySource.get -> System.Diagnostics.ActivitySource!
+static Rocket.Surgery.LaunchPad.Events.EventsInstrumentation.CreateMeter() -> System.Diagnostics.Metrics.Meter!
 static Rocket.Surgery.LaunchPad.Events.EventsInstrumentation.Fail(System.Diagnostics.Activity? activity, System.Exception! exception) -> void
+static Rocket.Surgery.LaunchPad.Events.EventsInstrumentation.Meter.get -> System.Diagnostics.Metrics.Meter!
 static Rocket.Surgery.LaunchPad.Events.InboxMessage.Create(string! subscription, string! eventName, string? source, string! eventId, System.DateTimeOffset handledAt) -> Rocket.Surgery.LaunchPad.Events.InboxMessage!

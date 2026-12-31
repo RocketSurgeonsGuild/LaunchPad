@@ -36,7 +36,7 @@ public partial class FunctionNamesTests
     }
 
     private static string[] Names(params (string Topic, string Subscription)[] subscriptions) =>
-        [.. FunctionNames.For(subscriptions.Select(one => new EventSubscription(one.Topic, one.Subscription, _ => null!))).Select(one => one.Name)];
+        [.. FunctionNames.For(subscriptions.Select(one => new EventSubscription(one.Topic, one.Subscription, "Tests.PaymentEvents", _ => null!))).Select(one => one.Name)];
 
     // The rule of the Functions host.
     [GeneratedRegex(@"^[a-z][a-z0-9_\-]{0,127}$(?<!^host$)", RegexOptions.IgnoreCase)]

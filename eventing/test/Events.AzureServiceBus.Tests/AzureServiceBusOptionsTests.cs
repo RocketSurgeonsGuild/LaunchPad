@@ -14,6 +14,16 @@ public class AzureServiceBusOptionsTests
         await Range(value => options.MaxRetryDelay = value, "MaxRetryDelay", TimeSpan.Zero);
     }
 
+    [Test]
+    public async Task Should_Let_At_Least_One_Event_Wait()
+    {
+        var options = new AzureServiceBusOptions();
+
+        await options.MaxWaitingEvents.Should().BeEqualTo(100);
+        await options.CountWaitingEvents.Should().BeFalse();
+        await Assert.That(() => options.MaxWaitingEvents = 0).Throws<ArgumentOutOfRangeException>();
+    }
+
     private static async Task Range(Action<TimeSpan> set, string name, TimeSpan minimum)
     {
         var maximum = TimeSpan.FromDays(1);

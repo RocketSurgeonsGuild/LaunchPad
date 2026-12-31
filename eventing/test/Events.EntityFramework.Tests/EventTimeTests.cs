@@ -10,6 +10,7 @@ using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
 using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.EntityFramework.Tests;
 
@@ -58,7 +59,7 @@ public class EventTimeTests(TestDatabase database) : OutboxTest(database)
             var ends = await leases.Select(lease => lease.ExpiresAt).SingleAsync(Cancellation);
             await ( ends - before ).Should().BeGreaterThanOrEqualTo(TimeSpan.FromSeconds(90));
             await ( await store.TakeLeaseAsync(second, TimeSpan.FromMinutes(1), Cancellation) ).Should().BeFalse();
-            // At another part of a second.
+            // Nothing is waited for: the next round is to ask at another part of a second, and the clock is the database's.
             await Task.Delay(130, Cancellation);
         }
 
@@ -76,8 +77,8 @@ public class EventTimeTests(TestDatabase database) : OutboxTest(database)
         await using (var scope = host.Services.CreateAsyncScope())
         {
             var events = scope.ServiceProvider.GetRequiredService<IEventPublisher>();
-            await events.PublishAsync(new Launched("39A"), Cancellation);
-            await events.PublishAsync(new Held("weather"), Cancellation);
+            await events.PublishAsync(new Launched("39A"), cancellationToken: Cancellation);
+            await events.PublishAsync(new Held("weather"), cancellationToken: Cancellation);
             await scope.ServiceProvider.GetRequiredService<TimedContext<TRule>>().SaveChangesAsync(Cancellation);
         }
 
@@ -87,7 +88,7 @@ public class EventTimeTests(TestDatabase database) : OutboxTest(database)
         }
 
         await host.StartAsync(Cancellation);
-        await HostExtensions.Until(async () => !sender.Sent.IsEmpty && await With(context => context.Set<OutboxMessage>().AnyAsync(message => message.RefusedAt != null, Cancellation)), Cancellation);
+        await Wait.Until(async () => !sender.Sent.IsEmpty && await With(context => context.Set<OutboxMessage>().AnyAsync(message => message.RefusedAt != null, Cancellation)), Cancellation);
         // While the sender has it, another doesn't get it.
         await ( await Store<TRule>(host).TakeLeaseAsync(Guid.NewGuid(), TimeSpan.FromMinutes(1), Cancellation) ).Should().BeFalse();
         await host.StopAsync(Cancellation);

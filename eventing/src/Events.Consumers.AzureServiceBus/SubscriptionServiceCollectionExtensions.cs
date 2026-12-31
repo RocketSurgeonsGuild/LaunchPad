@@ -21,21 +21,23 @@ public static class SubscriptionServiceCollectionExtensions
     /// <param name="services">The service collection.</param>
     /// <param name="topic">The topic's name, which is the event's.</param>
     /// <param name="subscription">The subscription's name.</param>
+    /// <param name="eventHost">The full name of the event host, which the metrics have.</param>
     /// <param name="receiver">Makes what handles the event. It is called once, when the application starts.</param>
     /// <returns>The service collection.</returns>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public static IServiceCollection AddAzureServiceBusSubscription(this IServiceCollection services, string topic, string subscription, Func<IServiceProvider, IEventReceiver> receiver)
+    public static IServiceCollection AddAzureServiceBusSubscription(this IServiceCollection services, string topic, string subscription, string eventHost, Func<IServiceProvider, IEventReceiver> receiver)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentException.ThrowIfNullOrEmpty(topic);
         ArgumentException.ThrowIfNullOrEmpty(subscription);
+        ArgumentException.ThrowIfNullOrEmpty(eventHost);
         ArgumentNullException.ThrowIfNull(receiver);
 
         services.AddLogging();
         services.TryAddSingleton(TimeProvider.System);
         if (!services.AddSubscription(topic, subscription)) return services;
 
-        services.AddSingleton(new EventSubscription(topic, subscription, receiver));
+        services.AddSingleton(new EventSubscription(topic, subscription, eventHost, receiver));
         services.TryAddSingleton<EventDeliveryHandler>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, SubscriptionReceiver>());
         return services;

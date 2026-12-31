@@ -79,7 +79,20 @@ internal sealed class FunctionsHost : IAsyncDisposable
     public async Task Interrupt(CancellationToken cancellationToken)
     {
         using (var kill = Process.Start("kill", $"-INT {_process.Id}")) await kill.WaitForExitAsync(cancellationToken);
-        await _process.WaitForExitAsync(cancellationToken).WaitAsync(TimeSpan.FromSeconds(60), cancellationToken);
+        await Exit(cancellationToken);
+    }
+
+    /// <summary>Waits until the host has stopped, and fails with what it wrote when that takes too long.</summary>
+    public async Task Exit(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _process.WaitForExitAsync(cancellationToken).WaitAsync(TimeSpan.FromSeconds(60), cancellationToken);
+        }
+        catch (TimeoutException exception)
+        {
+            throw new TimeoutException($"The host has not stopped. It wrote:{Environment.NewLine}{Output}", exception);
+        }
     }
 
     public async ValueTask DisposeAsync()

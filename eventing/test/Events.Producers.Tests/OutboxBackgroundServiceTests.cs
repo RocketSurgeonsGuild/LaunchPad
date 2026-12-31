@@ -21,7 +21,7 @@ public class OutboxBackgroundServiceTests
         var outbox = new Outbox();
         using var host = Build(services => services.TryAddOutbox("launches", _ => outbox));
 
-        await host.Services.GetServices<IHostedService>().Select(service => service.GetType()).Should().BeEquivalentTo([typeof(EventPushQueue), typeof(OutboxBackgroundService)]);
+        await host.Services.GetServices<IHostedService>().Select(service => service.GetType()).Should().BeEquivalentTo([typeof(EventPushQueue), typeof(OutboxMonitor), typeof(OutboxBackgroundService)]);
         await host.Services.GetServices<IInboxCleaner>().Should().BeEmpty();
         await host.StartAsync(Cancellation);
         await outbox.Read.Task.WaitAsync(_limit, Cancellation);
@@ -91,5 +91,7 @@ public class OutboxBackgroundServiceTests
         public Task<int> ResendRefusedAsync(string? eventId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<int> DeleteRefusedAsync(TimeSpan retention, int count, CancellationToken cancellationToken) => Task.FromResult(0);
+
+        public Task<OutboxBacklog> MeasureAsync(int most, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

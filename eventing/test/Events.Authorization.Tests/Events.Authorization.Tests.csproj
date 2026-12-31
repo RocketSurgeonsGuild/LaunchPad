@@ -19,7 +19,7 @@
         <ProjectReference Include="..\..\src\Events.Producers.ServerSentEvents\Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.csproj" IncludeAssets="all" />
         <ProjectReference Include="..\..\src\Events.Producers.SignalR\Rocket.Surgery.LaunchPad.Events.Producers.SignalR.csproj" IncludeAssets="all" />
         <Compile Include="$(SharedTests)JsonSchemaExtensions.cs" Link="Shared/JsonSchemaExtensions.cs" />
-        <Compile Include="$(SharedTests)TestLogs.cs" Link="Shared/TestLogs.cs" />
+        <Compile Include="..\Shared\*.cs" LinkBase="Shared" />
         <Compile Include="..\Events.AsyncApi.Tests\AsyncApiSchema.cs" Link="AsyncApiSchema.cs" />
         <EmbeddedResource Include="..\Events.AsyncApi.Tests\Schema\asyncapi-3.1.0.json" LogicalName="asyncapi-3.1.0.json" />
     </ItemGroup>

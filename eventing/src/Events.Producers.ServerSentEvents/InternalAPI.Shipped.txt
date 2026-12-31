@@ -1,7 +1,22 @@
 #nullable enable
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Check(System.Security.Claims.ClaimsPrincipal! user) -> Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal?
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.ConnectionLimits(int? perUser, int? total, string! transport, System.Action? clean = null) -> void
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Dispose() -> void
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Slot
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Slot.Dispose() -> void
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Slot.Slot(Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits! limits, (string! Issuer, string! Id)? key, string! eventHost) -> void
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Take(System.Security.Claims.ClaimsPrincipal! user, string! eventHost, out Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal? refusal) -> Rocket.Surgery.LaunchPad.Events.Producers.ConnectionLimits.Slot?
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal.Instance = 1 -> Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal
+Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal.User = 0 -> Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal
+Rocket.Surgery.LaunchPad.Events.Producers.EventConnection
 Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.AssemblyInfo
 Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.AssemblyInfo.Strings
 Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.OptionaryConfigurationOptions
 Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsClients.PushAsync<TEvent>(string! name, Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>! published, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+static Rocket.Surgery.LaunchPad.Events.Producers.EventConnection.ChallengeAsync(Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.Task!
+static Rocket.Surgery.LaunchPad.Events.Producers.EventConnection.ExpiresAtAsync(Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.ValueTask<System.DateTimeOffset?>
+static Rocket.Surgery.LaunchPad.Events.Producers.EventConnection.RefuseAsync(Microsoft.AspNetCore.Http.HttpContext! context, Rocket.Surgery.LaunchPad.Events.Producers.ConnectionRefusal refusal) -> System.Threading.Tasks.Task!
 static Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

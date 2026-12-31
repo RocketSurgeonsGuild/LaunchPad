@@ -15,6 +15,9 @@
         <ProjectReference Include="..\..\src\Events.EntityFramework\Rocket.Surgery.LaunchPad.Events.EntityFramework.csproj" />
         <ProjectReference Include="..\..\src\Events.Consumers.EntityFramework\Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.csproj" />
         <ProjectReference Include="..\..\src\Events.Producers.EntityFramework\Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.csproj" />
-        <Compile Include="$(SharedTests)TestLogs.cs" Link="Shared\TestLogs.cs" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- What the suites of events share: waiting, logs, spans and metrics. -->
+        <Compile Include="..\Shared\*.cs" LinkBase="Shared" />
     </ItemGroup>
 </Project>

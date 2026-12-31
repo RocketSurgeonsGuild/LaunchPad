@@ -1,16 +1,46 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 
 namespace Rocket.Surgery.LaunchPad.Events;
 
 /// <summary>
-///     The span of each delivery of an event to an application that handles it. It belongs to the activity source of
+///     The span of each delivery of an event to an application that handles it, and the count of deliveries by their outcome
+///     (<c>launchpad.events.deliveries</c>). They belong to the activity source and the meter of
 ///     <see cref="EventsInstrumentation" />.
 /// </summary>
 [PublicAPI]
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class ReceivingInstrumentation
 {
+    private const string OutcomeTag = "launchpad.event.outcome";
+    private const string SubscriptionTag = "messaging.destination.subscription.name";
+
+    private static Counter<long> Deliveries { get; } = EventsInstrumentation.Meter.CreateCounter<long>(
+        "launchpad.events.deliveries",
+        "{delivery}",
+        "Deliveries of events to this application, by what became of them."
+    );
+
+    /// <summary>
+    ///     Counts a delivery. A transport calls it once for each, when it knows the outcome.
+    /// </summary>
+    /// <param name="eventHost">The full name of the event host that receives the event.</param>
+    /// <param name="eventName">The name on the wire of the event the subscription is for.</param>
+    /// <param name="subscription">What it was received from.</param>
+    /// <param name="outcome">What the handler answered.</param>
+    public static void RecordDelivery(string eventHost, string eventName, string subscription, Outcome outcome)
+    {
+        if (!Deliveries.Enabled) return;
+        Deliveries.Add(
+            1,
+            new(EventsInstrumentation.EventHostTag, eventHost),
+            new(EventsInstrumentation.EventNameTag, eventName),
+            new(SubscriptionTag, subscription),
+            new(OutcomeTag, Describe(outcome).Name)
+        );
+    }
+
     /// <summary>
     ///     Starts the span of handling one delivery of an event, in the trace the event was published in. A transport calls it, and runs the
     ///     handler while the span is current, so what the handler does is in that trace too.
@@ -43,7 +73,7 @@ public static class ReceivingInstrumentation
                 new("messaging.operation.name", "process"),
                 new("messaging.operation.type", "process"),
                 new("messaging.destination.name", destination),
-                new("messaging.destination.subscription.name", subscription),
+                new(SubscriptionTag, subscription),
                 new("messaging.message.id", incoming.Id),
                 new($"messaging.{system}.message.delivery_count", incoming.DeliveryCount),
             ],
@@ -71,17 +101,20 @@ public static class ReceivingInstrumentation
     {
         ArgumentNullException.ThrowIfNull(activity);
 
-        var (name, reason) = outcome.Value switch
+        var (name, reason) = Describe(outcome);
+        activity.SetTag(OutcomeTag, name);
+        // An exception has said more already.
+        if (reason is { } && activity.Status is not ActivityStatusCode.Error) activity.SetStatus(ActivityStatusCode.Error, reason);
+    }
+
+    private static (string Name, string? Reason) Describe(Outcome outcome) =>
+        outcome.Value switch
         {
             Done => ("done", null),
             Retry retry => ("retry", retry.Reason ?? "The handler asked for the event to be delivered again."),
             Reject reject => ("reject", reject.Description is { Length: > 0 } description ? $"{reject.Reason}: {description}" : reject.Reason),
             _ => ("none", "The handler answered no outcome."),
         };
-        activity.SetTag("launchpad.event.outcome", name);
-        // An exception has said more already.
-        if (reason is { } && activity.Status is not ActivityStatusCode.Error) activity.SetStatus(ActivityStatusCode.Error, reason);
-    }
 
     /// <summary>
     ///     Records on the span of a delivery that the event was handled before, so an inbox skipped it (<c>launchpad.event.repeated</c>). The

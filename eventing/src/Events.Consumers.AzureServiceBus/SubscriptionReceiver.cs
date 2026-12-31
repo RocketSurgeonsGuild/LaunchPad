@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 
 using Azure.Messaging.ServiceBus;
@@ -14,9 +15,16 @@ namespace Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus;
 ///     Receives the events of every subscription for as long as the application runs. The <see cref="EventDeliveryHandler" /> handles each.
 /// </summary>
 /// <remarks>
-///     It starts after the application's other hosted services, so a handler finds an application that has started. When the application
-///     stops it takes nothing new and waits for the handlers that run, for as long as the host's shutdown timeout allows. It doesn't start at all
-///     where something else receives (<see cref="IEventSubscriptionTriggers" />).
+///     <para>
+///         It starts after the application's other hosted services, so a handler finds an application that has started. When the application
+///         stops it takes nothing new and waits for the handlers that run, for as long as the host's shutdown timeout allows. It doesn't start
+///         at all where something else receives (<see cref="IEventSubscriptionTriggers" />).
+///     </para>
+///     <para>
+///         An event that waits for its next delivery leaves the client's callback, so that the client takes another one in its place, and its
+///         lock is renewed here. Changing how many the client takes at a time instead would not do: to take fewer again it cancels handlers
+///         that run, whichever they are.
+///     </para>
 /// </remarks>
 internal sealed partial class SubscriptionReceiver(
     IOptions<AzureServiceBusOptions> options,
@@ -37,6 +45,7 @@ internal sealed partial class SubscriptionReceiver(
     private readonly List<ServiceBusProcessor> _processors = [];
     private readonly CancellationTokenSource _stopping = new();
     private readonly CancellationTokenSource _abort = new();
+    private readonly ConcurrentDictionary<Task, byte> _waiting = [];
     private ServiceBusClient? _client;
     private Task _stopped = Task.CompletedTask;
 
@@ -64,7 +73,9 @@ internal sealed partial class SubscriptionReceiver(
                     MaxAutoLockRenewalDuration = settings.MaxHandlingTime + settings.MaxRetryDelay + _settling,
                 }
             );
-            processor.ProcessMessageAsync += args => HandleAsync(subscription, receiver, args);
+            // This receiver renews the locks of what waits, and receives nothing.
+            var places = settings.CountWaitingEvents ? null : new WaitingPlaces(settings.MaxWaitingEvents, _client.CreateReceiver(subscription.Topic, subscription.Name));
+            processor.ProcessMessageAsync += args => HandleAsync(subscription, receiver, args, places);
             processor.ProcessErrorAsync += args =>
             {
                 if (args.CancellationToken.IsCancellationRequested) return Task.CompletedTask;
@@ -90,7 +101,7 @@ internal sealed partial class SubscriptionReceiver(
     public async Task StoppingAsync(CancellationToken cancellationToken)
     {
         // In this order, so that an event that is given back doesn't come to this instance again.
-        _stopped = Task.WhenAll([.. _processors.Select(processor => processor.StopProcessingAsync(CancellationToken.None))]);
+        _stopped = StopReceivingAsync();
         // The events that wait for their next delivery are given back at once.
         await _stopping.CancelAsync().ConfigureAwait(false);
     }
@@ -109,6 +120,13 @@ internal sealed partial class SubscriptionReceiver(
         }
     }
 
+    private async Task StopReceivingAsync()
+    {
+        await Task.WhenAll([.. _processors.Select(processor => processor.StopProcessingAsync(CancellationToken.None))]).ConfigureAwait(false);
+        // No handler runs now, so nothing begins to wait any more.
+        await Task.WhenAll(_waiting.Keys).ConfigureAwait(false);
+    }
+
     public Task StoppedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     // Not the processors, which would wait for a handler that doesn't end.
@@ -120,7 +138,7 @@ internal sealed partial class SubscriptionReceiver(
         if (_client is { }) await _client.DisposeAsync().ConfigureAwait(false);
     }
 
-    internal async Task HandleAsync(EventSubscription subscription, IEventReceiver receiver, ProcessMessageEventArgs args)
+    internal async Task HandleAsync(EventSubscription subscription, IEventReceiver receiver, ProcessMessageEventArgs args, WaitingPlaces? places = null)
     {
         // Neither is disposed with the delivery, as the client can still say that the lock is lost while this returns.
         var (lost, settled) = (new CancellationTokenSource(), new CancellationTokenSource());
@@ -128,13 +146,50 @@ internal sealed partial class SubscriptionReceiver(
         args.MessageLockLostAsync += OnLost;
         try
         {
-            await handler.HandleAsync(subscription, receiver, new Delivery(args, lost.Token, _stopping.Token, _abort.Token)).ConfigureAwait(false);
+            var delivery = new Delivery(args, lost.Token, _stopping.Token, _abort.Token);
+            if (await handler.HandleOnceAsync(subscription, receiver, delivery).ConfigureAwait(false) is not { } waiting) return;
+            if (waiting.Delay > TimeSpan.Zero && !lost.IsCancellationRequested && !_stopping.IsCancellationRequested && places?.TryTake() is true)
+            {
+                Track(WaitAsync(subscription, args, waiting, places));
+                return;
+            }
+
+            await handler.GiveBackAsync(subscription, delivery, waiting).ConfigureAwait(false);
         }
         finally
         {
             args.MessageLockLostAsync -= OnLost;
             await settled.CancelAsync().ConfigureAwait(false);
         }
+    }
+
+    // The client renews the lock no longer than its callback runs, so this begins to before that returns.
+    private async Task WaitAsync(EventSubscription subscription, ProcessMessageEventArgs args, WaitingEvent waiting, WaitingPlaces places)
+    {
+        try
+        {
+            var held = new MessageLock(args.Message.LockedUntil, RenewAsync, waiting.Delay + _settling, timeProvider, OnLost);
+            await using var _ = held.ConfigureAwait(false);
+            await handler.GiveBackAsync(subscription, new Delivery(args, held.Lost, _stopping.Token, _abort.Token), waiting).ConfigureAwait(false);
+        }
+        finally
+        {
+            places.Release();
+        }
+
+        async Task<DateTimeOffset?> RenewAsync(CancellationToken cancellationToken)
+        {
+            await places.Locks.RenewMessageLockAsync(args.Message, cancellationToken).ConfigureAwait(false);
+            return args.Message.LockedUntil;
+        }
+
+        void OnLost(Exception? exception) => LogWaitLost(exception, subscription.Topic, waiting.Id);
+    }
+
+    private void Track(Task waiting)
+    {
+        _waiting[waiting] = 0;
+        _ = waiting.ContinueWith(static (task, all) => ( (ConcurrentDictionary<Task, byte>)all! ).TryRemove(task, out _), _waiting, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
     }
 
     // The client says that the lock is lost, once, after any renewal that failed. It goes on renewing when the failure may pass, and until the
@@ -155,6 +210,9 @@ internal sealed partial class SubscriptionReceiver(
 
     [LoggerMessage(LogLevel.Warning, "The lock of a {EventName} from the subscription {Subscription} could not be renewed; the event may be delivered again before its handler is done")]
     private partial void LogRenewFailed(Exception exception, string eventName, string subscription);
+
+    [LoggerMessage(LogLevel.Warning, "The lock of {EventName} ({CloudEventId}), which waits for its next delivery, could not be renewed; the broker may deliver it before the wait is over")]
+    private partial void LogWaitLost(Exception? exception, string eventName, string cloudEventId);
 
     [LoggerMessage(LogLevel.Warning, "The application stopped while handlers of received events were still running; the broker delivers their events again")]
     private partial void LogHandlersLeft();
