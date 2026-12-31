@@ -80,3 +80,21 @@ public sealed partial class Reservation
             return code is null || code.StartsWith("R-", StringComparison.Ordinal);
         }).WithCode("NotAReservation");
 }
+
+/// <summary>A type whose rules are in the assembly that references this one, and lead back to it.</summary>
+public sealed class Harbour
+{
+    public string? Name { get; set; } = "Kourou";
+    public Voyage? Next { get; set; }
+}
+
+/// <summary>Two types that need each other's validators, one of them only by the rules another assembly has.</summary>
+[Validate]
+public sealed class Voyage
+{
+    [NotEmpty]
+    public string? Name { get; set; } = "Outbound";
+
+    [ValidateNested]
+    public Harbour? To { get; set; }
+}

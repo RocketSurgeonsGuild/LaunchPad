@@ -1,6 +1,14 @@
 using Azure.Core;
 using Azure.Messaging.ServiceBus;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.AzureServiceBus.Tests;
 
@@ -67,10 +75,92 @@ public class AzureServiceBusConnectionTests
         }
     }
 
+    [Test]
+    [Arguments(null, Namespace)]
+    [Arguments(ConnectionString, "other.servicebus.windows.net")]
+    public async Task Should_Send_To_The_Namespace(string? connectionString, string expected)
+    {
+        var credential = new AskedCredential();
+        await using var connection = new SendingConnection(Options.Create(Configured(credential, connectionString)), Host.CreateEmptyApplicationBuilder(new()).Environment);
+
+        await using var sender = connection.CreateSender("launches");
+
+        await sender.FullyQualifiedNamespace.Should().BeEqualTo(expected);
+        if (connectionString is { }) return;
+        await Assert.ThrowsAsync<NotSupportedException>(() => sender.SendMessageAsync(new ServiceBusMessage(), Cancellation));
+        await credential.Asked.Should().BeGreaterThan(0);
+    }
+
+    // It says what it couldn't do in the log, and goes on trying. Nothing listens on the port of the connection string.
+    [Test]
+    [Arguments(null, true)]
+    [Arguments("Endpoint=sb://localhost:1;SharedAccessKeyName=launchpad;SharedAccessKey=bGF1bmNocGFk;UseDevelopmentEmulator=true", false)]
+    public async Task Should_Receive_From_The_Namespace(string? connectionString, bool asksTheCredential)
+    {
+        var (credential, log) = (new AskedCredential(), new TestLogs());
+        var options = Options.Create(Configured(credential, connectionString));
+        options.Value.ConfigureClient = static client => client.RetryOptions.MaxRetries = 0;
+        await using var services = new ServiceCollection().BuildServiceProvider();
+        await using var receiver = new SubscriptionReceiver(
+            options,
+            [new("RocketLaunched", "launch-control", "Tests.LaunchEvents", static _ => new NoReceiver())],
+            [],
+            new(options, TimeProvider.System, NullLogger<EventDeliveryHandler>.Instance),
+            services,
+            TimeProvider.System,
+            log.For<SubscriptionReceiver>()
+        );
+
+        await receiver.StartAsync(Cancellation);
+        await receiver.StartedAsync(Cancellation);
+        await Wait.Until(() => log.Errors.Count > 0, Cancellation);
+        await receiver.StoppingAsync(Cancellation);
+        await receiver.StopAsync(Cancellation);
+
+        await log.Errors.All(error => error.Exception is NotSupportedException).Should().BeEqualTo(asksTheCredential);
+        await ( credential.Asked > 0 ).Should().BeEqualTo(asksTheCredential);
+    }
+
+    // As above, it asks for the credential before it notices that it is cancelled.
+    [Test]
+    [Arguments(null, true)]
+    [Arguments(ConnectionString, false)]
+    public async Task Should_Create_The_Topics_In_The_Namespace(string? connectionString, bool asksTheCredential)
+    {
+        var credential = new AskedCredential();
+        var options = Configured(credential, connectionString);
+        options.CreateTopics = true;
+        var creator = new TopicCreator(Options.Create(options), [new("launches")], []);
+
+        var failure = await Assert.ThrowsAsync<Exception>(() => creator.StartAsync(new CancellationToken(true)));
+
+        await ( failure is NotSupportedException ).Should().BeEqualTo(asksTheCredential);
+        await ( failure is OperationCanceledException ).Should().BeEqualTo(!asksTheCredential);
+        await ( credential.Asked > 0 ).Should().BeEqualTo(asksTheCredential);
+    }
+
+    private static AzureServiceBusOptions Configured(TokenCredential credential, string? connectionString) =>
+        new() { FullyQualifiedNamespace = Namespace, Credential = credential, ConnectionString = connectionString };
+
+    private sealed class NoReceiver : IEventReceiver
+    {
+        public ValueTask<Outcome> ReceiveAsync(IncomingEvent incoming, CancellationToken cancellationToken) => throw new InvalidOperationException("Nothing is received here.");
+    }
+
     private sealed class AskedCredential : TokenCredential
     {
-        public override AccessToken GetToken(TokenRequestContext requestContext, CancellationToken cancellationToken) => throw new NotSupportedException();
+        private int _asked;
 
-        public override ValueTask<AccessToken> GetTokenAsync(TokenRequestContext requestContext, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public int Asked => _asked;
+
+        public override AccessToken GetToken(TokenRequestContext requestContext, CancellationToken cancellationToken) => throw Refuse();
+
+        public override ValueTask<AccessToken> GetTokenAsync(TokenRequestContext requestContext, CancellationToken cancellationToken) => throw Refuse();
+
+        private NotSupportedException Refuse()
+        {
+            Interlocked.Increment(ref _asked);
+            return new();
+        }
     }
 }
