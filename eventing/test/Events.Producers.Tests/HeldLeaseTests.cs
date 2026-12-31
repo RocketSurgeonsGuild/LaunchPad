@@ -68,6 +68,47 @@ public class HeldLeaseTests
         await outbox.LeasesTaken.Should().BeEqualTo(1);
     }
 
+    // Only renewing is refused then. The store knows whether another has it.
+    [Test]
+    public async Task Should_Ask_Again_For_A_Lease_That_Ended()
+    {
+        var time = new FakeTimeProvider();
+        var outbox = new MemoryOutbox(time);
+        var lease = new HeldLease(outbox, TimeSpan.FromMinutes(1), time);
+        await lease.HoldAsync(_second, Cancellation);
+        time.Advance(TimeSpan.FromMinutes(1));
+
+        await ( await lease.HoldAsync(_second, Cancellation) ).Should().BeEqualTo(LeaseAnswer.Held);
+
+        await outbox.LeasesTaken.Should().BeEqualTo(2);
+        await ( await lease.RenewAsync(_second, Cancellation) ).Should().BeEqualTo(LeaseAnswer.Held);
+    }
+
+    // The background service and a timer of one application can both give it up, and another instance may have it by then.
+    [Test]
+    public async Task Should_Give_Up_A_Lease_Once()
+    {
+        var releases = 0;
+        var outbox = new MemoryOutbox
+        {
+            Before = (question, _) =>
+            {
+                if (question == nameof(IOutboxStore.ReleaseLeaseAsync)) releases++;
+                return Task.CompletedTask;
+            },
+        };
+        var lease = new HeldLease(outbox, TimeSpan.FromMinutes(1), TimeProvider.System);
+        await lease.ReleaseAsync(Cancellation);
+        await releases.Should().BeEqualTo(0);
+        await lease.HoldAsync(_second, Cancellation);
+
+        await lease.ReleaseAsync(Cancellation);
+        await lease.ReleaseAsync(Cancellation);
+
+        await releases.Should().BeEqualTo(1);
+        await ( await lease.RenewAsync(_second, Cancellation) ).Should().BeEqualTo(LeaseAnswer.Elsewhere);
+    }
+
     // The store counts from when it wrote the lease, which is after the question. What the question took is never counted twice.
     [Test]
     public async Task Should_Count_From_Before_It_Asked()

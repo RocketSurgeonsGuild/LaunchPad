@@ -58,6 +58,35 @@ public class EventsInstrumentationTests
         await send.Kind.Should().BeEqualTo(ActivityKind.Client);
     }
 
+    // The names of OpenTelemetry's conventions for messaging, which dashboards and alerts ask for.
+    [Test]
+    public async Task Should_Say_What_Was_Published_And_Sent_In_The_Conventional_Tags()
+    {
+        using var spans = new Spans();
+        using var request = Request();
+        var pusher = new Pusher();
+        await Publish(pusher);
+        var pushed = pusher.Pushed!;
+
+        using var push = SendingInstrumentation.StartSend("signalr", "/launches", "launched", pushed);
+        using var send = SendingInstrumentation.StartSend("servicebus", "rockets", new() { Id = "7", Name = "held", Time = default, Content = default, TraceParent = pushed.TraceParent, TraceState = pushed.TraceState });
+
+        await Tags(spans.Of(request.TraceId).Single(span => span.Kind == ActivityKind.Producer))
+             .Should()
+             .BeEquivalentTo(["messaging.operation.name=publish", "messaging.operation.type=create", $"messaging.message.id={pushed.Id}", $"launchpad.event.type={typeof(Launched).FullName}"]);
+        await Tags(push!)
+             .Should()
+             .BeEquivalentTo(["messaging.system=signalr", "messaging.operation.name=send", "messaging.operation.type=send", "messaging.destination.name=/launches", $"messaging.message.id={pushed.Id}"]);
+        await Tags(send!)
+             .Should()
+             .BeEquivalentTo(["messaging.system=servicebus", "messaging.operation.name=send", "messaging.operation.type=send", "messaging.destination.name=rockets", "messaging.message.id=7"]);
+        await send!.DisplayName.Should().BeEqualTo("send held");
+        await send.ParentId.Should().BeEqualTo(pushed.TraceParent);
+        await send.TraceStateString.Should().BeEqualTo("vendor=1");
+
+        static IEnumerable<string> Tags(Activity span) => span.TagObjects.Select(tag => $"{tag.Key}={tag.Value}");
+    }
+
     [Test]
     public async Task Should_Record_A_Publish_That_Fails()
     {

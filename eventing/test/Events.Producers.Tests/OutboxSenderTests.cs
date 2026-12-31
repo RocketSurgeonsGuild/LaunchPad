@@ -324,6 +324,69 @@ public class OutboxSenderTests
         await second.Sent.Should().BeEquivalentTo(["1"]);
     }
 
+    // The holder can be gone, and an application with a short lease wants another to take over that much sooner.
+    [Test]
+    [Arguments(8, 2)]
+    [Arguments(20, 5)]
+    [Arguments(600, 5)]
+    public async Task Should_Ask_For_The_Lease_Of_Another_Again_After_A_Part_Of_It(int lease, int seconds)
+    {
+        var outbox = new MemoryOutbox();
+        using var host = OutboxHost.Build(outbox, new MemoryBroker(), configure: options => options.LeaseDuration = TimeSpan.FromSeconds(lease));
+        outbox.GiveLeaseToAnother();
+
+        await ( await host.Sender().SendBatchAsync(Cancellation) ).Should().BeEqualTo(TimeSpan.FromSeconds(seconds));
+    }
+
+    // Which instance sends is the first thing to know of an outbox that several could send. Once for each change, as it asks every second.
+    [Test]
+    public async Task Should_Say_When_It_Starts_And_Stops_Sending()
+    {
+        var (time, logs) = (new FakeTimeProvider(), new TestLogs());
+        var outbox = new MemoryOutbox(time);
+        using var host = OutboxHost.Build(outbox, new MemoryBroker(), logs, time: time);
+
+        // Each is said at once, and not again.
+        for (var i = 0; i < 2; i++)
+        {
+            await host.Sender().SendBatchAsync(Cancellation);
+            await logs.Messages(LogLevel.Information).Should().BeEquivalentTo(["This instance sends the outbox of launches"]);
+        }
+
+        outbox.GiveLeaseToAnother();
+        time.Advance(TimeSpan.FromMinutes(1));
+        for (var i = 0; i < 2; i++)
+        {
+            await host.Sender().SendBatchAsync(Cancellation);
+            await logs.Messages(LogLevel.Information).Should().BeEquivalentTo(["This instance sends the outbox of launches", "This instance no longer sends the outbox of launches"], CollectionOrdering.Matching);
+        }
+    }
+
+    // An application that stops goes on stopping. The others wait for the whole lease then, which is worth a warning only where there is one.
+    [Test]
+    [Arguments(false, LogLevel.Warning, "The lease on the outbox of launches could not be given up; another instance takes over when it ends")]
+    [Arguments(
+        true,
+        LogLevel.Information,
+        "The database didn't say whether this instance has the lease on the outbox of launches, and it could not be given up; if it has, another instance takes over when it ends"
+    )]
+    public async Task Should_Say_That_It_Could_Not_Give_Up_The_Lease(bool inDoubt, LogLevel level, string message)
+    {
+        var logs = new TestLogs();
+        var outbox = new MemoryOutbox();
+        using var host = OutboxHost.Build(outbox, new MemoryBroker(), logs);
+        if (!inDoubt) await host.Sender().SendBatchAsync(Cancellation);
+        outbox.Before = (question, _) => question is nameof(IOutboxStore.TakeLeaseAsync) or nameof(IOutboxStore.ReleaseLeaseAsync) ? throw new TimeoutException($"{question} got no answer") : Task.CompletedTask;
+        if (inDoubt) await Assert.That(() => host.Sender().SendBatchAsync(Cancellation)).Throws<TimeoutException>();
+
+        await host.Sender().ReleaseAsync();
+
+        var entry = logs.Entries.Single(entry => entry.Exception is { });
+        await entry.Level.Should().BeEqualTo(level);
+        await entry.Message.Should().BeEqualTo(message);
+        await entry.Exception!.Message.Should().BeEqualTo("ReleaseLeaseAsync got no answer");
+    }
+
     [Test]
     public async Task Should_Finish_What_It_Is_Sending_When_The_Application_Stops()
     {
