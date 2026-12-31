@@ -17,6 +17,8 @@
         <ProjectReference Include="$(FoundationSource)AspNetCore.Mvc/Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" IncludeAssets="all" />
         <!-- the problem details of a rejected request, which a document describes -->
         <ProjectReference Include="$(FoundationSource)Validation.AspNetCore/Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" IncludeAssets="all" />
+        <!-- the mutation tests change it, which takes a direct reference (build/MutationTests.cs) -->
+        <ProjectReference Include="$(FoundationSource)Foundation/Rocket.Surgery.LaunchPad.Foundation.csproj" IncludeAssets="all" />
         <!-- a domain primitive as a parameter: its joint describes it after LaunchPad's own transformers -->
         <ProjectReference Include="$(FoundationSource)Primitives/Rocket.Surgery.LaunchPad.Primitives.csproj" />
         <ProjectReference

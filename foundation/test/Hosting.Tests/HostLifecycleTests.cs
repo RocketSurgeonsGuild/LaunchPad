@@ -1,39 +1,14 @@
 using Hosting.Tests.Scaffolding;
-using Joinery.Dovetail;
-using Microsoft.Extensions.Hosting;
 
 namespace Hosting.Tests;
 
 /// <summary>
-///     The application lifecycle comes from Dovetail: <c>Joinery.Dovetail.Hosting</c> emits <c>OnHostStarting</c>, <c>OnHostStarted</c>,
-///     <c>OnHostStopping</c> and <c>OnHostStopped</c> into every project that references the generic host, so this project runs its own
-///     copy. LaunchPad carries no lifecycle code; this is the test that used to live with the Razor Pages sample tests.
+///     The application lifecycle is Dovetail's: <c>Joinery.Dovetail.Hosting</c> writes <c>OnHostStarting</c>, <c>OnHostStarted</c>,
+///     <c>OnHostStopping</c> and <c>OnHostStopped</c> into every project that references the generic host. LaunchPad has no lifecycle code; what
+///     could break is an application that has both packages.
 /// </summary>
 public class HostLifecycleTests
 {
-    [Test]
-    public async Task Should_Run_The_Handlers_Of_Each_Moment_Once()
-    {
-        var builder = Host.CreateApplicationBuilder();
-        var onStarted = Mock.OfDelegate<Func<IServiceProvider, Task>>();
-        var onStarting = Mock.OfDelegate<Action<IServiceProvider>>();
-        var onStopping = Mock.OfDelegate<Func<IServiceProvider, CancellationToken, Task>>();
-        var onStopped = Mock.OfDelegate<Func<IServiceProvider, Task>>();
-        builder.OnHostStarted(onStarted.Object);
-        builder.OnHostStarting(onStarting.Object);
-        builder.OnHostStopped(onStopped.Object);
-        builder.OnHostStopping(onStopping.Object);
-
-        using var app = builder.Build();
-        await app.StartAsync(TestContext.Current!.Execution.CancellationToken);
-        await app.StopAsync(TestContext.Current!.Execution.CancellationToken);
-
-        onStarted.Invoke(Any()).WasCalled(Times.Once);
-        onStarting.Invoke(Any()).WasCalled(Times.Once);
-        onStopped.Invoke(Any()).WasCalled(Times.Once);
-        onStopping.Invoke(Any(), Any()).WasCalled(Times.Once);
-    }
-
     /// <summary>
     ///     An application that references the packed package and Dovetail's hosting package registers its handlers on the application
     ///     builder of the generic host and of ASP.NET Core, and they run at all four moments. The application keeps the

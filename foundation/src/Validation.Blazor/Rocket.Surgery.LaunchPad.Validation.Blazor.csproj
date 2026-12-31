@@ -9,6 +9,5 @@
     <ItemGroup>
         <ProjectReference Include="..\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
-        <InternalsVisibleTo Include="Validation.Blazor.Tests" />
     </ItemGroup>
 </Project>

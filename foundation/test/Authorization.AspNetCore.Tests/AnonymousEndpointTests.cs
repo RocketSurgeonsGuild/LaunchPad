@@ -61,6 +61,15 @@ public class AnonymousEndpointTests
         await error.Message.Should().NotContain("GuardedController.Beside");
     }
 
+    /// <summary>What the message of the test above says to do.</summary>
+    [Test]
+    public async Task Should_Ask_The_Rules_Of_Mapped_Controllers_Without_Endpoint_Routing()
+    {
+        await using var app = await Start(it => it.MapControllers(), configure: builder => builder.Services.Configure<MvcOptions>(options => options.EnableEndpointRouting = false));
+        await ( await app.Client(null).PostAsync("/guarded-controller/launch", null, Application.Cancellation) ).StatusCode.Should().BeEqualTo(HttpStatusCode.Unauthorized);
+        await ( await app.Client(Application.Alice).PostAsync("/guarded-controller/launch", null, Application.Cancellation) ).StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
+    }
+
     /// <summary>ASP.NET Core serves an endpoint that is mapped after the start and before the first request.</summary>
     [Test]
     public async Task Should_Fail_A_Call_To_An_Endpoint_That_Is_Mapped_Later()

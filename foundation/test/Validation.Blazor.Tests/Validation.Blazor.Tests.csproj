@@ -6,6 +6,8 @@
         <PackageReference Include="bunit" />
     </ItemGroup>
     <ItemGroup>
+        <!-- the mutation tests change it, which takes a direct reference (build/MutationTests.cs) -->
+        <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <ProjectReference Include="..\..\src\Validation.Blazor\Rocket.Surgery.LaunchPad.Validation.Blazor.csproj" />
     </ItemGroup>
 </Project>
