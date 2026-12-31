@@ -231,6 +231,32 @@ public class InUseTests
         await handled.Count.Should().BeEqualTo(1);
     }
 
+    // Each time it looks, the same request was sent once more. It gives up, and its caller has the answer all the same.
+    [Test]
+    public async Task Should_Try_Five_Times_To_Store_An_Answer()
+    {
+        var log = new LogLines();
+        var time = new FakeTimeProvider();
+        var store = new RecordingStore { Time = time };
+        await using var services = await Services(s => s.AddSingleton<TimeProvider>(time).AddSingleton<IIdempotencyStore>(store).AddLogging(logging => logging.AddProvider(log)));
+        var request = new PlanLaunch.Request("Falcon") { Key = "overlap-6" };
+
+        var first = Send(services, request);
+        await services.GetRequiredService<Handled>().Until(1);
+        var (key, stored) = store.Entries.Single();
+        var hash = IdempotencyEntry.Open(stored.Entry).Hash!;
+        store.Put(key, IdempotencyEntry.Running(hash));
+        store.AfterGet = () => store.Put(key, IdempotencyEntry.Running(hash));
+        var asked = store.Asked;
+        services.GetRequiredService<Plan>().Of(0).SetResult("launches");
+
+        await ( ( await first ).Value as Launch )!.Rocket.Should().BeEqualTo("Falcon");
+        await ( store.Asked - asked ).Should().BeEqualTo(5);
+        // The entry is that of the request sent last, which still runs.
+        await IdempotencyEntry.Open(store.Entries[key].Entry).Response.HasValue.Should().BeFalse();
+        await ( await log.Of(LogLevel.Warning).Should().HaveSingleItem() ).Should().Contain("another request had taken it");
+    }
+
     // The key is the other request's by then, whose caller may have its answer already.
     [Test]
     public async Task Should_Say_So_When_A_Different_Request_Took_The_Key_Of_A_Handler_That_Took_Longer()
