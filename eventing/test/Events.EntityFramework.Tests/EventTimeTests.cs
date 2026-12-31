@@ -40,6 +40,45 @@ public class EventTimeTests(TestDatabase database) : OutboxTest(database)
             _ => Check<OwnModel>(),
         };
 
+    // An application that writes the rows itself, or asks for them, can do it with a time of its own zone. It is compared with the database's clock,
+    // so it has to be the same moment and not the same digits.
+    [Test]
+    [NotInParallel]
+    public async Task Should_Keep_The_Moment_Of_A_Local_Time()
+    {
+        var before = Environment.GetEnvironmentVariable("TZ");
+        using var host = Build<None>(new FakeSender());
+        await CreateTables<None>(host);
+        try
+        {
+            // Or a machine whose zone is UTC would show nothing.
+            Environment.SetEnvironmentVariable("TZ", "Pacific/Kiritimati");
+            TimeZoneInfo.ClearCachedData();
+            var utc = new DateTime(2026, 7, 4, 12, 30, 0, DateTimeKind.Utc);
+            var local = utc.ToLocalTime();
+            if (!OperatingSystem.IsWindows()) await local.Hour.Should().BeEqualTo(2);
+            await using var scope = host.Services.CreateAsyncScope();
+            var context = scope.ServiceProvider.GetRequiredService<TimedContext<None>>();
+            context.Add(new InboxMessage { Key = [1], Subscription = "crew", EventName = nameof(Launched), EventId = "1", HandledAt = local });
+            await context.SaveChangesAsync(Cancellation);
+            var handled = context.Set<InboxMessage>().AsNoTracking();
+
+            var read = ( await handled.SingleAsync(Cancellation) ).HandledAt;
+
+            await read.Should().BeEqualTo(utc);
+            await read.Kind.Should().BeEqualTo(DateTimeKind.Utc);
+            await ( await handled.CountAsync(message => message.HandledAt == local, Cancellation) ).Should().BeEqualTo(1);
+            // One that doesn't say what it is comes from a database, where all of them are UTC.
+            var unspecified = DateTime.SpecifyKind(utc, DateTimeKind.Unspecified);
+            await ( await handled.CountAsync(message => message.HandledAt == unspecified, Cancellation) ).Should().BeEqualTo(1);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("TZ", before);
+            TimeZoneInfo.ClearCachedData();
+        }
+    }
+
     // Another sender may not get it a moment before its holder stops counting on it, whatever the application's precision does to the time.
     [Test]
     public async Task Should_Not_Give_A_Lease_Away_Before_It_Ends()
@@ -168,6 +207,8 @@ public class EventTimeTests(TestDatabase database) : OutboxTest(database)
 
         virtual static void Configure(ModelBuilder builder) { }
     }
+
+    private sealed class None : IRule;
 
     private sealed class Converter : IRule
     {
