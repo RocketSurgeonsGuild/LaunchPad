@@ -83,6 +83,7 @@
     <Project Path="eventing/test/Events.AsyncApi.Tests/Events.AsyncApi.Tests.csproj" />
     <Project Path="eventing/test/Events.AzureServiceBus.Tests.Broker/Events.AzureServiceBus.Tests.Broker.csproj" />
     <Project Path="eventing/test/Events.AzureServiceBus.Tests.Handlers/Events.AzureServiceBus.Tests.Handlers.csproj" />
+    <Project Path="eventing/test/Events.Authorization.Tests/Events.Authorization.Tests.csproj" />
     <Project Path="eventing/test/Events.AzureFunctions.Tests/Events.AzureFunctions.Tests.csproj" />
     <Project Path="eventing/test/Events.AzureServiceBus.Tests/Events.AzureServiceBus.Tests.csproj" />
     <Project Path="eventing/test/Events.Consumers.AzureServiceBus.AzureFunctions.Tests/Events.Consumers.AzureServiceBus.AzureFunctions.Tests.csproj" />

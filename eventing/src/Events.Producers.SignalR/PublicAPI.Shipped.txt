@@ -1,6 +1,7 @@
 #nullable enable
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalREventHost
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalRPusher<THub, TEvent>
+Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalRPusher<THub, TEvent>.EventHost.get -> object!
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalRPusher<THub, TEvent>.PushAsync(Rocket.Surgery.LaunchPad.Events.PublishedEvent<TEvent>! published, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalRPusher<THub, TEvent>.SignalRPusher(System.IServiceProvider! services, string! name) -> void
 static Rocket.Surgery.LaunchPad.Events.Producers.SignalR.SignalREventHost.AddHub<THub>(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

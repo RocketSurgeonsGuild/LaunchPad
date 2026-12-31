@@ -9,15 +9,16 @@ using Rocket.Surgery.LaunchPad.Validation;
 namespace Rocket.Surgery.LaunchPad.Events;
 
 /// <summary>
-///     Registers what validates the events an application receives.
+///     Registers what validates the events an application receives, and what says that one was delivered.
 /// </summary>
 [PublicAPI]
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class ReceivedEventServiceCollectionExtensions
 {
     /// <summary>
-    ///     Registers the validator of a received request, which validates its event, and what rejects an invalid one. The <c>Add{Host}</c>
-    ///     LaunchPad's analyzer writes for an event host calls it for each event the host receives. Adding one again changes nothing.
+    ///     Registers the validator of a received request, which validates its event, what rejects an invalid one, and the
+    ///     <see cref="IDeliveries" /> that tells a delivered event from one that something else sends. The <c>Add{Host}</c> LaunchPad's analyzer
+    ///     writes for an event host calls it for each event the host receives. Adding one again changes nothing.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <typeparam name="TEvent">The event's type.</typeparam>
@@ -31,6 +32,8 @@ public static class ReceivedEventServiceCollectionExtensions
 
         services.AddOptions();
         services.TryAddSingleton<IUnprocessableEntityResult<Outcome>, ReceivedEventRejection>();
+        services.TryAddScoped<Deliveries>();
+        services.TryAddScoped<IDeliveries>(static provider => provider.GetRequiredService<Deliveries>());
         if (!services.Any(service => !service.IsKeyedService && service.ImplementationType == typeof(ReceivedEventValidator<TRequest, TEvent>)))
         {
             services.AddScoped<IValidator<TRequest>, ReceivedEventValidator<TRequest, TEvent>>();

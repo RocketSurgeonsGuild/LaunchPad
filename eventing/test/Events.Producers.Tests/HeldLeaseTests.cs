@@ -147,5 +147,13 @@ public class HeldLeaseTests
         public Task DeleteAsync(IReadOnlyCollection<OutboxMessage> messages, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task RefuseAsync(OutboxMessage message, string reason, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task FailAsync(OutboxMessage message, bool isReported, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<OutboxMessage>> ReadRefusedAsync(int count, OutboxMessage? after, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<int> ResendRefusedAsync(string? eventId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<int> DeleteRefusedAsync(TimeSpan retention, int count, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

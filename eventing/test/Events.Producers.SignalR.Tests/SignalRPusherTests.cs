@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Diagnostics;
 using System.IO.Pipelines;
 using System.Text;
 using System.Text.Json;
@@ -149,6 +150,41 @@ public class SignalRPusherTests
         await Assert.That(async () => await app.Publish(new Rockets.Retired(default))).Throws<TimeoutException>();
     }
 
+    // Nobody waits for it then: the log says so, and the span of the host in the trace of the publish.
+    [Test]
+    public async Task Should_Mark_The_Span_Of_The_Host_When_The_Backplane_Fails_After_A_Commit()
+    {
+        var failed = new TaskCompletionSource<Activity>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var request = new Activity("request") { ActivityTraceFlags = ActivityTraceFlags.Recorded }.SetIdFormat(ActivityIdFormat.W3C).Start();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == EventsInstrumentation.Name,
+            Sample = static (ref _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activity =>
+            {
+                if (activity.TraceId == request.TraceId && activity.Kind == ActivityKind.Client) failed.TrySetResult(activity);
+            },
+        };
+        ActivitySource.AddActivityListener(listener);
+        var transaction = new OpenTransaction();
+        await using var app = await Application.Start(
+            builder =>
+            {
+                builder.Services.AddSingleton(typeof(HubLifetimeManager<>), typeof(BrokenBackplane<>));
+                builder.Services.AddSingleton<IEventTransaction>(transaction);
+                AddTestHub(builder);
+            }
+        );
+
+        await app.Publish(new Rockets.Retired(default));
+        await failed.Task.IsCompleted.Should().BeFalse();
+        transaction.Commit!.Committed();
+
+        var push = await failed.Task.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+        await push.Status.Should().BeEqualTo(ActivityStatusCode.Error);
+        await push.GetTagItem("error.type").Should().BeEqualTo("System.TimeoutException");
+    }
+
     [Test]
     public async Task Should_Not_Send_An_Event_Whose_Publish_Is_Cancelled()
     {
@@ -218,6 +254,17 @@ public class SignalRPusherTests
         }
 
         private sealed record Duplex(PipeReader Input, PipeWriter Output) : IDuplexPipe;
+    }
+
+    private sealed class OpenTransaction : IEventTransaction
+    {
+        public EventCommit? Commit { get; private set; }
+
+        public bool TryJoin(EventCommit commit)
+        {
+            Commit = commit;
+            return true;
+        }
     }
 
     [SuppressMessage("Performance", "CA1812", Justification = "The service provider makes it.")]

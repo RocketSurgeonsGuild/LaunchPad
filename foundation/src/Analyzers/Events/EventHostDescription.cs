@@ -76,6 +76,8 @@ internal static class EventHostDescriptionEmit
                                   ("AddressBindings", description.AddressBindings)
                               ),
                               .. description.AddressBindingsFactory is { } factory ? new[] { ("AddressBindingsFactory", factory) } : [],
+                              .. host.AccessRules.IsEmpty ? [] : new[] { ("RequiredScopes", NewArray(Type("string[]"), host.RequiredScopes.Select(scopes => NewArray(Type("string"), scopes.Select(scope => (CodeExpression)Literal(scope)))))) },
+                              .. host.AccessRules.IsEmpty || !host.AuthenticationSchemes.Any() ? [] : new[] { ("AuthenticationSchemes", NewArray(Type("string"), host.AuthenticationSchemes.Select(scheme => (CodeExpression)Literal(scheme)))) },
                           ]
                       )
                   )

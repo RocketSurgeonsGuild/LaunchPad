@@ -1,11 +1,15 @@
 using System.Security.Claims;
-
+using Joinery.Dovetail;
+using Joinery.Dovetail.Attributes;
+using Joinery.Dovetail.Joints;
 using Keryx;
-
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rocket.Surgery.LaunchPad.Authorization;
+using Rocket.Surgery.LaunchPad.Authorization.AspNetCore.Joints;
+using Rocket.Surgery.LaunchPad.Authorization.Joints;
 
 namespace Authorization.AspNetCore.Tests;
 
@@ -126,6 +130,23 @@ public class HttpCallerTests
         await ( await app.Client(Application.Alice).GetStringAsync("/background", Application.Cancellation) ).Should().BeEqualTo("Unauthorized");
     }
 
+    // The services of a request are disposed before ASP.NET Core takes its context away.
+    [Test]
+    public async Task Should_Have_No_Caller_While_A_Request_That_Has_Ended_Is_Still_Around()
+    {
+        await using var app = await Application.Start(app => app.MapGet("/who", Who));
+        var request = app.Services.CreateAsyncScope();
+        await using var other = app.Services.CreateAsyncScope();
+        app.Services.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext { RequestServices = request.ServiceProvider, User = new(new ClaimsIdentity([new(ClaimTypes.Name, "alice")], "Test")) };
+        var ended = request.ServiceProvider.GetRequiredService<ICallerProvider>();
+        await ( await ended.GetCallerAsync(Application.Cancellation) )!.Identity!.Name.Should().BeEqualTo("alice");
+
+        await request.DisposeAsync();
+
+        await ( await ended.GetCallerAsync(Application.Cancellation) ).Should().BeNull();
+        await ( await other.ServiceProvider.GetRequiredService<ICallerProvider>().GetCallerAsync(Application.Cancellation) ).Should().BeNull();
+    }
+
     [Test]
     public async Task Should_Hand_On_Nobody_Where_There_Is_No_Caller()
     {
@@ -143,6 +164,15 @@ public class HttpCallerTests
             builder => builder.Services.AddScoped<ICallerProvider, FirstScopeOnly>().AddSingleton<StrongBox>()
         );
         await ( await app.Client(Application.Bob).GetStringAsync("/who", Application.Cancellation) ).Should().StartWith("carol");
+    }
+
+    // As a library's joint does, which runs once the core package has registered its services.
+    [Test]
+    public async Task Should_Keep_A_Provider_That_Is_Added_Where_There_Is_None()
+    {
+        await using var app = await Application.Start(_ => { }, builder => builder.Services.AddSingleton<ProviderJoint.Asked>());
+        await using var scope = app.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<ICallerProvider>().Should().BeOfType(typeof(ProviderJoint.Nobody));
     }
 
     // The scope of an HTTP request is disposed after the client has its answer.
@@ -176,5 +206,25 @@ public class HttpCallerTests
             box.First ??= this;
             return new(box.First == this ? new ClaimsPrincipal(new ClaimsIdentity([new(ClaimTypes.Name, "carol")], "Test")) : null);
         }
+    }
+}
+
+/// <summary>Adds a provider between LaunchPad's two packages, for the test that asks for it.</summary>
+[DovetailExport]
+[AfterJoint<AuthorizationJoint>]
+[BeforeJoint<AuthorizationAspNetCoreJoint>]
+public sealed class ProviderJoint : IServiceJoint
+{
+    /// <inheritdoc />
+    public void Register(IDovetailContext context, IServiceCollection services)
+    {
+        if (services.Any(static it => it.ServiceType == typeof(Asked))) services.TryAddScoped<ICallerProvider, Nobody>();
+    }
+
+    internal sealed class Asked;
+
+    internal sealed class Nobody : ICallerProvider
+    {
+        public ValueTask<ClaimsPrincipal?> GetCallerAsync(CancellationToken cancellationToken) => new((ClaimsPrincipal?)null);
     }
 }

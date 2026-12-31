@@ -16,6 +16,9 @@ internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes, EventsD
     // before it asked.
     private static readonly TimeSpan _rounding = TimeSpan.FromSeconds(1);
 
+    // As many as the inbox deletes in one transaction, for the same reasons.
+    private const int BatchSize = 100;
+
     public async Task VerifyAsync(CancellationToken cancellationToken)
     {
         var scope = scopes.CreateAsyncScope();
@@ -91,6 +94,122 @@ internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes, EventsD
             },
             cancellationToken
         );
+
+    public Task FailAsync(OutboxMessage message, bool isReported, CancellationToken cancellationToken) =>
+        WithContextAsync(
+            (context, token) => Row(context, message.Sequence, message.EventId)
+               .ExecuteUpdateAsync(
+                    set =>
+                    {
+                        set.SetProperty(row => row.Attempts, row => row.Attempts + 1);
+                        if (isReported) set.SetProperty(row => row.ReportedAt, _ => DateTime.UtcNow);
+                    },
+                    token
+                ),
+            cancellationToken
+        );
+
+    public Task<IReadOnlyList<OutboxMessage>> ReadRefusedAsync(int count, OutboxMessage? after, CancellationToken cancellationToken) =>
+        WithContextAsync<IReadOnlyList<OutboxMessage>>(
+            async (context, token) => await Behind(Messages(context).AsNoTracking().Where(message => message.RefusedAt != null), after)
+                                           .OrderBy(message => message.RefusedAt)
+                                           .ThenBy(message => message.Sequence)
+                                           .Take(count)
+                                           .ToListAsync(token)
+                                           .ConfigureAwait(false),
+            cancellationToken
+        );
+
+    public async Task<int> ResendRefusedAsync(string? eventId, CancellationToken cancellationToken)
+    {
+        // Up to the last one there is now, so that one that is refused again meanwhile, which is behind all others then, isn't sent a second time.
+        var before = await WithContextAsync((context, token) => Messages(context).MaxAsync(message => message.RefusedAt, token), cancellationToken).ConfigureAwait(false);
+        return before is null
+            ? 0
+            : await ChangeRefusedAsync(
+                  messages => messages.Where(message => ( eventId == null || message.EventId == eventId ) && message.RefusedAt <= before),
+                  static (row, token) => row.ExecuteUpdateAsync(
+                      set => set.SetProperty(message => message.RefusedAt, _ => null)
+                                .SetProperty(message => message.RefusedReason, _ => null)
+                                .SetProperty(message => message.ReportedAt, _ => null)
+                                .SetProperty(message => message.Attempts, 0),
+                      token
+                  ),
+                  int.MaxValue,
+                  cancellationToken
+              )
+             .ConfigureAwait(false);
+    }
+
+    public Task<int> DeleteRefusedAsync(TimeSpan retention, int count, CancellationToken cancellationToken)
+    {
+        // Seconds, as SQL Server's milliseconds end after 24 days.
+        var seconds = -Math.Ceiling(retention.TotalSeconds);
+        return ChangeRefusedAsync(
+            messages => messages.Where(message => message.RefusedAt < DateTime.UtcNow.AddSeconds(seconds)),
+            static (row, token) => row.ExecuteDeleteAsync(token),
+            count,
+            cancellationToken
+        );
+    }
+
+    // By their keys, as DeleteAsync does it.
+    private async Task<int> ChangeRefusedAsync(
+        Func<IQueryable<OutboxMessage>, IQueryable<OutboxMessage>> which,
+        Func<IQueryable<OutboxMessage>, CancellationToken, Task<int>> change,
+        int count,
+        CancellationToken cancellationToken
+    )
+    {
+        var changed = 0;
+        while (changed < count)
+        {
+            var size = Math.Min(BatchSize, count - changed);
+            var keys = await WithContextAsync(
+                                 (context, token) => which(Messages(context).Where(message => message.RefusedAt != null))
+                                                    .OrderBy(message => message.RefusedAt)
+                                                    .ThenBy(message => message.Sequence)
+                                                    .Take(size)
+                                                    .Select(message => new { message.Sequence, message.EventId })
+                                                    .ToListAsync(token),
+                                 cancellationToken
+                             )
+                            .ConfigureAwait(false);
+            if (keys.Count == 0) break;
+            var batch = await scopes.WithContextAsync<TContext, int>(
+                                         (context, token) => context.InTransactionAsync(
+                                             async (_, retryToken) =>
+                                             {
+                                                 var rows = 0;
+                                                 foreach (var key in keys)
+                                                 {
+                                                     var row = which(Row(context, key.Sequence, key.EventId).Where(message => message.RefusedAt != null));
+                                                     rows += await change(row, retryToken).ConfigureAwait(false) > 0 ? 1 : 0;
+                                                 }
+
+                                                 return rows;
+                                             },
+                                             token
+                                         ),
+                                         cancellationToken
+                                     )
+                                    .ConfigureAwait(false);
+            changed += batch;
+            // One that somebody else changed after it was read counts for them. It isn't read again, so this ends.
+            if (keys.Count < size) break;
+        }
+
+        return changed;
+    }
+
+    // Where the last page ended. Both parts, as several can be refused in one step of the database's clock.
+    private static IQueryable<OutboxMessage> Behind(IQueryable<OutboxMessage> messages, OutboxMessage? after) =>
+        after is not { RefusedAt: { } refusedAt, Sequence: var sequence }
+            ? messages
+            : messages.Where(message => message.RefusedAt > refusedAt || ( message.RefusedAt == refusedAt && message.Sequence > sequence ));
+
+    private static IQueryable<OutboxMessage> Row(TContext context, long sequence, string eventId) =>
+        Messages(context).Where(message => message.Sequence == sequence && message.EventId == eventId);
 
     private static IQueryable<OutboxMessage> Messages(TContext context) => context.Set<OutboxMessage>().IgnoreQueryFilters();
 

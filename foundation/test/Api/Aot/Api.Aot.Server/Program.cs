@@ -113,7 +113,7 @@ namespace Api.Aot.Server
                 cancellationToken
             );
             // Nothing is saved that could be rolled back, so the clients of the other hosts get it now.
-            if (commit is { }) await commit.CommittedAsync();
+            commit?.Committed();
         }
     }
 

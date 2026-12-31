@@ -1,8 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
 
-using AspNetCore.Tests.Joints;
-
 using Joinery.Dovetail.Joints;
 
 using Microsoft.AspNetCore.Builder;

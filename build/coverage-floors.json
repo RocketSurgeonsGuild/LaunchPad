@@ -61,7 +61,7 @@
   },
   "Rocket.Surgery.LaunchPad.Events.Producers": {
     "lines": 99,
-    "branches": 92
+    "branches": 93
   },
   "Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus": {
     "lines": 97,
