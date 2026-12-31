@@ -109,7 +109,7 @@ steps {
   ["detect-private-key"] = Builtins.detect_private_key
   // The source maps of Bootstrap, which come with it, and the list of what the analyzers declare, which api-tracking writes.
   ["large-files"] = (Builtins.check_added_large_files) {
-    exclude = List("**/bootstrap.min.css.map", "foundation/src/Analyzers/InternalAPI.Shipped.txt")
+    exclude = List("**/bootstrap.min.css.map", "**/src/Analyzers/InternalAPI.Shipped.txt")
   }
   ["dotnet-format"] = dotnetFormat
   // Builds the solution, so it runs alone; needs the api-tracking tool (mise) and GitVersion for analyzer projects.
