@@ -1,0 +1,150 @@
+﻿{
+  asyncapi: 3.1.0,
+  info: {
+    title: Events.AsyncApi.Tests | private-v3,
+    version: 1.0.0
+  },
+  id: urn:private-v3,
+  defaultContentType: application/json,
+  servers: {
+    wss: {
+      host: localhost,
+      protocol: wss
+    }
+  },
+  channels: {
+    PadUpdates: {
+      address: /events/pad-updates,
+      messages: {
+        RocketLaunched: {
+          headers: {
+            type: object,
+            properties: {
+              id: {
+                type: string,
+                description: The ID of the publish, the same on every event host.
+              },
+              type: {
+                type: string,
+                const: RocketLaunched
+              },
+              time: {
+                type: string,
+                format: date-time,
+                description: When the event was published.
+              },
+              traceparent: {
+                type: string,
+                description: The trace the event was published in, if there was one.
+              }
+            },
+            required: [
+              id,
+              type,
+              time
+            ]
+          },
+          payload: {
+            $ref: #/components/schemas/rocketLaunched
+          },
+          contentType: application/json,
+          name: RocketLaunched,
+          description: A rocket left its pad.,
+          bindings: {
+            x-signalr: {
+              method: RocketLaunched,
+              arguments: [
+                payload,
+                headers
+              ]
+            }
+          }
+        }
+      },
+      description: What the pad's screens show.,
+      servers: [
+        {
+          $ref: #/servers/wss
+        }
+      ],
+      bindings: {
+        x-signalr: {
+          protocols: [
+            json
+          ]
+        }
+      }
+    }
+  },
+  operations: {
+    PadUpdates.send.RocketLaunched: {
+      action: send,
+      channel: {
+        $ref: #/channels/PadUpdates
+      },
+      description: A rocket left its pad.,
+      messages: [
+        {
+          $ref: #/channels/PadUpdates/messages/RocketLaunched
+        }
+      ]
+    }
+  },
+  components: {
+    schemas: {
+      astronaut: {
+        type: object,
+        required: [
+          name,
+          born
+        ],
+        properties: {
+          name: {
+            type: string
+          },
+          born: {
+            type: string,
+            format: date
+          }
+        }
+      },
+      launchWindow: {
+        enum: [
+          primary,
+          backup
+        ]
+      },
+      rocketLaunched: {
+        type: object,
+        description: A rocket left its pad.,
+        required: [
+          rocketId,
+          pad,
+          window,
+          crew
+        ],
+        properties: {
+          rocketId: {
+            type: string,
+            format: uuid
+          },
+          pad: {
+            type: string
+          },
+          window: {
+            $ref: #/components/schemas/launchWindow
+          },
+          crew: {
+            type: [
+              null,
+              array
+            ],
+            items: {
+              $ref: #/components/schemas/astronaut
+            }
+          }
+        }
+      }
+    }
+  }
+}

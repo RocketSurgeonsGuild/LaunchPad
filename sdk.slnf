@@ -2,7 +2,7 @@
   "solution": {
     "path": "LaunchPad.slnx",
     "projects": [
-      "eventing\\test\\AzureServiceBus.Tests.Broker\\AzureServiceBus.Tests.Broker.csproj",
+      "eventing\\test\\Events.AzureServiceBus.Tests.Broker\\Events.AzureServiceBus.Tests.Broker.csproj",
       "foundation\\src\\Analyzers\\Rocket.Surgery.LaunchPad.Analyzers.csproj",
       "foundation\\src\\Foundation.Tasks\\Rocket.Surgery.LaunchPad.Foundation.Tasks.csproj",
       "foundation\\test\\Builds.TestSupport\\Builds.TestSupport.csproj",

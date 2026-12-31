@@ -1,7 +1,7 @@
 using Azure.Messaging.ServiceBus;
 
-using AzureServiceBus.Tests;
-using AzureServiceBus.Tests.Broker;
+using Events.AzureServiceBus.Tests;
+using Events.AzureServiceBus.Tests.Broker;
 
 using Microsoft.Build.Utilities.ProjectCreation;
 
@@ -11,7 +11,7 @@ namespace Sdk.Tests;
 
 /// <summary>
 ///     An Azure Functions application with a database, built from the packed packages, handles each event once in the real Functions host: the
-///     SDK adds the inbox beside the triggers, and nothing is set up for it. <c>InboxTests</c> of <c>EntityFramework.Events.Tests</c> has every
+///     SDK adds the inbox beside the triggers, and nothing is set up for it. <c>InboxTests</c> of <c>Events.EntityFramework.Tests</c> has every
 ///     way a transaction can end.
 /// </summary>
 /// <param name="targetFramework">The target framework of the throwaway project.</param>
@@ -101,7 +101,9 @@ public class SdkFunctionsInboxTests(string targetFramework)
                          .ItemPackageReference("Keryx", Repository.PackageVersion("Keryx", targetFramework))
                          .ItemPackageReference(npgsql, Repository.PackageVersion(npgsql, targetFramework))
                          .ItemPackageReference(worker, Repository.PackageVersion(worker, targetFramework))
-                         .ItemPackageReference("Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions", packed.Version);
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions", packed.Version)
+                         // its handler publishes an event
+                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus", packed.Version);
         tree.AddProject("app", HostModel.None, application);
         var folder = Path.Combine(tree.Directory, "app");
         await File.WriteAllTextAsync(Path.Combine(folder, "Program.cs"), App, Cancellation);
@@ -123,7 +125,7 @@ public class SdkFunctionsInboxTests(string targetFramework)
         using Microsoft.EntityFrameworkCore;
         using Microsoft.Extensions.DependencyInjection;
         using Microsoft.Extensions.Hosting;
-        using Rocket.Surgery.LaunchPad.AzureServiceBus;
+        using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
         using Rocket.Surgery.LaunchPad.Events;
         using Rocket.Surgery.LaunchPad.Foundation;
         using Throwaway;

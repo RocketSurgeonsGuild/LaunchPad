@@ -30,7 +30,7 @@ public partial class PathPatternTests
     [Arguments(".github/workflows/sync-labels.yml", "- .github/labels.yml", "- .github/gone.yml", ".github/workflows/sync-labels.yml, on.push.paths: '.github/gone.yml' matches no tracked file")]
     [Arguments(".github/workflows/build.yml", "'**/Hosting.Tests/**'", "'test/Gone.Tests/**'", ".github/workflows/build.yml, ExcludeTests__1: 'test/Gone.Tests/**' matches no project of the solution")]
     [Arguments("build/appsettings.yaml", "- '**/Sdk.Tests/**'", "- test/Gone.Tests/**", "build/appsettings.yaml, testOrder: 'test/Gone.Tests/**' matches no project of the solution")]
-    [Arguments("biome.json", "!!**/AsyncApi.Tests/Schema", "!!test/Gone.Tests/Schema", "biome.json, files.includes: '!!test/Gone.Tests/Schema' matches no tracked file")]
+    [Arguments("biome.json", "!!**/Events.AsyncApi.Tests/Schema", "!!test/Gone.Tests/Schema", "biome.json, files.includes: '!!test/Gone.Tests/Schema' matches no tracked file")]
     [Arguments(".oxfmtrc.json", "**/wwwroot/lib/", "sample/Gone/", ".oxfmtrc.json, ignorePatterns: 'sample/Gone/' matches no tracked file")]
     [Arguments(".codacy.yml", "- '*/test/**'", "- 'gone/**'", ".codacy.yml, exclude_paths: 'gone/**' matches no tracked file")]
     [Arguments(".config/hk.pkl", "**/Sample.Graphql.Tests/schema.graphql", "test/Gone/schema.graphql", ".config/hk.pkl, exclude: 'test/Gone/schema.graphql' matches no tracked file")]

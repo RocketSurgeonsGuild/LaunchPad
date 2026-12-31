@@ -21,7 +21,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Validation;
 ///         For a response that can't carry the failures (it isn't a union, or the union has neither an <c>UnprocessableEntity</c> nor a
 ///         <c>Problem</c> case) nothing is written, and the behavior throws. Where the request has rules, <see cref="ValidatorGenerator" />,
 ///         which knows them all, reports it as LPAD1045. The <c>Outcome</c> of a received event carries them as its <c>Reject</c>, which
-///         <c>ReceivedEventRejection</c> of Foundation.Events makes.
+///         <c>ReceivedEventRejection</c> of LaunchPad.Events.Consumers makes.
 ///     </para>
 /// </remarks>
 [Generator]

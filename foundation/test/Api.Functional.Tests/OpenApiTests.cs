@@ -12,6 +12,25 @@ namespace Api.Functional.Tests;
 /// </summary>
 public class OpenApiTests
 {
+    // Only the If-Match header takes a list of entity tags.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Describe_Only_If_Match_As_Entity_Tags(bool controllers, CancellationToken cancellationToken)
+    {
+        var paths = ( await Document(controllers, cancellationToken) ).GetProperty("paths");
+
+        var described = paths.EnumerateObject()
+                             .SelectMany(path => path.Value.EnumerateObject())
+                             .Where(operation => operation.Value.TryGetProperty("parameters", out _))
+                             .SelectMany(operation => operation.Value.GetProperty("parameters").EnumerateArray())
+                             .Where(parameter => parameter.TryGetProperty("description", out var text) && text.GetString()!.Contains("separated by commas", StringComparison.Ordinal))
+                             .Select(parameter => parameter.GetProperty("name").GetString()!)
+                             .Distinct();
+
+        await described.Should().BeEquivalentTo(["If-Match"]);
+    }
+
     [Test]
     [Arguments(false)]
     [Arguments(true)]

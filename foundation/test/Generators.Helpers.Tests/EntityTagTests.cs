@@ -15,17 +15,73 @@ public class EntityTagTests
     [Arguments("\"7\"", "7")]
     [Arguments("  \"7\"  ", "7")]
     [Arguments("7", "7")]
-    [Arguments("\"7", "7")]
+    [Arguments("\"7", null)]
     [Arguments("W/\"7\"", "7")]
     [Arguments("W/7", "7")]
-    [Arguments("W/\"7", "7")]
+    [Arguments(",\"7\",", "7")]
+    [Arguments("\"7\", \"8\"", null)]
+    [Arguments("7, 8", null)]
+    [Arguments("\"7\" 8", null)]
+    [Arguments("\"7\", *", null)]
+    [Arguments("W/\"7", null)]
     [Arguments("\"\"", "")]
     [Arguments("W/\"\"", "")]
     [Arguments("\"a, b\"", "a, b")]
     [Arguments("\"*\"", "*")]
     [Arguments("\"W/7\"", "W/7")]
-    [Arguments("\"7\", \"8\"", "7")]
-    public async Task Should_Read_The_First_Entity_Tag(string? header, string? expected) => await ApiFormat.EntityTag(header).Should().BeEqualTo(expected);
+    public async Task Should_Read_The_One_Entity_Tag(string? header, string? expected) => await ApiFormat.EntityTag(header).Should().BeEqualTo(expected);
+
+    [Test]
+    [Arguments(null, null, true, true)]
+    [Arguments(" ", null, true, true)]
+    [Arguments(" , ,", null, true, true)]
+    [Arguments("*", null, true, true)]
+    [Arguments("\"7\"", "7", true, true)]
+    [Arguments("\"7\", \"8\"", "7|8", false, true)]
+    [Arguments("\"7\",W/\"8\" ,, 9", "7|8|9", false, true)]
+    [Arguments("\"7\",\"7\"", "7|7", false, true)]
+    [Arguments("\"a, b\", \"c\"", "a, b|c", false, true)]
+    [Arguments("\"*\", \"7\"", "*|7", false, true)]
+    [Arguments("\"\", \"7\"", "|7", false, true)]
+    // no list of entity tags
+    [Arguments("\"7", "", false, false)]
+    [Arguments("\"7\", \"8", "", false, false)]
+    [Arguments("\"", "", false, false)]
+    [Arguments("\"7, \"8\"", "", false, false)]
+    [Arguments("\"7\"8", "", false, false)]
+    [Arguments("7\"", "", false, false)]
+    [Arguments("*, \"7\"", "", false, false)]
+    [Arguments("\"7\", *", "", false, false)]
+    [Arguments("W/", "", false, false)]
+    [Arguments("\"7\", W/", "", false, false)]
+    public async Task Should_Read_Every_Entity_Tag(string? header, string? expected, bool isOne, bool isAny)
+    {
+        await ( ApiFormat.EntityTags(header) is { } tags ? string.Join('|', tags) : null ).Should().BeEqualTo(expected);
+        await ApiFormat.IsEntityTag(header).Should().BeEqualTo(isOne);
+        await ApiFormat.IsEntityTag(header, several: true).Should().BeEqualTo(isAny);
+    }
+
+    [Test]
+    [Arguments(null, null, true)]
+    [Arguments("\"7\", W/\"8\"", "7|8", true)]
+    [Arguments("\"7\", \"eight\"", "7|0", false)]
+    [Arguments("\"7\", *", "", false)]
+    public async Task Should_Read_Every_Entity_Tag_As_Its_Type(string? header, string? expected, bool isValid)
+    {
+        await ( ApiFormat.EntityTagsOf<long>(header) is { } tags ? string.Join('|', tags) : null ).Should().BeEqualTo(expected);
+        await ApiFormat.IsEntityTagOf<long>(header, several: true).Should().BeEqualTo(isValid);
+    }
+
+    [Test]
+    [Arguments(null, null, true)]
+    [Arguments("\"Bw==\", W/\"AAE=\"", "Bw==|AAE=", true)]
+    [Arguments("\"Bw==\", \"not base 64\"", "Bw==|", false)]
+    [Arguments("\"Bw==\", *", "", false)]
+    public async Task Should_Read_Every_Entity_Tag_As_Base_64(string? header, string? expected, bool isValid)
+    {
+        await ( ApiFormat.EntityTagsBytes(header) is { } tags ? string.Join('|', tags.Select(Convert.ToBase64String)) : null ).Should().BeEqualTo(expected);
+        await ApiFormat.IsBase64EntityTag(header, several: true).Should().BeEqualTo(isValid);
+    }
 
     [Test]
     [Arguments("\"AAAAAAAAB9E=\"", new byte[] { 0, 0, 0, 0, 0, 0, 7, 209 })]

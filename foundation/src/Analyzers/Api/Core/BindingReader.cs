@@ -37,7 +37,8 @@ internal static class BindingReader
             var token = RouteToken(tokens, member.Name);
             // [IfMatch] is the If-Match header, read as an entity tag: its text is bound as a string, then converted to the member's type.
             var isEntityTag = Has(attribute, KnownNames.IfMatchAttribute);
-            var entityTag = isEntityTag ? EntityTagTypes.KindOf(member.Type) : EntityTagKind.None;
+            var (entityTagType, entityTagCount) = isEntityTag ? EntityTagTypes.Of(member.Type) : (member.Type, EntityTagCount.One);
+            var entityTag = isEntityTag ? EntityTagTypes.KindOf(entityTagType) : EntityTagKind.None;
             if (isEntityTag && entityTag == EntityTagKind.None)
             {
                 operation.Report(ApiDiagnostics.EntityTagTypeNotSupported, wireType.Name, member.Name, "IfMatch", member.Type.ToDisplayString());
@@ -108,7 +109,8 @@ internal static class BindingReader
                     source is BindingSource.Service or BindingSource.Ignored ? EquatableArray<SchemaRuleModel>.Empty : SchemaRules.Read(member.Attributes),
                     source is BindingSource.Service or BindingSource.Ignored ? null : Documentation.Summary(member.Symbol, operation.Host.Documentation),
                     entityTag,
-                    isEntityTag ? EntityTagTypes.Underlying(member.Type).WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified() : null,
+                    isEntityTag ? EntityTagTypes.Underlying(entityTagType).WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified() : null,
+                    entityTagCount,
                     isCollection && HasNullableItems(member.Type),
                     member.Type.IsReferenceType && !isNullable
                 )
