@@ -1,0 +1,57 @@
+using HotChocolate.Execution;
+using Joinery.Dovetail;
+using Microsoft.Extensions.DependencyInjection;
+using Rocket.Surgery.LaunchPad.Foundation;
+using Rocket.Surgery.LaunchPad.HotChocolate.Joints;
+using Rocket.Surgery.LaunchPad.Validation;
+
+namespace HotChocolate.Tests;
+
+public class GraphqlJointTests
+{
+    [Test]
+    [Arguments("missing", "NOTFOUND", "nothing here", null)]
+    [Arguments("notSignedIn", "UNAUTHENTICATED", "who are you?", "Unauthorized")]
+    [Arguments("notAllowed", "FORBIDDEN", "not yours", "Forbidden")]
+    [Arguments("notTheOwner", "FORBIDDEN", "not yours", "NotTheOwner")]
+    [Arguments("failed", "FAILED", "bad request", null)]
+    // No message of its own: an error always has one.
+    [Arguments("failedWithTitle", "FAILED", "The pad is closed", null)]
+    [Arguments("failedInSilence", "FAILED", "Unexpected Execution Error", null)]
+    // Without LaunchPad.Validation.HotChocolate, which makes an error of each failure.
+    [Arguments("invalid", "BAD_USER_INPUT", "Name must not be empty", null)]
+    [Arguments("invalidInSilence", "BAD_USER_INPUT", "Unexpected Execution Error", null)]
+    public async Task Gives_Each_Exception_Its_Code(string field, string code, string message, string? @case)
+    {
+        var executor = await Executor();
+
+        var result = ( await executor.ExecuteAsync($"{{ {field} }}") ).ExpectOperationResult();
+
+        var error = await result.Errors.Should().HaveSingleItem();
+        await error.Code.Should().BeEqualTo(code);
+        await error.Message.Should().BeEqualTo(message);
+        await ( error.Extensions!.GetValueOrDefault("case") as string ).Should().BeEqualTo(@case);
+    }
+
+    private static async Task<IRequestExecutor> Executor()
+    {
+        var services = new ServiceCollection();
+        var context = await JointContext.Create();
+        context.GetOrAdd(() => services.AddGraphQL()).AddQueryType<Query>();
+        new GraphqlJoint().Register(context, services);
+        return await services.BuildServiceProvider().GetRequiredService<IRequestExecutorProvider>().GetExecutorAsync();
+    }
+
+    public class Query
+    {
+        public string Missing() => throw new NotFoundException("nothing here");
+        public string NotSignedIn() => throw new NotAuthenticatedException("who are you?");
+        public string NotAllowed() => throw new NotAuthorizedException("not yours");
+        public string NotTheOwner() => throw new NotAuthorizedException("not yours") { Properties = { ["case"] = "NotTheOwner", }, };
+        public string Failed() => throw new RequestFailedException("bad request");
+        public string FailedWithTitle() => throw new RequestFailedException { Title = "The pad is closed" };
+        public string FailedInSilence() => throw new RequestFailedException();
+        public string Invalid() => throw new ValidationFailedException("Name must not be empty");
+        public string InvalidInSilence() => throw new ValidationFailedException("");
+    }
+}

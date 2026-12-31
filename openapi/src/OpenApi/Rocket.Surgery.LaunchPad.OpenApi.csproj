@@ -13,6 +13,5 @@
         <ProjectReference Include="$(FoundationSource)AspNetCore/Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
         <PackageReference Include="Joinery.Dovetail" />
-        <InternalsVisibleTo Include="OpenApi.Tests" />
     </ItemGroup>
 </Project>
