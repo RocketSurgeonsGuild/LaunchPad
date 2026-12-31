@@ -10,6 +10,9 @@
         <PackageReference Include="Testcontainers.PostgreSql" />
         <Compile Include="$(SharedTests)SqlServerContainer.cs" Link="SqlServerContainer.cs" />
         <ProjectReference Include="..\Events.EntityFramework.Tests.Sender\Events.EntityFramework.Tests.Sender.csproj" />
+        <!-- Stryker changes the code of a project the tests reference themselves. -->
+        <ProjectReference Include="..\..\src\Events\Rocket.Surgery.LaunchPad.Events.csproj" />
+        <ProjectReference Include="..\..\src\Events.EntityFramework\Rocket.Surgery.LaunchPad.Events.EntityFramework.csproj" />
         <ProjectReference Include="..\..\src\Events.Consumers.EntityFramework\Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.csproj" />
         <ProjectReference Include="..\..\src\Events.Producers.EntityFramework\Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.csproj" />
     </ItemGroup>

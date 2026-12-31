@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <UseDovetail>true</UseDovetail>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="NodaTime.Testing" />
@@ -14,7 +15,7 @@
         <Using Include="Rocket.Surgery.LaunchPad.Testing" />
     </ItemGroup>
     <ItemGroup>
-        <Compile Include="$(SharedTests)JointContext.cs" LinkBase="Shared" />
+        <Compile Include="$(SharedTests)JointContext.cs;$(SharedTests)SerilogRendering.cs;$(SharedTests)SnapshotDefaults.cs" LinkBase="Shared" />
         <Compile Include="$(SharedTests)JointTest.cs" LinkBase="Shared" />
         <!-- The Imports Dovetail generates, which JointTest reads the joints from. -->
         <Using Include="$(MSBuildProjectName)" />

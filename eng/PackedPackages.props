@@ -44,7 +44,7 @@
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Scalar" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Spatial" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.StrawberryShake" />
-        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.StrawberryShake.Spatial" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Spatial.StrawberryShake" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Validation.AspNetCore" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Validation.Blazor" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Validation.Grpc" />

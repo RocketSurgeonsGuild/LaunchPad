@@ -69,6 +69,15 @@ public static partial class ReadLog
     private static async ValueTask<Result> Handle(Request request, ICallerProvider provider, CancellationToken cancellationToken) => await Caller.Of(provider, cancellationToken);
 }
 
+/// <summary>One of its scopes has quotes in it.</summary>
+public static partial class LaunchEverything
+{
+    [RequireScope("rockets:write", "rockets:\"all\"")]
+    [DataContract] public sealed record Request : IRequest<Result>;
+
+    private static async ValueTask<Result> Handle(Request request, ICallerProvider provider, CancellationToken cancellationToken) => await Caller.Of(provider, cancellationToken);
+}
+
 /// <summary>Anyone may send it, signed in or not.</summary>
 public static partial class Ping
 {
