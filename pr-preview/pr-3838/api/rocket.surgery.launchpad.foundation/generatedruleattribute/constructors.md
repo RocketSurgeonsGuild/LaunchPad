@@ -13,7 +13,7 @@ On a rule method the generator wrote: the member whose rules it checks, and the 
 ## GeneratedRuleAttribute(string, string[])
 
 - Name: `Constructor(string, string[])`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3838-merge.Sha.fb12844258501ed33f2dec61d2ff36161b3292ee/foundation/src/Foundation/Validation/GeneratedValidatorAttribute.cs#L32-L47)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3838-merge.Sha.a2b2887b72623cf1d6a00ee8bb4802d94245bfda/foundation/src/Foundation/Validation/GeneratedValidatorAttribute.cs#L32-L47)
 
 On a rule method the generator wrote: the member whose rules it checks, and the rules. The method takes the whole value if [GeneratedRuleAttribute.ReadsValue](/LaunchPad/pr-preview/pr-3838/api/rocket.surgery.launchpad.foundation/generatedruleattribute/properties.md#readsvalue) says so, then the member's value (unless the rules are about the whole value, and [GeneratedRuleAttribute.Member](/LaunchPad/pr-preview/pr-3838/api/rocket.surgery.launchpad.foundation/generatedruleattribute/properties.md#member) is empty), then the values of the members named by [GeneratedRuleAttribute.Reads](/LaunchPad/pr-preview/pr-3838/api/rocket.surgery.launchpad.foundation/generatedruleattribute/properties.md#reads), then the [ValidationSink](/LaunchPad/pr-preview/pr-3838/api/rocket.surgery.launchpad.foundation/validationsink.md): by reference, or by value with a cancellation token when the method is asynchronous and returns it.
 

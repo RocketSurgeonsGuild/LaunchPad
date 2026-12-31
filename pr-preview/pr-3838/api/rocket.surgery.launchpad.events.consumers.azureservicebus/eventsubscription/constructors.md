@@ -13,7 +13,7 @@ A subscription an event host receives an event from. LaunchPad's Azure Functions
 ## EventSubscription(string, string, string, Func<IServiceProvider, IEventReceiver>)
 
 - Name: `Constructor(string, string, string, Func<IServiceProvider, IEventReceiver>)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3838-merge.Sha.fb12844258501ed33f2dec61d2ff36161b3292ee/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L14-L34)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3838-merge.Sha.a2b2887b72623cf1d6a00ee8bb4802d94245bfda/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L14-L34)
 
 A subscription an event host receives an event from. LaunchPad's Azure Functions package makes a function for each.
 

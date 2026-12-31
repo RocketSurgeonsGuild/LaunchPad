@@ -39,9 +39,9 @@ other mediators. Their IDs aren't used again.
 
 ## LPAD1006
 
-**Error.** The server can't build the request, because it can't set one of its members. A member that comes from the route or a header is set after the body was read, and one marked `[ApiIgnore]` or `[ApiService]` after the request was, on every transport. For an `[ApiIgnore]` member the server also makes a second request, to know the default of the member, so the type needs a public constructor whose parameters are all members and can't be abstract.
+**Error.** The server can't build the request, because it can't set one of its members. A member that comes from the route or a header is set after the body was read, and one marked `[ApiIgnore]` or `[ApiService]` after the request was, on every transport. The message says what is in the way of a marked member: it has no public getter or setter, another member of the same name hides it, it is `[Obsolete]` as an error, or it only returns an object that a serializer can add to.
 
-**To fix it:** give the member a public `set` accessor, or make the type a record and give it an `init` accessor. Where the request has no body, an `init` accessor or a constructor parameter is enough for a member that comes from the call. An `[ApiIgnore]` member that nothing can set doesn't need the attribute where the request has a body, nor over gRPC and GraphQL.
+**To fix it:** give the member a public `set` accessor, or make the type a record and give it an `init` accessor. Where the request has no body, an `init` accessor or a constructor parameter is enough for a member that comes from the call. A collection that is computed, or returns a field (`=> _names`), can also be marked `[JsonIgnore]`, which keeps System.Text.Json from adding to it. An `[ApiIgnore]` member that nothing can set doesn't need the attribute where the request has a body, nor over gRPC and GraphQL.
 
 ## LPAD1007
 
@@ -295,3 +295,19 @@ other mediators. Their IDs aren't used again.
 **Error.** A property marked `[ApiIgnore]` or `[ApiService]` isn't public, or has no public getter. A server is generated in another project as often as not, so it can only fill a member everybody can use.
 
 **To fix it:** make the property public, with a public getter, or remove the attribute.
+
+## LPAD1064
+
+**Error.** The server can't tell what the default of a member marked `[ApiIgnore]` is. The message says why:
+
+- The member is `required`, so whoever makes the request has to say what it is, whether it has an initializer or not.
+- The request has derived types that a caller can send in its place (`[JsonDerivedType]`), each of which may give the member another default.
+- The server can't make a request of its own to ask for the default: the type is abstract, or none of its public constructors has parameters that are all members with a public getter.
+
+**To fix it:** take `required` away, or mark the constructor that sets the member `[SetsRequiredMembers]`. List an operation for each of the derived types, or give the type such a constructor. See [members the server fills](../../guides/api-generators/#members-the-server-fills).
+
+## LPAD1065
+
+**Error.** A serializer can set a member marked `[ApiIgnore]` or `[ApiService]`, or one that has such a member inside, through something that isn't public: a `private set` or `internal init` beside a getter with code of its own, a constructor marked `[JsonConstructor]`, or a property or field marked `[JsonInclude]` or `[DataMember]`. The compiler doesn't show these to other projects, so a server that is generated in one can neither fill the member nor report it. This is reported where the member is declared.
+
+**To fix it:** make the accessor, constructor or member public, or remove it. The server then fills the member, or reports what is in the way. See [members the server fills](../../guides/api-generators/#members-the-server-fills).
