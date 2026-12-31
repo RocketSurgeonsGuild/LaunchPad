@@ -121,13 +121,13 @@ public class RocketEntityTagTests() : HandleTestHostBase(LogEventLevel.Verbose)
 
     private async Task<TResponse> SendAsync<TResponse>(IRequest<TResponse> request)
     {
-        await using var scope = ServiceProvider.CreateAsyncScope();
+        await using var scope = CreateCallerScope();
         return await scope.ServiceProvider.GetRequiredService<IMediator>().Send(request, TestContext.CancellationToken);
     }
 
     private async Task<ReadyRocket> SeedRocketAsync()
     {
-        await using var scope = ServiceProvider.CreateAsyncScope();
+        await using var scope = CreateCallerScope();
         var context = scope.ServiceProvider.GetRequiredService<RocketDbContext>();
         var rocket = new ReadyRocket
         {

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Security.Claims;
 using System.Text.Json;
 
 using Microsoft.Extensions.Logging;
@@ -35,6 +36,7 @@ public static class IdempotencyBehavior
     /// <typeparam name="TRequest">The request.</typeparam>
     /// <typeparam name="TResponse">Its response.</typeparam>
     /// <returns>The response.</returns>
+    /// <exception cref="InvalidOperationException">The scope can't tell the caller from others. Nothing was looked up, and the handler didn't run.</exception>
     /// <remarks>
     ///     Two misuses of a key are answered through the response's cases, as the IETF draft for the <c>Idempotency-Key</c> header says, and the
     ///     handler does not run: a key sent again with a request whose JSON, without the key, differs from the first is answered with
@@ -65,11 +67,15 @@ public static class IdempotencyBehavior
         if (key.Length == 0) return await next(cancellationToken).ConfigureAwait(false);
         if (IdempotencyKeys.Problem(key) is { } problem) return idempotent.KeyReused(new(problem));
 
+        // Before anything is looked up: two callers nobody can tell apart would get each other's answers.
+        var caller = scope?.GetCaller() ?? IdempotencyCaller.Anonymous;
+        if (caller.IsUnknown) throw new InvalidOperationException(UnknownCaller(idempotent.Operation));
+
         options ??= new();
         time ??= TimeProvider.System;
         logger ??= NullLogger.Instance;
         var hash = idempotent.Hash(request, json);
-        var storeKey = IdempotencyKeys.StoreKey(idempotent.Operation, scope?.GetScope(), key);
+        var storeKey = IdempotencyKeys.StoreKey(idempotent.Operation, caller.Name, key);
         var running = IdempotencyEntry.Running(hash);
         var entry = await store.GetAsync(storeKey, cancellationToken).ConfigureAwait(false);
         if (entry is { } found && Answer(idempotent, json, found, hash, logger, out var answer)) return answer;
@@ -222,6 +228,9 @@ public static class IdempotencyBehavior
             return false;
         }
     }
+
+    private static string UnknownCaller(string operation) =>
+        $"{operation} was sent with an idempotency key by a caller that can't be told from others, so the key could be another caller's. Give each authenticated identity of the caller a user ID (a \"{ClaimTypes.NameIdentifier}\" or \"sub\" claim), or register an {nameof(IIdempotencyScope)} that says whose key it is, which code outside an HTTP request needs too. With LaunchPad's authorization package, open the service scope with its caller or a service identity.";
 
     private static Conflict KeyInUse() => new("The request first sent with this idempotency key is still running; send it again once it is answered.");
 }

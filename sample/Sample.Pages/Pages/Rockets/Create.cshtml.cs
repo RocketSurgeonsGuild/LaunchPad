@@ -10,21 +10,26 @@ public class RocketCreateModel : PageModel
 {
     private IMediator Mediator => HttpContext.RequestServices.GetRequiredService<IMediator>();
 
+    // The form binds to the view model: MVC makes no readonly struct, which the request is.
     [BindProperty]
-    public CreateRocket.Request Model { get; set; } = new();
+    public CreateRocket.RequestViewModel Model { get; set; } = new();
 
     // One idempotency key for each form: a form submitted twice creates one rocket, and the second submit is answered as the first was.
     [UsedImplicitly]
     public void OnGet() => Model = new() { IdempotencyKey = Guid.NewGuid().ToString() };
 
     [UsedImplicitly]
-    public async Task<ActionResult> OnPost()
+    public async Task<IActionResult> OnPost()
     {
         if (!ModelState.IsValid) return Page();
 
-        if (!( await Mediator.Send(Model, HttpContext.RequestAborted) ).Value.TryGetValue<CreateRocket.Response>(out _, out var problem))
+        if (!( await Mediator.Send(Model.ToImmutable(), HttpContext.RequestAborted) ).Value.TryGetValue<CreateRocket.Response>(out _, out var problem))
         {
-            ModelState.AddModelError(string.Empty, problem.Message());
+            if (this.Refusal(problem) is { } refusal) return refusal;
+            ModelState.AddProblem(problem, nameof(Model));
+            // The answer is kept with its key, so the corrected form is a new request. The page would show the posted key without the removal.
+            ModelState.Remove($"{nameof(Model)}.{nameof(Model.IdempotencyKey)}");
+            Model.IdempotencyKey = Guid.NewGuid().ToString();
             return Page();
         }
 

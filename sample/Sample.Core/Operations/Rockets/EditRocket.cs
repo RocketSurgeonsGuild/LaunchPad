@@ -3,6 +3,7 @@ using Keryx;
 using Microsoft.EntityFrameworkCore;
 using Riok.Mapperly.Abstractions;
 using Rocket.Surgery.LaunchPad.Api;
+using Rocket.Surgery.LaunchPad.Authorization;
 using Rocket.Surgery.LaunchPad.Foundation;
 using Rocket.Surgery.LaunchPad.Validation.Rules;
 using Sample.Core.Domain;
@@ -34,6 +35,7 @@ public static partial class EditRocket
     ///     The edit operation to update a rocket
     /// </summary>
     [Validate]
+    [RequireScope(Scopes.WriteRockets)]
     public readonly record struct Request : IRequest<Result>
     {
         /// <summary>
@@ -76,6 +78,7 @@ public static partial class EditRocket
     ///     The changes to apply to a rocket. They are applied to the rocket's current values, and the resulting <see cref="Request" /> is validated and
     ///     sent through the mediator.
     /// </summary>
+    [RequireScope(Scopes.WriteRockets)]
     public readonly partial record struct PatchRequest : IRequest<Result>, IPropertyTracking<Request>
     {
         /// <summary>
@@ -91,7 +94,7 @@ public static partial class EditRocket
     }
 
     /// <summary>What the operation answers: the updated rocket, not found, or precondition failed when the rocket changed since the caller read it.</summary>
-    public readonly union Result(RocketModel, NotFound, PreconditionFailed, UnprocessableEntity);
+    public readonly union Result(RocketModel, NotFound, PreconditionFailed, UnprocessableEntity, Unauthorized, Forbidden);
 
     public sealed partial class EditRocketHandler(RocketDbContext dbContext)
     {

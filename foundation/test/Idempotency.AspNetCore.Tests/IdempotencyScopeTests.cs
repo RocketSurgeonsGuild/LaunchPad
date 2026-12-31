@@ -33,11 +33,17 @@ public class IdempotencyScopeTests
     }
 
     // Sends the request as an HTTP request of the user would: the mediator runs while the request's context is the current one.
-    private static async Task<TResponse> Send<TResponse>(IServiceProvider services, IRequest<TResponse> request, string? user)
+    private static Task<TResponse> Send<TResponse>(IServiceProvider services, IRequest<TResponse> request, string? user) =>
+        SendAs(services, request, user is null ? new() : User(new Claim(ClaimTypes.NameIdentifier, user)));
+
+    private static ClaimsPrincipal User(params Claim[] claims) => new(SignedIn(claims));
+
+    private static ClaimsIdentity SignedIn(params Claim[] claims) => new(claims, "Test");
+
+    private static async Task<TResponse> SendAs<TResponse>(IServiceProvider services, IRequest<TResponse> request, ClaimsPrincipal user)
     {
         await using var scope = services.CreateAsyncScope();
-        var http = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
-        if (user is not null) http.User = new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user),], "Test"));
+        var http = new DefaultHttpContext { RequestServices = scope.ServiceProvider, User = user };
         scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext = http;
         try
         {
@@ -99,6 +105,154 @@ public class IdempotencyScopeTests
     }
 
     [Test]
+    public async Task Should_Keep_Users_Apart_Whose_Tokens_Have_Only_A_Subject()
+    {
+        await using var services = await Services();
+        var request = new LaunchRocket.Request("Falcon") { Key = "launch-5" };
+        ClaimsPrincipal[] users =
+        [
+            User(new Claim("sub", "alice")),
+            User(new Claim("sub", "bob")),
+            // Another issuer's alice.
+            User(new Claim("sub", "alice", null, "https://other.test")),
+            // A cookie of the gateway beside the token of the user.
+            new([SignedIn(new Claim("sub", "gateway")), SignedIn(new Claim("sub", "alice"))]),
+            new([SignedIn(new Claim("sub", "gateway")), SignedIn(new Claim("sub", "bob"))]),
+        ];
+
+        var answers = new List<Launch?>();
+        foreach (var user in users) answers.Add(( await SendAs(services, request, user) ).Value as Launch);
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(users.Length);
+        foreach (var (user, answer) in users.Zip(answers)) await ( ( await SendAs(services, request, user) ).Value as Launch ).Should().BeEqualTo(answer);
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(users.Length);
+    }
+
+    [Test]
+    public async Task Should_Fail_For_A_Signed_In_Caller_Without_An_ID()
+    {
+        var store = new RecordingStore();
+        await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store));
+        var request = new LaunchRocket.Request("Falcon") { Key = "launch-6" };
+        ClaimsPrincipal[] callers =
+        [
+            User(new Claim(ClaimTypes.Name, "alice")),
+            User(new Claim("sub", " ")),
+            // A client application's token.
+            User(new Claim("client_id", "alice's phone")),
+            // An ID of an identity that isn't authenticated proves nothing.
+            new([new ClaimsIdentity([new Claim("sub", "alice")]), SignedIn(new Claim(ClaimTypes.Name, "alice"))]),
+            // The gateway's ID is the same for all of its users.
+            new([SignedIn(new Claim("sub", "gateway")), SignedIn(new Claim(ClaimTypes.Email, "alice@example.test"))]),
+        ];
+
+        foreach (var caller in callers)
+        {
+            var thrown = await Assert.That(async () => await SendAs(services, request, caller)).Throws<InvalidOperationException>();
+            await thrown!.Message.Should().StartWith(services.GetRequiredService<IIdempotentRequest<LaunchRocket.Request, LaunchRocket.Result>>().Operation);
+            await thrown.Message.Should().Contain("register an IIdempotencyScope");
+            await thrown.ToString().Should().NotContain("alice");
+            await thrown.ToString().Should().NotContain("gateway");
+        }
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(0);
+        await store.Asked.Should().BeEqualTo(0);
+        await store.Entries.Count.Should().BeEqualTo(0);
+        // Without a key nothing is stored, and nobody has to know who it is.
+        await ( ( await SendAs(services, request with { Key = null }, callers[0]) ).Value as Launch ).Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task Should_Not_Count_An_Identity_That_Is_Not_Authenticated()
+    {
+        await using var services = await Services();
+        var request = new LaunchRocket.Request("Falcon") { Key = "launch-7" };
+
+        // Only the ID of the second is proven.
+        var alice = await SendAs(services, request, new ClaimsPrincipal([new ClaimsIdentity([new Claim("sub", "mallory")]), SignedIn(new Claim("sub", "alice"))]));
+        await ( ( await SendAs(services, request, User(new Claim("sub", "alice"))) ).Value as Launch ).Should().BeEqualTo(alice.Value as Launch);
+
+        // Nobody is signed in, whatever the identity says.
+        var nobody = await SendAs(services, request, new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "alice")])));
+        await ( ( await Send(services, request, null) ).Value as Launch ).Should().BeEqualTo(nobody.Value as Launch);
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(2);
+    }
+
+    [Test]
+    public async Task Should_Do_What_The_Applications_Own_Scope_Says_Of_A_Caller()
+    {
+        var scope = new OwnScope();
+        var store = new RecordingStore();
+        await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store).AddSingleton<IIdempotencyScope>(scope));
+        var request = new LaunchRocket.Request("Falcon") { Key = "launch-8" };
+
+        // What a scope says that found no name, one that no store can tell from another, and what one says that forgot to say anything.
+        foreach (var unknown in new[] { IdempotencyCaller.Unknown, IdempotencyCaller.Named(null), IdempotencyCaller.Named(" "), IdempotencyCaller.Named("\ud800"), default })
+        {
+            scope.Caller = unknown;
+            await Assert.That(async () => await Send(services, request, "alice")).Throws<InvalidOperationException>();
+        }
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(0);
+        await store.Asked.Should().BeEqualTo(0);
+
+        scope.Caller = IdempotencyCaller.Anonymous;
+        var first = await Send(services, request, "alice");
+        await ( ( await Send(services, request, "bob") ).Value as Launch ).Should().BeEqualTo(first.Value as Launch);
+        // As the key of an anonymous request is stored.
+        await store.Entries.Keys.Single().Should().BeEqualTo($"{services.GetRequiredService<IIdempotentRequest<LaunchRocket.Request, LaunchRocket.Result>>().Operation}:launch-8");
+    }
+
+    /// <summary>The scope the docs have for client applications. The JWT handler renames "sub" unless it is told not to.</summary>
+    [Test]
+    [Arguments("sub")]
+    [Arguments(ClaimTypes.NameIdentifier)]
+    public async Task Should_Keep_The_Users_Of_One_Client_Apart_In_The_Documented_Scope(string id)
+    {
+        await using var services = await Services(s => s.AddSingleton<IIdempotencyScope, ClientIdempotencyScope>());
+        var request = new LaunchRocket.Request("Falcon") { Key = "launch-9" };
+        ClaimsPrincipal[] callers =
+        [
+            User(new Claim(id, "alice"), new Claim("client_id", "web")),
+            User(new Claim(id, "bob"), new Claim("client_id", "web")),
+            User(new Claim("client_id", "web")),
+            User(new Claim("client_id", "phone")),
+            User(new Claim("client_id", "web", null, "https://other.test")),
+            User(new Claim(id, "web")),
+        ];
+
+        var answers = new List<Launch?>();
+        foreach (var caller in callers) answers.Add(( await SendAs(services, request, caller) ).Value as Launch);
+
+        await answers.Distinct().Count().Should().BeEqualTo(callers.Length);
+        await ( ( await SendAs(services, request, callers[2]) ).Value as Launch ).Should().BeEqualTo(answers[2]);
+        // Neither a user nor a client, or more than the client.
+        await Assert.That(async () => await SendAs(services, request, User(new Claim("client_id", " ")))).Throws<InvalidOperationException>();
+        await Assert.That(async () => await SendAs(services, request, User(new Claim(id, " "), new Claim("client_id", "web")))).Throws<InvalidOperationException>();
+        await Assert.That(async () => await SendAs(services, request, new([SignedIn(new Claim("client_id", "web")), SignedIn(new Claim(ClaimTypes.Name, "alice"))]))).Throws<InvalidOperationException>();
+    }
+
+    [Test]
+    public async Task Should_Keep_Users_Of_Two_Schemes_Apart_Whose_Ids_Have_No_Issuer()
+    {
+        await using var services = await Services();
+        var request = new LaunchRocket.Request("Falcon") { Key = "launch-10" };
+
+        await SendAs(services, request, new(new ClaimsIdentity([new(ClaimTypes.NameIdentifier, "1")], "Identity.Application")));
+        await SendAs(services, request, new(new ClaimsIdentity([new(ClaimTypes.NameIdentifier, "1")], "ApiKey")));
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(2);
+    }
+
+    [Test]
+    public async Task Should_Say_Nothing_Of_A_Caller_Where_It_Is_Written()
+    {
+        await IdempotencyCaller.Named("alice").ToString().Should().BeEqualTo("Named");
+        await IdempotencyCaller.Anonymous.ToString().Should().BeEqualTo("Anonymous");
+        await IdempotencyCaller.Unknown.ToString().Should().BeEqualTo("Unknown");
+    }
+
+    [Test]
     public async Task Should_Use_The_Applications_Own_Scope_Instead_Of_The_User()
     {
         // Both users belong to one tenant, and the application scopes keys to the tenant.
@@ -111,8 +265,14 @@ public class IdempotencyScopeTests
         await ( bob.Value as Launch ).Should().BeEqualTo(alice.Value as Launch);
     }
 
+    private sealed class OwnScope : IIdempotencyScope
+    {
+        public IdempotencyCaller Caller { get; set; }
+        public IdempotencyCaller GetCaller() => Caller;
+    }
+
     private sealed class TenantScope(string tenant) : IIdempotencyScope
     {
-        public string? GetScope() => tenant;
+        public IdempotencyCaller GetCaller() => IdempotencyCaller.Named(tenant);
     }
 }

@@ -15,7 +15,7 @@ namespace Rocket.Surgery.LaunchPad.Authorization.HotChocolate.Joints;
 /// </summary>
 /// <remarks>
 ///     It registers no <see cref="ICallerProvider" />. Who the user of an HTTP request is comes from
-///     <c>Rocket.Surgery.LaunchPad.Authorization.AspNetCore</c>.
+///     <c>Rocket.Surgery.LaunchPad.Authorization.AspNetCore</c>. An application's own is asked in the scope of the operation, and its answer counts for all of them.
 /// </remarks>
 /// <seealso cref="IServiceJoint" />
 /// <seealso cref="AuthorizationJoint" />
