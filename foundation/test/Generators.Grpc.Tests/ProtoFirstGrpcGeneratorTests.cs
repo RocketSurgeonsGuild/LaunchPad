@@ -11,16 +11,15 @@ namespace Generators.Grpc.Tests;
 public class ProtoFirstGrpcGeneratorTests() : GeneratorTest()
 {
     [Test]
-    [Arguments(Mediator.Keryx)]
-    public async Task Should_Generate_A_Service(Mediator mediator)
+    public async Task Should_Generate_A_Service()
     {
-        var contracts = await CompileContracts(mediator, Contracts.For(mediator));
-        var result = await ProtoGrpcServer(mediator, contracts)
+        var contracts = await CompileContracts(Contracts.Source);
+        var result = await ProtoGrpcServer(contracts)
                           .AddSources(ProtoFirst.RocketsProto, ProtoFirst.RocketsMappings, ProtoFirst.Host(ProtoFirst.RocketsOperations))
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
-        await Verify(result).UseParameters(mediator);
+        await Verify(result);
     }
 
     // The union operations: a unary union, a stream of unions and a union whose value case is void. NotReady is mapped to a proto message, so it
@@ -28,8 +27,8 @@ public class ProtoFirstGrpcGeneratorTests() : GeneratorTest()
     [Test]
     public async Task Should_Answer_Union_Cases()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, UnionContracts.For(Mediator.Keryx), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
-        var result = await ProtoGrpcServer(Mediator.Keryx, contracts)
+        var contracts = await CompileContracts(UnionContracts.For(), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
+        var result = await ProtoGrpcServer(contracts)
                           .AddSources(ProtoFirst.LaunchesProto, ProtoFirst.LaunchesMappings(), ProtoFirst.Host("[Operation<LaunchRocket.Request>]\n[Operation<ListLaunches.Request>]\n[Operation<DeleteRocket.Request>]", "Launches"))
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
@@ -55,7 +54,7 @@ public class ProtoFirstGrpcGeneratorTests() : GeneratorTest()
 
         // The server of LPAD1002 doesn't reference Keryx; its contracts do.
         ReferencesMediator = id != "LPAD1002";
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
+        var contracts = await CompileContracts(Contracts.Source);
         string[] sources = id switch
         {
             "LPAD1002" => [ProtoFirst.RocketsProto, ProtoFirst.RocketsMappings, ProtoFirst.Host("[Operation<GetRocket.Request>]")],
@@ -71,7 +70,7 @@ public class ProtoFirstGrpcGeneratorTests() : GeneratorTest()
             "LPAD1021" => [ProtoFirst.RocketsProto, ProtoFirst.RocketsMappings, ProtoFirst.Host("[OperationHost(Group = \"fleet\")]\n[Operation<GetRocket.Request>]")],
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, null),
         };
-        var result = await ProtoGrpcServer(Mediator.Keryx, contracts, mapping: id != "LPAD1041").AddSources(sources).Build().GenerateAsync(TestContext.CancellationToken);
+        var result = await ProtoGrpcServer(contracts, mapping: id != "LPAD1041").AddSources(sources).Build().GenerateAsync(TestContext.CancellationToken);
 
         await VerifyDiagnostics(result, settings => settings.UseParameters(id));
     }
@@ -79,8 +78,8 @@ public class ProtoFirstGrpcGeneratorTests() : GeneratorTest()
     // An error case mapped to a proto message without the update-in-place form, which ZeroAlloc.Mapping's constructor form would leave empty.
     private async Task ShouldReportInPlace()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, UnionContracts.For(Mediator.Keryx), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
-        var result = await ProtoGrpcServer(Mediator.Keryx, contracts)
+        var contracts = await CompileContracts(UnionContracts.For(), typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
+        var result = await ProtoGrpcServer(contracts)
                           .AddSources(ProtoFirst.LaunchesProto, ProtoFirst.LaunchesMappings(inPlace: false), ProtoFirst.Host("[Operation<LaunchRocket.Request>]", "Launches"))
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);

@@ -1,12 +1,10 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 
-using DiffEngine;
-
 using NetTopologySuite.Geometries;
 using NetTopologySuite.IO;
 
-using Path = System.IO.Path;
+using Rocket.Surgery.LaunchPad.Testing;
 
 namespace Sample.Graphql.Tests;
 
@@ -15,28 +13,12 @@ public static class ModuleInitializer
     [ModuleInitializer]
     public static void Init()
     {
-        DiffRunner.Disabled = true;
-        VerifierSettings.UseTextDiffFormat(TextDiffFormat.Compact);
-        VerifierSettings.DontScrubDateTimes();
-        //        VerifierSettings.AddExtraSettings(settings => settings.ConfigureForNodaTime(DateTimeZoneProviders.Tzdb));
+        SnapshotDefaults.Apply();
         VerifierSettings.AddExtraSettings(settings => settings.Converters.Add(new GeometryConverter()));
         VerifierSettings.AddExtraSettings(settings => settings.Converters.Add(new CoordinateConverter()));
         VerifierSettings.AddExtraSettings(settings => settings.Converters.Add(new JsonElementConverter()));
         VerifierSettings.IgnoreMember<IOperationResult>(z => z.DataInfo);
         VerifierSettings.IgnoreMember<IOperationResult>(z => z.DataFactory);
-
-        VerifierSettings.DisableRequireUniquePrefix();
-        DerivePathInfo(
-            (sourceFile, _, type, method) =>
-            {
-                static string GetTypeName(Type type) => type.IsNested ? $"{type.ReflectedType!.Name}.{type.Name}" : type.Name;
-
-                var typeName = GetTypeName(type);
-
-                var path = Path.Combine(Path.GetDirectoryName(sourceFile)!, "snapshots");
-                return new(path, typeName, method.Name);
-            }
-        );
     }
 
     private class GeometryConverter : WriteOnlyJsonConverter

@@ -58,7 +58,6 @@ public class ServerWarningTests() : GeneratorTest()
         var (_, request, types) = Requests.FirstOrDefault(z => z.Name == name);
         var parameters = Members.FirstOrDefault(z => z.Name == name).Parameters ?? "[property: DataMember(Order = 1)] string Text";
         var contracts = await CompileContracts(
-            Mediator.Keryx,
             $$"""
               #nullable enable
               using System;
@@ -81,10 +80,10 @@ public class ServerWarningTests() : GeneratorTest()
         );
         var (builder, declaration) = host switch
         {
-            HostCase.MinimalApi => (Server(Mediator.Keryx, contracts), "public static partial class FindEndpoints;"),
-            HostCase.Controller => (Controllers(Mediator.Keryx, contracts), "public partial class FindController;"),
-            HostCase.GrpcService => (GrpcServer(Mediator.Keryx, contracts), "public partial class FindGrpcService;"),
-            HostCase.GraphQLMutation => (GraphQLServer(Mediator.Keryx, contracts), "public partial class FindMutations;"),
+            HostCase.MinimalApi => (Server(contracts), "public static partial class FindEndpoints;"),
+            HostCase.Controller => (Controllers(contracts), "public partial class FindController;"),
+            HostCase.GrpcService => (GrpcServer(contracts), "public partial class FindGrpcService;"),
+            HostCase.GraphQLMutation => (GraphQLServer(contracts), "public partial class FindMutations;"),
             _ => throw new ArgumentOutOfRangeException(nameof(host), host, null),
         };
 

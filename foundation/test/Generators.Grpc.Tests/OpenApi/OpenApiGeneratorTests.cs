@@ -7,22 +7,17 @@ namespace Generators.Grpc.Tests;
 /// </summary>
 public class OpenApiGeneratorTests() : GeneratorTest()
 {
-    public static IEnumerable<(HostCase Host, Mediator Mediator)> Cases() =>
-        from host in new[] { HostCase.MinimalApi, HostCase.Controller }
-        from mediator in new[] { Mediator.Keryx }
-        select (host, mediator);
-
     [Test]
-    [MethodDataSource(nameof(Cases))]
-    public async Task Should_Generate_OpenApi_Transformers(HostCase host, Mediator mediator)
+    [Arguments(HostCase.MinimalApi)]
+    [Arguments(HostCase.Controller)]
+    public async Task Should_Generate_OpenApi_Transformers(HostCase host)
     {
         var contracts = await CompileContracts(
-            mediator,
-            UnionContracts.For(mediator, referencesFoundation: true) + ValidatedContracts(),
+            UnionContracts.For(referencesFoundation: true) + ValidatedContracts(),
             typeof(System.Runtime.Serialization.DataContractAttribute).Assembly,
             typeof(Rocket.Surgery.LaunchPad.Validation.Rules.NotEmptyAttribute).Assembly
         );
-        var builder = host == HostCase.Controller ? Controllers(mediator, contracts) : Server(mediator, contracts);
+        var builder = host == HostCase.Controller ? Controllers(contracts) : Server(contracts);
         var result = await builder.AddReferences(
                                        typeof(Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext).Assembly,
                                        typeof(Microsoft.OpenApi.OpenApiOperation).Assembly,
@@ -32,7 +27,7 @@ public class OpenApiGeneratorTests() : GeneratorTest()
                                   .Build()
                                   .GenerateAsync(TestContext.CancellationToken);
 
-        await Verify(result).UseParameters(host, mediator);
+        await Verify(result).UseParameters(host);
     }
 
     // Descriptions from the contracts' XML documentation, which the base package's targets hand over as an additional file: the request,
@@ -44,7 +39,6 @@ public class OpenApiGeneratorTests() : GeneratorTest()
     public async Task Should_Describe_Types_And_Members_From_Xml_Documentation(HostCase host)
     {
         var contracts = await CompileContracts(
-            Mediator.Keryx,
             $$"""
             #nullable enable
             using Keryx;
@@ -103,7 +97,7 @@ public class OpenApiGeneratorTests() : GeneratorTest()
                 </members>
             </doc>
             """;
-        var builder = host == HostCase.Controller ? Controllers(Mediator.Keryx, contracts) : Server(Mediator.Keryx, contracts);
+        var builder = host == HostCase.Controller ? Controllers(contracts) : Server(contracts);
         var result = await builder.AddReferences(typeof(Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext).Assembly, typeof(Microsoft.OpenApi.OpenApiOperation).Assembly)
                                   .AddAdditionalText("Contracts.xml", documentation)
                                   .AddOption("Contracts.xml", "build_metadata.AdditionalFiles.LaunchPadApiDocumentation", "true")

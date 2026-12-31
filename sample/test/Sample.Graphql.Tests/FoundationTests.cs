@@ -8,6 +8,7 @@ using Rocket.Surgery.LaunchPad.AspNetCore.Testing;
 
 using Sample.Core.Domain;
 using Sample.Graphql.Tests.Helpers;
+using Sample.Testing;
 
 namespace Sample.Graphql.Tests;
 

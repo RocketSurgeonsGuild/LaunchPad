@@ -237,6 +237,7 @@ public class SerilogTemplateTests
         using System;
         using System.Collections.Generic;
         using System.Net;
+        using System.Net.Http;
         using System.Net.Sockets;
         using System.Threading.Tasks;
         using Microsoft.Extensions.Configuration;
@@ -277,8 +278,11 @@ public class SerilogTemplateTests
         host.Services.GetRequiredService<ILogger<Program>>().LogInformation("Exported");
         host.Dispose();
 
-        var exported = await Task.WhenAny(request, Task.Delay(TimeSpan.FromSeconds(2))) == request;
-        Console.WriteLine($"Exported:{( exported ? request.Result : "nothing" )}");
+        // An exporter sends what it has inside Dispose() and is done when that returns, so this request is the first one only if there was nothing.
+        using var client = new HttpClient();
+        _ = client.GetAsync($"http://127.0.0.1:{port}/end");
+        var path = await request;
+        Console.WriteLine($"Exported:{( path == "/end" ? "nothing" : path )}");
         """;
 
     /// <summary>

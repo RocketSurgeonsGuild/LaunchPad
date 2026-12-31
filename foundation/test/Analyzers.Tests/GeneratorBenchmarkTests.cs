@@ -5,7 +5,6 @@ using Rocket.Surgery.LaunchPad.Analyzers;
 using Rocket.Surgery.LaunchPad.Analyzers.Validation;
 using Rocket.Surgery.LaunchPad.Foundation;
 using Rocket.Surgery.LaunchPad.HotChocolate;
-using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Analyzers.Tests;
 
@@ -109,7 +108,7 @@ public class GeneratorBenchmarkTests
                          )
                         .Where(a => !a.IsDynamic && a.Location.Length > 0)
                         .Distinct()
-                        .Select(a => (MetadataReference)MetadataReference.CreateFromFile(a.Location)),
+                        .Select(a => ReferenceAssemblies.Of(a.Location)),
         ];
 
     internal static CSharpCompilation Compilation(int types = Types) =>

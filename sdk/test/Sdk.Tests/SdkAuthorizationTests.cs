@@ -58,14 +58,14 @@ public class SdkAuthorizationTests(string targetFramework)
 
         await tree.Build("app", Cancellation);
 
-        await ( await tree.Run("app", Cancellation, "guarded") ).Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
+        await ( await tree.Run("app", "guarded", Cancellation) ).Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
             """
             alice: 200 launched by alice
             bob: 403 Bearer error="insufficient_scope", scope="rockets:write"
             nobody: 401 Bearer scope="rockets:write"
             """
         );
-        await ( await tree.Run("app", Cancellation, "open") ).Trim().Should().BeEqualTo("InvalidOperationException about /launch");
+        await ( await tree.Run("app", "open", Cancellation) ).Trim().Should().BeEqualTo("InvalidOperationException about /launch");
     }
 
     private const string App = """

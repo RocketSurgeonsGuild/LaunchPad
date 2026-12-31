@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Runtime.InteropServices;
 
 using Microsoft.Build.Utilities.ProjectCreation;
@@ -40,7 +39,7 @@ public class SdkPrimitivesTests(string targetFramework)
     public async Task Should_Ship_The_Third_Party_Notices(string packageId)
     {
         var packages = await PackedSdk.Pack();
-        using var archive = ZipFile.OpenRead(Path.Combine(packages.Feed, $"{packageId}.{packages.Version}.nupkg"));
+        using var archive = await packages.Feed.Open(packageId);
         var notices = archive.GetEntry("THIRD-PARTY-NOTICES.md");
 
         await notices.Should().NotBeNull();
@@ -92,7 +91,7 @@ public class SdkPrimitivesTests(string targetFramework)
         using var tree = await Tree();
 
         await tree.Build("app", Cancellation);
-        var output = await tree.Run("app", Cancellation, "--ef");
+        var output = await tree.Run("app", "--ef", Cancellation);
 
         await output.Should().Contain("Id: CustomerId stored as Guid, size -, precision -, scale -, generated OnAdd by a value generator");
         await output.Should().Contain("Key generated on insert: True (version 7)");

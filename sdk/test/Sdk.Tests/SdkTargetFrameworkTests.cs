@@ -1,4 +1,3 @@
-using Hosting.Tests.Scaffolding;
 
 using Microsoft.Build.Utilities.ProjectCreation;
 

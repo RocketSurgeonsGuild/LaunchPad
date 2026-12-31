@@ -4,23 +4,14 @@ namespace Hosting.Tests.Scaffolding;
 ///     A folder of throwaway projects that the tests build with <c>dotnet build</c>, and read back which of the package's templates
 ///     landed in each project's <c>obj/</c>.
 /// </summary>
-internal sealed class ThrowawayTree : IDisposable
+internal sealed class ThrowawayTree : ThrowawayFolder
 {
     /// <summary>
     ///     The prefix of the files <c>Rocket.Surgery.LaunchPad.Hosting</c> writes into a project (<c>OutputPrefix</c> of its templates).
     /// </summary>
     public const string TemplatePrefix = "LaunchPadHosting";
 
-    private ThrowawayTree(string directory, bool inRepository)
-    {
-        Directory = directory;
-        _inRepository = inRepository;
-    }
-
-    /// <summary>
-    ///     The folder.
-    /// </summary>
-    public string Directory { get; }
+    private ThrowawayTree(string directory, bool inRepository) : base(directory, Repository.TargetFramework) => _inRepository = inRepository;
 
     /// <summary>
     ///     A tree that restores <c>Rocket.Surgery.LaunchPad.Hosting</c> from the packed package, as an application outside this repository
@@ -31,8 +22,7 @@ internal sealed class ThrowawayTree : IDisposable
     /// <returns>The tree.</returns>
     public static ThrowawayTree OutsideTheRepository(PackedHosting package)
     {
-        var directory = System.IO.Directory.CreateDirectory(Path.Combine(ResolveLinks(Path.GetTempPath()), "launchpad-hosting-tests", $"app-{Guid.NewGuid():N}")).FullName;
-        var tree = new ThrowawayTree(directory, false);
+        var tree = new ThrowawayTree(CreateTemporary("hosting"), false);
 
         // The project files in the tree stand alone: nothing above them may add to them.
         tree.AddFile("Directory.Build.props", $$"""
@@ -51,7 +41,7 @@ internal sealed class ThrowawayTree : IDisposable
             <configuration>
               <packageSources>
                 <clear />
-                <add key="hosting-tests" value="{package.Feed}" />
+                <add key="hosting-tests" value="{package.Feed.Folder}" />
                 <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
               </packageSources>
               <packageSourceMapping>
@@ -92,9 +82,7 @@ internal sealed class ThrowawayTree : IDisposable
     /// <returns>This tree.</returns>
     public ThrowawayTree AddFile(string relativePath, string content)
     {
-        var path = Path.Combine(Directory, relativePath);
-        System.IO.Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, content);
+        WriteFile(relativePath, content);
         return this;
     }
 
@@ -111,52 +99,17 @@ internal sealed class ThrowawayTree : IDisposable
         return this;
     }
 
-    /// <summary>
-    ///     Builds a project.
-    /// </summary>
-    /// <param name="name">The name of the project.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The output of the build.</returns>
-    public async Task<string> Build(string name, CancellationToken cancellationToken = default)
+    /// <inheritdoc />
+    public override async Task<string> Build(string name, CancellationToken cancellationToken = default)
     {
-        var arguments = $"build \"{Path.Combine(Directory, name, $"{name}.csproj")}\" --nologo -nodeReuse:false";
-        if (!_inRepository)
-        {
-            return await DotnetCli.Run(arguments, Directory, new Dictionary<string, string?> { ["NUGET_PACKAGES"] = PackagesFolder }, cancellationToken);
-        }
+        if (!_inRepository) return await base.Build(name, cancellationToken);
 
         // A tree in the repository builds the projects of LaunchPad (Hosting, and Foundation.Tasks for the JSON context) into their own bin and obj
         // folders, which every such tree shares: two of these builds at once, from tests running in parallel or from the process of the other
         // target framework, write the same files and fail with "being used by another process". They take turns instead.
-        await using var turn = await AcquireRepositoryBuildLock(cancellationToken);
-        return await DotnetCli.Run(arguments, Directory, null, cancellationToken);
+        using var turn = await FileLock.TakeAny([Path.Combine(Repository.Root, "artifacts", "hosting-tests", ".build.lock")], cancellationToken);
+        return await base.Build(name, cancellationToken);
     }
-
-    /// <summary>
-    ///     Runs a project that was built, and returns what it wrote.
-    /// </summary>
-    /// <param name="name">The name of the project.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The output of the application.</returns>
-    public Task<string> Run(string name, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(name);
-        return Run(name, string.Empty, cancellationToken);
-    }
-
-    /// <summary>
-    ///     Runs a project that was built with command line arguments, and returns what it wrote.
-    /// </summary>
-    /// <param name="name">The name of the project.</param>
-    /// <param name="arguments">The arguments of the application.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The output of the application.</returns>
-    public Task<string> Run(string name, string arguments, CancellationToken cancellationToken = default) =>
-        DotnetCli.Run(
-            $"\"{Path.Combine(Directory, name, "bin", "Debug", Repository.TargetFramework, $"{name}.dll")}\" {arguments}".TrimEnd(),
-            Directory,
-            cancellationToken: cancellationToken
-        );
 
     /// <summary>
     ///     The names of the templates of <c>Rocket.Surgery.LaunchPad.Hosting</c> that were written into a project, which is every
@@ -186,7 +139,7 @@ internal sealed class ThrowawayTree : IDisposable
     /// <param name="name">The name of the project.</param>
     /// <param name="fileName">The file name.</param>
     /// <returns><see langword="true" /> when the file was copied to the output.</returns>
-    public bool HasOutput(string name, string fileName) => File.Exists(Path.Combine(Directory, name, "bin", "Debug", Repository.TargetFramework, fileName));
+    public bool HasOutput(string name, string fileName) => File.Exists(OutputPath(name, fileName));
 
     /// <summary>
     ///     The <c>DovetailTemplate</c> items a project declares: which templates it knows about, whether or not it gets them.
@@ -197,9 +150,9 @@ internal sealed class ThrowawayTree : IDisposable
     public async Task<IReadOnlyList<string>> DeclaredTemplates(string name, CancellationToken cancellationToken = default)
     {
         var output = await DotnetCli.Run(
-            $"msbuild \"{Path.Combine(Directory, name, $"{name}.csproj")}\" -nologo -getItem:DovetailTemplate",
+            $"msbuild \"{ProjectPath(name)}\" -nologo -getItem:DovetailTemplate",
             Directory,
-            _inRepository ? null : new Dictionary<string, string?> { ["NUGET_PACKAGES"] = PackagesFolder },
+            BuildEnvironment,
             cancellationToken
         );
         // -getItem writes JSON; the identities are the only thing needed of it
@@ -214,84 +167,15 @@ internal sealed class ThrowawayTree : IDisposable
               .ToArray();
     }
 
+    // The packages folder of this tree, outside the repository.
     /// <inheritdoc />
-    public void Dispose()
-    {
-        // set HOSTING_TESTS_KEEP to look at what a failing test built
-        if (Environment.GetEnvironmentVariable("HOSTING_TESTS_KEEP") is { Length: > 0 }) return;
-
-        try
-        {
-            System.IO.Directory.Delete(Directory, recursive: true);
-        }
-        catch (IOException)
-        {
-            // best effort, the system cleans its temporary folder up
-        }
-    }
-
-    /// <summary>
-    ///     The path with its symbolic links resolved. macOS keeps its temporary folder behind <c>/var</c>, a link to <c>/private/var</c>:
-    ///     MSBuild reports the project of a project reference under the resolved path, and NuGet leaves a project it finds under another
-    ///     path than the reference's out of the restore.
-    /// </summary>
-    /// <summary>
-    ///     Takes the lock, held across processes, on building projects of the repository: a file in <c>artifacts/hosting-tests</c> opened
-    ///     without sharing (an <c>flock</c> on Linux and macOS). The test processes of both target frameworks open the same file, so only
-    ///     one build holds it at a time.
-    /// </summary>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The lock, released when it is disposed.</returns>
-    private static async Task<IAsyncDisposable> AcquireRepositoryBuildLock(CancellationToken cancellationToken)
-    {
-        var lockFile = Path.Combine(Repository.Root, "artifacts", "hosting-tests", ".build.lock");
-        System.IO.Directory.CreateDirectory(Path.GetDirectoryName(lockFile)!);
-        while (true)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            try
-            {
-                return new FileStream(lockFile, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-            }
-            catch (IOException)
-            {
-                // another build has it
-                await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken);
-            }
-        }
-    }
-
-    private static string ResolveLinks(string path)
-    {
-        if (OperatingSystem.IsWindows()) return path;
-
-        var resolved = Path.DirectorySeparatorChar.ToString();
-        foreach (var segment in path.Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
-        {
-            resolved = Path.Combine(resolved, segment);
-            if (new DirectoryInfo(resolved).ResolveLinkTarget(returnFinalTarget: true) is { } target) resolved = target.FullName;
-        }
-
-        return resolved;
-    }
+    protected override IReadOnlyDictionary<string, string?>? BuildEnvironment =>
+        _inRepository ? null : new Dictionary<string, string?> { ["NUGET_PACKAGES"] = Path.Combine(Directory, ".packages") };
 
     private IEnumerable<string> EmittedFiles(string name) =>
         System.IO.Directory.Exists(Path.Combine(Directory, name, "obj"))
             ? System.IO.Directory.EnumerateFiles(Path.Combine(Directory, name, "obj"), $"{TemplatePrefix}.*.g.cs", SearchOption.AllDirectories)
             : [];
-
-    /// <summary>
-    ///     The packages folder of the machine, which the trees outside the repository only read.
-    /// </summary>
-    private static string GlobalPackagesFolder { get; } =
-        Environment.GetEnvironmentVariable("NUGET_PACKAGES") is { Length: > 0 } folder
-            ? folder
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
-
-    /// <summary>
-    ///     The packages folder of this tree.
-    /// </summary>
-    private string PackagesFolder => Path.Combine(Directory, ".packages");
 
     private readonly bool _inRepository;
 }
