@@ -220,6 +220,10 @@ internal static class ApiSyntax
     public static CodeExpression GetRequiredService(CodeType service, CodeExpression provider) =>
         Invoke(GenericMember(Name(ServiceProviderExtensions), "GetRequiredService", service), provider);
 
+    /// <summary><c>ServiceProviderServiceExtensions.GetService&lt;T&gt;(provider)</c>, null for a service there is none of.</summary>
+    public static CodeExpression GetService(CodeType service, CodeExpression provider) =>
+        Invoke(GenericMember(Name(ServiceProviderExtensions), "GetService", service), provider);
+
     public static CodeAttribute Attribute(string name, params CodeAttributeArgument[] arguments) => new(Name(name), arguments);
 
     public static CodeAttributeArgument Arg(CodeExpression value) => new(null, value);

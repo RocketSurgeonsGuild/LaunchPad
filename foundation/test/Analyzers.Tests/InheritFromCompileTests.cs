@@ -204,6 +204,22 @@ public class InheritFromCompileTests() : GeneratorTest()
         await Output(result).Diagnostics.Select(z => z.Id).Should().BeEquivalentTo(Enumerable.Repeat("LPAD0002", @case.NotCopied));
     }
 
+    // An attribute that a generator writes into every project is internal in the assembly the type is from. The copy has that of its own project.
+    [Test]
+    [Arguments("internal sealed class MarkAttribute : System.Attribute;", 1)]
+    [Arguments("", 0)]
+    public async Task Should_Copy_An_Attribute_Every_Project_Has(string own, int count)
+    {
+        var contracts = await CompileReferencedAssembly("Sample.Contracts", [], "namespace Sample.Marks { internal sealed class MarkAttribute : System.Attribute; }\n" + Contracts("public class Model { [Sample.Marks.Mark] public string? First { get; set; } }"), TestContext.CancellationToken);
+        var result = await Builder
+                          .AddCompilationReferences(contracts)
+                          .AddSources($"namespace Sample.Marks {{ {own} }}", Requests("[InheritFrom(typeof(Model))] public partial class Request;"))
+                          .CompileAsync(TestContext.CancellationToken);
+
+        var property = result.FinalCompilation.GetTypeByMetadataName("Sample.Requests.Request")!.GetMembers("First").Single();
+        await property.GetAttributes().Count(static z => z.AttributeClass is { Name: "MarkAttribute" }).Should().BeEqualTo(count);
+    }
+
     // What the file of the source says around the type, and what only code of the same project has.
     private static readonly Case[] _files =
     [

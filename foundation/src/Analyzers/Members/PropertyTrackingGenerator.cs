@@ -61,7 +61,6 @@ public sealed class PropertyTrackingGenerator : IIncrementalGenerator
         // resetting the changes makes a copy instead of changing it.
         var isStruct = declaration is RecordDeclarationSyntax record && record.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword);
         var isReadOnly = isStruct && symbol.IsReadOnly;
-        var targetMembers = targetSymbol.SettableProperties().ToImmutableArray();
         var excludedProperties = InheritFromMembers.Excluded(targetSymbol).ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
         var inheritedMembers = InheritFromMembers.SettableProperties(compilation, targetSymbol);
         var ownInheritedMembers = InheritFromMembers.SettableProperties(compilation, symbol);
@@ -74,15 +73,7 @@ public sealed class PropertyTrackingGenerator : IIncrementalGenerator
                .Except(excludedProperties)
                .ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
 
-        targetMembers = targetMembers.AddRange(inheritedMembers);
-
-        var writeableProperties = targetMembers
-                                 // only works for `set`able properties not init only
-                                 .Where(z => !symbolMemberNames.Contains(z.Name))
-                                 .Where(z => targetSymbol.IsRecord || z is { SetMethod.IsInitOnly: false, GetMethod.IsReadOnly: false, })
-                                 // nor for one the type can't read or set
-                                 .Where(z => CanCall(z.GetMethod) && CanCall(z.SetMethod))
-                                 .ToArray();
+        var writeableProperties = TrackedMembers.Of(compilation, symbol, targetSymbol);
 
         var constructor = symbol
                          .Constructors
@@ -153,8 +144,6 @@ public sealed class PropertyTrackingGenerator : IIncrementalGenerator
             tracked.ToEquatableArray()
         );
         return new(model, diagnostics.ToEquatableArray());
-
-        bool CanCall(IMethodSymbol? accessor) => accessor is null || compilation.IsSymbolAccessibleWithin(accessor, symbol);
     }
 
     private static string Parameter(string name) => Identifiers.Escape(Helpers.Camelize(name));

@@ -1,0 +1,172 @@
+using System.Runtime.Serialization;
+using System.Text.RegularExpressions;
+using Microsoft.CodeAnalysis;
+using Rocket.Surgery.Extensions.Testing.SourceGenerators;
+using Rocket.Surgery.LaunchPad.Analyzers.Hosts;
+using Rocket.Surgery.LaunchPad.Analyzers.Members;
+using Rocket.Surgery.LaunchPad.Foundation;
+
+namespace Generators.Hosts.Tests;
+
+/// <summary>
+///     The members of a request the server fills, <c>[ApiIgnore]</c> and <c>[ApiService]</c>, on every transport: whatever the shape of the request,
+///     the server compiles without a warning and sets each of them after what the caller sent was read.
+/// </summary>
+public class ServerFillingTests() : GeneratorTest()
+{
+    private static readonly HostCase[] Hosts = [HostCase.MinimalApi, HostCase.Controller, HostCase.GrpcService, HostCase.GraphQLMutation];
+
+    // The request, what else the contracts have, and the settings of the operation.
+    private static readonly (string Name, string Request, string Types, string Settings)[] Shapes =
+    [
+        ("parameters", "public sealed record Send([property: DataMember(Order = 1)] string Name, [property: DataMember(Order = 2), ApiIgnore] string Role, [property: DataMember(Order = 3), ApiIgnore] int Bags = 1, [property: DataMember(Order = 4)] string? Note = null) : IRequest<Model>;", "", ""),
+        ("optional parameters", "public sealed record Send([property: DataMember(Order = 1), ApiIgnore] int Bags = 1, [property: DataMember(Order = 2)] string Name = \"\") : IRequest<Model>;", "", ""),
+        ("service", "public sealed record Send([property: DataMember(Order = 1)] string Name, [property: ApiService] TimeProvider Clock) : IRequest<Model>;", "", ""),
+        ("optional service", "public sealed class Send : IRequest<Model> { [DataMember(Order = 1)] public string Name { get; set; } = \"\"; [ApiService] public TimeProvider? Clock { get; set; } }", "", ""),
+        ("required members", "public sealed record Send : IRequest<Model> { [DataMember(Order = 1)] public required string Name { get; init; } [DataMember(Order = 2), ApiIgnore] public required string Role { get; init; } }", "", ""),
+        ("obsolete member", "public sealed record Send([property: DataMember(Order = 1)] string Name, [property: DataMember(Order = 2), ApiIgnore, Obsolete] string? Role) : IRequest<Model>;", "", ""),
+        ("struct", "public record struct Send([property: DataMember(Order = 1)] string Name, [property: DataMember(Order = 2), ApiIgnore] string? Role) : IRequest<Model>;", "", ""),
+        ("keyword", "public sealed record Send([property: DataMember(Order = 1)] string @class, [property: DataMember(Order = 2), ApiIgnore] int @event = 1, [property: DataMember(Order = 3)] int @int = 2) : IRequest<Model>;", "", ""),
+        ("another constructor", "public sealed record Send([property: DataMember(Order = 1)] string Name, [property: DataMember(Order = 2), ApiIgnore] string? Role) : IRequest<Model> { public Send(string name, int[]? role) : this(name, \"\") { } }", "", ""),
+        ("nullability", "public sealed record Send : IRequest<Model> { [DataMember(Order = 1), System.Diagnostics.CodeAnalysis.MaybeNull] public required string Name { get; init; } [DataMember(Order = 2), ApiIgnore, System.Diagnostics.CodeAnalysis.DisallowNull] public string? Role { get; init; } }", "", ""),
+        (
+            "input",
+            "public sealed record Send([property: DataMember(Order = 1)] string Name, [property: ApiService] TimeProvider Clock, [property: ApiIgnore] string? Role = null) : IRequest<Model>;",
+            "[DataContract] public sealed class SendInput { [DataMember(Order = 1)] public string Name { get; set; } = \"\"; [ApiService] public TimeProvider Clock { get; set; } = null!; [DataMember(Order = 2), ApiIgnore] public string? Role { get; set; } public Send Create() => new(Name, Clock, Role); }",
+            ", Input = typeof(SendInput)"
+        ),
+    ];
+
+    public static IEnumerable<(HostCase, string)> Cases() => from host in Hosts from shape in Shapes select (host, shape.Name);
+
+    [Test]
+    [MethodDataSource(nameof(Cases))]
+    public async Task Should_Fill_The_Members(HostCase host, string name)
+    {
+        var (_, request, types, settings) = Shapes.Single(z => z.Name == name);
+
+        var result = await Generate(host, request, types, settings);
+
+        await result.Results.Values.SelectMany(r => r.Diagnostics).Select(d => d.ToString()).Should().BeEmpty();
+        var server = string.Join('\n', result.Results.Values.SelectMany(r => r.SyntaxTrees).Select(tree => tree.ToString()));
+        foreach (var member in (string[])["Role", "Clock", "Bags", "@event"])
+        {
+            if (!request.Contains($" {member}", StringComparison.Ordinal)) continue;
+            await Regex.IsMatch(server, $@"__request(\.{member} = | = __request with\s*\{{[^}}]*{member} = )").Should().BeTrue().Because(member);
+        }
+    }
+
+    // A server says so on every transport, and serves nothing in its place.
+    [Test]
+    [MethodDataSource(nameof(Reports))]
+    public async Task Should_Report_A_Member_That_Can_Not_Be_Filled(HostCase host, string request, string id)
+    {
+        var result = await Generate(host, request, "[DataContract] public sealed record Seat([property: DataMember(Order = 1), ApiIgnore] int Bags);", "");
+
+        await result.Results.Values.SelectMany(r => r.Diagnostics).Select(d => d.Id).Should().BeEquivalentTo(id.Length == 0 ? [] : new[] { id });
+    }
+
+    public static IEnumerable<(HostCase, string, string)> Reports() =>
+        from host in Hosts
+        from report in ((string, string)[])
+        [
+            ("public sealed class Send : IRequest<Model> { [DataMember(Order = 1)] public string Name { get; set; } = \"\"; [DataMember(Order = 2), ApiIgnore] public string? Role { get; init; } }", "LPAD1006"),
+            // Of a type in another assembly nobody sees whether it has a private setter, but for one that is computed.
+            ("public sealed record Send : IRequest<Model> { [DataMember(Order = 1)] public string Name { get; init; } = \"\"; [DataMember(Order = 2), ApiIgnore] public string? Role { get; private set; } }", "LPAD1006"),
+            ("public sealed record Send : IRequest<Model> { private string? _role; [DataMember(Order = 1)] public string Name { get; init; } = \"\"; [DataMember(Order = 2), ApiIgnore] public string? Role { get => _role; private set => _role = value; } }", "LPAD1006"),
+            ("public sealed record Send : IRequest<Model> { [DataMember(Order = 1)] public string Name { get; init; } = \"\"; [ApiIgnore] public string Upper => Name.ToUpperInvariant(); }", ""),
+            ("public sealed record Send([property: DataMember(Order = 1)] Seat Seat) : IRequest<Model>;", "LPAD1062"),
+        ]
+        select (host, report.Item1, report.Item2);
+
+    // The request is in the project of its server, where the server's generator doesn't see the members another one writes.
+    [Test]
+    [Arguments(HostCase.MinimalApi, "POST")]
+    [Arguments(HostCase.MinimalApi, "GET")]
+    [Arguments(HostCase.Controller, "POST")]
+    [Arguments(HostCase.Controller, "GET")]
+    [Arguments(HostCase.GrpcService, "POST")]
+    [Arguments(HostCase.GraphQLMutation, "POST")]
+    public async Task Should_Fill_The_Members_Another_Generator_Writes(HostCase host, string verb)
+    {
+        var contracts = await CompileContracts(Contracts("", ""), typeof(DataContractAttribute).Assembly);
+        var (builder, declaration) = Host(host, contracts);
+        var result = await builder
+                          .WithGenerator<InheritFromGenerator>()
+                          .AddReferences(typeof(InheritFromAttribute).Assembly)
+                          .AddSources(
+                               $$"""
+                                 #nullable enable
+                                 using System.Runtime.Serialization;
+                                 using Rocket.Surgery.LaunchPad.Api;
+                                 using Rocket.Surgery.LaunchPad.Foundation;
+                                 using Sample.Contracts;
+                                 public class Source { [ApiService] public System.TimeProvider Clock { get; set; } = null!; [DataMember(Order = 2), ApiIgnore] public string? Role { get; set; } }
+                                 [DataContract, InheritFrom(typeof(Source))] public sealed partial class Send : Keryx.IRequest<Model> { [DataMember(Order = 1)] public string Name { get; set; } = ""; }
+                                 [Operation<Send>(Route = "", Verb = "{{verb}}")]
+                                 {{declaration}}
+                                 """
+                           )
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await result.Results.Values.SelectMany(r => r.Diagnostics).Select(d => d.ToString()).Should().BeEmpty();
+        var server = string.Join('\n', result.Results.Values.SelectMany(r => r.SyntaxTrees).Select(tree => tree.ToString()));
+        await server.Should().Contain("__request.Clock = ");
+        // Over GET nothing of the caller's gets into the member: the server makes the request without it.
+        if (verb == "POST") await server.Should().Contain("__request.Role = __requestDefaults.Role");
+    }
+
+    // Where it is declared, as a host in another project doesn't see it.
+    [Test]
+    [Arguments("[ApiIgnore] internal string? Role { get; set; }", "LPAD1063")]
+    [Arguments("[ApiService] private string? Role { get; set; }", "LPAD1063")]
+    [Arguments("[ApiIgnore] public string? Role { set { } }", "LPAD1063")]
+    [Arguments("[ApiIgnore] public string? Role { private get; set; }", "LPAD1063")]
+    [Arguments("[ApiIgnore] public string? Role { get; set; }", "")]
+    [Arguments("internal string? Role { get; set; }", "")]
+    public async Task Should_Report_A_Member_That_Is_Not_Public(string member, string expected)
+    {
+        var contracts = await CompileContracts("namespace Sample.Contracts { public sealed record Placeholder; }");
+        var result = await Server(contracts)
+                          .WithAnalyzer<FilledMemberAnalyzer>()
+                          .AddSources($"#nullable enable\nusing Rocket.Surgery.LaunchPad.Api;\npublic sealed class Send {{ {member} }}")
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await string.Join(' ', result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Select(d => d.Id)).Should().BeEqualTo(expected);
+    }
+
+    private async Task<GeneratorTestResults> Generate(HostCase host, string request, string types, string settings)
+    {
+        var (builder, declaration) = Host(host, await CompileContracts(Contracts(types, "[DataContract] " + request), typeof(DataContractAttribute).Assembly));
+        return await builder
+                    .AddSources($"using Rocket.Surgery.LaunchPad.Api;\nusing Sample.Contracts;\n[Operation<Send>(Route = \"\", Verb = \"POST\"{settings})]\n{declaration}")
+                    .Build()
+                    .GenerateAsync(TestContext.CancellationToken);
+    }
+
+    private static string Contracts(string types, string request) =>
+        $$"""
+          #nullable enable
+          using System;
+          using System.Runtime.Serialization;
+          using Keryx;
+          using Rocket.Surgery.LaunchPad.Api;
+
+          namespace Sample.Contracts;
+
+          [DataContract] public sealed record Model([property: DataMember(Order = 1)] string Name);
+          {{types}}
+          {{request}}
+          """;
+
+    private (TestProjectBuilder Builder, string Declaration) Host(HostCase host, MetadataReference contracts) => host switch
+    {
+        HostCase.MinimalApi => (Server(contracts), "public static partial class SendEndpoints;"),
+        HostCase.Controller => (Controllers(contracts), "public partial class SendController;"),
+        HostCase.GrpcService => (GrpcServer(contracts), "public partial class SendGrpcService;"),
+        HostCase.GraphQLMutation => (GraphQLServer(contracts), "public partial class SendMutations;"),
+        _ => throw new ArgumentOutOfRangeException(nameof(host), host, null),
+    };
+}

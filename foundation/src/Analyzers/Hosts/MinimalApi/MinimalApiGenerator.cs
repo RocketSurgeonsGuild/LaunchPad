@@ -353,7 +353,7 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
 
                     break;
                 case BindingSource.Service:
-                    body.Add(Var(HttpEmit.Parameter(member), GetRequiredService(Type(member.TypeWithoutNullable), Member(Id("httpContext"), "RequestServices"))));
+                    body.Add(Var(HttpEmit.Parameter(member), RequestEmit.Service(new(member.Name, member.TypeWithoutNullable, member.IsNullable), Member(Id("httpContext"), "RequestServices"))));
                     break;
                 case BindingSource.Query:
                 case BindingSource.Body:
@@ -362,6 +362,8 @@ public sealed class MinimalApiGenerator : IIncrementalGenerator
                     break;
             }
         }
+
+        body.AddRange(HttpEmit.OtherServices(operation).Select(static m => Var(m.Parameter, RequestEmit.Service(m.Member, Member(Id("httpContext"), "RequestServices")))));
 
         if (operation.HasBody)
         {

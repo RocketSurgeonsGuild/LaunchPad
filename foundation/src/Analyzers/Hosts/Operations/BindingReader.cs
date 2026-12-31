@@ -118,7 +118,9 @@ internal static class BindingReader
             origin.IsSent ? SchemaRules.Read(member.Attributes) : EquatableArray<SchemaRuleModel>.Empty,
             origin.IsSent ? Documentation.Summary(member.Symbol, operation.Host.Documentation) : null,
             HasNullableItems: isCollection && TextValues.HasNullableItems(member.Type),
-            DefaultIsNull: member.Type.IsReferenceType && !isNullable
+            DefaultIsNull: member.Type.IsReferenceType && !isNullable,
+            ParameterDefault: member.Parameter is { } parameter ? ParameterDefault.Of(parameter) : null,
+            IsRequired: member.Symbol.IsRequired
         );
     }
 
@@ -145,12 +147,12 @@ internal static class BindingReader
     private static string NotNull(ITypeSymbol type) => type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified();
 
     // Without a body the request is made by the server, so every member that is bound has to be one that can be set. With one it is changed
-    // after it was read, by an assignment or a `with` expression.
+    // after it was read, by an assignment or a `with` expression. What the server fills then is the FillingReader's.
     private static bool CanMake(OperationContext operation, INamedTypeSymbol wireType, List<MemberModel> bound, bool hasBody, bool supportsWith)
     {
         MemberModel[] blockers = [
             .. hasBody
-                ? bound.Where(m => !supportsWith && m.Source is BindingSource.Route or BindingSource.Header or BindingSource.Service && !m.CanAssign)
+                ? bound.Where(m => !supportsWith && m.Source is BindingSource.Route or BindingSource.Header && !m.CanAssign)
                 : bound.Where(static m => m is { ConstructorIndex: < 0, CanAssign: false, CanInit: false } && m.Source != BindingSource.Ignored).Take(1),
         ];
         foreach (var blocker in blockers)

@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+using Microsoft.CodeAnalysis;
 using Rocket.Surgery.LaunchPad.Analyzers.Core;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations;
@@ -23,7 +25,7 @@ internal readonly record struct MemberOrigin(BindingSource Source, bool IsEntity
     public static MemberOrigin InOneValue(TypeMember member)
     {
         var attributes = Attributes(member);
-        return new(Withheld(attributes) ?? BindingSource.Body, Has(attributes, KnownNames.IfMatchAttribute), Has(attributes, KnownNames.IdempotencyKeyAttribute), null);
+        return new(Withheld(member.Symbol) ?? BindingSource.Body, Has(attributes, KnownNames.IfMatchAttribute), Has(attributes, KnownNames.IdempotencyKeyAttribute), null);
     }
 
     /// <summary>Over HTTP an explicit attribute wins; then a value of the route; then the verb decides between the body and the query string.</summary>
@@ -38,18 +40,31 @@ internal readonly record struct MemberOrigin(BindingSource Source, bool IsEntity
         // A key that isn't a string is LPAD1049, reported where the request is declared (foundation/src/Analyzers/Mediator): over HTTP it binds
         // as any other header.
         var isIdempotencyKey = Has(attributes, KnownNames.IdempotencyKeyAttribute);
-        var source = isEntityTag || isIdempotencyKey ? Withheld(attributes) ?? BindingSource.Header
-            : Withheld(attributes) ?? Said(attributes, token is { }) ?? ( hasBody ? BindingSource.Body : BindingSource.Query );
+        var source = isEntityTag || isIdempotencyKey ? Withheld(member.Symbol) ?? BindingSource.Header
+            : Withheld(member.Symbol) ?? Said(attributes, token is { }) ?? ( hasBody ? BindingSource.Body : BindingSource.Query );
         return new(source, isEntityTag, isIdempotencyKey, token);
     }
 
-    private static string?[] Attributes(TypeMember member) => [.. member.Attributes.Select(static a => a.AttributeClass?.ToDisplayString())];
+    /// <summary>
+    ///     What the server fills whatever a caller sends, which comes before everything else: a member that is left out (<see cref="BindingSource.Ignored" />)
+    ///     or one of the services (<see cref="BindingSource.Service" />). A member that overrides another is what that one is. Null for any other.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    public static BindingSource? Withheld(IPropertySymbol member)
+    {
+        for (var current = member; current is { }; current = current.OverriddenProperty)
+        {
+            var attributes = Names(current.GetAttributes());
+            if (Has(attributes, KnownNames.ApiIgnoreAttribute)) return BindingSource.Ignored;
+            if (Has(attributes, KnownNames.ApiServiceAttribute, "Microsoft.AspNetCore.Mvc.FromServicesAttribute")) return BindingSource.Service;
+        }
 
-    // What no caller sends comes before everything else.
-    private static BindingSource? Withheld(string?[] attributes) =>
-        Has(attributes, KnownNames.ApiIgnoreAttribute) ? BindingSource.Ignored
-        : Has(attributes, KnownNames.ApiServiceAttribute, "Microsoft.AspNetCore.Mvc.FromServicesAttribute") ? BindingSource.Service
-        : null;
+        return null;
+    }
+
+    private static string?[] Attributes(TypeMember member) => Names(member.Attributes);
+
+    private static string?[] Names(ImmutableArray<AttributeData> attributes) => [.. attributes.Select(static a => a.AttributeClass?.ToDisplayString())];
 
     private static BindingSource? Said(string?[] attributes, bool isInRoute) =>
         Has(attributes, KnownNames.ApiHeaderAttribute, "Microsoft.AspNetCore.Mvc.FromHeaderAttribute") ? BindingSource.Header

@@ -27,7 +27,7 @@ public class GeneratorAreaTests
         ("Json", ["Core", "Mediator"]),
         ("Authorization", ["Core", "Mediator"]),
         ("Validation", ["Core", "Mediator", "Members"]),
-        ("Hosts", ["Core", "Mediator", "Json", "Authorization"]),
+        ("Hosts", ["Core", "Members", "Mediator", "Json", "Authorization"]),
         ("Grpc", ["Core", "Mediator", "Hosts"]),
         ("HotChocolate", ["Core", "Mediator", "Authorization", "Hosts"]),
         ("OpenApi", ["Hosts"]),

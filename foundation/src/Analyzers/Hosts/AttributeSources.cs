@@ -177,12 +177,18 @@ namespace Rocket.Surgery.LaunchPad.Api
     [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]
     internal sealed class ApiBodyAttribute : global::System.Attribute { }
 
-    /// <summary>Fills a request member from the server's services; it's never read from the request.</summary>
+    /// <summary>
+    ///     A request member that is always one of the server's services in the handler, whatever the transport. Only a member of the request itself is
+    ///     filled, not one of a type inside it.
+    /// </summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]
     internal sealed class ApiServiceAttribute : global::System.Attribute { }
 
-    /// <summary>Leaves a request member unbound.</summary>
+    /// <summary>
+    ///     A request member that always has its default in the handler, whatever the transport: that of its initializer or parameter, or of its type
+    ///     where it has none. Only a member of the request itself is filled, not one of a type inside it.
+    /// </summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     [global::System.AttributeUsage(global::System.AttributeTargets.Property, Inherited = false)]
     internal sealed class ApiIgnoreAttribute : global::System.Attribute { }

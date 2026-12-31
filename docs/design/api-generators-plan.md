@@ -219,7 +219,8 @@ sealed class OperationHostAttribute : Attribute                     // optional,
 }
 
 // Binding overrides on request members, named Api* so they never clash with Microsoft.AspNetCore.Mvc's [FromRoute] etc. (which are honoured too):
-// ApiRoute, ApiQuery(Name), ApiHeader(Name), ApiBody, ApiService (server-only), ApiIgnore
+// ApiRoute, ApiQuery(Name), ApiHeader(Name), ApiBody, ApiService and ApiIgnore (filled by the server on every transport,
+// after the request was read)
 
 // Mediator profile: see 4.4.2.  Enums: GraphQLOperation, RequestKind.
 ```

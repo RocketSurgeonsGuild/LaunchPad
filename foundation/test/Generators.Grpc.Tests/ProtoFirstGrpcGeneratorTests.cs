@@ -75,6 +75,25 @@ public class ProtoFirstGrpcGeneratorTests() : GeneratorTest()
         await VerifyDiagnostics(result, settings => settings.UseParameters(id));
     }
 
+    // The request is what the mapping makes of the message, and the server fills it as any other.
+    [Test]
+    [Arguments("[ApiIgnore] public int Bags { get; init; }", "")]
+    [Arguments("[ApiIgnore] public int Bags { get; private init; }", "LPAD1006")]
+    [Arguments("[ApiIgnore] public int Bags { get; } = 1;", "LPAD1006")]
+    [Arguments("public Place? Seat { get; init; }", "LPAD1062")]
+    public async Task Should_Fill_The_Members_Of_The_Server(string member, string expected)
+    {
+        const string request = "Request(System.Guid Id) : IRequest<RocketModel?>";
+        var contracts = await CompileContracts(Contracts.Source.Replace(request, $"{request} {{ {member} public sealed record Place([property: ApiIgnore] int Bags); }} public readonly record struct Other()", StringComparison.Ordinal));
+        var result = await ProtoGrpcServer(contracts)
+                          .AddSources(ProtoFirst.RocketsProto, ProtoFirst.RocketsMappings, ProtoFirst.Host("[Operation<GetRocket.Request>]"))
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await string.Join(' ', result.Results.Values.SelectMany(r => r.Diagnostics).Select(d => d.Id)).Should().BeEqualTo(expected);
+        await result.Results.Values.SelectMany(r => r.SyntaxTrees).Any(tree => tree.ToString().Contains("__request with", StringComparison.Ordinal)).Should().BeEqualTo(expected.Length == 0);
+    }
+
     // An error case mapped to a proto message without the update-in-place form, which ZeroAlloc.Mapping's constructor form would leave empty.
     private async Task ShouldReportInPlace()
     {

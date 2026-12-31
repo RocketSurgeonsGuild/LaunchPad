@@ -24,10 +24,22 @@ public abstract class ReaderTest() : GeneratorTest()
 
     private static SyntaxTree Parse(string source) => CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Preview, preprocessorSymbols: ["NET7_0_OR_GREATER"]));
 
-    /// <summary>The host of a source, as the reader of a transport gets it.</summary>
-    internal static HostContext Host(HostKind kind, string source, params string[] expectedErrors)
+    /// <summary>A library the project of a host references, as the compiler reads it from its assembly.</summary>
+    internal static MetadataReference Library(string name, string source, params MetadataReference[] references)
     {
-        var compilation = Empty.Value.AddSyntaxTrees(
+        using var assembly = new MemoryStream();
+        var result = Empty.Value.WithAssemblyName(name).AddReferences(references).AddSyntaxTrees(Parse("using Keryx;\nusing Rocket.Surgery.LaunchPad.Api;\nusing Rocket.Surgery.LaunchPad.Foundation;\n" + source)).Emit(assembly);
+        return result.Success
+            ? MetadataReference.CreateFromImage(assembly.ToArray())
+            : throw new InvalidOperationException(string.Join('\n', result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)));
+    }
+
+    /// <summary>The host of a source, as the reader of a transport gets it.</summary>
+    internal static HostContext Host(HostKind kind, string source, params string[] expectedErrors) => Host(kind, source, [], expectedErrors);
+
+    internal static HostContext Host(HostKind kind, string source, MetadataReference[] references, params string[] expectedErrors)
+    {
+        var compilation = Empty.Value.AddReferences(references).AddSyntaxTrees(
             Parse(
                 $"""
                 using Keryx;

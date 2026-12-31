@@ -1,6 +1,6 @@
 ---
 title: Operations
-description: What LPAD1001 to LPAD1061 mean, which are about operation hosts, requests, responses and the JSON they are read and written as.
+description: What LPAD1001 to LPAD1063 mean, which are about operation hosts, requests, responses and the JSON they are read and written as.
 ---
 
 The [API generators](../../guides/api-generators/) and their analyzers report these about operation hosts, the requests they list and what those answer. Turning an
@@ -42,9 +42,9 @@ other mediators. Their IDs aren't used again.
 
 ## LPAD1006
 
-**Error.** The server can't build the request: a member is neither a parameter of its constructor nor settable.
+**Error.** The server can't build the request, because it can't set one of its members. A member that comes from the route or a header is set after the body was read, and one marked `[ApiIgnore]` or `[ApiService]` after the request was, on every transport. For an `[ApiIgnore]` member the server also makes a second request, to know the default of the member, so the type needs a public constructor whose parameters are all members and can't be abstract.
 
-**To fix it:** add a `set` accessor or make the type a record. Where the request has no body, an `init` accessor or a constructor parameter is enough.
+**To fix it:** give the member a public `set` accessor, or make the type a record and give it an `init` accessor. Where the request has no body, an `init` accessor or a constructor parameter is enough for a member that comes from the call. An `[ApiIgnore]` member that nothing can set doesn't need the attribute where the request has a body, nor over gRPC and GraphQL.
 
 ## LPAD1007
 
@@ -286,3 +286,15 @@ other mediators. Their IDs aren't used again.
 **Warning.** A library has a Minimal API or controller host and doesn't reference OpenAPI, so no document describes the operations of that host. LaunchPad writes the descriptions into the project of the host. A test project is not reported.
 
 **To fix it:** reference `Rocket.Surgery.LaunchPad.OpenApi` in the library. If no document should have them, set `LaunchPadEnableOpenApi` to `false` there. See [OpenAPI documents](../../guides/api-generators/#openapi-documents).
+
+## LPAD1062
+
+**Error.** A member of a type inside the request is marked `[ApiIgnore]` or `[ApiService]`. The server fills the members of the request itself (and of its `Input`), and none further inside.
+
+**To fix it:** move the member to the request, or use a type without it there. If the type is also a request of its own, declare another one for the members both have. See [members the server fills](../../guides/api-generators/#members-the-server-fills).
+
+## LPAD1063
+
+**Error.** A property marked `[ApiIgnore]` or `[ApiService]` isn't public, or has no public getter. A server is generated in another project as often as not, so it can only fill a member everybody can use.
+
+**To fix it:** make the property public, with a public getter, or remove the attribute.

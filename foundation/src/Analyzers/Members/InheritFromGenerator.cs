@@ -458,8 +458,12 @@ public sealed class InheritFromGenerator : IIncrementalGenerator
      // The compiler writes its own (nullable, required member, ...) again from the declaration.
      && type.ContainingNamespace.ToDisplayString() != "System.Runtime.CompilerServices"
      && type.Name != "ExcludeFromGenerationAttribute"
-     && compilation.IsSymbolAccessibleWithin(type, compilation.Assembly)
+     && ( compilation.IsSymbolAccessibleWithin(type, compilation.Assembly) || HasItsOwn(compilation, type) )
      && attribute.ConstructorArguments.Concat(attribute.NamedArguments.Select(static z => z.Value)).All(z => CanWrite(compilation, z));
+
+    // An attribute that a generator writes into every project, such as [ApiIgnore], is internal in each: the one of this project says the same.
+    private static bool HasItsOwn(Compilation compilation, INamedTypeSymbol type) =>
+        compilation.Assembly.GetTypeByMetadataName(type.MetadataName()) is { };
 
     private static bool CanWrite(Compilation compilation, TypedConstant value) => value.Kind switch
     {
