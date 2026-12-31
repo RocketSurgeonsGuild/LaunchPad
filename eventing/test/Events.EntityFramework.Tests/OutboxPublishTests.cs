@@ -202,7 +202,7 @@ public class OutboxPublishTests(TestDatabase database) : OutboxTest(database)
         var sender = new FakeSender();
         using var host = Build(sender, services: services => services.AddOutboxEvent<LaunchContext, Launched>(Application.EventHost, nameof(Launched), _ => sender));
 
-        await host.Services.GetServices<IHostedService>().Count().Should().BeEqualTo(1);
+        await host.Services.GetServices<IHostedService>().OfType<OutboxBackgroundService>().Count().Should().BeEqualTo(1);
         await host.Launch("39A", Cancellation);
         await ( await Waiting(host) ).Should().BeEqualTo(1);
     }

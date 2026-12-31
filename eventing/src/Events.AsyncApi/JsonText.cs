@@ -29,6 +29,9 @@ internal static class JsonText
     /// <summary>A text as an extension field.</summary>
     public static IAsyncApiExtension Text(string value) => new TextExtension(value);
 
+    /// <summary>A list of texts as an extension field.</summary>
+    public static IAsyncApiExtension Texts(IReadOnlyList<string> values) => new TextsExtension(values);
+
     /// <summary>A JSON schema as the schema of a message's headers.</summary>
     public static AsyncApiMultiFormatSchema Schema([StringSyntax(StringSyntaxAttribute.Json)] string json)
     {
@@ -90,6 +93,16 @@ internal static class JsonText
     private sealed class TextExtension(string value) : IAsyncApiExtension
     {
         public void Write(IAsyncApiWriter writer) => writer.WriteValue(value);
+    }
+
+    private sealed class TextsExtension(IReadOnlyList<string> values) : IAsyncApiExtension
+    {
+        public void Write(IAsyncApiWriter writer)
+        {
+            writer.WriteStartArray();
+            foreach (var value in values) writer.WriteValue(value);
+            writer.WriteEndArray();
+        }
     }
 
     private sealed class RawSchema(JsonElement value) : AsyncApiMultiFormatSchema

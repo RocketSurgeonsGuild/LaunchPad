@@ -52,6 +52,9 @@ public sealed class SignalRPusher<THub, TEvent> : IEventPusher<TEvent>
     }
 
     /// <inheritdoc />
+    public object EventHost => typeof(THub);
+
+    /// <inheritdoc />
     public async ValueTask PushAsync(PublishedEvent<TEvent> published, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(published);

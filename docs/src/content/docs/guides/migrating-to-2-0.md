@@ -363,14 +363,16 @@ tells a gRPC caller to retry from a fresh read, which is what a stale entity tag
 - To keep the old status for a case, give it one: `[ApiError(412, GrpcStatus = 9)]`, 9 being `FailedPrecondition`.
 
 Entity tags themselves are explicit: a response's `[ETag]` member is sent as the `ETag` header, a request's `[IfMatch]` member is read
-from `If-Match`, and the handler answers `PreconditionFailed` for a stale one. See
+from `If-Match`, and the handler answers `PreconditionFailed` for a stale one. A caller may list several entity tags in `If-Match`: declare the member as a
+list to accept them, as a single value answers 400 for a list. See
 [Optimistic concurrency](../api-generators/#optimistic-concurrency).
 
 ## List operations answer pages
 
 A list operation can answer one page at a time: its response is Foundation's `CursorPage<T>` or `OffsetPage<T>`, and its request
 implements `ICursorPageRequest` (`After`, `Limit`) or `IOffsetPageRequest` (`Page`, `PageSize`). The HTTP servers send an RFC 8288 `Link`
-header for the other pages, and gRPC and GraphQL carry the page as it is. See [Paged responses](../api-generators/#paged-responses).
+header for the other pages, and gRPC and GraphQL carry the page as it is. `request.Within(defaultPageSize, maxPageSize)` gives the handler
+the page to read within your limits. See [Paged responses](../api-generators/#paged-responses).
 
 The samples' `ListRockets` and `ListLaunchRecords` answered a stream in 1.x and answer a page in 2.0. An application whose list operations
 are streams can keep them, since a stream still suits a caller that reads every item, but a caller that shows a few items at a time is

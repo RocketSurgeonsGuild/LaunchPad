@@ -16,8 +16,12 @@ namespace Rocket.Surgery.LaunchPad.Authorization;
 ///         other code that holds the provider could.
 ///     </para>
 ///     <para>
-///         An application on a host LaunchPad doesn't know registers its own. Without one there is no caller, and every request with an access
-///         rule is refused.
+///         An application on a host LaunchPad doesn't know registers its own. Without one the only callers are those a
+///         scope was given, such as a <see cref="ServiceIdentity" />, and any other request with an access rule is refused.
+///     </para>
+///     <para>
+///         The mediator asks a scope that was given a caller for that one first. A provider of the application's own isn't told, so a service that
+///         asks the provider doesn't see a service identity.
 ///     </para>
 /// </remarks>
 [PublicAPI]

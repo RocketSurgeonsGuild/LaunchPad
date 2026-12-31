@@ -22,6 +22,23 @@ public class EventHostTests
 
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
+    // They are what one queue is for, which keeps the events of a host in order.
+    [Test]
+    public async Task Should_Have_One_Event_Host_For_The_Pushers_Of_All_Its_Events()
+    {
+        await using var app = await Application.Start();
+
+        // LaunchEvents and CrewEvents list it, and each of them one more.
+        var launched = Hosts<RocketLaunched>();
+        await launched.Distinct().Count().Should().BeEqualTo(2);
+        await launched.Contains(Hosts<MissionOutcome>().Single()).Should().BeTrue();
+        await launched.Contains(Hosts<Rockets.Retired>().Single()).Should().BeTrue();
+        await ( Hosts<MissionOutcome>().Single() == Hosts<Rockets.Retired>().Single() ).Should().BeFalse();
+
+        object[] Hosts<TEvent>()
+            where TEvent : notnull => [.. app.Services.GetServices<IEventPusher<TEvent>>().Select(pusher => pusher.EventHost)];
+    }
+
     [Test]
     public async Task Should_Send_A_Published_Event_To_A_Connected_Client()
     {

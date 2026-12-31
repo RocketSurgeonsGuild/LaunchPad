@@ -156,7 +156,7 @@ internal static class ApiDiagnostics
     public static DiagnosticDescriptor EntityTagTypeNotSupported { get; } = Error(
         "LPAD1046",
         "Entity tag member has a type that cannot be an entity tag",
-        "{0}.{1} is marked [{2}], but its type {3} cannot be an entity tag: an entity tag member is a string, a byte[] (sent as base 64) or a type that implements both ISpanParsable<T> and ISpanFormattable"
+        "{0}.{1} is marked [{2}], but its type {3} cannot be an entity tag: an entity tag member is a string, a byte[] (sent as base 64) or a type that implements both ISpanParsable<T> and ISpanFormattable, and an [IfMatch] member may be a list or an array of one of these"
     );
 
     public static DiagnosticDescriptor StartsAndCreates { get; } = Error(

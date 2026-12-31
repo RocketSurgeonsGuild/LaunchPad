@@ -46,14 +46,17 @@ internal static class AccessStatements
     public const string Check = Package + ".AuthorizationCheck";
     /// <summary>The attribute that puts the rules of a request on an endpoint, in the package for ASP.NET Core.</summary>
     public const string RequireAccessOf = Package + ".AspNetCore.RequireAccessOfAttribute`1";
+    /// <summary>What puts the rules of an event host on its endpoint, in the same package.</summary>
+    public const string EventHostAccess = Package + ".AspNetCore.EventHostAccess";
     public const string RequireScope = Package + ".RequireScopeAttribute";
     public const string Unauthorized = "Rocket.Surgery.LaunchPad.Foundation.Unauthorized";
     public const string Forbidden = "Rocket.Surgery.LaunchPad.Foundation.Forbidden";
-    private const string Rule = Package + ".AccessRuleAttribute";
+    public const string Rule = Package + ".AccessRuleAttribute";
     private const string Open = Package + ".AllowAnonymousRequestAttribute";
     private const string RequireAnyScope = Package + ".RequireAnyScopeAttribute";
     private const string RequirePolicy = Package + ".RequirePolicyAttribute";
     private const string RequireSignedIn = Package + ".RequireSignedInAttribute";
+    private const string RunAsServiceIdentity = Package + ".RunAsServiceIdentityAttribute";
     private const string DeliveredRequest = "Rocket.Surgery.LaunchPad.Foundation.IDeliveredRequest";
     private const string CallerProvider = Package + ".ICallerProvider";
     private const string Notification = "Keryx.INotification";
@@ -68,6 +71,9 @@ internal static class AccessStatements
     public static bool IsRule(AttributeData attribute) => attribute.AttributeClass is { } type && type.InheritsFrom(Rule);
 
     public static bool IsOpen(AttributeData attribute) => attribute.AttributeClass.Is(Open);
+
+    /// <summary>Whether an attribute names the service identity of a received event's handler. It is no rule.</summary>
+    public static bool IsServiceIdentity(AttributeData attribute) => attribute.AttributeClass.Is(RunAsServiceIdentity);
 
     /// <summary>Whether an attribute says who may do something and isn't one of LaunchPad's.</summary>
     public static bool IsForeign(AttributeData attribute) =>
@@ -117,17 +123,30 @@ internal static class AccessStatements
     }
 
     /// <summary>What is wrong with the names a rule was given, which its constructor throws for, or null.</summary>
-    public static string? NameProblem(AttributeData rule)
-    {
-        if (rule.AttributeClass.Is(RequirePolicy))
-        {
-            return rule.ConstructorArguments is [{ Kind: not TypedConstantKind.Error, Value: var policy }] && string.IsNullOrWhiteSpace(policy as string)
-                ? "names a blank policy, which ASP.NET Core would read as its default policy"
-                : null;
-        }
+    public static string? NameProblem(AttributeData rule) =>
+        rule.AttributeClass.Is(RequirePolicy) ? PolicyProblem(rule)
+        : IsServiceIdentity(rule) ? ServiceProblem(rule)
+        : rule.AttributeClass.Is(RequireScope) || rule.AttributeClass.Is(RequireAnyScope) ? ScopesProblem(rule)
+        : null;
 
-        if (!rule.AttributeClass.Is(RequireScope) && !rule.AttributeClass.Is(RequireAnyScope) || rule.ConstructorArguments is not [{ Kind: TypedConstantKind.Array } scopes]) return null;
-        if (scopes.IsNull || scopes.Values.IsEmpty) return "names no scope";
+    private static string? PolicyProblem(AttributeData rule) =>
+        rule.ConstructorArguments is [{ Kind: not TypedConstantKind.Error, Value: var policy }] && string.IsNullOrWhiteSpace(policy as string)
+            ? "names a blank policy, which ASP.NET Core would read as its default policy"
+            : null;
+
+    private static string? ServiceProblem(AttributeData rule) =>
+        rule.ConstructorArguments is not [{ Kind: not TypedConstantKind.Error } name, { Kind: TypedConstantKind.Array } scopes] ? null
+        : string.IsNullOrWhiteSpace(name.Value as string) ? "names a blank service"
+        : scopes.IsNull ? "has null for its scopes"
+        : ScopeProblem(scopes);
+
+    private static string? ScopesProblem(AttributeData rule) =>
+        rule.ConstructorArguments is not [{ Kind: TypedConstantKind.Array } scopes] ? null
+        : scopes.IsNull || scopes.Values.IsEmpty ? "names no scope"
+        : ScopeProblem(scopes);
+
+    private static string? ScopeProblem(TypedConstant scopes)
+    {
         foreach (var scope in scopes.Values)
         {
             if (scope.Kind == TypedConstantKind.Error) return null;

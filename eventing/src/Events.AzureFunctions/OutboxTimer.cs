@@ -8,8 +8,8 @@ namespace Rocket.Surgery.LaunchPad.Events.AzureFunctions;
 /// </summary>
 /// <remarks>
 ///     A run sends until nothing is left that can be sent, and gives the lease up. It does nothing while another instance, such as the
-///     background service of a web application on the same database, has the lease. An event that can't be sent waits for the next run; a run
-///     fails only when the database does.
+///     background service of a web application on the same database, has the lease. An event that can't be sent waits for the next run, and the
+///     run ends with a warning that names it; a run fails only when the database does. It deletes the refused events that are too old, too.
 /// </remarks>
 /// <param name="outboxes">The outboxes of the application.</param>
 /// <param name="inboxes">The inboxes of the application.</param>

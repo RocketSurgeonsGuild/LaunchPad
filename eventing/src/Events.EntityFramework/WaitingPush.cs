@@ -52,9 +52,9 @@ internal sealed class WaitingPush(EventCommit commit, OutboxMessage? message, Db
 
     public void Saved(long sequence) => (IsSaved, Sequence) = (true, sequence);
 
-    public EventCommit Report()
+    public void Report()
     {
         IsReported = true;
-        return commit;
+        commit.Committed();
     }
 }

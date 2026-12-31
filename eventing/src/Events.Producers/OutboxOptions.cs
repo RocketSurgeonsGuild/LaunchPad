@@ -46,6 +46,36 @@ public sealed class OutboxOptions
     /// </summary>
     public TimeSpan MaxRetryDelay { get; set => field = DurationRange.Check(value, TimeSpan.FromMilliseconds(1), TimeSpan.FromHours(1), nameof(MaxRetryDelay)); } = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    ///     After how many failed attempts to send it an event is logged as an error, 20 by default, which takes about eight minutes when the broker
+    ///     can't be reached. It is logged once and stays in the outbox, and is tried again as before.
+    /// </summary>
+    public int ReportAttempts
+    {
+        get;
+        set
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
+            field = value;
+        }
+    } = 20;
+
+    /// <summary>
+    ///     How long after its publish an event that can't be sent is logged as an error, even before it has failed
+    ///     <see cref="ReportAttempts" /> times. An hour by default. It counts from the publish for a refused event that is sent again too.
+    /// </summary>
+    public TimeSpan ReportAge { get; set => field = DurationRange.Check(value, TimeSpan.FromSeconds(1), TimeSpan.FromDays(3650), nameof(ReportAge)); } = TimeSpan.FromHours(1);
+
+    /// <summary>
+    ///     How long an event that the broker refused stays in the outbox, 30 days by default. Until then <see cref="IRefusedEvents" /> can send it
+    ///     again. Null keeps refused events until the application deletes them.
+    /// </summary>
+    public TimeSpan? RefusedRetention
+    {
+        get;
+        set => field = value is { } retention ? DurationRange.Check(retention, TimeSpan.FromMinutes(1), TimeSpan.FromDays(3650), nameof(RefusedRetention)) : null;
+    } = TimeSpan.FromDays(30);
+
     /// <summary>How long to wait after this many failures in a row.</summary>
     internal TimeSpan RetryDelay(int failures)
     {

@@ -36,6 +36,31 @@ public class ServiceIdentityTests
         }
     }
 
+    // As in a worker, where nothing else says who the caller is.
+    [Test]
+    public async Task Should_Tell_A_Service_That_Asks_Who_The_Scope_Was_Opened_For()
+    {
+        await using var application = await Application.Create(services => services.Remove(services.Last(it => it.ServiceType == typeof(ICallerProvider))));
+        var scopes = application.Services.GetRequiredService<IServiceScopeFactory>();
+        AsyncServiceScope[] opened = [scopes.CreateAsyncScope(Watcher), scopes.CreateAsyncScope(), application.Services.CreateAsyncScope()];
+        // The third is that of a received event.
+        var message = new OnLaunchScrubbed.Message(Writes: false);
+        opened[2].ServiceProvider.GetRequiredService<Deliveries>().Delivered = message;
+        await opened[2].ServiceProvider.GetRequiredService<ISender>().Send(message);
+
+        await ( await Name(opened[0]) ).Should().BeEqualTo("launch-watcher");
+        await ( await Name(opened[1]) ).Should().BeNull();
+        await ( await Name(opened[2]) ).Should().BeEqualTo("scrubber");
+        await ( await Send(opened[0].ServiceProvider, new NeedsScope.Request()) is Launch ).Should().BeTrue();
+        await ( await Send(opened[1].ServiceProvider, new NeedsScope.Request()) is Unauthorized ).Should().BeTrue();
+
+        var provider = opened[0].ServiceProvider.GetRequiredService<ICallerProvider>();
+        foreach (var scope in opened) await scope.DisposeAsync();
+        await ( await provider.GetCallerAsync(CancellationToken.None) ).Should().BeNull();
+
+        static async Task<string?> Name(AsyncServiceScope scope) => ( await scope.ServiceProvider.GetRequiredService<ICallerProvider>().GetCallerAsync(CancellationToken.None) )?.Identity?.Name;
+    }
+
     [Test]
     public async Task Should_Refuse_A_Request_Without_A_User_Beside_A_Scope_With_An_Identity()
     {
