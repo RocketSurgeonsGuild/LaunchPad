@@ -13,7 +13,7 @@ A joint that registers the [IEventPublisher](/LaunchPad/api/rocket.surgery.launc
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.a68fecf71677f75e1bbf2769a8fdc7a45ba763d0/eventing/src/Events.Producers/Joints/EventsJoint.cs#L19-L22)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.73b978e73763910df8e134e95e0b6687facf7872/eventing/src/Events.Producers/Joints/EventsJoint.cs#L19-L22)
 
 Register the Service part.
 
