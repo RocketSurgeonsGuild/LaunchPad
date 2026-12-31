@@ -82,6 +82,21 @@ public class IdempotencyBehaviorTests
         await ( second.Value is NoContent ).Should().BeTrue();
     }
 
+    // Its own converter writes the request as a string.
+    [Test]
+    public async Task Should_Tell_Requests_Apart_Whose_JSON_Is_No_Object()
+    {
+        await using var services = await Services();
+
+        var first = await Send(services, new NameRocket.Request("Falcon") { Key = "name-1" });
+        var second = await Send(services, new NameRocket.Request("Falcon") { Key = "name-1" });
+        var other = await Send(services, new NameRocket.Request("Starship") { Key = "name-1" });
+
+        await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
+        await ( second.Value as Launch ).Should().BeEqualTo(first.Value as Launch);
+        await ( other.Value as UnprocessableEntity ).Should().NotBeNull();
+    }
+
     [Test]
     public async Task Should_Replay_The_Standard_Problem_Of_A_Problem_Case()
     {

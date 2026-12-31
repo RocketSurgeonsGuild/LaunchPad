@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using Keryx;
@@ -147,6 +148,31 @@ public static partial class CancelLaunch
     }
 }
 
+/// <summary>An operation whose request is written as a string.</summary>
+public static partial class NameRocket
+{
+    [JsonConverter(typeof(NameConverter))]
+    public sealed record Request(string Name) : IRequest<Result>
+    {
+        [IdempotencyKey]
+        public string? Key { get; init; }
+    }
+
+    public readonly union Result(Launch, UnprocessableEntity, Conflict);
+
+    private static Result Handle(Request request, Handled handled)
+    {
+        handled.Add();
+        return new Launch(Guid.NewGuid(), request.Name);
+    }
+
+    public sealed class NameConverter : JsonConverter<Request>
+    {
+        public override Request Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => new(reader.GetString()!);
+        public override void Write(Utf8JsonWriter writer, Request value, JsonSerializerOptions options) => writer.WriteStringValue(value.Name);
+    }
+}
+
 /// <summary>How long until a launch.</summary>
 public sealed record Countdown(double Seconds);
 
@@ -242,6 +268,7 @@ public sealed class Handled
 [JsonSerializable(typeof(ScrubRocket.Request), TypeInfoPropertyName = "ScrubRocketRequest")]
 [JsonSerializable(typeof(HoldLaunch.Request), TypeInfoPropertyName = "HoldLaunchRequest")]
 [JsonSerializable(typeof(CancelLaunch.Request), TypeInfoPropertyName = "CancelLaunchRequest")]
+[JsonSerializable(typeof(NameRocket.Request), TypeInfoPropertyName = "NameRocketRequest")]
 [JsonSerializable(typeof(Countdown))]
 [JsonSerializable(typeof(PlanLaunch.Request), TypeInfoPropertyName = "PlanLaunchRequest")]
 [JsonSerializable(typeof(AbandonLaunch.Request), TypeInfoPropertyName = "AbandonLaunchRequest")]

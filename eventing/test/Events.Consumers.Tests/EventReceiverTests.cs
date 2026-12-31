@@ -126,9 +126,12 @@ public class EventReceiverTests
     {
         await Create<IAnything>("System.NotSupportedException: The application receives Events.Consumers.Tests.EventReceiverTests+IAnything, but no JSON can be read as one: it is an interface or abstract");
         await Create<Ambiguous>("System.NotSupportedException: The application receives Events.Consumers.Tests.EventReceiverTests+Ambiguous, but no JSON can be read as one: several cases of the union are JSON objects");
+        await Create<Itemized>("System.NotSupportedException: The application receives Events.Consumers.Tests.EventReceiverTests+Itemized, but no JSON can be read as one: several cases of the union are JSON objects");
         await Create<Uri>("System.NotSupportedException: No JSON context registered in the application's services has metadata for System.Uri");
         await Create<Classified>(null);
         await Create<Shape>(null);
+        // One of its cases is an object, and the others can't be taken for it.
+        await Create<Sketch>(null);
 
         static async Task Create<TEvent>(string? expected)
             where TEvent : notnull
@@ -282,6 +285,9 @@ public class EventReceiverTests
     // What the compiler warns about is what the test is for.
 #pragma warning disable SYSLIB1227
     public readonly union Ambiguous(Launched, Scrubbed);
+
+    // A dictionary is a JSON object too.
+    public readonly union Itemized(Launched, Dictionary<string, int>);
 #pragma warning restore SYSLIB1227
 
     [JsonUnion(TypeClassifier = typeof(JsonUnionTypeStructuralClassifier))]
