@@ -29,8 +29,8 @@ Server-sent events and SignalR are part of ASP.NET Core, so there is no library 
 [event host](../../concepts/events/) over one of them references LaunchPad's package for it itself:
 
 ```xml
-<PackageReference Include="Rocket.Surgery.LaunchPad.ServerSentEvents" Version="1.0.0" />
-<PackageReference Include="Rocket.Surgery.LaunchPad.SignalR" Version="1.0.0" />
+<PackageReference Include="Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents" Version="1.0.0" />
+<PackageReference Include="Rocket.Surgery.LaunchPad.Events.Producers.SignalR" Version="1.0.0" />
 ```
 
 In an ASP.NET Core application, an event host over [Azure Service Bus](../../concepts/events/#azure-service-bus) follows the libraries it uses:
@@ -50,7 +50,7 @@ library references `Rocket.Surgery.LaunchPad.AzureServiceBus` in place of `Azure
 Each of these packages brings `Rocket.Surgery.LaunchPad.Events`, which has `IEventPublisher`. Reference that one alone in a library
 that publishes events and leaves it to the application how they are sent. A library that only declares events needs Foundation.
 
-A project that references a transport package also gets `Rocket.Surgery.LaunchPad.AsyncApi`, which describes those events in
+A project that references a transport package also gets `Rocket.Surgery.LaunchPad.Events.AsyncApi`, which describes those events in
 [AsyncAPI documents](../../concepts/events/#asyncapi-documents). [Integration packages](../../concepts/integration-packages/#events) has the
 exact rules, and what they mean for a worker or a library.
 
@@ -84,7 +84,7 @@ package it is part of:
 ```
 
 `LaunchPadEnableHosting`, `LaunchPadEnableAspNetCore` and `LaunchPadEnableOpenTelemetry` turn off the packages that come with the
-host model; `LaunchPadEnableOtlpExporter` turns off the OTLP exporter alone. `LaunchPadEnableAsyncApi` turns off the AsyncAPI documents of
+host model; `LaunchPadEnableOtlpExporter` turns off the OTLP exporter alone. `LaunchPadEnableEventsAsyncApi` turns off the AsyncAPI documents of
 events, `LaunchPadEnableAzureServiceBus` what Azure Service Bus adds, and `LaunchPadEnableEntityFrameworkEvents` its outbox and inbox alone. Dovetail's own
 packages have properties of their own, such as `DovetailEnableSerilog` and `DovetailEnableOpenTelemetry`.
 

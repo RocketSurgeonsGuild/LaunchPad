@@ -1,9 +1,10 @@
 using System.Text.Json.Nodes;
-using AsyncApi.Tests;
 using AzureServiceBus.Tests.Broker;
 using Bielu.AspNetCore.AsyncApi.Services;
 using ByteBard.AsyncAPI;
 using ByteBard.AsyncAPI.Models;
+using Events.AsyncApi.Tests;
+using Events.Producers.ServerSentEvents.Tests.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +13,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Rocket.Surgery.LaunchPad.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events;
-using ServerSentEvents.Tests.Contracts;
 
 namespace AzureServiceBus.Tests;
 

@@ -1,7 +1,6 @@
 using System.Diagnostics;
-
 using AzureServiceBus.Tests.Handlers;
-
+using Events.Producers.ServerSentEvents.Tests.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
@@ -10,15 +9,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-
 using Rocket.Surgery.LaunchPad.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Tests;
-
-using ServerSentEvents.Tests.Contracts;
-
 using Testcontainers.PostgreSql;
-
 using TUnit.Core.Interfaces;
 
 namespace AzureServiceBus.Tests;

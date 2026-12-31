@@ -1,19 +1,13 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
-
 using Azure.Messaging.ServiceBus;
-
 using AzureServiceBus.Tests.Broker;
 using AzureServiceBus.Tests.Handlers;
-
+using Events.Producers.ServerSentEvents.Tests.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-
 using Rocket.Surgery.LaunchPad.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events;
-
-using ServerSentEvents.Tests.Contracts;
-
 using AmqpError = Amqp.Framing.Error;
 
 namespace AzureServiceBus.Tests;

@@ -1,19 +1,15 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-
 using Azure.Messaging.ServiceBus;
-
+using Events.Producers.ServerSentEvents.Tests.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-
 using Rocket.Surgery.LaunchPad.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.EntityFramework.Events;
 using Rocket.Surgery.LaunchPad.Events;
-
-using ServerSentEvents.Tests.Contracts;
 
 namespace AzureServiceBus.Tests;
 

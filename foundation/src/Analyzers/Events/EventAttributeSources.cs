@@ -18,12 +18,12 @@ namespace Rocket.Surgery.LaunchPad.Events
     internal enum EventTransport
     {
         /// <summary>
-        ///     Server-sent events, with Rocket.Surgery.LaunchPad.ServerSentEvents: an endpoint that sends each event to every client that is
+        ///     Server-sent events, with Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents: an endpoint that sends each event to every client that is
         ///     connected to it when the event is published.
         /// </summary>
         ServerSentEvents = 0,
         /// <summary>
-        ///     SignalR, with Rocket.Surgery.LaunchPad.SignalR: a hub that calls the method named after each event on every client that is
+        ///     SignalR, with Rocket.Surgery.LaunchPad.Events.Producers.SignalR: a hub that calls the method named after each event on every client that is
         ///     connected to it when the event is published. A client can't call the server.
         /// </summary>
         SignalR = 1,

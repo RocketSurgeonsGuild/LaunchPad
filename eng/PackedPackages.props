@@ -20,7 +20,7 @@
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Analyzers" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.AspNetCore" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.AspNetCore.Mvc" />
-        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.AsyncApi" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.AsyncApi" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Authorization" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Authorization.AspNetCore" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Authorization.HotChocolate" />
@@ -51,7 +51,7 @@
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions" Only="Tests" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Primitives" Only="Tests" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Primitives.Analyzers" Only="Tests" />
-        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.ServerSentEvents" Only="Tests" />
-        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.SignalR" Only="Tests" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents" Only="Tests" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.Producers.SignalR" Only="Tests" />
     </ItemGroup>
 </Project>

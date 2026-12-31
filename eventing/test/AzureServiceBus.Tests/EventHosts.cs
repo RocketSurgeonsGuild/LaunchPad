@@ -1,8 +1,6 @@
+using Events.Producers.ServerSentEvents.Tests.Contracts;
 using Microsoft.EntityFrameworkCore;
-
 using Rocket.Surgery.LaunchPad.Events;
-
-using ServerSentEvents.Tests.Contracts;
 
 namespace AzureServiceBus.Tests;
 

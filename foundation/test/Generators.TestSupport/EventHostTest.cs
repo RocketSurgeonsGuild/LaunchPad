@@ -1,8 +1,8 @@
 using Rocket.Surgery.LaunchPad.Analyzers.Events;
 using Rocket.Surgery.LaunchPad.AspNetCore;
-using Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents;
-using Rocket.Surgery.LaunchPad.AspNetCore.SignalR;
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents;
+using Rocket.Surgery.LaunchPad.Events.Producers.SignalR;
 
 namespace Generators.TestSupport;
 

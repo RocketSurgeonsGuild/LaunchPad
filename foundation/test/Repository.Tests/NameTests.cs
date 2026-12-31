@@ -65,7 +65,7 @@ public class NameTests
     )]
     [Arguments(
         "Rocket.Surgery.LaunchPad.Detection.Events.targets",
-        "'Identity', 'Rocket.Surgery.LaunchPad.SignalR'",
+        "'Identity', 'Rocket.Surgery.LaunchPad.Events.Producers.SignalR'",
         "'Identity', 'Rocket.Surgery.LaunchPad.Signals'",
         "Condition of <_LaunchPadEventTransport Include=\"SignalR\"> looks up the package Rocket.Surgery.LaunchPad.Signals: no project of the solution makes a package with that ID"
     )]

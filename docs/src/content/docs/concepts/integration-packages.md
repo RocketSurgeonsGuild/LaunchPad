@@ -24,9 +24,8 @@ package a type comes from. There are two exceptions:
   `Rocket.Surgery.LaunchPad.Validation` for validation, and `Rocket.Surgery.LaunchPad.EntityFramework` for the options of a `DbContext` in its
   migrations.
 
-The packages of events don't follow the rule yet: `ServerSentEvents`, `SignalR` and `AsyncApi` have their types below
-`Rocket.Surgery.LaunchPad.AspNetCore`, `AzureFunctions.Events` below `Rocket.Surgery.LaunchPad.AzureFunctions`, and the joints of
-`AzureServiceBus.AzureFunctions` are below `Rocket.Surgery.LaunchPad.AzureServiceBus`.
+The Azure packages of events don't follow the rule yet: `AzureFunctions.Events` has its joint below `Rocket.Surgery.LaunchPad.AzureFunctions`, and the
+joints of `AzureServiceBus.AzureFunctions` are below `Rocket.Surgery.LaunchPad.AzureServiceBus`.
 
 ## The packages the SDK chooses
 
@@ -61,15 +60,15 @@ which is no package reference for the SDK to detect.
 These packages carry the [events](../events/) of an application's event hosts, and describe them. None sends, stores or serves anything until
 the project, or a library it uses, declares an event host.
 
-| The project has                                                                                                                                                                                   | The SDK adds                                      | Left out by                                                                |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------- |
-| `Azure.Messaging.ServiceBus`, in an ASP.NET Core application                                                                                                                                      | `Rocket.Surgery.LaunchPad.AzureServiceBus`        | `LaunchPadEnableAzureServiceBus`                                           |
-| `Rocket.Surgery.LaunchPad.AzureServiceBus`, added or referenced, and `Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.SqlServer` or `Microsoft.EntityFrameworkCore.Sqlite` | `Rocket.Surgery.LaunchPad.EntityFramework.Events` | `LaunchPadEnableEntityFrameworkEvents` or `LaunchPadEnableAzureServiceBus` |
-| `Rocket.Surgery.LaunchPad.AzureServiceBus`, added or referenced, and `Keryx`                                                                                                                      | `Rocket.Surgery.LaunchPad.Events.Consumers`       | `LaunchPadEnableEventsConsumers` or `LaunchPadEnableAzureServiceBus`       |
-| a reference to `Rocket.Surgery.LaunchPad.ServerSentEvents`, `.SignalR` or `.AzureServiceBus`, in any kind of project                                                                              | `Rocket.Surgery.LaunchPad.AsyncApi`               | `LaunchPadEnableAsyncApi`                                                  |
-| `Rocket.Surgery.LaunchPad.AzureServiceBus` added by the first rule, unless `PublishAot` or `IsAotCompatible`                                                                                      | `Rocket.Surgery.LaunchPad.AsyncApi`               | `LaunchPadEnableAsyncApi` or `LaunchPadEnableAzureServiceBus`              |
+| The project has                                                                                                                                                                                        | The SDK adds                                      | Left out by                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | -------------------------------------------------------------------------- |
+| `Azure.Messaging.ServiceBus`, in an ASP.NET Core application                                                                                                                                           | `Rocket.Surgery.LaunchPad.AzureServiceBus`        | `LaunchPadEnableAzureServiceBus`                                           |
+| `Rocket.Surgery.LaunchPad.AzureServiceBus`, added or referenced, and `Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.SqlServer` or `Microsoft.EntityFrameworkCore.Sqlite`      | `Rocket.Surgery.LaunchPad.EntityFramework.Events` | `LaunchPadEnableEntityFrameworkEvents` or `LaunchPadEnableAzureServiceBus` |
+| `Rocket.Surgery.LaunchPad.AzureServiceBus`, added or referenced, and `Keryx`                                                                                                                           | `Rocket.Surgery.LaunchPad.Events.Consumers`       | `LaunchPadEnableEventsConsumers` or `LaunchPadEnableAzureServiceBus`       |
+| a reference to `Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents`, `Rocket.Surgery.LaunchPad.Events.Producers.SignalR` or `Rocket.Surgery.LaunchPad.AzureServiceBus`, in any kind of project | `Rocket.Surgery.LaunchPad.Events.AsyncApi`        | `LaunchPadEnableEventsAsyncApi`                                            |
+| `Rocket.Surgery.LaunchPad.AzureServiceBus` added by the first rule, unless `PublishAot` or `IsAotCompatible`                                                                                           | `Rocket.Surgery.LaunchPad.Events.AsyncApi`        | `LaunchPadEnableEventsAsyncApi` or `LaunchPadEnableAzureServiceBus`        |
 
-- **Reference `Rocket.Surgery.LaunchPad.ServerSentEvents` and `Rocket.Surgery.LaunchPad.SignalR` yourself.** Every ASP.NET Core application has
+- **Reference `Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents` and `Rocket.Surgery.LaunchPad.Events.Producers.SignalR` yourself.** Every ASP.NET Core application has
   server-sent events and SignalR from the shared framework, so no reference tells an application with event hosts from any other. LPAD4002
   says which package is missing.
 - **Reference `Rocket.Surgery.LaunchPad.AzureFunctions.Events` yourself too.** It adds a function to the application and turns the background
@@ -80,14 +79,14 @@ the project, or a library it uses, declares an event host.
   `Rocket.Surgery.LaunchPad.EntityFramework.Events`.
 - **An application that only receives, without a database,** sets `Inbox = false` on its event hosts, as the [inbox](../events/#handled-once) needs a `DbContext`. LPAD4040 and LPAD4041 say so.
 - **A library that has only handlers of received events** references `Rocket.Surgery.LaunchPad.Events.Consumers` itself, as it has no transport.
-- **`Rocket.Surgery.LaunchPad.AsyncApi` needs the ASP.NET Core shared framework**, also in a worker or a library, and in whatever uses that
+- **`Rocket.Surgery.LaunchPad.Events.AsyncApi` needs the ASP.NET Core shared framework**, also in a worker or a library, and in whatever uses that
   library. A worker that references `Rocket.Surgery.LaunchPad.AzureServiceBus` therefore needs the ASP.NET Core runtime where it runs, such as
-  the `aspnet` container image instead of `runtime`. `LaunchPadEnableAsyncApi=false` avoids that.
+  the `aspnet` container image instead of `runtime`. `LaunchPadEnableEventsAsyncApi=false` avoids that.
 - **A worker or a library references `Rocket.Surgery.LaunchPad.AzureServiceBus` itself.** `Azure.Messaging.ServiceBus` doesn't say that there is an
   event host, and outside ASP.NET Core the package would change an application that has none: it brings `Rocket.Surgery.LaunchPad.Foundation`, whose
   Joints give every `HttpClient` retries and service discovery. `Rocket.Surgery.LaunchPad.AspNetCore` has brought that to an ASP.NET Core
   application already.
-- **`Rocket.Surgery.LaunchPad.AsyncApi` changes one thing without an event host**: an application that writes its OpenAPI documents at build time
+- **`Rocket.Surgery.LaunchPad.Events.AsyncApi` changes one thing without an event host**: an application that writes its OpenAPI documents at build time
   [sets their version in code](../events/#files-written-by-the-build), as `--openapi-version` has no effect with the package.
 - **A switch is for one project.** A package that a library references reaches the applications that use the library, so set the switch in the
   library, or in a `Directory.Build.props` for both.

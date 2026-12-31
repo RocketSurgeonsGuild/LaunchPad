@@ -11,7 +11,7 @@
     <ItemGroup>
         <!--
             For these the LaunchPad SDK adds Rocket.Surgery.LaunchPad.AzureServiceBus, .EntityFramework.Events (the outbox and the inbox),
-            .Events.Consumers and .AsyncApi
+            .Events.Consumers and .Events.AsyncApi
         -->
         <PackageReference Include="Azure.Messaging.ServiceBus" />
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
@@ -19,7 +19,7 @@
         <!-- dotnet ef needs it to add a migration -->
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
         <!-- The SDK can't tell that an application pushes to browsers, so it names this package itself -->
-        <ProjectReference Include="$(EventingSource)ServerSentEvents/Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
+        <ProjectReference Include="$(EventingSource)Events.Producers.ServerSentEvents/Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.csproj" />
         <ProjectReference Include="..\Sample.Events\Sample.Events.csproj" />
     </ItemGroup>
 </Project>

@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using Events.Producers.ServerSentEvents.Tests.Contracts;
 using Rocket.Surgery.LaunchPad.Events;
-using ServerSentEvents.Tests.Contracts;
 
 namespace AzureServiceBus.Tests.Handlers;
 

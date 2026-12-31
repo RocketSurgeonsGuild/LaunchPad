@@ -14,13 +14,13 @@ namespace Sdk.Tests;
 [TargetFrameworks]
 public class SdkEventPackageTests(string targetFramework)
 {
-    private const string AsyncApi = "Rocket.Surgery.LaunchPad.AsyncApi";
+    private const string AsyncApi = "Rocket.Surgery.LaunchPad.Events.AsyncApi";
     private const string AzureServiceBus = "Rocket.Surgery.LaunchPad.AzureServiceBus";
     private const string AzureFunctions = "Rocket.Surgery.LaunchPad.AzureServiceBus.AzureFunctions";
     private const string Outbox = "Rocket.Surgery.LaunchPad.EntityFramework.Events";
     private const string Receiving = "Rocket.Surgery.LaunchPad.Events.Consumers";
-    private const string ServerSentEvents = "Rocket.Surgery.LaunchPad.ServerSentEvents";
-    private const string SignalR = "Rocket.Surgery.LaunchPad.SignalR";
+    private const string ServerSentEvents = "Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents";
+    private const string SignalR = "Rocket.Surgery.LaunchPad.Events.Producers.SignalR";
     private const string ServiceBus = "Azure.Messaging.ServiceBus";
     private const string Npgsql = "Npgsql.EntityFrameworkCore.PostgreSQL";
     private const string SqlServer = "Microsoft.EntityFrameworkCore.SqlServer";
@@ -147,7 +147,7 @@ public class SdkEventPackageTests(string targetFramework)
     ///     Each switch leaves its package out, and the one of Azure Service Bus everything that follows from it.
     /// </summary>
     [Test]
-    [Arguments("LaunchPadEnableAsyncApi", new[] { AzureServiceBus, Outbox, Receiving })]
+    [Arguments("LaunchPadEnableEventsAsyncApi", new[] { AzureServiceBus, Outbox, Receiving })]
     [Arguments("LaunchPadEnableEntityFrameworkEvents", new[] { AzureServiceBus, Receiving, AsyncApi })]
     [Arguments("LaunchPadEnableEventsConsumers", new[] { AzureServiceBus, Outbox, AsyncApi })]
     [Arguments("LaunchPadEnableAzureServiceBus", new string[0])]
@@ -155,7 +155,7 @@ public class SdkEventPackageTests(string targetFramework)
         await ( await Added(HostModel.AspNetCore, [ServiceBus, Npgsql, Keryx], property) ).Should().BeEquivalentTo(expected);
 
     /// <summary>
-    ///     <c>LaunchPadEnableAsyncApi</c> set to <c>false</c> leaves the documents out for a transport package too.
+    ///     <c>LaunchPadEnableEventsAsyncApi</c> set to <c>false</c> leaves the documents out for a transport package too.
     /// </summary>
     /// <param name="transport">The transport package the application references.</param>
     [Test]
@@ -163,7 +163,7 @@ public class SdkEventPackageTests(string targetFramework)
     [Arguments(SignalR)]
     [Arguments(AzureServiceBus)]
     public async Task Should_Leave_AsyncApi_Out_For_A_Transport_Package_When_Opted_Out(string transport) =>
-        await ( await Added(HostModel.AspNetCore, [transport], "LaunchPadEnableAsyncApi") ).Should().BeEmpty();
+        await ( await Added(HostModel.AspNetCore, [transport], "LaunchPadEnableEventsAsyncApi") ).Should().BeEmpty();
 
     /// <summary>
     ///     An application that uses Azure Service Bus by hand gets the packages and declares no event host: it runs, and the build writes its

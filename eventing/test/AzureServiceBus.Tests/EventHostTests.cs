@@ -1,6 +1,6 @@
 using AzureServiceBus.Tests.Broker;
 
-using ServerSentEvents.Tests.Contracts;
+using Events.Producers.ServerSentEvents.Tests.Contracts;
 
 namespace AzureServiceBus.Tests;
 

@@ -11,10 +11,6 @@
     "lines": 94,
     "branches": 90
   },
-  "Rocket.Surgery.LaunchPad.AsyncApi": {
-    "lines": 90,
-    "branches": 86
-  },
   "Rocket.Surgery.LaunchPad.Authorization": {
     "lines": 98,
     "branches": 94
@@ -47,9 +43,21 @@
     "lines": 97,
     "branches": 89
   },
+  "Rocket.Surgery.LaunchPad.Events.AsyncApi": {
+    "lines": 90,
+    "branches": 86
+  },
   "Rocket.Surgery.LaunchPad.Events.Consumers": {
     "lines": 96,
     "branches": 84
+  },
+  "Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents": {
+    "lines": 93,
+    "branches": 80
+  },
+  "Rocket.Surgery.LaunchPad.Events.Producers.SignalR": {
+    "lines": 95,
+    "branches": 93
   },
   "Rocket.Surgery.LaunchPad.Foundation": {
     "lines": 90,
@@ -98,14 +106,6 @@
   "Rocket.Surgery.LaunchPad.Scalar": {
     "lines": 93,
     "branches": 83
-  },
-  "Rocket.Surgery.LaunchPad.ServerSentEvents": {
-    "lines": 93,
-    "branches": 80
-  },
-  "Rocket.Surgery.LaunchPad.SignalR": {
-    "lines": 95,
-    "branches": 93
   },
   "Rocket.Surgery.LaunchPad.Spatial": {
     "lines": 81,
