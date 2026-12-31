@@ -13,7 +13,7 @@ Registers OpenAPI document generation, with the LaunchPad schema and operation t
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3787-merge.Sha.2b6b905e19e8fce8467d4d6945cf395cfbeb2c35/openapi/src/OpenApi/Joints/OpenApiJoint.cs#L26-L64)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3787-merge.Sha.c595880d89d2626669e342618b94c00ad97015ac/openapi/src/OpenApi/Joints/OpenApiJoint.cs#L26-L64)
 
 Registers the specified context.
 

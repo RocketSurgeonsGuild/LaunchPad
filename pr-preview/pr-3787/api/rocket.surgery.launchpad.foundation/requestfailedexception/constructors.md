@@ -12,7 +12,7 @@ An exception for failed requests, with overloads to take additional details
 ## RequestFailedException(string)
 
 - Name: `Constructor(string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3787-merge.Sha.2b6b905e19e8fce8467d4d6945cf395cfbeb2c35/foundation/src/Foundation/RequestFailedException.cs#L17)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3787-merge.Sha.c595880d89d2626669e342618b94c00ad97015ac/foundation/src/Foundation/RequestFailedException.cs#L17)
 
 Initializes a new instance of the [RequestFailedException](/LaunchPad/pr-preview/pr-3787/api/rocket.surgery.launchpad.foundation/requestfailedexception.md) class.
 
@@ -37,7 +37,7 @@ public sealed class RequestFailedException
 ## RequestFailedException(string, Exception)
 
 - Name: `Constructor(string, Exception)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3787-merge.Sha.2b6b905e19e8fce8467d4d6945cf395cfbeb2c35/foundation/src/Foundation/RequestFailedException.cs#L27)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3787-merge.Sha.c595880d89d2626669e342618b94c00ad97015ac/foundation/src/Foundation/RequestFailedException.cs#L27)
 
 Initializes a new instance of the [RequestFailedException](/LaunchPad/pr-preview/pr-3787/api/rocket.surgery.launchpad.foundation/requestfailedexception.md) class.
 
@@ -65,7 +65,7 @@ public sealed class RequestFailedException
 ## RequestFailedException
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3787-merge.Sha.2b6b905e19e8fce8467d4d6945cf395cfbeb2c35/foundation/src/Foundation/RequestFailedException.cs#L32)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3787-merge.Sha.c595880d89d2626669e342618b94c00ad97015ac/foundation/src/Foundation/RequestFailedException.cs#L32)
 
 Initializes a new instance of the [RequestFailedException](/LaunchPad/pr-preview/pr-3787/api/rocket.surgery.launchpad.foundation/requestfailedexception.md) class.
 

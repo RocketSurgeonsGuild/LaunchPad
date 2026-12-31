@@ -14,7 +14,7 @@ The problem details for a request LaunchPad's validators rejected: the errors gr
 - Name: `Errors`
 - Modifiers: `get; init`
 - Returns: `IReadOnlyDictionary<string, ValidationError[]>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3787-merge.Sha.2b6b905e19e8fce8467d4d6945cf395cfbeb2c35/foundation/src/Validation.AspNetCore/ValidationFailedProblemDetails.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3787-merge.Sha.c595880d89d2626669e342618b94c00ad97015ac/foundation/src/Validation.AspNetCore/ValidationFailedProblemDetails.cs)
 
 The errors, by the path of the member each is about (empty for the request as a whole): the same as in the `Foundation.UnprocessableEntity` case of a response.
 

@@ -14,7 +14,7 @@ The function that sends the committed events of every outbox of the application,
 - Name: `FunctionName`
 - Modifiers: `static` `const`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3787-merge.Sha.2b6b905e19e8fce8467d4d6945cf395cfbeb2c35/eventing/src/Events.AzureFunctions/OutboxTimer.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3787-merge.Sha.c595880d89d2626669e342618b94c00ad97015ac/eventing/src/Events.AzureFunctions/OutboxTimer.cs)
 
 The function's name.
 
@@ -29,7 +29,7 @@ public const static string FunctionName
 - Name: `ScheduleSetting`
 - Modifiers: `static` `const`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3787-merge.Sha.2b6b905e19e8fce8467d4d6945cf395cfbeb2c35/eventing/src/Events.AzureFunctions/OutboxTimer.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3787-merge.Sha.c595880d89d2626669e342618b94c00ad97015ac/eventing/src/Events.AzureFunctions/OutboxTimer.cs)
 
 The application setting that holds the schedule, an NCRONTAB expression such as `0 * * * * *` for every minute.
 
