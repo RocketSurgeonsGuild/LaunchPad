@@ -22,7 +22,7 @@ internal static class ServerDispatch
     /// </summary>
     public static CodeExpression Send(OperationModel operation, string cancellationToken) =>
         Invoke(
-            Member(Id(SenderParameter), operation.Kind == RequestKind.Stream ? KeryxMediator.StreamMethod : KeryxMediator.SendMethod),
+            Member(Id(SenderParameter), operation.Kind == MediatorRequestShape.Stream ? KeryxMediator.StreamMethod : KeryxMediator.SendMethod),
             Id("__request"),
             Id(cancellationToken)
         );

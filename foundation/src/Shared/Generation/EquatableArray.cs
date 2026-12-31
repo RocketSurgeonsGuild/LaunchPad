@@ -1,7 +1,8 @@
 using System.Collections;
 using System.Collections.Immutable;
 
-namespace Rocket.Surgery.LaunchPad.Analyzers.Validation.Model;
+// The basics of all generators, compiled into Rocket.Surgery.LaunchPad.Analyzers and Rocket.Surgery.LaunchPad.Primitives.Analyzers.
+namespace Rocket.Surgery.LaunchPad.Generation;
 
 /// <summary>
 ///     An immutable array compared by its items, so a model that holds one compares by its value.
@@ -12,10 +13,15 @@ internal readonly struct EquatableArray<T>(ImmutableArray<T> items) : IEquatable
     public static EquatableArray<T> Empty { get; } = new([]);
 
     public ImmutableArray<T> Items => items.IsDefault ? [] : items;
+
     public int Length => Items.Length;
+
+    public bool IsEmpty => Length == 0;
+
     public T this[int index] => Items[index];
 
     public bool Equals(EquatableArray<T> other) => Items.AsSpan().SequenceEqual(other.Items.AsSpan());
+
     public override bool Equals(object? obj) => obj is EquatableArray<T> other && Equals(other);
 
     public override int GetHashCode()
@@ -29,13 +35,21 @@ internal readonly struct EquatableArray<T>(ImmutableArray<T> items) : IEquatable
         return hash;
     }
 
-    public IEnumerator<T> GetEnumerator() => ( (IEnumerable<T>)Items ).GetEnumerator();
-    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    public ImmutableArray<T>.Enumerator GetEnumerator() => Items.GetEnumerator();
+
+    IEnumerator<T> IEnumerable<T>.GetEnumerator() => ( (IEnumerable<T>)Items ).GetEnumerator();
+
+    IEnumerator IEnumerable.GetEnumerator() => ( (IEnumerable)Items ).GetEnumerator();
+
+    public static bool operator ==(EquatableArray<T> left, EquatableArray<T> right) => left.Equals(right);
+
+    public static bool operator !=(EquatableArray<T> left, EquatableArray<T> right) => !left.Equals(right);
 
     public static implicit operator EquatableArray<T>(ImmutableArray<T> items) => new(items);
 }
 
 internal static class EquatableArray
 {
-    public static EquatableArray<T> ToEquatableArray<T>(this IEnumerable<T> items) where T : IEquatable<T> => new([.. items]);
+    public static EquatableArray<T> ToEquatableArray<T>(this IEnumerable<T> items)
+        where T : IEquatable<T> => new([.. items]);
 }

@@ -11,7 +11,7 @@ using Rocket.Surgery.LaunchPad.Validation.Rules;
 namespace Sample.Operations
 {
     using Sample.Services;
-    partial class BuildLauncher
+    static partial class BuildLauncher
     {
         private static readonly global::System.Text.RegularExpressions.Regex ValidateBuildLauncher_Request_NamePattern0 = new("^[A-Z]", (global::System.Text.RegularExpressions.RegexOptions)1 | global::System.Text.RegularExpressions.RegexOptions.CultureInvariant, global::System.TimeSpan.FromSeconds(2));
 

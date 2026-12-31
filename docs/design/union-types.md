@@ -123,7 +123,7 @@ This is what the API generators (#3148) and any other LaunchPad generator rely o
 4. **A case's meaning comes from its type**: an error case by the naming convention or `[ApiError]` of api-generators-plan phase 4, which the standard cases of section 3.5 match by name. The value case is the first case that is not an error case, and a union response has exactly one; another case that is neither is LPAD1028. A `Problem` case stands for each standard case, tested by runtime type, then any other problem (500). A case implementing `IProblemDetailsData` fills the error shape's detail, title, type, instance and extensions from it.
 5. **Unwrapping**: a handler response of `Task<TUnion>`, `ValueTask<TUnion>` or `TUnion` is a union response. A union is never nested in another union's case for this purpose.
 
-`foundation/src/Analyzers/Api/Core/UnionResults.cs` (`UnionResults.TryRead`) is the one place in the API generators that knows rules 1 and 2; `HostReader` applies rules 4 and 5 through it. The JSON context manifest generator (`foundation/src/Analyzers/Json`) has its own copy of rules 1 and 2.
+`foundation/src/Analyzers/Mediator/UnionResults.cs` (`UnionResults.TryRead`) is the one place in all generators that knows rules 1 and 2; `HostReader` applies rules 4 and 5 through it.
 
 ## 5. Migration
 

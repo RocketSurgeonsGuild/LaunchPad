@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
-namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+namespace Rocket.Surgery.LaunchPad.Generation;
 
 /// <summary>
 ///     A source location that compares by its value and holds no syntax tree: a file path and spans instead of a <see cref="Location" />. A line typed
@@ -17,6 +17,9 @@ internal sealed record LocationInfo(string FilePath, TextSpan TextSpan, LinePosi
             ? new LocationInfo(tree.FilePath, location.SourceSpan, location.GetLineSpan().Span)
             : null;
 
+    /// <summary>Where that is, or <see cref="None" />, for a model that lists places.</summary>
+    public static LocationInfo OrNone(Location? location) => From(location) ?? None;
+
     public static LocationInfo? From(ISymbol symbol) => From(symbol.Locations.FirstOrDefault());
 
     public static LocationInfo? From(AttributeData attribute) => From(attribute.ApplicationSyntaxReference?.GetSyntax().GetLocation());
@@ -31,6 +34,9 @@ internal sealed record DiagnosticInfo(DiagnosticDescriptor Descriptor, LocationI
 {
     public static DiagnosticInfo Create(DiagnosticDescriptor descriptor, LocationInfo? location, params string[] arguments) =>
         new(descriptor, location, arguments.ToEquatableArray());
+
+    public static DiagnosticInfo Create(DiagnosticDescriptor descriptor, Location? location, params string[] arguments) =>
+        Create(descriptor, LocationInfo.From(location), arguments);
 
     public Diagnostic ToDiagnostic() =>
         Diagnostic.Create(Descriptor, Location?.ToLocation() ?? Microsoft.CodeAnalysis.Location.None, Arguments.Cast<object>().ToArray());

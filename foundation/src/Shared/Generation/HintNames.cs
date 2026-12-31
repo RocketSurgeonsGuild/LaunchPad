@@ -2,7 +2,7 @@ using System.Globalization;
 
 using Microsoft.CodeAnalysis;
 
-namespace Rocket.Surgery.LaunchPad.Analyzers;
+namespace Rocket.Surgery.LaunchPad.Generation;
 
 /// <summary>
 ///     The names of the files the generators write for a declaration, unique by themselves. Roslyn refuses a name with the <c>@</c> of a keyword

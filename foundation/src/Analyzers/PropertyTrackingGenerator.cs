@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 
 
 namespace Rocket.Surgery.LaunchPad.Analyzers;
@@ -34,11 +33,11 @@ public sealed class PropertyTrackingGenerator : IIncrementalGenerator
     /// <summary>A tracking property: its name, its <c>Assigned&lt;T&gt;</c> type and the type its JSON converter is closed over.</summary>
     private sealed record TrackedProperty(string Name, string Assigned, string Converter);
 
-    private static Reading<TrackingModel> Read(TypeDeclarationSyntax declaration, INamedTypeSymbol symbol, INamedTypeSymbol targetSymbol)
+    private static Reading<TrackingModel> Read(TypeDeclarationSyntax declaration, INamedTypeSymbol symbol, INamedTypeSymbol targetSymbol, Compilation compilation)
     {
         if (!declaration.Modifiers.Any(z => z.IsKind(SyntaxKind.PartialKeyword)))
         {
-            return Readings.Refused<TrackingModel>(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(declaration.Identifier.GetLocation()), declaration.GetFullMetadataName()));
+            return Readings.Refused<TrackingModel>(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(declaration.Identifier.GetLocation()), symbol.MetadataName()));
         }
 
         var isRecord = declaration is RecordDeclarationSyntax;
@@ -49,7 +48,7 @@ public sealed class PropertyTrackingGenerator : IIncrementalGenerator
                 DiagnosticInfo.Create(
                     GeneratorDiagnostics.ParameterMustBeSameTypeOfObject,
                     LocationInfo.From(declaration.Keyword.GetLocation()),
-                    declaration.GetFullMetadataName(),
+                    symbol.MetadataName(),
                     targetSymbol.IsRecord ? "record" : "class"
                 )
             );
@@ -59,9 +58,9 @@ public sealed class PropertyTrackingGenerator : IIncrementalGenerator
         // resetting the changes makes a copy instead of changing it.
         var isStruct = declaration is RecordDeclarationSyntax record && record.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword);
         var isReadOnly = isStruct && symbol.IsReadOnly;
-        var targetMembers = targetSymbol.FilterProperties().ToImmutableArray();
-        var excludedProperties = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var inheritedMembers = InheritFromGenerator.GetInheritableMemberSymbols(targetSymbol, excludedProperties);
+        var targetMembers = targetSymbol.SettableProperties().ToImmutableArray();
+        var excludedProperties = InheritFromMembers.Excluded(targetSymbol).ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
+        var inheritedMembers = InheritFromMembers.Settable(compilation, targetSymbol);
         var symbolMemberNames = symbol.MemberNames.Except(excludedProperties).ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
         var targetSymbolMemberNames =
             targetSymbol.MemberNames.Except(excludedProperties).ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
@@ -87,12 +86,12 @@ public sealed class PropertyTrackingGenerator : IIncrementalGenerator
                          .FirstOrDefault();
 
         var existingMembers = targetSymbol
-                             .FilterProperties()
+                             .SettableProperties()
                              .Where(z => symbolMemberNames.Contains(z.Name))
                              .Except(writeableProperties)
                              .ToArray();
         var missingMembers = symbol
-                            .FilterProperties()
+                            .SettableProperties()
                             .Where(z => !targetSymbolMemberNames.Contains(z.Name))
                             .Except(writeableProperties)
                             .ToArray();
@@ -132,11 +131,11 @@ public sealed class PropertyTrackingGenerator : IIncrementalGenerator
         }
 
         var diagnostics = new List<DiagnosticInfo>();
-        var frame = GeneratedFileFrame.Read(declaration, symbol.ContainingNamespace, namespaces, diagnostics);
+        var frame = GeneratedFileFrame.Read(declaration, symbol, namespaces, diagnostics);
         var model = new TrackingModel(
             HintNames.Of(symbol, declaration, "PropertyTracking"),
             frame,
-            SourceWriter.Modifiers(declaration.Modifiers) + ( isStruct ? "record struct " : isRecord ? "record " : "class " ) + declaration.Identifier.Text,
+            GeneratedFileFrame.Modifiers(declaration.Modifiers) + ( isStruct ? "record struct " : isRecord ? "record " : "class " ) + declaration.Identifier.Text,
             isStruct,
             isReadOnly,
             isRecord,
@@ -153,7 +152,7 @@ public sealed class PropertyTrackingGenerator : IIncrementalGenerator
 
         static void addNamespacesFromPropertyType(HashSet<string> namespaces, ITypeSymbol symbol)
         {
-            namespaces.Add(symbol.ContainingNamespace.GetFullMetadataName());
+            if (symbol.ContainingNamespace is { IsGlobalNamespace: false } @namespace) namespaces.Add(@namespace.ToDisplayString());
             if (symbol is not INamedTypeSymbol { IsGenericType: true, } namedTypeSymbol) return;
             foreach (var genericType in namedTypeSymbol.TypeArguments)
             {
@@ -166,14 +165,14 @@ public sealed class PropertyTrackingGenerator : IIncrementalGenerator
     private static string Render(TrackingModel model)
     {
         var (isStruct, isReadOnly, isRecord, target) = (model.IsStruct, model.IsReadOnly, model.IsRecord, model.Target);
-        var writer = new SourceWriter();
-        var opened = writer.OpenFile(model.Frame);
+        var writer = new SourceWriter(GeneratedFileFrame.EndOfLine);
+        writer.OpenFile(model.Frame);
 
         writer.Line(Helpers.CompilerGeneratedText);
         // the tracking properties' fields are in this part and the type's own in the other: no field order between them (CS0282)
         if (isStruct) writer.Line("[global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Auto)]");
         writer.Line(model.Declaration);
-        writer.OpenBlock();
+        writer.Open();
 
         // the compiler attributes go first, before an attribute a member already has (the JSON converter of a tracking property)
         foreach (var (name, assigned, converter) in model.Tracked)
@@ -191,26 +190,26 @@ public sealed class PropertyTrackingGenerator : IIncrementalGenerator
 
         writer.Line(Helpers.CompilerAttributesText);
         writer.Line("public record Changes");
-        writer.OpenBlock();
+        writer.Open();
         foreach (var property in model.Tracked) writer.Line("public bool " + property.Name + " { get; init; }");
-        writer.CloseBlock();
+        writer.Close();
         writer.Line();
 
         writer.Line(Helpers.CompilerAttributesText);
         writer.Line("public Changes GetChangedState()");
-        writer.OpenBlock();
+        writer.Open();
         writer.Line("return new Changes()");
         writer.Initializer([.. model.Tracked.Select(z => z.Name + " = " + z.Name + ".HasValue")], ";");
-        writer.CloseBlock();
+        writer.Close();
         writer.Line();
 
         writer.Line(Helpers.CompilerAttributesText);
         writer.Line("public " + target + " ApplyChanges(" + target + " state)");
-        writer.OpenBlock();
+        writer.Open();
         foreach (var property in model.Tracked)
         {
             writer.Line("if (" + property.Name + ".HasValue)");
-            writer.OpenBlock();
+            writer.Open();
             if (isRecord)
             {
                 writer.Line("state = state with");
@@ -221,18 +220,18 @@ public sealed class PropertyTrackingGenerator : IIncrementalGenerator
                 writer.Line("state." + property.Name + " = " + property.Name + "!;");
             }
 
-            writer.CloseBlock();
+            writer.Close();
             writer.Line();
         }
 
         if (!isReadOnly) writer.Line("ResetChanges();");
         writer.Line("return state;");
-        writer.CloseBlock();
+        writer.Close();
         writer.Line();
 
         writer.Line(Helpers.CompilerAttributesText);
         writer.Line("public " + model.Name + " ResetChanges()");
-        writer.OpenBlock();
+        writer.Open();
         if (isReadOnly)
         {
             writer.Line("return this with");
@@ -244,15 +243,15 @@ public sealed class PropertyTrackingGenerator : IIncrementalGenerator
             writer.Line("return this;");
         }
 
-        writer.CloseBlock();
+        writer.Close();
         writer.Line();
 
         writer.Line(Helpers.CompilerAttributesText);
         writer.Line("void global::Rocket.Surgery.LaunchPad.Foundation.IPropertyTracking<" + target + ">.ResetChanges()");
-        writer.OpenBlock();
+        writer.Open();
         // a readonly struct can't be reset in place: ResetChanges() returns the reset copy instead
         if (!isReadOnly) writer.Line("ResetChanges();");
-        writer.CloseBlock();
+        writer.Close();
         writer.Line();
 
         writer.Line(Helpers.CompilerAttributesText);
@@ -260,9 +259,9 @@ public sealed class PropertyTrackingGenerator : IIncrementalGenerator
             "public static " + model.TrackedType + " TrackChanges(" + string.Join(", ", model.CreateParameters) + ") => new " + model.CreatedType + "(" + string.Join(", ", model.ConstructorArguments) + ")"
         );
         writer.Initializer([.. model.CreateInitializer], ";");
-        writer.CloseBlock();
+        writer.Close();
 
-        writer.CloseFile(opened);
+        writer.CloseFile(model.Frame);
         return writer.ToString();
     }
 
@@ -296,6 +295,6 @@ public sealed class PropertyTrackingGenerator : IIncrementalGenerator
         return TrackingInterfaces.PropertyTrackingTarget(symbol) is not { } targetSymbol
             || !TrackingInterfaces.IsDeclaredOn(syntax, syntaxContext.SemanticModel, TrackingInterfaces.IsPropertyTracking, cancellationToken)
             ? null
-            : Read(syntax, symbol, targetSymbol);
+            : Read(syntax, symbol, targetSymbol, syntaxContext.SemanticModel.Compilation);
     }
 }

@@ -93,15 +93,9 @@ public sealed class ReceivedRequestCodeFix : CodeFixProvider
         return unused;
     }
 
-    private static bool IsPublic(INamedTypeSymbol type)
-    {
-        for (var current = type; current is { }; current = current.ContainingType)
-        {
-            if (current.DeclaredAccessibility != Accessibility.Public) return false;
-        }
-
-        return type.TypeArguments.All(a => a is not INamedTypeSymbol named || IsPublic(named));
-    }
+    private static bool IsPublic(INamedTypeSymbol type) =>
+        ContainingTypes.SelfAndAround(type).All(static z => z.DeclaredAccessibility == Accessibility.Public)
+     && type.TypeArguments.All(a => a is not INamedTypeSymbol named || IsPublic(named));
 
     /// <summary>
     ///     Fix all: one request for each event. Every event host that receives the event is reported, and one request is enough for all of them,

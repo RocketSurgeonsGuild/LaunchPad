@@ -59,16 +59,7 @@ public sealed class DomainPrimitiveGenerator : IIncrementalGenerator
             readings,
             static (production, result) =>
             {
-                foreach (var diagnostic in result.Diagnostics)
-                {
-                    var arguments = new object[diagnostic.Arguments.Length];
-                    for (var i = 0; i < arguments.Length; i++)
-                    {
-                        arguments[i] = diagnostic.Arguments[i];
-                    }
-
-                    production.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.Find(diagnostic.Id), diagnostic.ToLocation(), arguments));
-                }
+                foreach (var diagnostic in result.Diagnostics) production.ReportDiagnostic(diagnostic.ToDiagnostic());
             }
         );
     }

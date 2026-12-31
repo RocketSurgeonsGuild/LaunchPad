@@ -1,7 +1,8 @@
 using Microsoft.CodeAnalysis;
+using Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
 using Rocket.Surgery.LaunchPad.Mediators;
 
-namespace Rocket.Surgery.LaunchPad.Analyzers.Api.Core;
+namespace Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 
 /// <summary>One member of an error case, carried in the transport's error shape.</summary>
 /// <param name="Name">The C# property name.</param>
@@ -60,8 +61,7 @@ internal sealed record UnionModel(string Type, string? ValueInterface, bool Null
 /// </summary>
 /// <remarks>
 ///     <para>
-///         <see cref="TryRead" /> is the one place that knows what a union looks like, so it can follow LaunchPad's union types
-///         (RocketSurgeonsGuild/LaunchPad#3147) without touching the emitters. It follows C# 15: a type marked with
+///         This is the one place that knows what a union looks like (docs/design/union-types.md). It follows C# 15: a type marked with
 ///         <c>System.Runtime.CompilerServices.UnionAttribute</c> or implementing <c>IUnion</c> (matched by full name, as a hand-written union may
 ///         declare its own copies), whose case types are the parameter types of its public one-parameter constructors, in declaration order,
 ///         and whose current case is its <c>object? Value</c>. A native <c>union</c> declaration lowers to exactly that, and so does a
@@ -71,13 +71,17 @@ internal sealed record UnionModel(string Type, string? ValueInterface, bool Null
 ///         An error case is known by <c>[ApiError]</c> on its type or by its name; the value case is the first case that is neither, and any
 ///         other case that is neither is LPAD1028. A union whose cases are all error cases takes its first case as the value.
 ///     </para>
+///     <para>
+///         A union of one case is no choice: as a response it is a plain type (<see cref="TryRead" />), so the servers write it and the JSON
+///         context manifest lists it as it is. System.Text.Json writes the case of such a union too, which <see cref="Cases" /> has.
+///     </para>
 /// </remarks>
 internal static class UnionResults
 {
-    public const string UnionAttribute = "System.Runtime.CompilerServices.UnionAttribute";
-    public const string UnionInterface = "System.Runtime.CompilerServices.IUnion";
     public const string Failures = "global::System.Collections.Generic.IReadOnlyDictionary<string, global::Rocket.Surgery.LaunchPad.Foundation.ValidationError[]>";
-    public const string ProblemDetailsData = "Rocket.Surgery.LaunchPad.Foundation.IProblemDetailsData";
+    private const string UnionAttribute = "System.Runtime.CompilerServices.UnionAttribute";
+    private const string UnionInterface = "System.Runtime.CompilerServices.IUnion";
+    private const string ProblemDetailsData = "Rocket.Surgery.LaunchPad.Foundation.IProblemDetailsData";
     public const string Problem = "Rocket.Surgery.LaunchPad.Foundation.Problem";
 
     /// <summary>The standard problem cases a <c>Problem</c> case stands for, tested before <c>Problem</c> itself (docs/design/union-types.md 3.5).</summary>
@@ -110,42 +114,55 @@ internal static class UnionResults
     /// <summary>Endings ignored when a case name is matched: <c>RocketNotFoundError</c> is a not-found case.</summary>
     private static readonly string[] Endings = ["Error", "Exception", "Problem", "Failure", "Result"];
 
-    /// <summary>A value case that means "no value": Foundation's <c>NoContent</c>.</summary>
+    /// <summary>A response or a case that means "no value": Foundation's <c>NoContent</c>. One that may be null (<c>NoContent?</c>) is a value.</summary>
     public static bool IsUnit(ITypeSymbol type) => type.Is(KeryxMediator.UnitType);
+
+    /// <summary>Whether a response, or the value case of a union, answers with nothing. An item of a stream is always written, whatever it is.</summary>
+    public static bool AnswersNothing(MediatorRequestShape kind, ITypeSymbol value) => kind is not MediatorRequestShape.Stream && IsUnit(value);
 
     /// <summary>The words a case name can match, for the diagnostic.</summary>
     public static string Words => "NotFound, Invalid, Validation, UnprocessableEntity, Unauthorized, Forbidden, Conflict or PreconditionFailed";
 
     /// <summary>
-    ///     Reads <paramref name="type" /> as a union: its case types in declaration order, and the <c>IUnion</c> to read <c>Value</c> through
-    ///     when the union doesn't expose it publicly. False when it isn't a union or has fewer than two cases.
+    ///     The case types of a union in declaration order, however many there are, or null when the type isn't a union. That of a
+    ///     <c>Nullable&lt;U&gt;</c> is <c>U</c>.
+    /// </summary>
+    public static IReadOnlyList<ITypeSymbol>? Cases(ITypeSymbol? type) => Find(type) is { } union ? Cases(union) : null;
+
+    /// <summary>
+    ///     Reads <paramref name="type" /> as a union response: its case types in declaration order, and the <c>IUnion</c> to read <c>Value</c>
+    ///     through when the union doesn't expose it publicly. False when it isn't a union or has fewer than two cases.
     /// </summary>
     public static bool TryRead(ITypeSymbol? type, out INamedTypeSymbol union, out IReadOnlyList<ITypeSymbol> cases, out string? valueInterface)
     {
-        union = null!;
-        cases = [];
+        union = Find(type)!;
+        cases = union is null ? [] : Cases(union);
         valueInterface = null;
-        if (type is not INamedTypeSymbol named) return false;
-        // Nullable<U> of a struct union: the union is U.
-        if (named.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T && named.TypeArguments[0] is INamedTypeSymbol inner) named = inner;
-        // #3147's contract (docs/design/union-types.md, section 4, rule 1): the attribute or IUnion, by full name. Both are needed: Roslyn
-        // doesn't surface [Union] through GetAttributes() on a native `union` declaration or on a union read from metadata, and a hand-written
-        // union may carry the attribute without implementing IUnion.
-        if (!named.GetAttributes().Any(a => a.AttributeClass.Is(UnionAttribute)) && !named.AllInterfaces.Any(i => i.Is(UnionInterface))) return false;
-
-        // Not IsImplicitlyDeclared: the case constructors of a native `union` declaration are, while it is in source.
-        cases = named.InstanceConstructors
-                     .Where(c => c is { DeclaredAccessibility: Accessibility.Public, Parameters.Length: 1, IsGenericMethod: false })
-                     .Where(c => c.Parameters[0].RefKind is RefKind.None or RefKind.In)
-                     .Select(c => c.Parameters[0].Type)
-                     .ToArray();
         if (cases.Count < 2) return false;
 
-        union = named;
-        var publicValue = named.GetMembers("Value").OfType<IPropertySymbol>().Any(p => p is { IsStatic: false, DeclaredAccessibility: Accessibility.Public, GetMethod: { } });
-        valueInterface = publicValue ? null : named.AllInterfaces.FirstOrDefault(i => i.Is(UnionInterface))?.FullyQualified();
+        var publicValue = union!.GetMembers("Value").OfType<IPropertySymbol>().Any(p => p is { IsStatic: false, DeclaredAccessibility: Accessibility.Public, GetMethod: { } });
+        valueInterface = publicValue ? null : union.AllInterfaces.FirstOrDefault(i => i.Is(UnionInterface))?.FullyQualified();
         return true;
     }
+
+    // The attribute or IUnion, by full name (docs/design/union-types.md, section 4, rule 1). Both are needed: Roslyn doesn't surface [Union]
+    // through GetAttributes() on a native `union` declaration or on a union read from metadata, and a hand-written union may carry the attribute
+    // without implementing IUnion.
+    private static INamedTypeSymbol? Find(ITypeSymbol? type)
+    {
+        if (type is not INamedTypeSymbol named) return null;
+        // Nullable<U> of a struct union: the union is U.
+        if (named.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T && named.TypeArguments[0] is INamedTypeSymbol inner) named = inner;
+        return named.GetAttributes().Any(a => a.AttributeClass.Is(UnionAttribute)) || named.AllInterfaces.Any(i => i.Is(UnionInterface)) ? named : null;
+    }
+
+    // Not IsImplicitlyDeclared: the case constructors of a native `union` declaration are, while it is in source.
+    private static ITypeSymbol[] Cases(INamedTypeSymbol union) =>
+    [
+        .. union.InstanceConstructors
+                .Where(c => c is { DeclaredAccessibility: Accessibility.Public, Parameters: [{ RefKind: RefKind.None or RefKind.In }] })
+                .Select(c => c.Parameters[0].Type),
+    ];
 
     /// <summary>
     ///     The value case of a union: the first case that isn't an error case (#3147's contract: an error case is known by its type, its name or
@@ -197,6 +214,12 @@ internal static class UnionResults
 
     /// <summary>Whether an error case carries problem data: it implements <c>Rocket.Surgery.LaunchPad.Foundation.IProblemDetailsData</c>.</summary>
     public static bool IsProblemData(ITypeSymbol errorCase) => errorCase.AllInterfaces.Any(i => i.Is(ProblemDetailsData));
+
+    /// <summary>
+    ///     Whether an error case is written as problem details and nothing else, by every transport: LaunchPad's standard problems. The value case
+    ///     of a union is written as it is, whatever it implements.
+    /// </summary>
+    public static bool IsProblem(ITypeSymbol errorCase) => errorCase.Is(Problem) || IsProblemData(errorCase);
 
     /// <summary>
     ///     The cases an error case stands for: <c>Problem</c> is each standard problem case its assembly declares, then itself, so the server tells
@@ -259,7 +282,7 @@ internal static class UnionResults
             .Select(
                  p => new UnionMemberModel(
                      p.Name,
-                     Naming.CamelCase(p.Name),
+                     Identifiers.CamelCase(p.Name),
                      p.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified(),
                      documentation is null ? null : Documentation.Summary(p, documentation),
                      p.Type.AllInterfaces.Any(static z => z.FullyQualified() == Failures) || p.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified() == Failures

@@ -145,23 +145,4 @@ internal static class Diagnostics
         true,
         "A schema's pattern is an ECMA-262 (JavaScript) expression. The rule is checked, but no document can say so: write it with what both have, or pass a [GeneratedRegex] to Matches, which no document states."
     );
-
-    public static DiagnosticDescriptor? Find(string id) => id switch
-    {
-        "LPAD1045" => Api.Core.ApiDiagnostics.ValidatedRequestWithoutCase,
-        "LPAD3101" => GenericType,
-        "LPAD3102" => NotAccessible,
-        "LPAD3103" => RuleDoesNotApply,
-        "LPAD3104" => UnsupportedDataAnnotation,
-        "LPAD3105" => InvalidArgument,
-        "LPAD3106" => NestedNotValidatable,
-        "LPAD3107" => StatementNotAllowed,
-        "LPAD3108" => CallNotUnderstood,
-        "LPAD3109" => MustBePartial,
-        "LPAD3110" => TargetNotSupported,
-        "LPAD3111" => ConstantRequired,
-        "LPAD3112" => RulesNotCarried,
-        "LPAD3113" => PatternNotPublished,
-        _ => null,
-    };
 }

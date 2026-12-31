@@ -110,6 +110,45 @@ public class OpenApiGeneratorTests() : GeneratorTest()
         await Verify(result).UseParameters(host);
     }
 
+    // System.Text.Json writes every capital a name starts with in lower case (url), and the document lists the property by that name.
+    [Test]
+    public async Task Should_Describe_A_Property_By_The_Name_It_Has_In_Json()
+    {
+        const string contract = """
+            using Keryx;
+            namespace Sample.Contracts;
+
+            public sealed record PageModel(string URL);
+
+            public static class CreatePage
+            {
+                public sealed record Request(string URL) : IRequest<PageModel>;
+            }
+            """;
+        const string documentation = """
+            <?xml version="1.0"?>
+            <doc>
+                <assembly><name>Contracts</name></assembly>
+                <members>
+                    <member name="P:Sample.Contracts.PageModel.URL"><summary>Where the page is.</summary></member>
+                    <member name="P:Sample.Contracts.CreatePage.Request.URL"><summary>Where the page will be.</summary></member>
+                </members>
+            </doc>
+            """;
+        var result = await Server(await CompileContracts(contract))
+                          .AddReferences(typeof(Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext).Assembly, typeof(Microsoft.OpenApi.OpenApiOperation).Assembly)
+                          .AddAdditionalText("Contracts.xml", documentation)
+                          .AddOption("Contracts.xml", "build_metadata.AdditionalFiles.LaunchPadApiDocumentation", "true")
+                          .AddSources("using Rocket.Surgery.LaunchPad.Api;\nusing Sample.Contracts;\n[Operation<CreatePage.Request>]\npublic static partial class PagesEndpoints;")
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        var written = string.Concat(result.Results.Values.SelectMany(z => z.SyntaxTrees).Select(z => z.ToString()));
+        await written.Should().Contain("{ \"url\", \"Where the page is.\" }");
+        await written.Should().Contain("{ \"url\", \"Where the page will be.\" }");
+        await written.Should().NotContain("uRL");
+    }
+
     // A body with rules (ScheduleLaunch: route id, body window/crew/contact) and a query string with rules (GetLaunchPlan); a warning and
     // a comparison with another member are left out.
     // The pattern of Window is published as ECMA-262 says it, and that of Site, which it can't say, is left out.

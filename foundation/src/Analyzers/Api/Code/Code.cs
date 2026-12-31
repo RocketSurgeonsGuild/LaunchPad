@@ -237,12 +237,6 @@ internal sealed class CodeVarPattern(string name) : CodePattern
     public string Name { get; } = name;
 }
 
-/// <summary><c>{ } name</c>.</summary>
-internal sealed class CodeEmptyPropertyPattern(string name) : CodePattern
-{
-    public string Name { get; } = name;
-}
-
 /// <summary><c>Expression is Pattern</c>.</summary>
 internal sealed class CodeIsPattern(CodeExpression expression, CodePattern pattern) : CodeExpression
 {
@@ -271,16 +265,15 @@ internal sealed class CodeExpressionStatement(CodeExpression expression) : CodeS
     public CodeExpression Expression { get; } = expression;
 }
 
-/// <summary><c>[using] Type name = value;</c>, with <c>var</c> as the type where it is inferred.</summary>
-internal sealed class CodeLocalDeclaration(CodeType type, string name, CodeExpression value, bool isUsing) : CodeStatement
+/// <summary><c>Type name = value;</c>, with <c>var</c> as the type where it is inferred.</summary>
+internal sealed class CodeLocalDeclaration(CodeType type, string name, CodeExpression value) : CodeStatement
 {
     public CodeType Type { get; } = type;
     public string Name { get; } = name;
     public CodeExpression Value { get; } = value;
-    public bool IsUsing { get; } = isUsing;
 }
 
-/// <summary><c>return value;</c>, <c>throw value;</c>, <c>yield return value;</c>, <c>break;</c> or <c>continue;</c>.</summary>
+/// <summary><c>return value;</c>, <c>throw value;</c>, <c>yield return value;</c> or <c>continue;</c>.</summary>
 internal sealed class CodeKeywordStatement(string keyword, CodeExpression? value) : CodeStatement
 {
     public string Keyword { get; } = keyword;

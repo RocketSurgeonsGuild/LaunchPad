@@ -28,10 +28,12 @@
     </ItemGroup>
     <ItemGroup>
         <!-- Keryx by name: the one description of its requests and sender. -->
-        <Compile Include="../Shared/HintNames.cs" Link="HintNames.cs" />
         <Compile Include="../Shared/KeryxMediator.cs" Link="Api/Core/KeryxMediator.cs" />
         <!-- What a regular expression says in a schema, shared with Rocket.Surgery.LaunchPad.Primitives.Analyzers. -->
         <Compile Include="../Shared/Patterns/*.cs" LinkBase="Patterns" />
+        <!-- The basics of all generators: values that compare, diagnostics, names, containing types, the types of an assembly and the text writer. -->
+        <Compile Include="../Shared/Generation/*.cs" LinkBase="Generation" />
+        <Using Include="Rocket.Surgery.LaunchPad.Generation" />
         <!-- The TypeInfoPropertyName the LPAD1030 code fix writes, shared with the JSON context Rocket.Surgery.LaunchPad.Foundation.Tasks writes. -->
         <Compile Include="../Shared/JsonTypeInfoPropertyName.cs" Link="Api/CodeFixes/JsonTypeInfoPropertyName.cs" />
     </ItemGroup>

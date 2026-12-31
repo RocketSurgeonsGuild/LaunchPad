@@ -266,46 +266,10 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
         foreach (var assembly in compilation.SourceModule.ReferencedAssemblySymbols)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (assembly.Name != library && !References(assembly, library)) continue;
-            foreach (var type in Types(assembly.GlobalNamespace, cancellationToken))
+            if (assembly.Name != library && !assembly.References(library)) continue;
+            foreach (var type in AssemblyTypes.Of(assembly, cancellationToken))
             {
                 yield return type;
-            }
-        }
-    }
-
-    private static bool References(IAssemblySymbol assembly, string library)
-    {
-        foreach (var module in assembly.Modules)
-        {
-            foreach (var reference in module.ReferencedAssemblies)
-            {
-                if (reference.Name == library) return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static IEnumerable<INamedTypeSymbol> Types(INamespaceOrTypeSymbol container, CancellationToken cancellationToken)
-    {
-        foreach (var member in container.GetMembers())
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (member is INamespaceSymbol @namespace)
-            {
-                foreach (var type in Types(@namespace, cancellationToken))
-                {
-                    yield return type;
-                }
-            }
-            else if (member is INamedTypeSymbol type)
-            {
-                yield return type;
-                foreach (var nested in Types(type, cancellationToken))
-                {
-                    yield return nested;
-                }
             }
         }
     }
