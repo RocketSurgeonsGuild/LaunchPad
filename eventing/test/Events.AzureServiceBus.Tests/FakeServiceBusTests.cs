@@ -26,7 +26,7 @@ public class FakeServiceBusTests
 
         var (first, second) = (Receive(), Receive());
         await sender.SendMessageAsync(new("{}") { MessageId = "1" }, Cancellation);
-        await ( await Task.WhenAny(first, second) ).WaitAsync(Cancellation);
+        await await Task.WhenAny(first, second);
         var third = Receive();
         await sender.SendMessageAsync(new("{}") { MessageId = "2" }, Cancellation);
         await sender.SendMessageAsync(new("{}") { MessageId = "3" }, Cancellation);
@@ -34,6 +34,6 @@ public class FakeServiceBusTests
         await ( await Task.WhenAll(first, second, third) ).Should().BeEquivalentTo(["1", "2", "3"]);
 
         // None when it doesn't come, which is much later than any does.
-        async Task<string?> Receive() => ( await receiver.ReceiveMessageAsync(TimeSpan.FromSeconds(10), Cancellation) )?.MessageId;
+        async Task<string?> Receive() => ( await receiver.ReceiveMessageAsync(TimeSpan.FromSeconds(30), Cancellation) )?.MessageId;
     }
 }

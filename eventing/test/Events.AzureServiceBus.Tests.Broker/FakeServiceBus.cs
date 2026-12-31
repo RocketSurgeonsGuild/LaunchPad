@@ -261,7 +261,7 @@ public sealed class FakeServiceBus : IDisposable
         public async Task SendAsync(IList<ByteBuffer> bufferList, int listSize)
         {
             foreach (var buffer in bufferList) await stream.WriteAsync(buffer.Buffer.AsMemory(buffer.Offset, buffer.Length));
-            // Not a delay: AMQPNetLite doesn't wait for this method, only for the thread that calls it.
+            // Not a delay: AMQPNetLite's session doesn't wait for this method to end, only for the thread that calls it.
             if (owner.WriteLasts > TimeSpan.Zero) Thread.Sleep(owner.WriteLasts);
         }
 
@@ -279,7 +279,7 @@ public sealed class FakeServiceBus : IDisposable
 
         // The Azure client says in each flow that its session takes any number of transfers (an incoming-window of uint.MaxValue). AMQPNetLite
         // adds the ID of the next transfer the client expects, takes off that of the next one it sends itself, and counts a transfer as sent
-        // only after it was written. When the client's answer to a transfer is read before that, the sum is one more than a uint holds: a
+        // only after it was written. When the client's next flow is read before that, the sum is one more than a uint holds: a
         // window of 0, with which the session writes no other delivery until the next flow, and a client that waits for messages sends none.
         // Half as many is still more than there ever are. The fields are those of a flow in the AMQP specification, 2.7.4.
         private static void LimitWindow(Span<byte> frame)
