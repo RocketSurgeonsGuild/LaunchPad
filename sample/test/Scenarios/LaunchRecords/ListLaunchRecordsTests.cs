@@ -6,6 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Sample.Core;
 using Sample.Core.Domain;
 
+using RocketType = Sample.Core.Domain.RocketType;
+
 namespace Sample.Scenarios.LaunchRecords;
 
 /// <summary>The launch records one page at a time: each page links the pages around it with an RFC 8288 Link header.</summary>
@@ -29,7 +31,7 @@ public class ListLaunchRecordsTests : WebAppFixtureTest
 
         var page = await Client.ListLaunchRecords(HttpRocketType.FalconHeavy, null, null);
 
-        var heavy = records.Where(static record => record.Rocket.Type == Core.Domain.RocketType.FalconHeavy).Select(static record => record.Id.Value).ToArray();
+        var heavy = records.Where(static record => record.Rocket.Type == RocketType.FalconHeavy).Select(static record => record.Id.Value).ToArray();
         await heavy.Length.Should().BeBetween(1, 9);
         await page.Items.Select(static record => record.Id).Should().BeEquivalentTo(heavy);
     }
