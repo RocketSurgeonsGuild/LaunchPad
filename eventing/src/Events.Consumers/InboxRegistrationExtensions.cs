@@ -30,6 +30,7 @@ public static class InboxRegistrationExtensions
         if (services.Any(service => !service.IsKeyedService && service.ImplementationInstance is InboxName existing && existing.Name == inbox)) return false;
 
         services.AddLogging();
+        services.TryAddSingleton(TimeProvider.System);
         services.AddOptions<InboxOptions>();
         services.AddSingleton(new InboxName(inbox));
         services.AddSingleton<IInboxCleaner>(provider => new InboxCleaner(inbox, store(provider), provider.GetRequiredService<IOptions<InboxOptions>>().Value));

@@ -3,39 +3,11 @@ using System.Text;
 namespace Hosting.Tests.Scaffolding;
 
 /// <summary>
-///     The host models a throwaway project can be, declared the way the samples declare them (the declaration the Dovetail documentation
-///     shows for a project that does not use <c>Joinery.Dovetail.Sdk</c>; RocketSurgeonsGuild/LaunchPad#3072 replaces it with SDK detection).
-/// </summary>
-public enum HostModel
-{
-    /// <summary>
-    ///     No host: a library, which has nothing to configure.
-    /// </summary>
-    None,
-
-    /// <summary>
-    ///     The generic host, <c>Microsoft.Extensions.Hosting</c> (<c>HostApplication</c>).
-    /// </summary>
-    GenericHost,
-
-    /// <summary>
-    ///     ASP.NET Core (<c>WebApplication</c>).
-    /// </summary>
-    AspNetCore,
-
-    /// <summary>
-    ///     Blazor WebAssembly (<c>WebAssembly</c>).
-    /// </summary>
-    WebAssembly,
-}
-
-/// <summary>
-///     A csproj written for a throwaway project.
+///     A csproj written for a throwaway project. It declares its host model the way the Dovetail documentation shows for a project that does not
+///     use <c>Joinery.Dovetail.Sdk</c>.
 /// </summary>
 internal sealed class AppProject
 {
-    public const string HealthChecks = "Microsoft.Extensions.Diagnostics.HealthChecks";
-
     public const string DovetailSerilog = "Joinery.Dovetail.Serilog";
 
     public const string BrowserConsole = "Serilog.Sinks.BrowserConsole";
@@ -45,8 +17,6 @@ internal sealed class AppProject
     public const string HostingAbstractions = "Microsoft.Extensions.Hosting.Abstractions";
 
     public const string BannedApiAnalyzers = "Microsoft.CodeAnalysis.BannedApiAnalyzers";
-
-    private const string RootNamespace = "Throwaway";
 
     private AppProject(HostModel host, bool versioned)
     {
@@ -137,38 +107,9 @@ internal sealed class AppProject
     /// </summary>
     public string Program
     {
-        get =>
-        field ?? _host switch
-        {
-            // The generated ConfigureDovetail entry point builds the host with the joints Dovetail discovered; whether the health checks
-            // are among them is what the application reports. It looks the type up by name, as the application may not reference it.
-            HostModel.GenericHost => """
-                using Throwaway;
-
-                var host = await Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder(args).ConfigureDovetail();
-                System.Console.WriteLine($"HealthChecks:{Registered(host.Services)}");
-                """ + RegisteredFunction,
-            HostModel.AspNetCore => """
-                using Throwaway;
-
-                var app = await Microsoft.AspNetCore.Builder.WebApplication.CreateBuilder(args).ConfigureDovetail();
-                System.Console.WriteLine($"HealthChecks:{Registered(app.Services)}");
-                """ + RegisteredFunction,
-            // a library has nothing to run
-            HostModel.None => "public static class Library;",
-            // a WebAssembly host cannot run on the machine the tests do, so its application is only built
-            HostModel.WebAssembly => """System.Console.WriteLine("hello");""",
-            _ => throw new ArgumentOutOfRangeException(nameof(_host), _host, null),
-        }; private set;
+        get => field ?? HostPrograms.Of(_host);
+        private set;
     }
-
-    private const string RegisteredFunction = """
-
-
-        static bool Registered(System.IServiceProvider services) =>
-            System.Type.GetType("Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckService, Microsoft.Extensions.Diagnostics.HealthChecks") is { } service
-         && services.GetService(service) is not null;
-        """;
 
     /// <summary>
     ///     Writes the csproj.
@@ -182,7 +123,7 @@ internal sealed class AppProject
         xml.AppendLine("  <PropertyGroup>");
         xml.AppendLine($"    <TargetFramework>{targetFramework}</TargetFramework>");
         // the namespace of the generated ConfigureDovetail entry points, which Program.cs imports
-        xml.AppendLine($"    <RootNamespace>{RootNamespace}</RootNamespace>");
+        xml.AppendLine($"    <RootNamespace>{HostPrograms.RootNamespace}</RootNamespace>");
         if (_host != HostModel.None) xml.AppendLine("    <OutputType>Exe</OutputType>");
         foreach (var (name, value) in _properties)
         {

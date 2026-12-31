@@ -88,7 +88,7 @@ public class SdkValidationTests(string targetFramework)
 
         var application = ProjectCreator
                          .Templates.SdkCsproj(sdk: "Microsoft.NET.Sdk", targetFramework: targetFramework, outputType: "Exe")
-                         .Property("RootNamespace", HostModelShape.RootNamespace)
+                         .Property("RootNamespace", HostPrograms.RootNamespace)
                          .ItemProjectReference("../contracts/contracts.csproj")
                          .ItemPackageReference(Foundation, packed.Version)
                          .ItemPackageReference(DependencyInjection, Repository.PackageVersion(DependencyInjection, targetFramework));

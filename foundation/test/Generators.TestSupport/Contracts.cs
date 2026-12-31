@@ -5,7 +5,7 @@ namespace Generators.TestSupport;
 /// </summary>
 public static class Contracts
 {
-    public static string For(Mediator mediator) =>
+    public static string Source =>
         Shared("using Keryx;", "IRequest<RocketModel?>", "IStreamRequest<RocketModel>", "IRequest<Response>", "IRequest<RocketModel>", "IRequest", "readonly record struct");
 
     private static string Shared(string usings, string get, string list, string create, string edit, string delete, string kind) => $$"""

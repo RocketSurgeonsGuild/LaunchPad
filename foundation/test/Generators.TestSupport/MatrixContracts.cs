@@ -14,7 +14,7 @@ public static class MatrixContracts
         None,
     }
 
-    public static string For(Mediator mediator, bool dataContracts)
+    public static string For(bool dataContracts)
     {
         string DataContract() => dataContracts ? "[global::System.Runtime.Serialization.DataContract] " : "";
 

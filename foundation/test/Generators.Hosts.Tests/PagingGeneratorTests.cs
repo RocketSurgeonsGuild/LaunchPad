@@ -54,8 +54,8 @@ public class PagingGeneratorTests() : GeneratorTest()
     [Arguments(HostCase.Controller)]
     public async Task Should_Link_The_Pages_Of_A_Paged_Response(HostCase host)
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts, typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
-        var builder = host == HostCase.Controller ? Controllers(Mediator.Keryx, contracts) : Server(Mediator.Keryx, contracts);
+        var contracts = await CompileContracts(Contracts, typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
+        var builder = host == HostCase.Controller ? Controllers(contracts) : Server(contracts);
         var result = await builder.AddReferences(typeof(Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext).Assembly, typeof(Microsoft.OpenApi.OpenApiOperation).Assembly)
                                   .AddSources(
                                        $$"""
@@ -98,8 +98,8 @@ public class PagingGeneratorTests() : GeneratorTest()
     [Arguments(HostCase.GraphQLMutation)]
     public async Task Should_Carry_The_Page_As_It_Is(HostCase host)
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts, typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
-        var result = await ( host == HostCase.GrpcService ? GrpcServer(Mediator.Keryx, contracts) : GraphQLServer(Mediator.Keryx, contracts) )
+        var contracts = await CompileContracts(Contracts, typeof(System.Runtime.Serialization.DataContractAttribute).Assembly);
+        var result = await ( host == HostCase.GrpcService ? GrpcServer(contracts) : GraphQLServer(contracts) )
                           .AddSources(
                                host == HostCase.GrpcService
                                    ? """

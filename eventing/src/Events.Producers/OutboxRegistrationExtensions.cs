@@ -40,6 +40,7 @@ public static class OutboxRegistrationExtensions
                 provider,
                 provider.GetServices<OutboxRegistration>(),
                 provider.GetRequiredService<IOptions<OutboxOptions>>().Value,
+                provider.GetRequiredService<TimeProvider>(),
                 provider.GetRequiredService<ILogger<OutboxSender>>()
             )
         );

@@ -13,6 +13,10 @@
         <ProjectReference Include="..\..\src\Validation.HotChocolate\Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj" />
     </ItemGroup>
     <ItemGroup>
+        <Compile Include="$(SharedTests)JointContext.cs" LinkBase="Shared" />
+        <Using Include="Rocket.Surgery.LaunchPad.Testing" />
+    </ItemGroup>
+    <ItemGroup>
         <!-- ConfigureDovetail on the WebApplicationBuilder, as an ASP.NET Core application gets it -->
         <DovetailHost
             Include="WebApplication"

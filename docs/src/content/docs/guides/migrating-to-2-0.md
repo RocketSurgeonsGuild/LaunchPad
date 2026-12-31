@@ -261,6 +261,11 @@ Refusals change in two ways:
 Both now also name the case a union response has for them, `Unauthorized` or `Forbidden`, as `case` in the problem details, the gRPC
 trailers and the GraphQL extensions.
 
+The gRPC trailers of these exceptions change too. Their details were one text trailer for each of `title`, `link`, `instance`, `message` and the
+exception's properties. Now they are one binary trailer, `problem-details-bin`, with all of them as JSON, where `link` is `type` and `message` is
+`detail`. A client that reads the old trailers has to read that one. LaunchPad's gRPC interceptors now work on the server only, so a client that
+calls another service gets that service's `RpcException` as it is.
+
 A **GraphQL error** has a message and a code from LaunchPad only for LaunchPad's own exceptions and those that implement
 `IProblemDetailsData`, which have the code `UNKNOWN`. Any other exception a field throws is HotChocolate's to describe: the error says
 `Unexpected Execution Error` and has no code, and `IncludeExceptionDetails` adds the exception's message and stack trace. To tell a client more, answer an error case or throw one of
@@ -444,6 +449,18 @@ OpenTelemetry instrumentation or exporter, and the Joint that turns it on is wri
 - An `ISerilogConvention` becomes an `ISerilogJoint` (`Joinery.Dovetail.Serilog`).
 - Request logging is `app.UseLaunchPadRequestLogging()`. Its events have no `QueryString` property unless
   `LaunchPad:RequestLogging:IncludeQueryString` is `true`: see [Request logging](../#request-logging).
+- `Serilog.Enrichers.Span` adds the baggage of the activity only where `LaunchPadLoggingOptions.IncludeActivityBaggage` is `true`: see
+  [the Hosting templates](../../concepts/templates/#the-hosting-templates).
+
+## Health checks and HTTP clients have safer defaults
+
+- The health report has the exceptions of failed checks only in Development and on the health port. Set
+  `LaunchPad:HealthChecks:IncludeExceptions` to `true` to have them everywhere. See
+  [The health report](../health-checks/#the-health-report).
+- A health check path that isn't one stops the application when it starts: an empty one, `/`, or one without a slash in front or with one at the end.
+- An `HttpClient` sends a POST, PUT, PATCH or DELETE once, and so a gRPC call. Call `RetryUnsafeMethods()` on a client whose server handles a
+  repeated request once. See [HTTP clients](../#http-clients).
+- `null` equals an `Assigned<T>` with nothing assigned, from both sides. Comparing one to `null` with `==` threw before.
 
 ## Console applications use the console SDK
 

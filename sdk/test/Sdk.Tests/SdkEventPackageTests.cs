@@ -233,7 +233,7 @@ public class SdkEventPackageTests(string targetFramework)
         await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "Program.cs"), ByHandApp, Cancellation);
 
         await tree.Build("app", Cancellation);
-        var output = await tree.Run("app", Cancellation, "print");
+        var output = await tree.Run("app", "print", Cancellation);
 
         await Directory.GetFiles(Path.Combine(tree.Directory, "app", "documents")).Select(Path.GetFileName).Should().BeEquivalentTo(["app.json"]);
         await output.Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
@@ -348,7 +348,7 @@ public class SdkEventPackageTests(string targetFramework)
         await tree.Build("listener", Cancellation);
         using var broker = new FakeServiceBus();
 
-        var running = tree.Run("listener", Cancellation, $"\"{broker.ConnectionString}\" \"{broker.AdministrationConnectionString}\"");
+        var running = tree.Run("listener", $"\"{broker.ConnectionString}\" \"{broker.AdministrationConnectionString}\"", Cancellation);
         while (broker.Created.Count < 2 && !running.IsCompleted) await Task.Delay(50, Cancellation);
         await using (var client = new ServiceBusClient(broker.ConnectionString))
         {
@@ -452,7 +452,7 @@ public class SdkEventPackageTests(string targetFramework)
     public async Task Should_Ask_For_Exactly_Its_Own_Version_Of_The_Shared_Package(string package, string shared)
     {
         var packed = await PackedSdk.Pack();
-        await using var archive = await ZipFile.OpenReadAsync(Path.Combine(packed.Feed, $"{package}.{packed.Version}.nupkg"), Cancellation);
+        await using var archive = await ZipFile.OpenReadAsync(Path.Combine(packed.Feed.Folder, $"{package}.{packed.Version}.nupkg"), Cancellation);
         await using var nuspec = await archive.Entries.Single(z => z.FullName.EndsWith(".nuspec", StringComparison.Ordinal)).OpenAsync(Cancellation);
         var dependencies = ( await XDocument.LoadAsync(nuspec, LoadOptions.None, Cancellation) ).Descendants().Where(z => z.Name.LocalName == "dependency").ToArray();
 

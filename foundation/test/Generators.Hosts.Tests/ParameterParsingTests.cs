@@ -24,8 +24,8 @@ public class ParameterParsingTests() : GeneratorTest()
     [MethodDataSource(nameof(Types))]
     public async Task Should_Compile_A_Minimal_Api_Parameter(string type)
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Source(type));
-        var result = await Server(Mediator.Keryx, contracts).AddSources(Host(type, "public static partial class FindEndpoints;")).Build().GenerateAsync(TestContext.CancellationToken);
+        var contracts = await CompileContracts(Source(type));
+        var result = await Server(contracts).AddSources(Host(type, "public static partial class FindEndpoints;")).Build().GenerateAsync(TestContext.CancellationToken);
 
         await result.Results.Values.SelectMany(r => r.Diagnostics).Should().BeEmpty();
     }
@@ -34,8 +34,8 @@ public class ParameterParsingTests() : GeneratorTest()
     [MethodDataSource(nameof(Types))]
     public async Task Should_Compile_A_Controller_Parameter(string type)
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Source(type));
-        var result = await Controllers(Mediator.Keryx, contracts).AddSources(Host(type, "public partial class FindController;")).Build().GenerateAsync(TestContext.CancellationToken);
+        var contracts = await CompileContracts(Source(type));
+        var result = await Controllers(contracts).AddSources(Host(type, "public partial class FindController;")).Build().GenerateAsync(TestContext.CancellationToken);
 
         await result.Results.Values.SelectMany(r => r.Diagnostics).Should().BeEmpty();
     }
@@ -43,8 +43,8 @@ public class ParameterParsingTests() : GeneratorTest()
     [Test]
     public async Task Should_Parse_An_Explicit_Implementation_Through_The_Interface()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Source("bool"));
-        var result = await Server(Mediator.Keryx, contracts).AddSources(Host("bool", "public static partial class FindEndpoints;")).Build().GenerateAsync(TestContext.CancellationToken);
+        var contracts = await CompileContracts(Source("bool"));
+        var result = await Server(contracts).AddSources(Host("bool", "public static partial class FindEndpoints;")).Build().GenerateAsync(TestContext.CancellationToken);
 
         await Verify(result);
     }
