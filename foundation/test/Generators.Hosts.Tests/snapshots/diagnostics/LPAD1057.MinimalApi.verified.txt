@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (8,5)-(8,94),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1057,
       MessageFormat: {0} sets {1} on {2}, {3}; keep one of them, as AllowAnonymous turns every other authorization setting off,
       Message: GetRocket sets Policy and Roles on RocketsEndpoints, together with AllowAnonymous; keep one of them, as AllowAnonymous turns every other authorization setting off,
       Category: LaunchPad.Api

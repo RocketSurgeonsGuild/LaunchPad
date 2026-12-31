@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (6,5)-(6,59),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1060,
       MessageFormat: {0} {1}, but its request has the access rule [{2}]; remove what allows anonymous callers, or replace the rules of the request with [AllowAnonymousRequest],
       Message: CreateRocket sets AllowAnonymous on RocketsController, but its request has the access rule [RequireScope("rockets:write")]; remove what allows anonymous callers, or replace the rules of the request with [AllowAnonymousRequest],
       Category: LaunchPad.Api
@@ -16,6 +17,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (6,62)-(6,92),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1060,
       MessageFormat: {0} {1}, but its request has the access rule [{2}]; remove what allows anonymous callers, or replace the rules of the request with [AllowAnonymousRequest],
       Message: ListRockets is on RocketsController, whose class has or inherits [AllowAnonymous], but its request has the access rule [RequireAnyScope("rockets:read", "rockets:admin")]; remove what allows anonymous callers, or replace the rules of the request with [AllowAnonymousRequest],
       Category: LaunchPad.Api

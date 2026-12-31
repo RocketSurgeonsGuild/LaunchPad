@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (8,5)-(8,36),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1009,
       MessageFormat: The GraphQL field '{0}' is declared twice on {1},
       Message: The GraphQL field 'createRocket' is declared twice on FleetMutations and RocketsMutations,
       Category: LaunchPad.Api

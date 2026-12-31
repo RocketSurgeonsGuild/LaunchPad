@@ -25,7 +25,8 @@ internal static class AnalyzerDiagnostics
         DeclarationCategory,
         DiagnosticSeverity.Error,
         true,
-        "The generator writes the rest of a domain primitive (Value, Create, TryCreate, conversions, JSON) into another part of the type, inside a partial declaration of each type that contains it."
+        "The generator writes the rest of a domain primitive (Value, Create, TryCreate, conversions, JSON) into another part of the type, inside a partial declaration of each type that contains it.",
+        helpLinkUri: HelpLinks.Of("LPAD2001")
     );
 
     public static readonly DiagnosticDescriptor StructMustBeReadOnly = new(
@@ -35,7 +36,8 @@ internal static class AnalyzerDiagnostics
         DeclarationCategory,
         DiagnosticSeverity.Error,
         true,
-        "A domain primitive is immutable: a record struct one is declared 'readonly partial record struct'."
+        "A domain primitive is immutable: a record struct one is declared 'readonly partial record struct'.",
+        helpLinkUri: HelpLinks.Of("LPAD2002")
     );
 
     public static readonly DiagnosticDescriptor MustBeRecord = new(
@@ -45,7 +47,8 @@ internal static class AnalyzerDiagnostics
         DeclarationCategory,
         DiagnosticSeverity.Error,
         true,
-        "A domain primitive gets its value equality from being a record: a record struct or a record class. A smart enum is a 'closed partial class', each of whose members is a class the generator writes, which derives from it, or a 'readonly partial record struct', whose members are values of it; in either form its members can carry data. It is never a record class."
+        "A domain primitive gets its value equality from being a record: a record struct or a record class. A smart enum is a 'closed partial class', each of whose members is a class the generator writes, which derives from it, or a 'readonly partial record struct', whose members are values of it; in either form its members can carry data. It is never a record class.",
+        helpLinkUri: HelpLinks.Of("LPAD2003")
     );
 
     public static readonly DiagnosticDescriptor InvalidRegex = new(
@@ -55,7 +58,8 @@ internal static class AnalyzerDiagnostics
         DeclarationCategory,
         DiagnosticSeverity.Error,
         true,
-        "The pattern of [Regex] is compiled into the domain primitive, so it must be a valid .NET regular expression."
+        "The pattern of [Regex] is compiled into the domain primitive, so it must be a valid .NET regular expression.",
+        helpLinkUri: HelpLinks.Of("LPAD2004")
     );
 
     public static readonly DiagnosticDescriptor ConflictingNormalization = new(
@@ -65,7 +69,8 @@ internal static class AnalyzerDiagnostics
         DeclarationCategory,
         DiagnosticSeverity.Error,
         true,
-        "A value can be made lower case or upper case, not both: remove one of the two normalizations."
+        "A value can be made lower case or upper case, not both: remove one of the two normalizations.",
+        helpLinkUri: HelpLinks.Of("LPAD2005")
     );
 
     public static readonly DiagnosticDescriptor InvalidBounds = new(
@@ -75,7 +80,8 @@ internal static class AnalyzerDiagnostics
         DeclarationCategory,
         DiagnosticSeverity.Error,
         true,
-        "The minimum of a length or a range must not be greater than its maximum."
+        "The minimum of a length or a range must not be greater than its maximum.",
+        helpLinkUri: HelpLinks.Of("LPAD2006")
     );
 
     public static readonly DiagnosticDescriptor UninitializedStruct = new(
@@ -85,7 +91,8 @@ internal static class AnalyzerDiagnostics
         UsageCategory,
         DiagnosticSeverity.Warning,
         true,
-        "new T(), new() and default make a struct domain primitive without running its rules. Create one with Create or TryCreate."
+        "new T(), new() and default make a struct domain primitive without running its rules. Create one with Create or TryCreate.",
+        helpLinkUri: HelpLinks.Of("LPAD2007")
     );
 
     public static readonly DiagnosticDescriptor ValueObjectPropertyMustBeInit = new(
@@ -95,7 +102,8 @@ internal static class AnalyzerDiagnostics
         DeclarationCategory,
         DiagnosticSeverity.Error,
         true,
-        "A value object is immutable: its properties are set once, when it is created."
+        "A value object is immutable: its properties are set once, when it is created.",
+        helpLinkUri: HelpLinks.Of("LPAD2008")
     );
 
     public static readonly DiagnosticDescriptor MissingValidation = new(
@@ -105,7 +113,8 @@ internal static class AnalyzerDiagnostics
         DesignCategory,
         DiagnosticSeverity.Warning,
         true,
-        "A domain primitive that checks nothing accepts every value of the type it wraps. Give it at least one rule."
+        "A domain primitive that checks nothing accepts every value of the type it wraps. Give it at least one rule.",
+        helpLinkUri: HelpLinks.Of("LPAD2009")
     );
 
     public static readonly DiagnosticDescriptor StringComparedWithPrimitive = new(
@@ -115,7 +124,8 @@ internal static class AnalyzerDiagnostics
         UsageCategory,
         DiagnosticSeverity.Warning,
         true,
-        "A domain primitive is not a string: compare the string with the primitive's Value, or turn the string into the primitive first."
+        "A domain primitive is not a string: compare the string with the primitive's Value, or turn the string into the primitive first.",
+        helpLinkUri: HelpLinks.Of("LPAD2010")
     );
 
     public static readonly DiagnosticDescriptor StringAssignedFromPrimitive = new(
@@ -125,7 +135,8 @@ internal static class AnalyzerDiagnostics
         UsageCategory,
         DiagnosticSeverity.Warning,
         true,
-        "A domain primitive converts to its value only explicitly. Read its Value to use it as a string."
+        "A domain primitive converts to its value only explicitly. Read its Value to use it as a string.",
+        helpLinkUri: HelpLinks.Of("LPAD2011")
     );
 
     public static readonly DiagnosticDescriptor PublicConstructor = new(
@@ -135,7 +146,8 @@ internal static class AnalyzerDiagnostics
         DeclarationCategory,
         DiagnosticSeverity.Warning,
         true,
-        "The generated constructor is private so that every instance goes through Create or TryCreate. A public constructor lets invalid values in, and one in the class of a smart enum's member makes members that aren't among its own."
+        "The generated constructor is private so that every instance goes through Create or TryCreate. A public constructor lets invalid values in, and one in the class of a smart enum's member makes members that aren't among its own.",
+        helpLinkUri: HelpLinks.Of("LPAD2012")
     );
 
     public static readonly DiagnosticDescriptor PossibleDuplicate = new(
@@ -146,6 +158,7 @@ internal static class AnalyzerDiagnostics
         DiagnosticSeverity.Info,
         true,
         "Two domain primitives with the same kind and rules may be a copy of the same concept.",
+        helpLinkUri: HelpLinks.Of("LPAD2013"),
         customTags: WellKnownDiagnosticTags.CompilationEnd
     );
 
@@ -156,7 +169,8 @@ internal static class AnalyzerDiagnostics
         DesignCategory,
         DiagnosticSeverity.Info,
         true,
-        "A domain primitive models one value. Many public members suggest it does more than that."
+        "A domain primitive models one value. Many public members suggest it does more than that.",
+        helpLinkUri: HelpLinks.Of("LPAD2014")
     );
 
     public static readonly DiagnosticDescriptor MissingDocumentation = new(
@@ -166,7 +180,8 @@ internal static class AnalyzerDiagnostics
         DesignCategory,
         DiagnosticSeverity.Info,
         true,
-        "The public members of a domain primitive are part of the domain's language; document them."
+        "The public members of a domain primitive are part of the domain's language; document them.",
+        helpLinkUri: HelpLinks.Of("LPAD2015")
     );
 
     public static readonly DiagnosticDescriptor InvalidFactoryName = new(
@@ -176,7 +191,8 @@ internal static class AnalyzerDiagnostics
         DesignCategory,
         DiagnosticSeverity.Info,
         true,
-        "Domain primitives are created through methods with the same names everywhere."
+        "Domain primitives are created through methods with the same names everywhere.",
+        helpLinkUri: HelpLinks.Of("LPAD2016")
     );
 
     public static readonly DiagnosticDescriptor InvalidExceptionType = new(
@@ -187,6 +203,7 @@ internal static class AnalyzerDiagnostics
         DiagnosticSeverity.Error,
         true,
         "The exception Create throws for a rejected value is named as C# names it (Namespace.Outer.Inner), since the generator writes new global::<name>(message): a type the project can see, in one assembly, that derives from System.Exception and has an accessible constructor taking the message.",
+        helpLinkUri: HelpLinks.Of("LPAD2017"),
         customTags: WellKnownDiagnosticTags.CompilationEnd
     );
 
@@ -197,7 +214,8 @@ internal static class AnalyzerDiagnostics
         DeclarationCategory,
         DiagnosticSeverity.Warning,
         true,
-        "A value object is immutable all the way down: an array or a List<T> can be changed in place. Use ImmutableArray<T> or another immutable collection."
+        "A value object is immutable all the way down: an array or a List<T> can be changed in place. Use ImmutableArray<T> or another immutable collection.",
+        helpLinkUri: HelpLinks.Of("LPAD2018")
     );
 
     public static readonly DiagnosticDescriptor ClassMustBeSealed = new(
@@ -207,7 +225,8 @@ internal static class AnalyzerDiagnostics
         DeclarationCategory,
         DiagnosticSeverity.Error,
         true,
-        "A derived type could break the rules of a domain primitive: a record class one is declared 'sealed partial record'. A smart enum that is a class is declared 'closed partial class': the classes of its members, which the generator writes, are then the only ones that derive from it, so a switch over them is exhaustive."
+        "A derived type could break the rules of a domain primitive: a record class one is declared 'sealed partial record'. A smart enum that is a class is declared 'closed partial class': the classes of its members, which the generator writes, are then the only ones that derive from it, so a switch over them is exhaustive.",
+        helpLinkUri: HelpLinks.Of("LPAD2019")
     );
 
     public static readonly DiagnosticDescriptor DateDirectionMisuse = new(
@@ -217,7 +236,8 @@ internal static class AnalyzerDiagnostics
         DeclarationCategory,
         DiagnosticSeverity.Error,
         true,
-        "PastOnly and FutureOnly exclude each other, and apply only to a kind that is a point in time or a date."
+        "PastOnly and FutureOnly exclude each other, and apply only to a kind that is a point in time or a date.",
+        helpLinkUri: HelpLinks.Of("LPAD2020")
     );
 
     public static readonly DiagnosticDescriptor NodaTimeWithoutLaunchPadNodaTime = new(
@@ -227,7 +247,8 @@ internal static class AnalyzerDiagnostics
         DeclarationCategory,
         DiagnosticSeverity.Warning,
         true,
-        "The JSON converter of a NodaTime-backed domain primitive reads and writes its value through the NodaTime converters of the JsonSerializerOptions, which Rocket.Surgery.LaunchPad.NodaTime provides."
+        "The JSON converter of a NodaTime-backed domain primitive reads and writes its value through the NodaTime converters of the JsonSerializerOptions, which Rocket.Surgery.LaunchPad.NodaTime provides.",
+        helpLinkUri: HelpLinks.Of("LPAD2021")
     );
 
     public static readonly DiagnosticDescriptor RuleNotApplicable = new(
@@ -237,7 +258,8 @@ internal static class AnalyzerDiagnostics
         DeclarationCategory,
         DiagnosticSeverity.Warning,
         true,
-        "A rule checks one kind of value: length, pattern and the normalizations a string, ranges a number or a date. Smart enums and value objects take no rules."
+        "A rule checks one kind of value: length, pattern and the normalizations a string, ranges a number or a date. Smart enums and value objects take no rules.",
+        helpLinkUri: HelpLinks.Of("LPAD2022")
     );
 
     public static readonly DiagnosticDescriptor UseGeneratedRegex = new(
@@ -247,7 +269,8 @@ internal static class AnalyzerDiagnostics
         DesignCategory,
         DiagnosticSeverity.Info,
         true,
-        "A [GeneratedRegex] member of a domain primitive is a rule like [Regex], whose pattern the regular expression generator turns into code when the project is built. A [Regex] with an ErrorCode or ErrorMessage stays a [Regex]: a [GeneratedRegex] reports the FORMAT error."
+        "A [GeneratedRegex] member of a domain primitive is a rule like [Regex], whose pattern the regular expression generator turns into code when the project is built. A [Regex] with an ErrorCode or ErrorMessage stays a [Regex]: a [GeneratedRegex] reports the FORMAT error.",
+        helpLinkUri: HelpLinks.Of("LPAD2023")
     );
 
     // LPAD2024 is PrimitivesReferenceAnalyzer's, in foundation/src/Analyzers.
@@ -259,7 +282,8 @@ internal static class AnalyzerDiagnostics
         DesignCategory,
         DiagnosticSeverity.Warning,
         true,
-        "A schema's pattern is an ECMA-262 (JavaScript) expression. LaunchPad checks a value against this one, but no document can say so: write it with what both have, or suppress this where the documents need not say it."
+        "A schema's pattern is an ECMA-262 (JavaScript) expression. LaunchPad checks a value against this one, but no document can say so: write it with what both have, or suppress this where the documents need not say it.",
+        helpLinkUri: HelpLinks.Of("LPAD2025")
     );
 
     public static readonly DiagnosticDescriptor PatternDisagrees = new(
@@ -269,6 +293,7 @@ internal static class AnalyzerDiagnostics
         DesignCategory,
         DiagnosticSeverity.Warning,
         true,
-        "A schema's pattern is an ECMA-262 (JavaScript) expression, where \\d is 0 to 9 and $ is the end of the value only. LaunchPad checks a [Regex] with the published meaning, but it can't change what the regular expression generator builds for a [GeneratedRegex]."
+        "A schema's pattern is an ECMA-262 (JavaScript) expression, where \\d is 0 to 9 and $ is the end of the value only. LaunchPad checks a [Regex] with the published meaning, but it can't change what the regular expression generator builds for a [GeneratedRegex].",
+        helpLinkUri: HelpLinks.Of("LPAD2026")
     );
 }

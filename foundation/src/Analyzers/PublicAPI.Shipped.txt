@@ -166,4 +166,4 @@ Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatorGenerator
 Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatorGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatorGenerator.ValidatorGenerator() -> void
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Eventing.EntityFramework.DesignTimeFactoryAnalyzer.FactoryWithoutJoints -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Json.PrimitivesReferenceAnalyzer.PrimitivesNotReferenced.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Json.PrimitivesReferenceAnalyzer.PrimitivesNotReferenced -> Microsoft.CodeAnalysis.DiagnosticDescriptor!

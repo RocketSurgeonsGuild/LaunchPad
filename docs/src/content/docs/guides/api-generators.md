@@ -1627,57 +1627,7 @@ filters don't apply. `foundation/test/Api/Aot` publishes such a server with `Pub
 
 ## Diagnostics
 
-| ID       | Severity | Meaning                                                                                                    |
-| -------- | -------- | ---------------------------------------------------------------------------------------------------------- |
-| LPAD1001 | Error    | The type isn't a Keryx request: it implements none of `IRequest<T>`, `IRequest`, `IStreamRequest<T>`.      |
-| LPAD1002 | Error    | The host's project doesn't reference Keryx.                                                                |
-| LPAD1003 | Error    | A route token has no matching member.                                                                      |
-| LPAD1004 | Error    | An `[ApiRoute]` member isn't in the route.                                                                 |
-| LPAD1005 | Error    | A complex member is bound from the route or query string.                                                  |
-| LPAD1006 | Error    | The request can't be built from the bound values.                                                          |
-| LPAD1007 | Error    | A route, query or header member isn't parsable.                                                            |
-| LPAD1008 | Error    | Two operations share a verb and route.                                                                     |
-| LPAD1009 | Error    | A GraphQL field is declared on two mutation hosts.                                                         |
-| LPAD1010 | Error    | The host isn't `partial` (Minimal API: `static partial`). Has a code fix.                                  |
-| LPAD1014 | Warning  | A gRPC request or response has no `[DataContract]` or `[ProtoContract]`.                                   |
-| LPAD1015 | Warning  | A stream operation on a GraphQL host is skipped.                                                           |
-| LPAD1017 | Error    | The host's transport can't be inferred, or its library isn't referenced.                                   |
-| LPAD1019 | Error    | A query operation is listed on a mutation host.                                                            |
-| LPAD1020 | Error    | An `Input` type has no parameterless `Create()` returning the request.                                     |
-| LPAD1021 | Warning  | An `[OperationHost]` setting doesn't apply to the host's transport.                                        |
-| LPAD1023 | Warning  | A `[Creates]` or `[Starts<T>]` response has no reachable location target; it answers without a `Location`. |
-| LPAD1024 | Warning  | A host with `VersionInQueryString` lacks the Asp.Versioning package for its transport.                     |
-| LPAD1025 | Error    | A patch handler has no constructor parameter, field or property that is a Keryx `ISender`.                 |
-| LPAD1026 | Error    | A patch handler is nested in a type that isn't `partial`.                                                  |
-| LPAD1027 | Error    | A patch handler's `GetRequest` doesn't return `Task<TRequest>` or `ValueTask<TRequest>`.                   |
-| LPAD1028 | Error    | A union has a case besides its value case that has no status: no name rule and no `[ApiError]`.            |
-| LPAD1029 | Error    | A patch handler patches a type that isn't a Keryx request with a response.                                 |
-| LPAD1030 | Warning  | A Minimal API body or response type, or a form mapped to an object, no `JsonSerializerContext` declares.   |
-| LPAD1040 | Error    | A proto-first host lists an operation its service base has no rpc for.                                     |
-| LPAD1041 | Error    | A proto-first host is in a project that doesn't reference ZeroAlloc.Mapping.                               |
-| LPAD1042 | Error    | An operation doesn't fit its rpc: unary to unary, stream to server streaming.                              |
-| LPAD1043 | Error    | A mapping a proto-first operation needs isn't declared; the message names the `[Map]` to add.              |
-| LPAD1044 | Error    | A mapping to a proto message has no update-in-place form, so the message would stay empty.                 |
-| LPAD1045 | Error    | The response of a request with rules isn't a union with an `UnprocessableEntity` (or `Problem`) case.      |
-| LPAD1046 | Error    | An `[ETag]` or `[IfMatch]` member is not a string, a `byte[]` or a parsable and formattable type.          |
-| LPAD1047 | Error    | A response is marked both `[Starts<T>]` and `[Creates]`.                                                   |
-| LPAD1048 | Error    | A `[RetryAfter]` member is neither a whole number of seconds nor a `TimeSpan`.                             |
-| LPAD1049 | Error    | An `[IdempotencyKey]` member isn't a string.                                                               |
-| LPAD1050 | Error    | A patch request's `[IfMatch]` member has no `[IfMatch]` member of its type on the request it patches.      |
-| LPAD1051 | Error    | An `[IdempotencyKey]` request's response can't carry `UnprocessableEntity` and `Conflict`.                 |
-| LPAD1052 | Error    | A request with `[Deprecated]` isn't `[Obsolete]`.                                                          |
-| LPAD1053 | Error    | A `[Deprecated]` date isn't a day (`yyyy-MM-dd`), or its sunset comes before its deprecation.              |
-| LPAD1054 | Warning  | A `[Deprecated]` request is on an HTTP host whose server doesn't reference `Asp.Versioning.Http`.          |
-| LPAD1055 | Warning  | No JSON context declares a body or response type of a hand-written controller's action.                    |
-| LPAD1056 | Error    | An operation sets `AuthenticationSchemes` on a GraphQL host, which can't enforce it.                       |
-| LPAD1057 | Error    | An operation sets `Policy`, `Roles` or `AuthenticationSchemes`, but it or its host allows anyone.          |
-| LPAD1058 | Error    | An attribute on a host's class limits who may call it, but its transport never reads it.                   |
-| LPAD1059 | Error    | An authorization setting is blank, or it, a route, an audience or a header's name can't be read.           |
-| LPAD1060 | Error    | An operation or its host allows anyone, but its request has an access rule.                                |
-| LPAD1061 | Warning  | A library with a Minimal API or controller host doesn't reference OpenAPI, so no document describes it.    |
-
-LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated clients, which were removed, and LPAD1016 to the support for
-other mediators. The IDs aren't reused.
+[Operations](../../diagnostics/operations/) has every diagnostic from LPAD1001 to LPAD1061, with what is wrong and how to fix it.
 
 ## Limitations
 

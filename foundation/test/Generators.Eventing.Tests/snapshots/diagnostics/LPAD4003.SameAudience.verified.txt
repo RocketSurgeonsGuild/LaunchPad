@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,74)-(7,95),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4003,
       MessageFormat: {0} lists {1} twice, but {2},
       Message: LaunchEvents lists RocketLaunched twice, but one publish sends an event once to each host; keep one [Sends<RocketLaunched>], or list it on another event host for another audience or version,
       Category: LaunchPad.Events

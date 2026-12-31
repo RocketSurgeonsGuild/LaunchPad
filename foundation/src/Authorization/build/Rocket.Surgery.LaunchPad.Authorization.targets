@@ -28,6 +28,7 @@
         <Error
             Condition="'@(_LaunchPadHiddenAuthorizationReference)' != ''"
             Code="LPADAUTH0001"
+            HelpLink="https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/build/#lpadauth0001"
             Text="$(MSBuildProjectName) references %(_LaunchPadHiddenAuthorizationReference.Identity) with PrivateAssets=&quot;%(_LaunchPadHiddenAuthorizationReference.PrivateAssets)&quot;, which hides the package from the applications that use this library, so nobody would ask the access rules of its requests. Remove PrivateAssets from the reference."
         />
     </Target>

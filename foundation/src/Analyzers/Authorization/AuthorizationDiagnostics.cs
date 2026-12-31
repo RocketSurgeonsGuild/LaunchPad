@@ -23,7 +23,8 @@ internal static class AuthorizationDiagnostics
         Category,
         DiagnosticSeverity.Error,
         true,
-        "A request states who may send it with [RequireScope], [RequireAnyScope], [RequirePolicy] or [RequireSignedIn], itself or on a base class, or says [AllowAnonymousRequest] itself. One that says nothing is refused when it is sent, whoever the caller is."
+        "A request states who may send it with [RequireScope], [RequireAnyScope], [RequirePolicy] or [RequireSignedIn], itself or on a base class, or says [AllowAnonymousRequest] itself. One that says nothing is refused when it is sent, whoever the caller is.",
+        helpLinkUri: HelpLinks.Of("LPAD6001")
     );
 
     public static readonly DiagnosticDescriptor LibraryRuleMissing = new(
@@ -34,6 +35,7 @@ internal static class AuthorizationDiagnostics
         DiagnosticSeverity.Error,
         true,
         "A request states who may send it with [RequireScope], [RequireAnyScope], [RequirePolicy] or [RequireSignedIn], itself or on a base class, or says [AllowAnonymousRequest] itself. One that says nothing is refused when it is sent, whoever the caller is.",
+        helpLinkUri: HelpLinks.Of("LPAD6001"),
         customTags: WellKnownDiagnosticTags.CompilationEnd
     );
 
@@ -44,7 +46,8 @@ internal static class AuthorizationDiagnostics
         Category,
         DiagnosticSeverity.Error,
         true,
-        "A caller who isn't signed in or may not send a request is answered with the Unauthorized or the Forbidden case of its response, or with a Problem case. A response that has none makes the refusal an exception."
+        "A caller who isn't signed in or may not send a request is answered with the Unauthorized or the Forbidden case of its response, or with a Problem case. A response that has none makes the refusal an exception.",
+        helpLinkUri: HelpLinks.Of("LPAD6002")
     );
 
     public static readonly DiagnosticDescriptor NameNotValid = new(
@@ -54,7 +57,8 @@ internal static class AuthorizationDiagnostics
         Category,
         DiagnosticSeverity.Error,
         true,
-        "A rule names at least one scope, none of which is blank or has white space in it, or a policy whose name isn't blank. White space separates the scopes of a token, and ASP.NET Core reads a blank policy name as its default policy."
+        "A rule names at least one scope, none of which is blank or has white space in it, or a policy whose name isn't blank. White space separates the scopes of a token, and ASP.NET Core reads a blank policy name as its default policy.",
+        helpLinkUri: HelpLinks.Of("LPAD6003")
     );
 
     public static readonly DiagnosticDescriptor RuleNotAsked = new(
@@ -64,7 +68,8 @@ internal static class AuthorizationDiagnostics
         Category,
         DiagnosticSeverity.Error,
         true,
-        "LaunchPad asks the access rules of a request, which are on its type or on a base class. An access rule on anything else looks like protection and is none."
+        "LaunchPad asks the access rules of a request, which are on its type or on a base class. An access rule on anything else looks like protection and is none.",
+        helpLinkUri: HelpLinks.Of("LPAD6004")
     );
 
     public static readonly DiagnosticDescriptor LibraryRuleNotAsked = new(
@@ -75,6 +80,7 @@ internal static class AuthorizationDiagnostics
         DiagnosticSeverity.Error,
         true,
         "LaunchPad asks the access rules of a request, which are on its type or on a base class. An access rule on anything else looks like protection and is none.",
+        helpLinkUri: HelpLinks.Of("LPAD6004"),
         customTags: WellKnownDiagnosticTags.CompilationEnd
     );
 
@@ -85,7 +91,8 @@ internal static class AuthorizationDiagnostics
         Category,
         DiagnosticSeverity.Error,
         true,
-        "A patch request loads what it changes before the full request is sent. Unless it has every rule of the full request, a caller who is refused in the end gets another answer for something that exists than for something that doesn't."
+        "A patch request loads what it changes before the full request is sent. Unless it has every rule of the full request, a caller who is refused in the end gets another answer for something that exists than for something that doesn't.",
+        helpLinkUri: HelpLinks.Of("LPAD6005")
     );
 
     public static readonly DiagnosticDescriptor CheckExcluded = new(
@@ -95,7 +102,8 @@ internal static class AuthorizationDiagnostics
         Category,
         DiagnosticSeverity.Error,
         true,
-        "AuthorizationCheck is the behavior that asks the access rules of a request. A host without it doesn't start, and code that sends requests without starting a host isn't checked at all."
+        "AuthorizationCheck is the behavior that asks the access rules of a request. A host without it doesn't start, and code that sends requests without starting a host isn't checked at all.",
+        helpLinkUri: HelpLinks.Of("LPAD6006")
     );
 
     public static readonly DiagnosticDescriptor BehaviorBeforeCheck = new(
@@ -105,7 +113,8 @@ internal static class AuthorizationDiagnostics
         Category,
         DiagnosticSeverity.Warning,
         true,
-        "The check has the lowest order of the outermost phase, so a behavior gets in front of it only on purpose. What such a behavior answers without calling the rest of the pipeline is answered to anyone."
+        "The check has the lowest order of the outermost phase, so a behavior gets in front of it only on purpose. What such a behavior answers without calling the rest of the pipeline is answered to anyone.",
+        helpLinkUri: HelpLinks.Of("LPAD6007")
     );
 
     public static readonly DiagnosticDescriptor LibraryBehaviorBeforeCheck = new(
@@ -116,6 +125,7 @@ internal static class AuthorizationDiagnostics
         DiagnosticSeverity.Warning,
         true,
         "The check has the lowest order of the outermost phase, so a behavior gets in front of it only on purpose. What such a behavior answers without calling the rest of the pipeline is answered to anyone.",
+        helpLinkUri: HelpLinks.Of("LPAD6007"),
         customTags: WellKnownDiagnosticTags.CompilationEnd
     );
 
@@ -127,6 +137,7 @@ internal static class AuthorizationDiagnostics
         DiagnosticSeverity.Error,
         true,
         "The access rules of a request are asked by a behavior of Rocket.Surgery.LaunchPad.Authorization. Keryx puts it into the pipelines of an application that references the package, itself or through a library. A library that references it with PrivateAssets hides it.",
+        helpLinkUri: HelpLinks.Of("LPAD6008"),
         customTags: WellKnownDiagnosticTags.CompilationEnd
     );
 
@@ -137,7 +148,8 @@ internal static class AuthorizationDiagnostics
         Category,
         DiagnosticSeverity.Error,
         true,
-        "Someone who reads [AllowAnonymousRequest] would think that anyone may send the request. Beside an access rule, on the request or on a base class, it does nothing."
+        "Someone who reads [AllowAnonymousRequest] would think that anyone may send the request. Beside an access rule, on the request or on a base class, it does nothing.",
+        helpLinkUri: HelpLinks.Of("LPAD6009")
     );
 
     public static readonly DiagnosticDescriptor TooManyAlternatives = new(
@@ -147,7 +159,8 @@ internal static class AuthorizationDiagnostics
         Category,
         DiagnosticSeverity.Warning,
         true,
-        "Each [RequireAnyScope] multiplies the sets the OpenAPI document and the GraphQL schema list. Each set they have is enough, but a client that has only one they leave out doesn't learn that it may call. The mediator checks all of the rules."
+        "Each [RequireAnyScope] multiplies the sets the OpenAPI document and the GraphQL schema list. Each set they have is enough, but a client that has only one they leave out doesn't learn that it may call. The mediator checks all of the rules.",
+        helpLinkUri: HelpLinks.Of("LPAD6013")
     );
 
     public static readonly DiagnosticDescriptor ForeignAttribute = new(
@@ -157,7 +170,8 @@ internal static class AuthorizationDiagnostics
         Category,
         DiagnosticSeverity.Error,
         true,
-        "ASP.NET Core checks [Authorize] and other attributes like it at an endpoint, and a request isn't one: it also arrives from other handlers, workers and pages. The mediator checks LaunchPad's access rules only."
+        "ASP.NET Core checks [Authorize] and other attributes like it at an endpoint, and a request isn't one: it also arrives from other handlers, workers and pages. The mediator checks LaunchPad's access rules only.",
+        helpLinkUri: HelpLinks.Of("LPAD6014")
     );
 
     public static readonly DiagnosticDescriptor LibraryForeignAttribute = new(
@@ -168,6 +182,7 @@ internal static class AuthorizationDiagnostics
         DiagnosticSeverity.Error,
         true,
         "ASP.NET Core checks [Authorize] and other attributes like it at an endpoint, and a request isn't one: it also arrives from other handlers, workers and pages. The mediator checks LaunchPad's access rules only.",
+        helpLinkUri: HelpLinks.Of("LPAD6014"),
         customTags: WellKnownDiagnosticTags.CompilationEnd
     );
 }

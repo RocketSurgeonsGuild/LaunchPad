@@ -33,7 +33,7 @@ internal sealed record GeneratedFileFrame(string? Namespace, EquatableArray<stri
         {
             foreach (var notPartial in Generation.ContainingTypes.NotPartial(containing))
             {
-                diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(notPartial), notPartial.MetadataName()));
+                diagnostics.Add(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(notPartial), notPartial.ToDisplayString()));
             }
         }
 

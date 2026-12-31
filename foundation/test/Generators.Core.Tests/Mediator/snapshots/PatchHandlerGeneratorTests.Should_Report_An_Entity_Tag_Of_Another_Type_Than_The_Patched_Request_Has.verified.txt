@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (18,59)-(18,66),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1050,
       MessageFormat: {0}.{1} is marked [IfMatch], but {2}, the request it patches, has no [IfMatch] member of type {3} that HandlePatch can set; add one, so the patched request's handler checks the entity tag,
       Message: PatchRequest.IfMatch is marked [IfMatch], but Sample.EditRocket.Request, the request it patches, has no [IfMatch] member of type int? that HandlePatch can set; add one, so the patched request's handler checks the entity tag,
       Category: LaunchPad.Api

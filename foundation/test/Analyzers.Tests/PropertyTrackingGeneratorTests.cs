@@ -39,7 +39,7 @@ public class PropertyTrackingGeneratorTests() : GeneratorTest()
         await result.TryGetResult<PropertyTrackingGenerator>(out var output).Should().BeTrue();
         var diagnostic = await output!.Diagnostics.Should().HaveSingleItem();
         await diagnostic.Id.Should().BeEqualTo("LPAD0001");
-        await diagnostic.ToString().Should().Contain("Type Sample.Core.Operations.Rockets.PatchRocket must be made partial.");
+        await diagnostic.ToString().Should().Contain("Type Sample.Core.Operations.Rockets.PatchRocket must be made partial");
 
         await Verify(result);
     }
@@ -78,7 +78,7 @@ public class PropertyTrackingGeneratorTests() : GeneratorTest()
         await result.TryGetResult<PropertyTrackingGenerator>(out var output).Should().BeTrue();
         var diagnostic = await output!.Diagnostics.Should().HaveSingleItem();
         await diagnostic.Id.Should().BeEqualTo("LPAD0001");
-        await diagnostic.ToString().Should().Contain("Type Sample.Core.Operations.Rockets.PublicClass must be made partial.");
+        await diagnostic.ToString().Should().Contain("Type Sample.Core.Operations.Rockets.PublicClass must be made partial");
 
         await Verify(result);
     }
@@ -224,9 +224,31 @@ public class PropertyTrackingGeneratorTests() : GeneratorTest()
         await result.TryGetResult<PropertyTrackingGenerator>(out var output).Should().BeTrue();
         var diagnostic = await output!.Diagnostics.Should().HaveSingleItem();
         await diagnostic.Id.Should().BeEqualTo("LPAD0005");
-        await diagnostic.ToString().Should().Contain("The declaration Sample.Core.Operations.Rockets.PatchRocket must be a record.");
+        await diagnostic.ToString().Should().Contain("The declaration Sample.Core.Operations.Rockets.PatchRocket must be a record");
 
         await Verify(result);
+    }
+
+    [Test]
+    [Arguments("public class PatchRocket", "LPAD0001", "Type Sample.Core.Operations.Rockets.PatchRocket must be made partial")]
+    [Arguments("public partial record PatchRocket", "LPAD0005", "The declaration Sample.Core.Operations.Rockets.PatchRocket must be a class")]
+    public async Task Should_Name_A_Type_In_A_File_Scoped_Namespace_In_Full(string declaration, string id, string message)
+    {
+        var result = await Builder
+                          .AddSources(
+                               $$"""
+                               namespace Sample.Core.Operations.Rockets;
+
+                               public class Request { public int Type { get; set; } }
+
+                               {{declaration}} : IPropertyTracking<Request>;
+                               """
+                           )
+                          .CompileAsync(TestContext.CancellationToken, "CS0535");
+        await result.TryGetResult<PropertyTrackingGenerator>(out var output).Should().BeTrue();
+        var diagnostic = await output!.Diagnostics.Should().HaveSingleItem();
+        await diagnostic.Id.Should().BeEqualTo(id);
+        await diagnostic.ToString().Should().Contain(message);
     }
 
     [Test]
@@ -260,7 +282,7 @@ public class PropertyTrackingGeneratorTests() : GeneratorTest()
         await result.TryGetResult<PropertyTrackingGenerator>(out var output).Should().BeTrue();
         var diagnostic = await output!.Diagnostics.Should().HaveSingleItem();
         await diagnostic.Id.Should().BeEqualTo("LPAD0005");
-        await diagnostic.ToString().Should().Contain("The declaration Sample.Core.Operations.Rockets.PatchRocket must be a class.");
+        await diagnostic.ToString().Should().Contain("The declaration Sample.Core.Operations.Rockets.PatchRocket must be a class");
 
         await Verify(result);
     }

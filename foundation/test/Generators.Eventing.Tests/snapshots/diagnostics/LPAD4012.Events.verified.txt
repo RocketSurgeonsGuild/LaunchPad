@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,5)-(7,31),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4012,
       MessageFormat: {0} sets {1}, but {2},
       Message: Launched sets the Name of its [Event], but its value can't be read when the server is generated; use a literal, or a constant that no source generator writes,
       Category: LaunchPad.Events
@@ -16,6 +17,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,121)-(7,169),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4012,
       MessageFormat: {0} sets {1}, but {2},
       Message: LaunchEvents sets the Version of its [Sends<RocketLaunched>], but its value can't be read when the server is generated; use a literal, or a constant that no source generator writes,
       Category: LaunchPad.Events
@@ -26,6 +28,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,172)-(7,234),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4012,
       MessageFormat: {0} sets {1}, but {2},
       Message: LaunchEvents sets the Audience of its [Sends<CountdownHeld>], but its value can't be read when the server is generated; use a literal, or a constant that no source generator writes,
       Category: LaunchPad.Events

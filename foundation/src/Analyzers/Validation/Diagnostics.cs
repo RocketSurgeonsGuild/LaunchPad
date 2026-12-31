@@ -16,7 +16,8 @@ internal static class Diagnostics
         "'{0}' is a {1}, which has rules, but they are not applied here: add [ValidateNested] to validate it, or [SkipValidation] to say it is deliberate",
         Category,
         DiagnosticSeverity.Warning,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD3001")
     );
 
     public static readonly DiagnosticDescriptor ValidateMissing = new(
@@ -25,7 +26,8 @@ internal static class Diagnostics
         "'{0}' has a rule on '{1}', but it does not say [Validate], so the rule is not checked: add [Validate] to the type",
         Category,
         DiagnosticSeverity.Warning,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD3002")
     );
 
     public static readonly DiagnosticDescriptor GenericType = new(
@@ -34,7 +36,8 @@ internal static class Diagnostics
         "'{0}' has rules, but it is generic or inside a generic type, which the generator doesn't write a validator for yet",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD3101")
     );
 
     public static readonly DiagnosticDescriptor NotAccessible = new(
@@ -43,7 +46,8 @@ internal static class Diagnostics
         "{0} must be public or internal for its rules to be checked: the generated validator is a class of its own",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD3102")
     );
 
     public static readonly DiagnosticDescriptor RuleDoesNotApply = new(
@@ -52,7 +56,8 @@ internal static class Diagnostics
         "[{0}] can't be checked on '{1}', which is of type {2}: {3}",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD3103")
     );
 
     public static readonly DiagnosticDescriptor UnsupportedDataAnnotation = new(
@@ -61,7 +66,8 @@ internal static class Diagnostics
         "[{0}] on '{1}' is not checked by the generated validator: {2}",
         Category,
         DiagnosticSeverity.Warning,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD3104")
     );
 
     public static readonly DiagnosticDescriptor InvalidArgument = new(
@@ -70,7 +76,8 @@ internal static class Diagnostics
         "[{0}] on '{1}': {2}",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD3105")
     );
 
     public static readonly DiagnosticDescriptor NestedNotValidatable = new(
@@ -79,7 +86,8 @@ internal static class Diagnostics
         "'{0}' is marked for nested validation, but {1}",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD3106")
     );
 
     public static readonly DiagnosticDescriptor StatementNotAllowed = new(
@@ -88,7 +96,8 @@ internal static class Diagnostics
         "This is not a call on '{0}': a Validate body is read at build time and never runs, so it can only declare rules",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD3107")
     );
 
     public static readonly DiagnosticDescriptor CallNotUnderstood = new(
@@ -97,7 +106,8 @@ internal static class Diagnostics
         "{0}",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD3108")
     );
 
     public static readonly DiagnosticDescriptor MustBePartial = new(
@@ -106,7 +116,8 @@ internal static class Diagnostics
         "'{0}' must be partial, and public or internal, and not generic: the rules its Validate declares are written into it",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD3109")
     );
 
     public static readonly DiagnosticDescriptor TargetNotSupported = new(
@@ -115,7 +126,8 @@ internal static class Diagnostics
         "Validate declares rules for '{0}', {1}",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD3110")
     );
 
     public static readonly DiagnosticDescriptor ConstantRequired = new(
@@ -124,7 +136,8 @@ internal static class Diagnostics
         "{0} takes a constant: the generator writes it into the validator",
         Category,
         DiagnosticSeverity.Error,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD3111")
     );
 
     public static readonly DiagnosticDescriptor RulesNotCarried = new(
@@ -133,7 +146,8 @@ internal static class Diagnostics
         "The rules of '{0}' in {1} are not checked for {2}: {3}. Declare them for {2}, or leave the member out.",
         Category,
         DiagnosticSeverity.Warning,
-        true
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD3112")
     );
 
     public static readonly DiagnosticDescriptor PatternNotPublished = new(
@@ -143,6 +157,7 @@ internal static class Diagnostics
         Category,
         DiagnosticSeverity.Warning,
         true,
-        "A schema's pattern is an ECMA-262 (JavaScript) expression. The rule is checked, but no document can say so: write it with what both have, or pass a [GeneratedRegex] to Matches, which no document states."
+        "A schema's pattern is an ECMA-262 (JavaScript) expression. The rule is checked, but no document can say so: write it with what both have, or pass a [GeneratedRegex] to Matches, which no document states.",
+        helpLinkUri: HelpLinks.Of("LPAD3113")
     );
 }

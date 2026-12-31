@@ -2427,6 +2427,7 @@ Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.IsEmpty.get -> bool
 Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.Items.get -> System.Collections.Immutable.ImmutableArray<T>
 Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.Length.get -> int
 Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.this[int index].get -> T
+Rocket.Surgery.LaunchPad.Generation.HelpLinks
 Rocket.Surgery.LaunchPad.Generation.HintNames
 Rocket.Surgery.LaunchPad.Generation.Identifiers
 Rocket.Surgery.LaunchPad.Generation.LocationInfo
@@ -2565,6 +2566,55 @@ static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDi
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.RuleNotAsked -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.TooManyAlternatives -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.HostAuthorization.Settings -> string![]!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.AllowAnonymousWithAccessRule -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.AllowAnonymousWithAuthorization -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.AuthorizationNotEnforceable -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.ComplexMemberNotBindable -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.ControllerJsonMetadataMissing -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.CreatedLocationInvalid -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.DeprecatedDatesInvalid -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.DeprecatedWithoutObsolete -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.DeprecatedWithoutVersioning -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.DuplicateGraphQLField -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.DuplicateRoute -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.EndpointFormMetadataMissing -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.EndpointJsonMetadataMissing -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.EndpointReturnsStream -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.EntityTagTypeNotSupported -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.GrpcSerialization -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.HostAuthorizationIgnored -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.HostMustBePartial -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.HostSettingNotApplicable -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.HostTransportUnknown -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.IdempotencyKeyNotString -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.IdempotentRequestWithoutCases -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.InputWithoutCreate -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.JsonMetadataMissing -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.LibraryWithoutOpenApi -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.MappingNotDeclared -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.MappingNotInPlace -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.MappingNotReferenced -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.MemberNotParsable -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.NoMediator -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.PatchEntityTagWithoutTarget -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.PatchHandlerNotAsync -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.PatchHandlerNotPartial -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.PatchHandlerNotSupported -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.PatchHandlerWithoutSender -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.RequestNotConstructible -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.ResponseNotFound -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.RetryAfterNotSeconds -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.RouteMemberNotInRoute -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.RouteTokenWithoutMember -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.RpcKindMismatch -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.RpcNotFound -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.SettingNotReadable -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.StartsAndCreates -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.StreamOnGraphQL -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.UnionCaseWithoutStatus -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.ValidatedRequestWithoutCase -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.VersionNotMapped -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.WrongGraphQLHostKind -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.Helpers.CompilerAttributesText -> string!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.Helpers.CompilerGeneratedText -> string!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Core.SymbolExtensions.NullableFormat -> Microsoft.CodeAnalysis.SymbolDisplayFormat!
@@ -2592,6 +2642,10 @@ static readonly Rocket.Surgery.LaunchPad.Analyzers.Eventing.EventDiagnostics.Top
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Eventing.EventDiagnostics.TransportReceivesNothing -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Eventing.EventDiagnostics.TypeNotAnEvent -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Eventing.EventDiagnostics.VersionNotValid -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Members.GeneratorDiagnostics.MemberCannotBeCopiedFromMetadata -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Members.GeneratorDiagnostics.MustBePartial -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Members.GeneratorDiagnostics.NothingToCopyFrom -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Members.GeneratorDiagnostics.ParameterMustBeSameTypeOfObject -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Validation.Diagnostics.CallNotUnderstood -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Validation.Diagnostics.ConstantRequired -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Validation.Diagnostics.GenericType -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
@@ -2641,55 +2695,6 @@ static Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives.operat
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives? left, Rocket.Surgery.LaunchPad.Analyzers.Authorization.ScopeAlternatives? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated left, Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated left, Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated right) -> bool
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.AllowAnonymousWithAccessRule.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.AllowAnonymousWithAuthorization.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.AuthorizationNotEnforceable.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.ComplexMemberNotBindable.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.ControllerJsonMetadataMissing.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.CreatedLocationInvalid.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.DeprecatedDatesInvalid.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.DeprecatedWithoutObsolete.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.DeprecatedWithoutVersioning.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.DuplicateGraphQLField.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.DuplicateRoute.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.EndpointFormMetadataMissing.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.EndpointJsonMetadataMissing.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.EndpointReturnsStream.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.EntityTagTypeNotSupported.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.GrpcSerialization.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.HostAuthorizationIgnored.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.HostMustBePartial.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.HostSettingNotApplicable.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.HostTransportUnknown.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.IdempotencyKeyNotString.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.IdempotentRequestWithoutCases.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.InputWithoutCreate.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.JsonMetadataMissing.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.LibraryWithoutOpenApi.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.MappingNotDeclared.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.MappingNotInPlace.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.MappingNotReferenced.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.MemberNotParsable.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.NoMediator.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.PatchEntityTagWithoutTarget.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.PatchHandlerNotAsync.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.PatchHandlerNotPartial.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.PatchHandlerNotSupported.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.PatchHandlerWithoutSender.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.RequestNotConstructible.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.ResponseNotFound.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.RetryAfterNotSeconds.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.RouteMemberNotInRoute.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.RouteTokenWithoutMember.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.RpcKindMismatch.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.RpcNotFound.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.SettingNotReadable.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.StartsAndCreates.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.StreamOnGraphQL.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.UnionCaseWithoutStatus.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.ValidatedRequestWithoutCase.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.VersionNotMapped.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiDiagnostics.WrongGraphQLHostKind.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiSyntax.Accessibility(string! accessibility) -> Microsoft.CodeAnalysis.CSharp.SyntaxKind
 static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiSyntax.Add(Rocket.Surgery.LaunchPad.Analyzers.Core.Code.CodeExpression! left, Rocket.Surgery.LaunchPad.Analyzers.Core.Code.CodeExpression! right) -> Rocket.Surgery.LaunchPad.Analyzers.Core.Code.CodeExpression!
 static Rocket.Surgery.LaunchPad.Analyzers.Core.ApiSyntax.AllowObsolete(this string! text, bool obsolete) -> string!
@@ -3118,10 +3123,6 @@ static Rocket.Surgery.LaunchPad.Analyzers.Members.GeneratedFileFrame.Read(Micros
 static Rocket.Surgery.LaunchPad.Analyzers.Members.GeneratedFileFrames.CloseFile(this Rocket.Surgery.LaunchPad.Generation.SourceWriter! writer, Rocket.Surgery.LaunchPad.Analyzers.Members.GeneratedFileFrame! frame) -> void
 static Rocket.Surgery.LaunchPad.Analyzers.Members.GeneratedFileFrames.OpenFile(this Rocket.Surgery.LaunchPad.Generation.SourceWriter! writer, Rocket.Surgery.LaunchPad.Analyzers.Members.GeneratedFileFrame! frame, string? attributes = null) -> void
 static Rocket.Surgery.LaunchPad.Analyzers.Members.GeneratedFileFrames.OpenFile(this Rocket.Surgery.LaunchPad.Generation.SourceWriter! writer, Rocket.Surgery.LaunchPad.Analyzers.Members.GeneratedFileFrame! frame, System.Collections.Generic.IEnumerable<string!>! header, System.Collections.Generic.IEnumerable<string!>! imports, string? attributes = null) -> void
-static Rocket.Surgery.LaunchPad.Analyzers.Members.GeneratorDiagnostics.MemberCannotBeCopiedFromMetadata.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Members.GeneratorDiagnostics.MustBePartial.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Members.GeneratorDiagnostics.NothingToCopyFrom.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
-static Rocket.Surgery.LaunchPad.Analyzers.Members.GeneratorDiagnostics.ParameterMustBeSameTypeOfObject.get -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static Rocket.Surgery.LaunchPad.Analyzers.Members.InheritFromGenerator.PartsOf(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.Compilation! compilation) -> System.Collections.Generic.IEnumerable<string!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Members.InheritFromMembers.AddedBase(Microsoft.CodeAnalysis.Compilation! compilation, Microsoft.CodeAnalysis.INamedTypeSymbol! target) -> Microsoft.CodeAnalysis.INamedTypeSymbol?
 static Rocket.Surgery.LaunchPad.Analyzers.Members.InheritFromMembers.Attributes(Microsoft.CodeAnalysis.INamedTypeSymbol! target) -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.AttributeData!>
@@ -3309,6 +3310,7 @@ static Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.Empty.get -> Rocket
 static Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.implicit operator Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>(System.Collections.Immutable.ImmutableArray<T> items) -> Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>
 static Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.operator !=(Rocket.Surgery.LaunchPad.Generation.EquatableArray<T> left, Rocket.Surgery.LaunchPad.Generation.EquatableArray<T> right) -> bool
 static Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.operator ==(Rocket.Surgery.LaunchPad.Generation.EquatableArray<T> left, Rocket.Surgery.LaunchPad.Generation.EquatableArray<T> right) -> bool
+static Rocket.Surgery.LaunchPad.Generation.HelpLinks.Of(string! id) -> string!
 static Rocket.Surgery.LaunchPad.Generation.HintNames.Of(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.SyntaxNode? declaration, string! content) -> string!
 static Rocket.Surgery.LaunchPad.Generation.HintNames.Of(string! fullyQualifiedName, string! content, int part = 1, string! about = "") -> string!
 static Rocket.Surgery.LaunchPad.Generation.Identifiers.CamelCase(string! name) -> string!

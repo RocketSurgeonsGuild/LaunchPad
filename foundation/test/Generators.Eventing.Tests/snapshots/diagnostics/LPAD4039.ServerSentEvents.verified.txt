@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (4,70)-(4,94),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4039,
       MessageFormat: {0} lists {1} with [Receives<T>], but its transport only sends events to clients; list it on an event host over a broker: [EventHost(EventTransport.AzureServiceBus, Subscription = "...")],
       Message: LaunchEvents lists RocketLaunched with [Receives<T>], but its transport only sends events to clients; list it on an event host over a broker: [EventHost(EventTransport.AzureServiceBus, Subscription = "...")],
       Category: LaunchPad.Events

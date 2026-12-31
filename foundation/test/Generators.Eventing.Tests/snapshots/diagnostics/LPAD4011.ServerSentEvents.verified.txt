@@ -6,6 +6,7 @@
       Severity: Error,
       WarningLevel: 0,
       Location: Input1.cs: (7,5)-(7,69),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4011,
       MessageFormat: [{0}] on {1} has no effect, as ASP.NET Core never sees the class of an event host; {2},
       Message: [Authorize] on LaunchEvents has no effect, as ASP.NET Core never sees the class of an event host; say who may connect with Policy, Roles or AuthenticationSchemes in its [EventHost] instead,
       Category: LaunchPad.Events

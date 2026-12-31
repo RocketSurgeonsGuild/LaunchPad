@@ -69,7 +69,7 @@ public sealed class MutableGenerator : IIncrementalGenerator
 
         if (ContainingTypes.NotPartial(viewModel).FirstOrDefault() is { } nonPartial)
         {
-            return Readings.Refused<MutableModel>(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(nonPartial), nonPartial.Name));
+            return Readings.Refused<MutableModel>(DiagnosticInfo.Create(GeneratorDiagnostics.MustBePartial, LocationInfo.From(nonPartial), nonPartial.ToDisplayString()));
         }
 
         // Which properties the view model has is decided in GeneratedMembers.cs, which the validation generator reads too. One the view model
