@@ -11,8 +11,12 @@ namespace Build;
 /// <param name="Tests">The name of the test project.</param>
 /// <param name="Database">The one database its tests run on, where they run on several.</param>
 /// <param name="Without">A test that doesn't run, by the name of its method.</param>
-public sealed record MutationRun(string Project, IReadOnlyList<string> Files, string Tests, string? Database = null, string? Without = null)
+/// <param name="MoreTests">The name of a second test project. A change is noticed when a test of either fails.</param>
+public sealed record MutationRun(string Project, IReadOnlyList<string> Files, string Tests, string? Database = null, string? Without = null, string? MoreTests = null)
 {
+    /// <summary>The names of its test projects.</summary>
+    public IReadOnlyList<string> TestProjects => MoreTests is { } more ? [Tests, more] : [Tests];
+
     /// <summary>Whether the run changes a file, a path below the project's folder with <c>/</c> in it.</summary>
     /// <remarks>As Stryker reads the patterns: one that begins with <c>!</c> leaves files out, and <c>{10..100}</c> after one is a part of the file.</remarks>
     public bool Changes(string path)
@@ -22,7 +26,7 @@ public sealed record MutationRun(string Project, IReadOnlyList<string> Files, st
     }
 
     /// <summary>What a message calls the run: several of a part may change one project.</summary>
-    public override string ToString() => $"{Project} with {Tests}";
+    public override string ToString() => $"{Project} with {string.Join(" and ", TestProjects)}";
 
     private static bool Matches(IEnumerable<string> patterns, string path) =>
         patterns.Any(z => Regex.IsMatch(path, $"^{Regex.Escape(z).Replace(@"\*\*/", "(.*/)?", StringComparison.Ordinal).Replace(@"\*", "[^/]*", StringComparison.Ordinal)}$", RegexOptions.CultureInvariant));
@@ -121,9 +125,9 @@ public static class MutationTests
             "validation",
             [
                 new("Rocket.Surgery.LaunchPad.Foundation", ["**/Validation/**/*.cs", "!**/ValidationManifest.cs", "!**/ValidatedFields.cs"], "Validation.Tests"),
-                // What only the documents and only forms use, with the tests of each.
-                new("Rocket.Surgery.LaunchPad.Foundation", ["**/Validation/ValidationManifest.cs"], "OpenApi.Tests"),
-                new("Rocket.Surgery.LaunchPad.Foundation", ["**/Validation/ValidatedFields.cs"], "Validation.Blazor.Tests"),
+                // What only the documents and only forms use, with the tests of each too.
+                new("Rocket.Surgery.LaunchPad.Foundation", ["**/Validation/ValidationManifest.cs"], "OpenApi.Tests", MoreTests: "Validation.Tests"),
+                new("Rocket.Surgery.LaunchPad.Foundation", ["**/Validation/ValidatedFields.cs"], "Validation.Blazor.Tests", MoreTests: "Validation.Tests"),
             ],
             ["LaunchPadValidatorsJoint", "LaunchPadValidatorBehavior", "LaunchPadNotificationValidatorBehavior", "LaunchPadValidationResultsJoint"],
             ["The validators themselves, which a generator writes into the application."]
@@ -210,7 +214,7 @@ public static class MutationTests
             {
                 text.Append(
                     CultureInfo.InvariantCulture,
-                    $"| {result.Run.Project} | {result.Run.Tests} | {result.Score:0.0} % | {result.Noticed} | {result.Survivors.Count(z => z.Covered)} | {result.Survivors.Count(z => !z.Covered)} | {result.NotCompiled.Values.Sum()} | {result.Broken} |\n"
+                    $"| {result.Run.Project} | {string.Join(", ", result.Run.TestProjects)} | {result.Score:0.0} % | {result.Noticed} | {result.Survivors.Count(z => z.Covered)} | {result.Survivors.Count(z => !z.Covered)} | {result.NotCompiled.Values.Sum()} | {result.Broken} |\n"
                 );
             }
 
