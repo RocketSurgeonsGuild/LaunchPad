@@ -94,25 +94,29 @@ public sealed class OperationHostAnalyzer : DiagnosticAnalyzer
             context.ReportDiagnostic(Diagnostic.Create(ApiDiagnostics.HostAuthorizationIgnored, at, arguments));
         }
 
-        var settings = host.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(KnownNames.OperationHostAttribute));
-        if (settings is null) return;
-        foreach (var setting in AttributeSettings.Of(settings).Keys)
+        foreach (var attribute in host.GetAttributes().Where(a => a.AttributeClass.Is(KnownNames.OperationHostAttribute)).Concat(entries))
         {
-            var applies = setting switch
+            foreach (var setting in AttributeSettings.Of(attribute).Keys)
             {
-                "RoutePrefix" or "Version" or "VersionInQueryString" => kind is HostKind.MinimalApi or HostKind.Controller,
-                // A proto-first service is named by its .proto.
-                "Group" => kind != HostKind.GrpcProtoService,
-                _ => true,
-            };
-            if (!applies)
-            {
-                context.ReportDiagnostic(
-                    Diagnostic.Create(ApiDiagnostics.HostSettingNotApplicable, settings.ApplicationSyntaxReference?.GetSyntax().GetLocation() ?? location, setting, host.Name, kind.Describe())
-                );
+                if (SettingEffects.WhyNone(kind, setting) is not { } reason) continue;
+                var at = SettingLocation(attribute, setting, context.CancellationToken) ?? location;
+                context.ReportDiagnostic(Diagnostic.Create(ApiDiagnostics.HostSettingNotApplicable, at, setting, Written(attribute), host.Name, kind.Describe(), reason));
             }
         }
     }
+
+    // The attribute as it is written: [OperationHost], or [Operation<EditRocket.Request>].
+    private static string Written(AttributeData attribute) =>
+        AttributeSettings.NameOf(attribute.AttributeClass!)
+      + ( attribute.AttributeClass!.TypeArguments is [var request] ? $"<{request.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat)}>" : "" );
+
+    // Null in generated code, where an analyzer can't report.
+    private static Location? SettingLocation(AttributeData attribute, string setting, CancellationToken cancellationToken) =>
+        attribute.ApplicationSyntaxReference is { } application
+     && !application.SyntaxTree.IsGenerated(cancellationToken)
+     && application.GetSyntax(cancellationToken) is AttributeSyntax syntax
+            ? ( syntax.ArgumentList?.Arguments.FirstOrDefault(a => a.NameEquals?.Name.Identifier.ValueText == setting) ?? (SyntaxNode)syntax ).GetLocation()
+            : null;
 
     // The descriptions of a host's operations and the registration of their documents are written into the project that declares it, and only
     // where that references OpenAPI. An application without OpenAPI has no documents at all, which is its own choice; in a library nothing shows.

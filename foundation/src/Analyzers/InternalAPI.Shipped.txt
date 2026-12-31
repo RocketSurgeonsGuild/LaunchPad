@@ -1563,6 +1563,7 @@ Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations.WireName.Unreadable.init -> 
 Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations.WireName.WireName() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations.WireName.WireName(string! Name, Microsoft.CodeAnalysis.AttributeData? Unreadable) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations.WireTypes
+Rocket.Surgery.LaunchPad.Analyzers.Hosts.SettingEffects
 Rocket.Surgery.LaunchPad.Analyzers.HotChocolate.GraphQLHost
 Rocket.Surgery.LaunchPad.Analyzers.HotChocolate.GraphQLHost.DeclaresGraphQLType.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.HotChocolate.GraphQLHost.DeclaresGraphQLType.init -> void
@@ -3097,6 +3098,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations.WireName.operator !=(
 static Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations.WireName.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations.WireName left, Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations.WireName right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations.WireTypes.IsMessage(Microsoft.CodeAnalysis.ITypeSymbol! type) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations.WireTypes.NestedName(Microsoft.CodeAnalysis.ITypeSymbol? type) -> string?
+static Rocket.Surgery.LaunchPad.Analyzers.Hosts.SettingEffects.WhyNone(Rocket.Surgery.LaunchPad.Analyzers.Core.HostKind kind, string! setting) -> string?
 static Rocket.Surgery.LaunchPad.Analyzers.HotChocolate.GraphQLHost.operator !=(Rocket.Surgery.LaunchPad.Analyzers.HotChocolate.GraphQLHost? left, Rocket.Surgery.LaunchPad.Analyzers.HotChocolate.GraphQLHost? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.HotChocolate.GraphQLHost.operator ==(Rocket.Surgery.LaunchPad.Analyzers.HotChocolate.GraphQLHost? left, Rocket.Surgery.LaunchPad.Analyzers.HotChocolate.GraphQLHost? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.HotChocolate.GraphQLOperation.operator !=(Rocket.Surgery.LaunchPad.Analyzers.HotChocolate.GraphQLOperation? left, Rocket.Surgery.LaunchPad.Analyzers.HotChocolate.GraphQLOperation? right) -> bool
