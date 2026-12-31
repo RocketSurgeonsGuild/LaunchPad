@@ -1,4 +1,3 @@
-using Hosting.Tests.Scaffolding;
 
 using Microsoft.Build.Utilities.ProjectCreation;
 
@@ -75,7 +74,7 @@ public class SdkDocumentBuildTests(string targetFramework)
         await ( await File.ReadAllTextAsync(document, Cancellation) ).Should().BeEqualTo(written);
 
         var served = Path.Combine(tree.Directory, "served.json");
-        await tree.Run("app", Cancellation, $"\"{served}\"");
+        await tree.Run("app", $"\"{served}\"", Cancellation);
         await Convert.ToHexString(await File.ReadAllBytesAsync(served, Cancellation)).Should().BeEqualTo(Convert.ToHexString(await File.ReadAllBytesAsync(document, Cancellation)));
 
         await RunningConnects(tree);
@@ -158,7 +157,7 @@ public class SdkDocumentBuildTests(string targetFramework)
         {
             var application = Path.Combine(tree.Directory, "app", "bin", "Debug", tree.TargetFramework, "app.dll");
             var settings = new Dictionary<string, string?>(_settings) { ["CreateTopics"] = createTopics, ["Expected"] = string.Join(' ', hosts) };
-            var output = await DotnetCli.Run($"\"{application}\" --applicationName=app", tree.Directory, settings, Cancellation);
+            var output = await DotnetCli.RunApplication(application, "--applicationName=app", tree.Directory, settings, Cancellation);
             foreach (var host in hosts) await output.Should().Contain($"{Connects} to {host}");
         }
     }

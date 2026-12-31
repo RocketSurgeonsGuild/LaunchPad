@@ -5,13 +5,13 @@
   </PropertyGroup>
   <!-- the official schemas its OpenAPI documents are checked against -->
   <Import Project="$(SharedTests)OpenApi/OpenApiSchema.props" />
+  <Import Project="../Scenarios/Scenarios.props" />
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="$(SampleSource)Sample.Restful/Sample.Restful.csproj" />
-    <ProjectReference
-      Include="$(FoundationTests)TestSupport/TestSupport.csproj" />
+    <ProjectReference Include="../Sample.Testing/Sample.Testing.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- the Refit client Chirograph generates from the internal document the sample writes when it builds, which has the operations the tests call -->
@@ -22,4 +22,7 @@
     <!-- a global using rather than one in each file: the generated code only exists after a build, so dotnet format (a design-time build) sees the namespace as unused and removes a using in a file -->
     <Using Include="Sample.Restful.Tests.Client" />
   </ItemGroup>
+    <ItemGroup>
+        <Compile Include="$(SharedTests)SnapshotDefaults.cs" LinkBase="Shared" />
+    </ItemGroup>
 </Project>

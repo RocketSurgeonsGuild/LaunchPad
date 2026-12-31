@@ -268,10 +268,10 @@ public class DesignTimeFactoryFixTests() : GeneratorTest()
 
     private static readonly ImmutableArray<MetadataReference> References =
     [
-        .. ( (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")! )
-          .Split(Path.PathSeparator)
+        .. ReferenceAssemblies
+          .Files
           .Where(path => !Path.GetFileName(path).StartsWith("Generators.", StringComparison.Ordinal))
-          .Select(TestProjectBuilder.Reference),
+          .Select(ReferenceAssemblies.Of),
     ];
 
     // The one warning about the application and the fixes for it, in the order they are offered, or null without a warning.
@@ -288,7 +288,7 @@ public class DesignTimeFactoryFixTests() : GeneratorTest()
                 references,
                 new(OutputKind.DynamicallyLinkedLibrary)
             );
-            references = references.Add(MetadataReference.CreateFromImage(Emit(contracts)));
+            references = references.Add(contracts.ToAssemblyReference());
         }
 
         var project = workspace.CurrentSolution
@@ -325,13 +325,6 @@ public class DesignTimeFactoryFixTests() : GeneratorTest()
     {
         var errors = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToArray();
         if (errors.Length > 0) throw new InvalidOperationException(string.Join("\n", (object[])errors));
-    }
-
-    private static byte[] Emit(Compilation compilation)
-    {
-        using var stream = new MemoryStream();
-        var result = compilation.Emit(stream);
-        return result.Success ? stream.ToArray() : throw new InvalidOperationException(string.Join("\n", result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)));
     }
 
     private sealed record Application

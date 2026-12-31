@@ -118,8 +118,8 @@ public class LaunchRecordEntityTagTests() : HandleTestHostBase(LogEventLevel.Ver
     {
         await using var scope = ServiceProvider.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<RocketDbContext>();
-        var rocket = new RocketFaker().Generate();
-        var record = new LaunchRecordFaker([rocket]).Generate();
+        var rocket = new RocketFaker().UseSeed(1701).Generate();
+        var record = new LaunchRecordFaker([rocket]).UseSeed(1702).Generate();
         context.Add(rocket);
         context.Add(record);
 

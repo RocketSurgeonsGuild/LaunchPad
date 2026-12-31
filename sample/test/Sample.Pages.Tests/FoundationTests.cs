@@ -1,10 +1,10 @@
 using System.Net;
 
-using Sample.Pages.Tests.Helpers;
+using Sample.Testing;
 
 namespace Sample.Pages.Tests;
 
-public class FoundationTests : WebAppFixtureTest
+public class FoundationTests : WebAppFixtureTest<Program>
 {
     [Test]
     public async Task Starts()

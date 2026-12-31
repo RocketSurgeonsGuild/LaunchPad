@@ -5,6 +5,7 @@
       "eventing\\test\\AzureServiceBus.Tests.Broker\\AzureServiceBus.Tests.Broker.csproj",
       "foundation\\src\\Analyzers\\Rocket.Surgery.LaunchPad.Analyzers.csproj",
       "foundation\\src\\Foundation.Tasks\\Rocket.Surgery.LaunchPad.Foundation.Tasks.csproj",
+      "foundation\\test\\Builds.TestSupport\\Builds.TestSupport.csproj",
       "sdk\\src\\BlazorWebAssembly\\Rocket.Surgery.LaunchPad.Sdk.BlazorWebAssembly.csproj",
       "sdk\\src\\Console\\Rocket.Surgery.LaunchPad.Sdk.Console.csproj",
       "sdk\\src\\LaunchPad\\Rocket.Surgery.LaunchPad.Sdk.csproj",

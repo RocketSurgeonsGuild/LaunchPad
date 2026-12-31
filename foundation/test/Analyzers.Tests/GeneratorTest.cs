@@ -1,6 +1,3 @@
-using System.Reflection;
-using System.Runtime.Loader;
-
 using HotChocolate.Types;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -11,19 +8,12 @@ using TUnit.Core.Interfaces;
 
 namespace Analyzers.Tests;
 
-internal sealed class CollectibleTestAssemblyLoadContext() : AssemblyLoadContext(true), IDisposable
-{
-    public void Dispose() => Unload();
-
-    protected override Assembly? Load(AssemblyName assemblyName) => null;
-}
-
 public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create()), IAsyncInitializer
 {
     public virtual Task InitializeAsync()
     {
         // LoggerTest disposes these when the test ends, which unloads the collectible context.
-        if (AssemblyLoadContext is IDisposable disposable) Disposables.Add(disposable);
+        Disposables.Add(AssemblyLoadContext);
 
         Builder = GeneratorTestContextBuilder
                  .Create()
@@ -57,6 +47,6 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
            .AddSources("#nullable enable\n" + source)
            .CompileAsync(cancellationToken);
 
-    public AssemblyLoadContext AssemblyLoadContext { get; } = new CollectibleTestAssemblyLoadContext();
+    public CompiledAssemblies AssemblyLoadContext { get; } = new();
     protected GeneratorTestContextBuilder Builder { get; set; } = null!;
 }

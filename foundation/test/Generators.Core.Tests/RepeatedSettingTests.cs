@@ -34,13 +34,13 @@ public class RepeatedSettingTests() : GeneratorTest()
     [Arguments(HostCase.GraphQLMutation, "public partial class RocketMutations;", "firstName", "FIRST_CODE")]
     public async Task Should_Write_Every_Operation_With_The_First_Value(HostCase host, string declaration, params string[] used)
     {
-        var contracts = await CompileContracts(Mediator.Keryx, "namespace Sample.Contracts { public sealed record Placeholder; }");
+        var contracts = await CompileContracts("namespace Sample.Contracts { public sealed record Placeholder; }");
         var server = host switch
         {
-            HostCase.MinimalApi => Server(Mediator.Keryx, contracts),
-            HostCase.Controller => Controllers(Mediator.Keryx, contracts),
-            HostCase.GrpcService => GrpcServer(Mediator.Keryx, contracts),
-            HostCase.GraphQLMutation => GraphQLServer(Mediator.Keryx, contracts),
+            HostCase.MinimalApi => Server(contracts),
+            HostCase.Controller => Controllers(contracts),
+            HostCase.GrpcService => GrpcServer(contracts),
+            HostCase.GraphQLMutation => GraphQLServer(contracts),
             _ => throw new ArgumentOutOfRangeException(nameof(host)),
         };
         var result = await server
@@ -75,8 +75,8 @@ public class RepeatedSettingTests() : GeneratorTest()
     [Test]
     public async Task Should_Write_Every_Operation_Of_A_Proto_First_Service_With_The_First_Value()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
-        var result = await ProtoGrpcServer(Mediator.Keryx, contracts)
+        var contracts = await CompileContracts(Contracts.Source);
+        var result = await ProtoGrpcServer(contracts)
                           .ExpectCompilerDiagnostics("CS0643")
                           .AddSources(
                                ProtoFirst.RocketsProto,

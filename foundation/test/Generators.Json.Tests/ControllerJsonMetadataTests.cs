@@ -85,7 +85,7 @@ public class ControllerJsonMetadataTests() : GeneratorTest()
         """;
 
     private async Task<TestProjectBuilder> Application(params string[] sources) =>
-        Controllers(Mediator.Keryx, await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx)))
+        Controllers(await CompileContracts(Contracts.Source))
            .WithLanguageVersion(Microsoft.CodeAnalysis.CSharp.LanguageVersion.Preview)
            .WithAnalyzer<ControllerJsonMetadataAnalyzer>()
            .AddReferences(typeof(SystemJsonTextJoint).Assembly, typeof(Rocket.Surgery.LaunchPad.Foundation.JsonConverterTypeInfoResolver).Assembly)
@@ -310,11 +310,10 @@ public class ControllerJsonMetadataTests() : GeneratorTest()
     public async Task Should_Not_Report_A_Type_The_Context_Of_A_Referenced_Assembly_Declares()
     {
         var contracts = await CompileContracts(
-            Mediator.Keryx,
             "namespace Sample.Contracts { public record Launch(int Id); }\n" + Context("Sample.Contracts.Launch"),
             typeof(System.Text.Json.Serialization.JsonSerializerContext).Assembly
         );
-        var application = Controllers(Mediator.Keryx, contracts)
+        var application = Controllers(contracts)
                          .WithAnalyzer<ControllerJsonMetadataAnalyzer>()
                          .AddReferences(typeof(SystemJsonTextJoint).Assembly)
                          .AddSources(Types, Controller("[HttpGet] public ActionResult<Sample.Contracts.Launch> Get() => NotFound();"));
@@ -334,7 +333,7 @@ public class ControllerJsonMetadataTests() : GeneratorTest()
     [Test]
     public async Task Should_Not_Report_Without_LaunchPad_AspNetCore()
     {
-        var application = Controllers(Mediator.Keryx, await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx)))
+        var application = Controllers(await CompileContracts(Contracts.Source))
                          .WithAnalyzer<ControllerJsonMetadataAnalyzer>()
                          .AddSources(Types, Controller("[HttpGet] public Forecast Get() => new(1);"));
 

@@ -49,7 +49,7 @@ public abstract class EventHostTest() : GeneratorTest()
         """;
 
     protected async Task<TestProjectBuilder> EventServer(bool withPackages = true, string events = Events) =>
-        Server(Mediator.Keryx, await CompileContracts(Mediator.Keryx, events), withMinimalApi: false)
+        Server(await CompileContracts(events), withMinimalApi: false)
            .WithLanguageVersion(Microsoft.CodeAnalysis.CSharp.LanguageVersion.Preview)
            .WithGenerator<ServerSentEventsGenerator>()
            .WithGenerator<SignalRGenerator>()

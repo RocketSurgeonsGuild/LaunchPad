@@ -14,6 +14,10 @@
         -->
     </PropertyGroup>
     <ItemGroup>
+        <ProjectReference Include="../Builds.TestSupport/Builds.TestSupport.csproj" />
+        <Using Include="Builds.TestSupport" />
+    </ItemGroup>
+    <ItemGroup>
         <!-- Dovetail emits the lifecycle helpers (OnHostStarted and so on) into a project that references both of these -->
         <PackageReference Include="Joinery.Dovetail.Hosting" />
         <PackageReference Include="Microsoft.Extensions.Hosting" />
@@ -22,5 +26,8 @@
         <!-- the snapshot of the C# a template writes into an application is C# too, and not part of this project -->
         <Compile Remove="snapshots/**" />
         <None Include="snapshots/**" />
+    </ItemGroup>
+    <ItemGroup>
+        <Compile Include="$(SharedTests)SnapshotDefaults.cs" LinkBase="Shared" />
     </ItemGroup>
 </Project>

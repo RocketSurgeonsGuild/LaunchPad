@@ -85,6 +85,18 @@ still be the old one.
 
 A pull request that moves a folder adds a line for it to [`build/scripts/retired-folders.txt`](build/scripts/retired-folders.txt).
 
+### The tests of the samples
+
+They show that each sample works. What LaunchPad does is proved by the tests of its packages and by `foundation/test/Api.Functional.Tests`, so a new
+behavior gets its test there and not only in a sample. One exception is left: `StrawberryShakeSerializerTests` in `Sample.Graphql.Tests`, which
+needs a client and a server with the NodaTime and spatial types.
+
+- `Sample.Minimal` and `Sample.Restful` do the same with two kinds of server. Their scenarios are written once, in `sample/test/Scenarios`; both test
+  projects compile them and run them against their own server. What only one of the two does is tested in its own project.
+- The other samples have smoke tests: the application starts, one read and one write work, its OpenAPI documents or GraphQL schema are checked, and so
+  is the code the sample writes by hand.
+- `Sample.Core.Tests` has what the handlers do that no scenario reaches, such as entity tags and idempotency keys.
+
 ## Moving a project or changing the shared build files
 
 A project belongs to an area ([ADR-0023](docs/adr/0023-each-area-has-a-folder.md) says which, and which way references go), and
@@ -167,7 +179,7 @@ Code never assumes exactly one framework:
 
 - in C#, `#if NET12_0_OR_GREATER` and the like, never `#if NET11_0`;
 - in MSBuild, `$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net12.0'))`, never `'$(TargetFramework)' == 'net11.0'`;
-- in tests, read the frameworks from `Directory.Build.props` (`PinnedPackages.TargetFrameworks` in `foundation/test/Hosting.Tests/Scaffolding`)
+- in tests, read the frameworks from `Directory.Build.props` (`PinnedPackages.TargetFrameworks` in `foundation/test/Builds.TestSupport`)
   rather than listing them.
 
 ### Adding a target framework

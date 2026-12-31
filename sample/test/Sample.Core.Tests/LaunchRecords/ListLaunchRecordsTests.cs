@@ -11,20 +11,6 @@ namespace Sample.Core.Tests.LaunchRecords;
 public class ListLaunchRecordsTests() : HandleTestHostBase(LogEventLevel.Verbose)
 {
     [Test]
-    public async Task Should_List_LaunchRecords()
-    {
-        await Seed(10);
-        await using var scope = ServiceProvider.CreateAsyncScope();
-        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
-
-        var result = await mediator.Send(new ListLaunchRecords.Request(null), TestContext.CancellationToken);
-
-        var page = await Assert.That(result.Value).IsTypeOf<OffsetPage<LaunchRecordModel>>();
-        await page!.Items.Should().HaveCount(10);
-        await page.TotalCount.Should().BeEqualTo(10);
-    }
-
-    [Test]
     public async Task Should_List_LaunchRecords_One_Page_At_A_Time()
     {
         await Seed(10);
@@ -43,24 +29,13 @@ public class ListLaunchRecordsTests() : HandleTestHostBase(LogEventLevel.Verbose
         await firstPage.Items.Select(z => z.Id).Intersect(lastPage.Items.Select(z => z.Id)).Should().BeEmpty();
     }
 
-    [Test]
-    public async Task Should_Reject_A_Page_Out_Of_Range()
-    {
-        await using var scope = ServiceProvider.CreateAsyncScope();
-        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
-
-        var result = await mediator.Send(new ListLaunchRecords.Request(null, Page: 0), TestContext.CancellationToken);
-
-        await result.Value.Should().BeOfType(typeof(UnprocessableEntity));
-    }
-
     private async Task Seed(int count)
     {
         await using var seedScope = ServiceProvider.CreateAsyncScope();
         var context = seedScope.ServiceProvider.GetRequiredService<RocketDbContext>();
-        var rockets = new RocketFaker().Generate(3);
+        var rockets = new RocketFaker().UseSeed(1701).Generate(3);
         context.AddRange(rockets);
-        context.AddRange(new LaunchRecordFaker(rockets).Generate(count));
+        context.AddRange(new LaunchRecordFaker(rockets).UseSeed(1702).Generate(count));
         await context.SaveChangesAsync(TestContext.CancellationToken);
     }
 }

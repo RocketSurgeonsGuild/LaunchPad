@@ -106,7 +106,7 @@ public class AzureServiceBusHostTests() : EventHostTest()
         result.FinalCompilation.SyntaxTrees.Single(t => t.FilePath.Contains("LaunchEvents.AzureServiceBus.", StringComparison.Ordinal)).ToString();
 
     private async Task<TestProjectBuilder> ServiceBusServer(string events = Events, bool withPackages = true) =>
-        Server(Mediator.Keryx, await CompileContracts(Mediator.Keryx, events, typeof(DbContext).Assembly), withMinimalApi: false)
+        Server(await CompileContracts(events, typeof(DbContext).Assembly), withMinimalApi: false)
            .WithLanguageVersion(LanguageVersion.Preview)
            .WithGenerator<AzureServiceBusGenerator>()
            .WithGenerator<ServerSentEventsGenerator>()

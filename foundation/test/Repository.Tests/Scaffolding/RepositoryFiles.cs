@@ -9,9 +9,9 @@ namespace Repository.Tests.Scaffolding;
 internal static class RepositoryFiles
 {
     /// <summary>
-    ///     The root of the repository, found from the test assembly (the folder with <c>LaunchPad.slnx</c>).
+    ///     The root of the repository.
     /// </summary>
-    public static string Root { get; } = FindRoot();
+    public static string Root { get; } = Builds.TestSupport.Repository.Root;
 
     /// <summary>
     ///     The path of every tracked file, relative to <see cref="Root" /> and with forward slashes, as Git, the CI filters and the linters write it.
@@ -30,16 +30,6 @@ internal static class RepositoryFiles
     /// <param name="path">The path, relative to <see cref="Root" />.</param>
     /// <returns>The text.</returns>
     public static string Read(string path) => File.ReadAllText(Path.Combine(Root, path));
-
-    private static string FindRoot()
-    {
-        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "LaunchPad.slnx"))) return directory.FullName;
-        }
-
-        throw new InvalidOperationException($"LaunchPad.slnx was not found above {AppContext.BaseDirectory}");
-    }
 
     private static string[] ListTracked()
     {

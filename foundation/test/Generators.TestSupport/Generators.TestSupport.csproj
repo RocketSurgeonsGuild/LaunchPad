@@ -5,7 +5,6 @@
         <IsTestProject>false</IsTestProject>
     </PropertyGroup>
     <ItemGroup>
-        <Compile Include="$(SharedTests)CompilerDiagnostics.cs" Link="Shared/CompilerDiagnostics.cs" />
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
         <PackageReference Include="TUnit.Core" />
         <PackageReference Include="Verify.TUnit" />
@@ -35,5 +34,8 @@
         <ProjectReference Include="$(EventingSource)ServerSentEvents/Rocket.Surgery.LaunchPad.ServerSentEvents.csproj" />
         <ProjectReference Include="$(EventingSource)SignalR/Rocket.Surgery.LaunchPad.SignalR.csproj" />
         <ProjectReference Include="$(FoundationSource)Analyzers/Rocket.Surgery.LaunchPad.Analyzers.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <Compile Include="$(SharedTests)SnapshotDefaults.cs" LinkBase="Shared" />
     </ItemGroup>
 </Project>

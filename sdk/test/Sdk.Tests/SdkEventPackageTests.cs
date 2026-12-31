@@ -184,7 +184,7 @@ public class SdkEventPackageTests(string targetFramework)
         await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "Program.cs"), ByHandApp, Cancellation);
 
         await tree.Build("app", Cancellation);
-        var output = await tree.Run("app", Cancellation, "print");
+        var output = await tree.Run("app", "print", Cancellation);
 
         await Directory.GetFiles(Path.Combine(tree.Directory, "app", "documents")).Select(Path.GetFileName).Should().BeEquivalentTo(["app.json"]);
         await output.Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
