@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Hosting.Tests.Scaffolding;
+using Builds.TestSupport;
 using Repository.Tests.Scaffolding;
 
 namespace Repository.Tests.Architecture;
