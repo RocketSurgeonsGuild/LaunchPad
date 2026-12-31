@@ -128,12 +128,12 @@
     "branches": 83
   },
   "Rocket.Surgery.LaunchPad.Spatial": {
-    "lines": 81,
-    "branches": 65
+    "lines": 91,
+    "branches": 75
   },
   "Rocket.Surgery.LaunchPad.Spatial.StrawberryShake": {
-    "lines": 35,
-    "branches": 20
+    "lines": 89,
+    "branches": 80
   },
   "Rocket.Surgery.LaunchPad.StrawberryShake": {
     "lines": 77,
