@@ -17,4 +17,6 @@ An application that describes its API in another way, or not at all, now carries
 
 ## Consequences
 
+`PackageArchitectureTests` fails when a package below it brings `Microsoft.AspNetCore.OpenApi` again.
+
 An application that references `Rocket.Surgery.LaunchPad.AspNetCore` without the SDK and wants OpenAPI has to add the package. The namespaces changed with the package, from `Rocket.Surgery.LaunchPad.AspNetCore.Joints` to `Rocket.Surgery.LaunchPad.OpenApi.Joints`, which only code that names a joint notices.

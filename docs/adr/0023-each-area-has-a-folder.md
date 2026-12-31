@@ -7,8 +7,8 @@ Someone who works on an area finds its code and its tests in one place. CI, the 
 ## Which way references go
 
 - **Every area may reference `foundation`.**
-- **No package in `foundation` references another area.** `AreaTests` in `foundation/test/Repository.Tests` fails for one that does, and names both projects. It reads the project, props and targets files in `foundation/src`, and those at the root and in `eng` that add references to them.
-- **An area references another area only for a package that joins the two**, and never so that two areas reference each other. No package does so today.
+- **No package in `foundation` references another area.** `PackageArchitectureTests` in `foundation/test/Repository.Tests` fails for one that does, directly or through another package, and shows the chain of references. `AreaTests` fails where foundation compiles or imports a file of another area.
+- **An area references another area only for a package that joins the two**, and never so that two areas reference each other. No package does so today, so the same test fails for the first one: its rule in `PackageRules` changes with it.
 - **A test may reference any area.** Tests that cover several areas are in `foundation/test`, among them the repository's own tests and the native AOT check.
 
 `foundation` is what an application can't do without or what more than one area needs: Foundation, Hosting, the ASP.NET Core packages, Authorization, Entity Framework, Primitives, NodaTime, Spatial, Validation and the analyzers.

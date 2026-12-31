@@ -12,6 +12,10 @@
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
     </ItemGroup>
     <ItemGroup>
+        <!-- The exception filters. These tests are of both packages' joints together. -->
+        <InternalsVisibleTo Include="AspNetCore.Tests" />
+        <!-- The filters that add the action and the page to the request log. -->
+        <InternalsVisibleTo Include="RequestLogging.Tests" />
         <ProjectReference Include="..\AspNetCore\Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
         <PackageReference Include="Joinery.Dovetail" />
         <PackageReference Include="Specular" />
