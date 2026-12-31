@@ -1,0 +1,27 @@
+# ReceivingInstrumentation
+
+- Kind: `class`
+- Package: [Rocket.Surgery.LaunchPad.Events.Consumers](/LaunchPad/pr-preview/pr-3787/api/rocket.surgery.launchpad.events.consumers.md)
+- Version: `2.0.1-pr.1789`
+- Namespace: `Rocket.Surgery.LaunchPad.Events`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3787-merge.Sha.2b6b905e19e8fce8467d4d6945cf395cfbeb2c35/eventing/src/Events.Consumers/ReceivingInstrumentation.cs)
+
+The span of each delivery of an event to an application that handles it. It belongs to the activity source of `Events.EventsInstrumentation`.
+
+## Definition
+
+```csharp
+namespace Rocket.Surgery.LaunchPad.Events;
+
+public static class ReceivingInstrumentation
+{
+    // ...
+}
+```
+
+## Methods
+
+- [SetOutcome(Activity, Outcome)](/LaunchPad/pr-preview/pr-3787/api/rocket.surgery.launchpad.events.consumers/receivinginstrumentation/methods.md#setoutcome-activity-outcome) `static` -- Records on the span of a delivery what became of the event. Anything but [Done](/LaunchPad/pr-preview/pr-3787/api/rocket.surgery.launchpad.events.consumers/done.md) marks the span as failed.
+- [SetRepeated(Activity?)](/LaunchPad/pr-preview/pr-3787/api/rocket.surgery.launchpad.events.consumers/receivinginstrumentation/methods.md#setrepeated-activity) `static` -- Records on the span of a delivery that the event was handled before, so an inbox skipped it ( `launchpad.event.repeated`). The answer, [Done](/LaunchPad/pr-preview/pr-3787/api/rocket.surgery.launchpad.events.consumers/done.md), doesn't tell it from an event that was handled now.
+- [StartProcess(string, string, string, string, IncomingEvent)](/LaunchPad/pr-preview/pr-3787/api/rocket.surgery.launchpad.events.consumers/receivinginstrumentation/methods.md#startprocess-string-string-string-string-incomingevent) : `Activity` `static` -- Starts the span of handling one delivery of an event, in the trace the event was published in. A transport calls it, and runs the handler while the span is current, so what the handler does is in that trace too.
