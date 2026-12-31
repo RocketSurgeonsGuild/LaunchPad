@@ -132,6 +132,23 @@ dotnet pack LaunchPad.slnx --configuration Release --output /tmp/packages-before
 build/evaluation/list-packages.sh /tmp/packages-before /tmp/listed-before
 ```
 
+## Adding a package or a reference
+
+An application gets only what it uses, and one reference in a project file can undo that for everybody. So
+`foundation/test/Repository.Tests/Architecture/PackageRules.cs` lists every package with its area and its rules, and `PackageArchitectureTests`
+fails for a reference that breaks one, however many packages are between the two:
+
+```
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc breaks 'OpenAPI documents come with their own package only (ADR-0025)':
+Rocket.Surgery.LaunchPad.AspNetCore.Mvc -> Rocket.Surgery.LaunchPad.AspNetCore -> Microsoft.AspNetCore.OpenApi
+```
+
+- A new package gets a line in `Packages`, with its area and what an application that references it must not get.
+- Some rules hold without a word there: a package references no other area but foundation, it brings a technology of the list `Technologies`
+  only if that is in its name, OpenAPI not at all, and ASP.NET Core only if its line says `Web`. A package of events has two more.
+- Its public types are in the namespace of its ID or below it. `NamespaceExceptions` has the few that aren't, each with its reason.
+- A rule names the decision it is from. Change the two together.
+
 ## Coverage
 
 CI measures what the tests of the `pipeline` job cover of each package and compares it with that package's floor in
