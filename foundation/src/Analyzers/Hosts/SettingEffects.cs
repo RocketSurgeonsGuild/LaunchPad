@@ -33,10 +33,8 @@ internal static class SettingEffects
             "Group" => "a GraphQL field is in no group",
             _ => null,
         },
-        HostKind.Unknown => throw new NotImplementedException(),
-        HostKind.MinimalApi => throw new NotImplementedException(),
-        HostKind.Controller => throw new NotImplementedException(),
-        HostKind.GraphQLQuery => throw new NotImplementedException(),
+        // Every member by name, as `dotnet format` adds one that throws for each it misses. HTTP has a place for every setting.
+        HostKind.Unknown or HostKind.MinimalApi or HostKind.Controller or HostKind.GraphQLQuery => null,
         _ => null,
     };
 }
