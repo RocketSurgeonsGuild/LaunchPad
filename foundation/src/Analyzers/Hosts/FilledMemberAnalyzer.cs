@@ -23,7 +23,13 @@ public sealed class FilledMemberAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.ReportDiagnostics);
         context.EnableConcurrentExecution();
         context.RegisterSymbolAction(Analyze, SymbolKind.Property);
-        context.RegisterSymbolAction(AnalyzeUnseen, SymbolKind.NamedType);
+        context.RegisterCompilationStartAction(
+            static start =>
+            {
+                var unseen = new UnseenMembers(start.Compilation.Assembly);
+                start.RegisterSymbolAction(context => AnalyzeUnseen(context, unseen), SymbolKind.NamedType);
+            }
+        );
     }
 
     private static void Analyze(SymbolAnalysisContext context)
@@ -43,11 +49,11 @@ public sealed class FilledMemberAnalyzer : DiagnosticAnalyzer
         );
     }
 
-    private static void AnalyzeUnseen(SymbolAnalysisContext context)
+    private static void AnalyzeUnseen(SymbolAnalysisContext context, UnseenMembers unseen)
     {
         if (context.Symbol is not INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct, IsStatic: false } type) return;
         var reported = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
-        foreach (var (marked, through) in UnseenMembers.Of(type, context.Compilation.Assembly))
+        foreach (var (marked, through) in unseen.Of(type))
         {
             var isItself = SymbolEqualityComparer.Default.Equals(marked, through);
             // One that isn't public is reported as such.

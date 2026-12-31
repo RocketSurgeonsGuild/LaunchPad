@@ -94,6 +94,24 @@ public class ProtoFirstGrpcGeneratorTests() : GeneratorTest()
         await result.Results.Values.SelectMany(r => r.SyntaxTrees).Any(tree => tree.ToString().Contains("__request with", StringComparison.Ordinal)).Should().BeEqualTo(expected.Length == 0);
     }
 
+    // A service the application may not have is null then.
+    [Test]
+    [Arguments("[ApiService] public System.TimeProvider Clock { get; init; } = null!;", "GetRequiredService<TimeProvider>()")]
+    [Arguments("[ApiService] public System.TimeProvider? Clock { get; init; }", "GetService<TimeProvider>()")]
+    public async Task Should_Fill_A_Service(string member, string expected)
+    {
+        const string request = "Request(System.Guid Id) : IRequest<RocketModel?>";
+        var contracts = await CompileContracts(Contracts.Source.Replace(request, $"{request} {{ {member} }} public readonly record struct Other()", StringComparison.Ordinal));
+        var result = await ProtoGrpcServer(contracts)
+                          .AddSources(ProtoFirst.RocketsProto, ProtoFirst.RocketsMappings, ProtoFirst.Host("[Operation<GetRocket.Request>]"))
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await result.Results.Values.SelectMany(r => r.Diagnostics).Select(d => d.ToString()).Should().BeEmpty();
+        var server = string.Join('\n', result.Results.Values.SelectMany(r => r.SyntaxTrees).Select(tree => tree.ToString()));
+        await server[server.IndexOf("__request with", StringComparison.Ordinal)..].Should().Contain("Clock = ").And.Contain(expected);
+    }
+
     // An error case mapped to a proto message without the update-in-place form, which ZeroAlloc.Mapping's constructor form would leave empty.
     private async Task ShouldReportInPlace()
     {
