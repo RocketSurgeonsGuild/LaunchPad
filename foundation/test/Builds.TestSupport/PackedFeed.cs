@@ -27,7 +27,7 @@ public sealed record PackedFeed(string Folder, string Version)
     {
         var root = ThrowawayFolder.CreateTemporary($"pack-{name}");
         var feed = Directory.CreateDirectory(Path.Combine(root, "feed")).FullName;
-        var version = $"0.0.0-{name}.{Guid.NewGuid().ToString("N")[..8]}";
+        var version = VersionOf(name, Guid.NewGuid());
         var properties = $"Configuration=Release;ArtifactsPath={Path.Combine(root, "artifacts")};PackageOutputPath={feed};Version={version};PackageVersion={version};PackageIcon=";
         var project = new XElement(
             "Project",
@@ -51,6 +51,18 @@ public sealed record PackedFeed(string Folder, string Version)
         await DotnetCli.Run($"msbuild \"{traversal}\" -nologo -m -nodeReuse:false", Repository.Root);
         return new(feed, version);
     }
+
+    /// <summary>
+    ///     The version of the packages of one run.
+    /// </summary>
+    /// <param name="name">What the feed is for.</param>
+    /// <param name="run">The ID of the run.</param>
+    /// <returns>The version.</returns>
+    /// <remarks>
+    ///     The letter is there for an ID that begins with eight digits: a part of a version that is a number can't begin with a zero, and NuGet
+    ///     fails the restore of such a version without saying why (MSB4181).
+    /// </remarks>
+    public static string VersionOf(string name, Guid run) => $"0.0.0-{name}.r{run.ToString("N")[..8]}";
 
     /// <summary>
     ///     Opens a package.
