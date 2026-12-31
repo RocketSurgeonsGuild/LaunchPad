@@ -6,6 +6,7 @@
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
         <IsPackable>false</IsPackable>
+        <LaunchPadDovetailHosts>WebApplication</LaunchPadDovetailHosts>
         <LaunchPadOpenApiXmlComments>false</LaunchPadOpenApiXmlComments>
     </PropertyGroup>
     <ItemGroup>
@@ -15,8 +16,10 @@
     <ItemGroup>
         <ProjectReference Include="..\..\src\AspNetCore\Rocket.Surgery.LaunchPad.AspNetCore.csproj" IncludeAssets="all" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+        <PackageReference Include="Joinery.Dovetail.Hosting" />
         <!-- The generated Minimal API endpoints and controllers answer over a test server. -->
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+        <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <!-- Makes this test project a Keryx host: it gets the mediator and Foundation's behaviors. -->
         <PackageReference Include="Keryx" />

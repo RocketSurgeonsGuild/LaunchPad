@@ -43,7 +43,7 @@ public class IdempotencyCallerTests
         await using var _ = application;
         var alice = await Save(application, Callers.Named("alice"));
         var bob = await Save(application, Callers.Named("bob"));
-        var nobody = await Save(application, null);
+        var nobody = await Save(application, Callers.Anonymous());
         await alice.By.Should().BeEqualTo("alice");
         await bob.By.Should().BeEqualTo("bob");
         await nobody.By.Should().BeEqualTo("nobody");
@@ -134,11 +134,15 @@ public class IdempotencyCallerTests
         foreach (var caller in callers)
         {
             var thrown = await Assert.That(async () => await application.Send(Request, caller)).Throws<InvalidOperationException>();
-            await thrown!.Message.Should().StartWith("The caller is signed in and has no ID");
+            await thrown!.Message.Should().StartWith("Authorization.Tests.SaveNote.Request was sent with an idempotency key by a caller that can't be told from others");
+            await thrown.Message.Should().Contain("register an IIdempotencyScope");
+            await thrown.ToString().Should().NotContain("alice");
+            await thrown.ToString().Should().NotContain("gateway");
         }
 
         await application.Handled.Should().BeEqualTo(0);
         await store.Entries.Count.Should().BeEqualTo(0);
+        await store.Asked.Should().BeEqualTo(0);
         // Without a key nothing is stored, and nobody has to know who it is.
         await ( await Save(application, callers[0], Request with { Key = null }) ).By.Should().BeEqualTo("alice");
     }
@@ -149,31 +153,44 @@ public class IdempotencyCallerTests
         var (application, store) = await Create();
         await using var _ = application;
         var alice = Callers.Named("alice");
-        var nobodys = await application.Send(new SavesNoteForAnother.Request(Request, null), alice);
+        // A scope the handler opened without saying whose it is.
+        await Assert.That(async () => await application.Send(new SavesNoteForAnother.Request(Request, null), alice)).Throws<InvalidOperationException>();
         var services = await application.Send(new SavesNoteForAnother.Request(Request, new("cleaner")), alice);
-        await nobodys.By.Should().BeEqualTo("nobody");
         await services.By.Should().BeEqualTo("cleaner");
         await store.Entries.Keys.Any(key => key.Contains("alice", StringComparison.Ordinal)).Should().BeFalse();
 
-        // Neither is alice's when she sends it herself, and hers isn't theirs.
+        // It isn't alice's when she sends it herself, and hers isn't the service's.
         var hers = await Save(application, alice);
         await hers.By.Should().BeEqualTo("alice");
-        await ( await application.Send(new SavesNoteForAnother.Request(Request, null), alice) ).Should().BeEqualTo(nobodys);
         await ( await application.Send(new SavesNoteForAnother.Request(Request, new("cleaner")), alice) ).Should().BeEqualTo(services);
     }
 
     [Test]
     public async Task Should_Not_Store_An_Answer_For_A_Caller_Whose_Scope_Has_Ended()
     {
-        var (application, _) = await Create();
-        await using var __ = application;
+        var (application, store) = await Create();
+        await using var _ = application;
         var scope = application.Scope(Callers.Named("alice"));
         var sender = scope.ServiceProvider.GetRequiredService<ISender>();
         var hers = (Note)( await sender.Send(Request) ).Value!;
         await scope.DisposeAsync();
-        var after = (Note)( await sender.Send(Request) ).Value!;
-        await after.By.Should().BeEqualTo("nobody");
-        await after.Should().NotBeEqualTo(hers);
+
+        await Assert.That(async () => await sender.Send(Request)).Throws<InvalidOperationException>();
+        await ( (Note)( await sender.Send(Request with { Key = null }) ).Value! ).By.Should().BeEqualTo("nobody");
+        await store.Entries.Values.Should().HaveSingleItem();
+        await hers.By.Should().BeEqualTo("alice");
+    }
+
+    /// <summary>Alice's and Bob's handlers each open a scope and say nothing of whose it is: it isn't nobody's, so neither gets the other's answer.</summary>
+    [Test]
+    public async Task Should_Not_Store_An_Answer_Where_Nothing_Says_Who_The_Caller_Is()
+    {
+        var (application, store) = await Create();
+        await using var _ = application;
+        await Assert.That(async () => await Save(application, null)).Throws<InvalidOperationException>();
+        await application.Handled.Should().BeEqualTo(0);
+        await store.Asked.Should().BeEqualTo(0);
+        await ( await Save(application, null, Request with { Key = null }) ).By.Should().BeEqualTo("nobody");
     }
 
     [Test]
@@ -191,7 +208,7 @@ public class IdempotencyCallerTests
         var (application, _) = await Create();
         await using var __ = application;
         var scope = application.Services.GetRequiredService<IIdempotencyScope>();
-        var thrown = await Assert.That(scope.GetScope).Throws<InvalidOperationException>();
+        var thrown = await Assert.That(scope.GetCaller).Throws<InvalidOperationException>();
         await thrown!.Message.Should().StartWith("Nothing says whose idempotency key this is");
     }
 
@@ -212,6 +229,6 @@ public class IdempotencyCallerTests
 
     private sealed class TenantScope : IIdempotencyScope
     {
-        public string? GetScope() => "rockets-inc";
+        public IdempotencyCaller GetCaller() => IdempotencyCaller.Named("rockets-inc");
     }
 }

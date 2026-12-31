@@ -2,11 +2,21 @@ using HotChocolate;
 using HotChocolate.Configuration;
 
 using Rocket.Surgery.LaunchPad.AspNetCore;
+using Rocket.Surgery.LaunchPad.Authorization;
+
+using Sample.Core;
 using Sample.Graphql;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddHttpLogging(_ => { });
+// In Development the tokens of `dotnet user-jwts` (appsettings.Development.json). Elsewhere no token is accepted until an issuer is configured.
+builder.Services.AddAuthentication().AddJwtBearer();
+// The rule of the queries that read the database without a request, the same as the requests that list the same have.
+builder.Services.AddAuthorizationBuilder().AddPolicy(
+    QueryType.ReadsDatabase,
+    static policy => policy.AddRequirements([.. new RequireScopeAttribute(Scopes.ReadRockets, Scopes.ReadLaunchRecords).GetRequirements()])
+);
 
 builder
    .Services
@@ -19,6 +29,7 @@ builder
    .AddSpatialFiltering()
    .AddSpatialProjections()
    .AddExecutableTypes()
+   .AddAuthorization()
    .AddQueryType()
    .AddMutationType()
    // The generated mutations, with their input and response types named.
@@ -44,6 +55,9 @@ app.UseHttpLogging();
 app.UseLaunchPadRequestLogging();
 
 app.UseRouting();
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapGraphQL();
 

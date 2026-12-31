@@ -35,7 +35,7 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
         AuthorizationDiagnostics.PatchWithoutRules, AuthorizationDiagnostics.CheckExcluded, AuthorizationDiagnostics.BehaviorBeforeCheck, AuthorizationDiagnostics.PackageMissing,
         AuthorizationDiagnostics.AnonymousWithRule, AuthorizationDiagnostics.ForeignAttribute, AuthorizationDiagnostics.LibraryRuleMissing, AuthorizationDiagnostics.LibraryBehaviorBeforeCheck,
         AuthorizationDiagnostics.LibraryRuleNotAsked, AuthorizationDiagnostics.LibraryForeignAttribute, AuthorizationDiagnostics.TooManyAlternatives,
-        AuthorizationDiagnostics.EventHostNotGuarded, AuthorizationDiagnostics.EventHostRuleMissing,
+        AuthorizationDiagnostics.EventHostNotGuarded, AuthorizationDiagnostics.AspNetCorePackageMissing, AuthorizationDiagnostics.EventHostRuleMissing,
     ];
 
     /// <inheritdoc />
@@ -61,7 +61,25 @@ public sealed class AuthorizationAnalyzer : DiagnosticAnalyzer
         var project = new Project(context.Compilation, requests, BehaviorOrder.Of(check));
         context.RegisterSymbolAction(symbol => project.Read((INamedTypeSymbol)symbol.Symbol, symbol.ReportDiagnostic, symbol.CancellationToken), SymbolKind.NamedType);
         context.RegisterSyntaxNodeAction(project.ReadAssemblyAttributes, SyntaxKind.AttributeList);
-        if (isHost) context.RegisterCompilationEndAction(project.ReadLibraries);
+        if (!isHost) return;
+        context.RegisterCompilationEndAction(project.ReadLibraries);
+        // The SDK's own word for a web application. One that only has the framework reference may be a worker.
+        if (context.Options.AnalyzerConfigOptionsProvider.GlobalOptions.TryGetValue("build_property.UsingMicrosoftNETSdkWeb", out var web)
+         && string.Equals(web, "true", StringComparison.OrdinalIgnoreCase)
+         && context.Compilation.GetTypesByMetadataName(AccessStatements.RequireAccessOf).IsEmpty)
+        {
+            context.RegisterCompilationEndAction(ReportMissingAspNetCorePackage);
+        }
+    }
+
+    private static void ReportMissingAspNetCorePackage(CompilationAnalysisContext context)
+    {
+        // An application may say itself who the caller is, or a library for it.
+        var others = context.Compilation.SourceModule.ReferencedAssemblySymbols.Where(
+            library => !library.Name.StartsWith("Rocket.Surgery.LaunchPad.", StringComparison.Ordinal) && library.References(AccessStatements.Package)
+        );
+        if (others.Prepend(context.Compilation.Assembly).SelectMany(assembly => AssemblyTypes.Of(assembly, context.CancellationToken)).Any(AccessStatements.SaysWhoTheCallerIs)) return;
+        context.ReportDiagnostic(Diagnostic.Create(AuthorizationDiagnostics.AspNetCorePackageMissing, Location.None));
     }
 
     // The package's types can't be loaded, but the names of the attributes and of their assembly are still there.

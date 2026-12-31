@@ -10,7 +10,7 @@ internal sealed class HandedOnCaller
 {
     private static readonly AsyncLocal<HandedOnCaller?> Flowing = new();
 
-    private HandedOnCaller(ClaimsPrincipal? caller) => Caller = caller;
+    private HandedOnCaller(ClaimsPrincipal? caller) => (Caller, IsUnknown) = (CallerClaims.IsSignedIn(caller) ? caller : null, caller is null);
 
     /// <summary>
     ///     What the check handed on. It is null where no check ran, but not only a check of this pipeline counts: the handler of a stream, for
@@ -19,9 +19,14 @@ internal sealed class HandedOnCaller
     public static HandedOnCaller? Current => Flowing.Value;
 
     /// <summary>
-    ///     The caller, or null when there was nobody.
+    ///     The caller, or null when nobody is signed in.
     /// </summary>
     public ClaimsPrincipal? Caller { get; }
+
+    /// <summary>
+    ///     Whether nothing said who the caller is. It may be somebody who is signed in, as in a service scope that a user's request opened.
+    /// </summary>
+    public bool IsUnknown { get; }
 
     /// <summary>
     ///     Fails where the execution context doesn't flow. The rest of the pipeline could then get the caller of whatever code resumes it.
@@ -32,7 +37,7 @@ internal sealed class HandedOnCaller
     }
 
     /// <summary>
-    ///     Hands a caller on. Call it in an async method: what called that method keeps its own.
+    ///     Hands on what the scope answered. Call it in an async method: what called that method keeps its own.
     /// </summary>
     public static void Set(ClaimsPrincipal? caller) => Flowing.Value = new(caller);
 }

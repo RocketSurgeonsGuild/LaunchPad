@@ -6,6 +6,10 @@
     <ItemGroup>
         <CompilerVisibleProperty Include="OutputType" />
     </ItemGroup>
+    <!-- Whether it is a web application: LPAD6011. The .NET SDK says so too, but not with EnableNETAnalyzers=false. -->
+    <ItemGroup>
+        <CompilerVisibleProperty Include="UsingMicrosoftNETSdkWeb" />
+    </ItemGroup>
     <!--
         LaunchPadEnableValidation set to false turns LaunchPad's validation off in a project: no validator is written for its types (rule
         attributes, System.ComponentModel.DataAnnotations attributes and Validate functions are left alone) and LPAD3xxx is not reported.

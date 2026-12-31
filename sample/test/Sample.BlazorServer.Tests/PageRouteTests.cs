@@ -56,7 +56,7 @@ public class PageRouteTests : WebAppFixtureTest<Program>
 
     private async Task<string> Get(string path)
     {
-        var response = await AlbaHost.Server.CreateClient().GetAsync(path, TestContext.CancellationToken);
+        var response = await CreateClient().GetAsync(path, TestContext.CancellationToken);
         var content = await response.Content.ReadAsStringAsync(TestContext.CancellationToken);
         await response.StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
         return content;

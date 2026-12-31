@@ -1,36 +1,3 @@
-query GetLaunchRecords {
-    launchRecords(first: 50) {
-        nodes {
-            id
-            rocket {
-                id
-                type
-                serialNumber
-            }
-            payload
-            payloadWeightKg
-            actualLaunchDate
-            scheduledLaunchDate
-        }
-    }
-}
-
-query GetFilteredLaunchRecords($rocketType: RocketType!) {
-    launchRecords(where: { rocket: { type: { eq: $rocketType } } }, first: 50) {
-        nodes {
-            id
-            rocket {
-                id
-                type
-                serialNumber
-            }
-            payload
-            payloadWeightKg
-            actualLaunchDate
-            scheduledLaunchDate
-        }
-    }
-}
 query GetLaunchRecord($id: ID) {
     launchRecords(where: { id: { eq: $id } }, first: 1) {
         nodes {
@@ -45,19 +12,6 @@ query GetLaunchRecord($id: ID) {
             payloadWeightKg
             actualLaunchDate
             scheduledLaunchDate
-        }
-    }
-}
-
-query GetRockets {
-    rockets(first: 50) {
-        nodes {
-            id
-            serialNumber
-            type
-            launchRecords {
-                partner
-            }
         }
     }
 }

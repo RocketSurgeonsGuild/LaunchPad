@@ -2575,6 +2575,7 @@ Rocket.Surgery.LaunchPad.Patterns.RepeatNode.Text.get -> string!
 Rocket.Surgery.LaunchPad.Patterns.SequenceNode
 Rocket.Surgery.LaunchPad.Patterns.SequenceNode.SequenceNode(System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Patterns.PatternNode!>! parts) -> void
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.AnonymousWithRule -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.AspNetCorePackageMissing -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.BehaviorBeforeCheck -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.CheckExcluded -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Authorization.AuthorizationDiagnostics.EventHostNotGuarded -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
@@ -2650,6 +2651,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.Model(M
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.NameProblem(Microsoft.CodeAnalysis.AttributeData! rule) -> string?
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.OpenOf(Microsoft.CodeAnalysis.INamedTypeSymbol! request) -> Microsoft.CodeAnalysis.AttributeData?
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.Rules(Microsoft.CodeAnalysis.INamedTypeSymbol! request) -> System.Collections.Immutable.ImmutableArray<Rocket.Surgery.LaunchPad.Analyzers.Authorization.Stated>
+static Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.SaysWhoTheCallerIs(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.SelfAndBases(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.INamedTypeSymbol!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.ShortText(Microsoft.CodeAnalysis.AttributeData! rule) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Authorization.AccessStatements.Text(Microsoft.CodeAnalysis.AttributeData! rule) -> string!

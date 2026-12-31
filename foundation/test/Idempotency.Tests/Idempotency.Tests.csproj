@@ -6,6 +6,8 @@
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
+        <!-- A container that has services the service collection doesn't show. -->
+        <PackageReference Include="Autofac.Extensions.DependencyInjection" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
         <!-- Makes this test project a Keryx host: it gets the mediator and Foundation's behaviors. -->
         <PackageReference Include="Keryx" />
