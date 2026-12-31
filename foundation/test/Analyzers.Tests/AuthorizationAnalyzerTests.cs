@@ -534,12 +534,8 @@ public class AuthorizationAnalyzerTests
 
     private static readonly CSharpParseOptions Parse = new(LanguageVersion.Preview, preprocessorSymbols: ["NET7_0_OR_GREATER"]);
 
-    // Read once: a compilation has several hundred.
     private static readonly MetadataReference[] WithPackage =
-        [.. ( (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")! )
-       .Split(Path.PathSeparator)
-       .Where(path => Path.GetFileNameWithoutExtension(path) != "Analyzers.Tests")
-       .Select(path => MetadataReference.CreateFromFile(path))];
+        [.. ReferenceAssemblies.Files.Where(path => Path.GetFileNameWithoutExtension(path) is not ( "Analyzers.Tests" or "Generators.TestSupport" )).Select(ReferenceAssemblies.Of)];
     private static readonly MetadataReference[] WithoutPackage = [.. WithPackage.Where(reference => Path.GetFileNameWithoutExtension(reference.Display) is not ( Package or Package + ".AspNetCore" ))];
 
     private static MetadataReference[] References(bool package) => package ? WithPackage : WithoutPackage;
@@ -559,12 +555,8 @@ public class AuthorizationAnalyzerTests
         return (CSharpCompilation)updated;
     }
 
-    private static MetadataReference Compile(string name, string source, bool package = true, params MetadataReference[] libraries)
-    {
-        using var stream = new MemoryStream();
-        var result = Create(name, source, package, "Library.cs", libraries).Emit(stream);
-        return result.Success ? MetadataReference.CreateFromImage(stream.ToArray()) : throw new InvalidOperationException(string.Join("\n", result.Diagnostics));
-    }
+    private static MetadataReference Compile(string name, string source, bool package = true, params MetadataReference[] libraries) =>
+        Create(name, source, package, "Library.cs", libraries).ToAssemblyReference();
 
     private static async Task<ImmutableArray<Diagnostic>> Report(string source, bool host = false, bool package = true, MetadataReference? libraries = null, string path = "Program.cs", MetadataReference? more = null)
     {

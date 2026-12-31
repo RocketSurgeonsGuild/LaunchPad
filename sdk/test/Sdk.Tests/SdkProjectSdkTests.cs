@@ -1,4 +1,3 @@
-using Hosting.Tests.Scaffolding;
 
 using Microsoft.Build.Utilities.ProjectCreation;
 
@@ -32,13 +31,13 @@ public class SdkProjectSdkTests(string targetFramework)
                 "projectsdk/app/app.csproj",
                 ProjectCreator
                    .Templates.SdkCsproj(sdk: $"{PackedSdk.SdkPackageId}/{packages.Version}", targetFramework: targetFramework, outputType: "Exe")
-                   .Property("RootNamespace", HostModelShape.RootNamespace)
+                   .Property("RootNamespace", HostPrograms.RootNamespace)
                    .ItemPackageReference("Microsoft.Extensions.Hosting", PinnedVersion("Microsoft.Extensions.Hosting"))
-                   .ItemPackageReference(HostModelShape.HealthChecks, PinnedVersion(HostModelShape.HealthChecks))
+                   .ItemPackageReference(HostPrograms.HealthChecks, PinnedVersion(HostPrograms.HealthChecks))
             );
         await File.WriteAllTextAsync(
             Path.Combine(tree.Directory, "projectsdk", "app", "Program.cs"),
-            HostModelShape.Of(HostModel.GenericHost).Program,
+            HostPrograms.Of(HostModel.GenericHost),
             Cancellation
         );
 

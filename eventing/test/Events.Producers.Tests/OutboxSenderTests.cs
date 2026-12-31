@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 
 using Rocket.Surgery.LaunchPad.Events;
 
@@ -162,34 +163,140 @@ public class OutboxSenderTests
         await outbox.Messages.Should().BeEmpty();
     }
 
-    // The lease ended while the first events were on their way, and another instance reads the outbox now. Sending the rest would send them twice.
+    // The broker takes one event at a time. While the first is on its way the lease ends, or gets too short for another send, and another
+    // instance has it: that one reads the outbox now, and sending the rest would send them twice.
     [Test]
-    public async Task Should_Stop_When_It_Lost_The_Lease()
+    [Arguments(60)]
+    [Arguments(31)]
+    public async Task Should_Stop_When_Another_Instance_Got_The_Lease_Between_Two_Sends(int firstSendTakes)
     {
-        var outbox = new MemoryOutbox();
+        var time = new FakeTimeProvider();
+        var outbox = new MemoryOutbox(time);
         var broker = new MemoryBroker(
-            async events =>
+            events =>
             {
                 if (events[0] == "1")
                 {
-                    await Task.Delay(TimeSpan.FromSeconds(1.1), Cancellation);
+                    time.Advance(TimeSpan.FromSeconds(firstSendTakes));
                     outbox.GiveLeaseToAnother();
                 }
 
-                return 1;
+                return new(1);
             }
-        );
+        )
+        { MaxSendDuration = TimeSpan.FromSeconds(30) };
         outbox.Add("Launched", "1", "2");
         outbox.Add("Held", "3");
-        using var host = OutboxHost.Build(outbox, broker, configure: options => options.LeaseDuration = TimeSpan.FromSeconds(1));
+        using var host = OutboxHost.Build(outbox, broker, configure: options => options.LeaseDuration = TimeSpan.FromMinutes(1), time: time);
 
         await host.Sender().SendAllAsync(Cancellation);
         await host.Sender().SendAllAsync(Cancellation);
 
         await broker.Sent.Should().BeEquivalentTo(["1"]);
         await outbox.Waiting.Should().BeEquivalentTo(["2", "3"], CollectionOrdering.Matching);
+        await outbox.LeasesTaken.Should().BeEqualTo(1);
         // It doesn't end a lease that is no longer its own.
         await outbox.Holder.HasValue.Should().BeTrue();
+    }
+
+    // A send that began with less of the lease than it may take could still be on its way when another instance sends.
+    [Test]
+    [Arguments(30, 1)]
+    [Arguments(31, 2)]
+    public async Task Should_Ask_For_The_Lease_Again_Before_A_Send_That_Could_Outlast_It(int firstSendTakes, int leases)
+    {
+        var time = new FakeTimeProvider();
+        var outbox = new MemoryOutbox(time);
+        List<int> taken = [];
+        var broker = new MemoryBroker(
+            events =>
+            {
+                taken.Add(outbox.LeasesTaken);
+                if (events[0] == "1") time.Advance(TimeSpan.FromSeconds(firstSendTakes));
+                return new(1);
+            }
+        )
+        { MaxSendDuration = TimeSpan.FromSeconds(30) };
+        outbox.Add("Launched", "1", "2");
+        using var host = OutboxHost.Build(outbox, broker, configure: options => options.LeaseDuration = TimeSpan.FromMinutes(1), time: time);
+
+        await host.Sender().SendAllAsync(Cancellation);
+
+        await broker.Sent.Should().BeEquivalentTo(["1", "2"], CollectionOrdering.Matching);
+        await taken.Should().BeEquivalentTo([1, leases], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    [Arguments(1, 1)]
+    [Arguments(2, 2)]
+    [Arguments(3, 4)]
+    [Arguments(4, 8)]
+    [Arguments(5, 16)]
+    [Arguments(6, 30)]
+    [Arguments(7, 30)]
+    [Arguments(10_000, 30)]
+    public async Task Should_Wait_Longer_After_Each_Failure(int failures, int seconds) =>
+        await new OutboxOptions().RetryDelay(failures).Should().BeEqualTo(TimeSpan.FromSeconds(seconds));
+
+    // The events of a topic wait for as long as the log says, and those of another don't.
+    [Test]
+    public async Task Should_Start_The_Delay_Of_A_Topic_Again_After_A_Success()
+    {
+        var (time, logs, sends, fails) = (new FakeTimeProvider(), new MemoryLogs(), 0, true);
+        var outbox = new MemoryOutbox(time);
+        var broker = new MemoryBroker(
+            events =>
+            {
+                if (events[0] == "held") return new(1);
+                sends++;
+                return fails ? throw new TimeoutException("the broker is away") : new(1);
+            }
+        );
+        outbox.Add("Launched", "1");
+        using var host = OutboxHost.Build(outbox, broker, logs, options => options.MaxRetryDelay = new OutboxOptions().MaxRetryDelay, time);
+
+        foreach (var delay in new[] { 1, 2, 4, 8, 16, 30, 30 })
+        {
+            var before = sends;
+            await host.Sender().SendBatchAsync(Cancellation);
+            await sends.Should().BeEqualTo(before + 1);
+            await logs.Of(LogLevel.Warning).Last().Should().EndWith($"{TimeSpan.FromSeconds(delay)}");
+
+            time.Advance(TimeSpan.FromSeconds(delay) - TimeSpan.FromTicks(1));
+            outbox.Add("Held", "held");
+            await host.Sender().SendBatchAsync(Cancellation);
+            await sends.Should().BeEqualTo(before + 1);
+            await outbox.Waiting.Should().BeEquivalentTo(["1"]);
+            time.Advance(TimeSpan.FromTicks(1));
+        }
+
+        fails = false;
+        await host.Sender().SendBatchAsync(Cancellation);
+        await outbox.Messages.Should().BeEmpty();
+        fails = true;
+        outbox.Add("Launched", "2");
+        await host.Sender().SendBatchAsync(Cancellation);
+
+        await logs.Of(LogLevel.Warning).Last().Should().EndWith($"{TimeSpan.FromSeconds(1)}");
+    }
+
+    [Test]
+    public async Task Should_Start_The_Delay_Of_The_Outbox_Again_After_A_Success()
+    {
+        var (time, logs, reads) = (new FakeTimeProvider(), new MemoryLogs(), 0);
+        // The eighth time it can be read.
+        var outbox = new MemoryOutbox(time) { Before = (question, _) => question == nameof(IOutboxStore.ReadAsync) && ++reads != 8 ? throw new TimeoutException("the database is away") : Task.CompletedTask };
+        using var host = OutboxHost.Build(outbox, new MemoryBroker(), logs, options => options.MaxRetryDelay = new OutboxOptions().MaxRetryDelay, time);
+
+        await host.StartAsync(Cancellation);
+        await OutboxHost.Until(() => logs.Of(LogLevel.Error).Count() >= 9, time, Cancellation);
+        await host.StopAsync(Cancellation);
+
+        await logs.Of(LogLevel.Error)
+                  .Take(9)
+                  .Select(message => TimeSpan.Parse(message[( message.LastIndexOf(' ') + 1 )..], System.Globalization.CultureInfo.InvariantCulture).TotalSeconds)
+                  .Should()
+                  .BeEquivalentTo([1d, 2d, 4d, 8d, 16d, 30d, 30d, 1d, 2d], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -235,6 +342,77 @@ public class OutboxSenderTests
         await stopped;
 
         // It is deleted, the next one isn't begun, and another instance can take over at once.
+        await broker.Sent.Should().BeEquivalentTo(["1"]);
+        await outbox.Waiting.Should().BeEquivalentTo(["2"]);
+        await outbox.Holder.Should().BeNull();
+    }
+
+    // The broker takes one event at a time, so the batch is several sends. The host waits only a while for what stops with it.
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Should_Not_Start_Another_Send_Of_The_Batch_When_It_Is_Stopped(bool inBackground)
+    {
+        var (started, finish) = (new TaskCompletionSource(), new TaskCompletionSource());
+        var outbox = new MemoryOutbox();
+        var broker = new MemoryBroker(
+            async _ =>
+            {
+                started.TrySetResult();
+                await finish.Task;
+                return 1;
+            }
+        );
+        outbox.Add("Launched", "1", "2", "3");
+        using var host = OutboxHost.Build(outbox, broker);
+        using var timer = new CancellationTokenSource();
+        var run = inBackground ? host.StartAsync(Cancellation) : host.Sender().SendAllAsync(timer.Token);
+        await started.Task.WaitAsync(Cancellation);
+
+        var stopped = inBackground ? host.StopAsync(Cancellation) : timer.CancelAsync();
+        finish.SetResult();
+        await stopped;
+
+        // Whoever runs it learns that something was left.
+        if (inBackground) await run;
+        else await Assert.That(() => run).Throws<OperationCanceledException>();
+        await broker.Sent.Should().BeEquivalentTo(["1"]);
+        await outbox.Waiting.Should().BeEquivalentTo(["2", "3"], CollectionOrdering.Matching);
+        await outbox.Holder.Should().BeNull();
+    }
+
+    // The first send took so long that the database is asked for the lease again, and the application stops while it answers or doesn't.
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Should_Not_Start_Another_Send_When_It_Is_Stopped_While_It_Asks_For_The_Lease(bool answers)
+    {
+        var (time, asked, answer) = (new FakeTimeProvider(), new TaskCompletionSource(), new TaskCompletionSource());
+        var outbox = new MemoryOutbox(time);
+        var broker = new MemoryBroker(
+            _ =>
+            {
+                time.Advance(TimeSpan.FromSeconds(31));
+                return new(1);
+            }
+        )
+        { MaxSendDuration = TimeSpan.FromSeconds(30) };
+        outbox.Add("Launched", "1", "2");
+        outbox.Before = async (question, token) =>
+        {
+            if (question != nameof(IOutboxStore.TakeLeaseAsync) || outbox.LeasesTaken == 0) return;
+            asked.TrySetResult();
+            await ( answers ? answer.Task : answer.Task.WaitAsync(token) );
+        };
+        using var host = OutboxHost.Build(outbox, broker, time: time);
+        using var stopping = new CancellationTokenSource();
+        var run = host.Sender().SendAllAsync(stopping.Token);
+        await asked.Task.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+
+        await stopping.CancelAsync();
+        if (answers) answer.SetResult();
+
+        await Assert.That(() => run.WaitAsync(TimeSpan.FromSeconds(30), Cancellation)).Throws<OperationCanceledException>();
         await broker.Sent.Should().BeEquivalentTo(["1"]);
         await outbox.Waiting.Should().BeEquivalentTo(["2"]);
         await outbox.Holder.Should().BeNull();
@@ -312,6 +490,43 @@ public class OutboxSenderTests
         await staying.StopAsync(Cancellation);
         await first.Sent.Should().BeEquivalentTo(["1"]);
         await second.Sent.Should().BeEquivalentTo(["2"]);
+    }
+
+    // The lease ends by itself, so the events that were sent count as sent.
+    [Test]
+    public async Task Should_Not_Fail_When_It_Could_Not_Give_Up_The_Lease()
+    {
+        var (outbox, broker, logs) = (new MemoryOutbox(), new MemoryBroker(), new MemoryLogs());
+        outbox.Before = (question, _) => question == nameof(IOutboxStore.ReleaseLeaseAsync) ? throw new TimeoutException("the database is away") : Task.CompletedTask;
+        outbox.Add("Launched", "1");
+        using var host = OutboxHost.Build(outbox, broker, logs);
+
+        await host.Sender().SendAllAsync(Cancellation);
+
+        await broker.Sent.Should().BeEquivalentTo(["1"]);
+        await outbox.Messages.Should().BeEmpty();
+        await logs.Of(LogLevel.Warning).Single().Should().Contain("could not be given up");
+    }
+
+    // It most likely never had the lease, so that is no warning, and what the caller learns is why it couldn't send.
+    [Test]
+    public async Task Should_Say_Why_It_Could_Not_Send_When_The_Lease_Is_In_Doubt()
+    {
+        var (outbox, broker, logs) = (new MemoryOutbox(), new MemoryBroker(), new MemoryLogs());
+        outbox.Before = (question, _) => question switch
+        {
+            nameof(IOutboxStore.TakeLeaseAsync) => throw new TimeoutException("no answer"),
+            nameof(IOutboxStore.ReleaseLeaseAsync) => throw new InvalidOperationException("the database is away"),
+            _ => Task.CompletedTask,
+        };
+        outbox.Add("Launched", "1");
+        using var host = OutboxHost.Build(outbox, broker, logs);
+
+        await Assert.That(() => host.Sender().SendAllAsync(Cancellation)).Throws<TimeoutException>();
+
+        await broker.Sent.Should().BeEmpty();
+        await logs.Of(LogLevel.Warning).Should().BeEmpty();
+        await logs.Of(LogLevel.Information).Count(message => message.Contains("could not be given up", StringComparison.Ordinal)).Should().BeEqualTo(1);
     }
 
     // The transport's own timeouts have to fit, or another instance sends while this one still does. The settings are checked when the

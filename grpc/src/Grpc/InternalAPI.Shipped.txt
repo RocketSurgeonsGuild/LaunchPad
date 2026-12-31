@@ -1,4 +1,5 @@
 #nullable enable
+const Rocket.Surgery.LaunchPad.Grpc.ProblemDetailsInterceptor<T>.DetailsTrailer = "problem-details-bin" -> string!
 override Rocket.Surgery.LaunchPad.Grpc.NotAuthenticatedInterceptor.CustomizeMetadata(Grpc.Core.Metadata! metadata) -> Grpc.Core.Metadata!
 override Rocket.Surgery.LaunchPad.Grpc.NotAuthorizedInterceptor.CustomizeMetadata(Grpc.Core.Metadata! metadata) -> Grpc.Core.Metadata!
 Rocket.Surgery.LaunchPad.Grpc.AssemblyInfo

@@ -39,9 +39,11 @@ public interface IOutboxSender
     ///     An event that can't be sent stays in the outbox and is no exception; the exceptions are the database's.
     /// </remarks>
     /// <param name="cancellationToken">
-    ///     The cancellation token. What is on its way to the broker is still waited for, for <see cref="IEventSender.MaxSendDuration" /> at most.
+    ///     The cancellation token. What is on its way to the broker is still waited for, for <see cref="IEventSender.MaxSendDuration" /> at most,
+    ///     and nothing else is sent.
     /// </param>
     /// <returns>How long to wait before the next call; nothing when there may be more events to send now.</returns>
+    /// <exception cref="OperationCanceledException">It was cancelled before it had sent the events it read, which stay in the outbox.</exception>
     Task<TimeSpan> SendBatchAsync(CancellationToken cancellationToken);
 
     /// <summary>
@@ -51,9 +53,11 @@ public interface IOutboxSender
     ///     An event that can't be sent stays in the outbox for the next call and is no exception; the exceptions are the database's.
     /// </remarks>
     /// <param name="cancellationToken">
-    ///     The cancellation token. What is on its way to the broker is still waited for, for <see cref="IEventSender.MaxSendDuration" /> at most.
+    ///     The cancellation token. What is on its way to the broker is still waited for, for <see cref="IEventSender.MaxSendDuration" /> at most,
+    ///     and nothing else is sent.
     /// </param>
     /// <returns>A task that completes when there is nothing left that can be sent now.</returns>
+    /// <exception cref="OperationCanceledException">It was cancelled before it had sent everything. What is left stays in the outbox.</exception>
     Task SendAllAsync(CancellationToken cancellationToken);
 
     /// <summary>

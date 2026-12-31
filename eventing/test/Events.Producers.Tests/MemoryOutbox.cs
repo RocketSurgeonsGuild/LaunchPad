@@ -7,12 +7,13 @@ using Rocket.Surgery.LaunchPad.Events;
 
 namespace Events.Producers.Tests;
 
-/// <summary>An outbox in memory, whose lease ends by the clock as in a database, and which fails when a test says so.</summary>
-internal sealed class MemoryOutbox : IOutboxStore
+/// <summary>An outbox in memory, whose lease ends by its clock as in a database, and which fails when a test says so.</summary>
+internal sealed class MemoryOutbox(TimeProvider? clock = null) : IOutboxStore
 {
+    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly Lock _lock = new();
     private readonly List<OutboxMessage> _messages = [];
-    private long _expires;
+    private DateTimeOffset _expires;
     private long _sequence;
 
     public Guid? Holder { get; private set; }
@@ -56,7 +57,7 @@ internal sealed class MemoryOutbox : IOutboxStore
     /// <summary>The lease ends, and another instance takes it.</summary>
     public void GiveLeaseToAnother()
     {
-        lock (_lock) (Holder, _expires) = (Guid.NewGuid(), long.MaxValue);
+        lock (_lock) (Holder, _expires) = (Guid.NewGuid(), DateTimeOffset.MaxValue);
     }
 
     public Task VerifyAsync(CancellationToken cancellationToken) => Before(nameof(VerifyAsync), cancellationToken);
@@ -66,8 +67,8 @@ internal sealed class MemoryOutbox : IOutboxStore
         await Before(nameof(TakeLeaseAsync), cancellationToken);
         lock (_lock)
         {
-            if (Holder is { } other && other != holder && _expires > Environment.TickCount64) return false;
-            (Holder, _expires) = (holder, Environment.TickCount64 + (long)duration.TotalMilliseconds);
+            if (Holder is { } other && other != holder && _expires > _clock.GetUtcNow()) return false;
+            (Holder, _expires) = (holder, _clock.GetUtcNow() + duration);
             LeasesTaken++;
             return true;
         }

@@ -106,4 +106,4 @@ static Rocket.Surgery.LaunchPad.Events.EventListing.operator !=(Rocket.Surgery.L
 static Rocket.Surgery.LaunchPad.Events.EventListing.operator ==(Rocket.Surgery.LaunchPad.Events.EventListing? left, Rocket.Surgery.LaunchPad.Events.EventListing? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.EventsInstrumentation.ActivitySource.get -> System.Diagnostics.ActivitySource!
 static Rocket.Surgery.LaunchPad.Events.EventsInstrumentation.Fail(System.Diagnostics.Activity? activity, System.Exception! exception) -> void
-static Rocket.Surgery.LaunchPad.Events.InboxMessage.Create(string! subscription, string! eventName, string? source, string! eventId) -> Rocket.Surgery.LaunchPad.Events.InboxMessage!
+static Rocket.Surgery.LaunchPad.Events.InboxMessage.Create(string! subscription, string! eventName, string? source, string! eventId, System.DateTimeOffset handledAt) -> Rocket.Surgery.LaunchPad.Events.InboxMessage!

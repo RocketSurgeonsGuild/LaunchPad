@@ -39,6 +39,21 @@ public class OutboxTimerTests
         await inbox.Runs.Should().BeEqualTo(1);
     }
 
+    // What is left waits for the next run. A failure of the database is still one.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Not_Fail_When_The_Application_Stops(bool fails)
+    {
+        using var stopping = new CancellationTokenSource();
+        await stopping.CancelAsync();
+        Outbox[] outboxes = [new() { Error = new OperationCanceledException(stopping.Token) }, new() { Error = fails ? new TimeoutException("The database is away.") : null }];
+        var timer = new OutboxTimer(outboxes, []);
+
+        if (fails) await Assert.That(() => timer.RunAsync(new TimerInfo(), stopping.Token)).Throws<TimeoutException>();
+        else await timer.RunAsync(new TimerInfo(), stopping.Token);
+    }
+
     [Test]
     public async Task Should_Not_Send_In_The_Background()
     {

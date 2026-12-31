@@ -1,16 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
-
 using Sample.Core;
 using Sample.Core.Domain;
-using Sample.Grpc.Tests.Helpers;
 using Sample.Grpc.Tests.Validation;
-
+using Sample.Testing;
 using LR = Sample.Grpc.LaunchRecords;
 
 namespace Sample.Grpc.Tests.LaunchRecords;
 
 /// <summary>The launch records one page at a time, carried as a page message.</summary>
-public class ListLaunchRecordsTests : WebAppFixtureTest
+public class ListLaunchRecordsTests : WebAppFixtureTest<Program>
 {
     [Test]
     public async Task Should_List_LaunchRecords()

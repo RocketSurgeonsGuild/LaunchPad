@@ -4,8 +4,6 @@ using System.Text.RegularExpressions;
 
 using Corvus.Text.Json.Validator;
 
-using Joinery.Dovetail;
-
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
@@ -106,7 +104,7 @@ public partial class PublishedPatternTests
         builder.Services.AddOpenApi();
         builder.Services.AddOpenApiTestsValidators();
         new ValidationOpenApiJoint().Register(
-            await DovetailContext.FromAsync(DovetailContextBuilder.Create([], new Dictionary<object, object>(), [])),
+            await JointContext.Create(),
             builder.Services
         );
         var app = builder.Build();

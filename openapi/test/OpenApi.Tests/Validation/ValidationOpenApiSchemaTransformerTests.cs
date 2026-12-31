@@ -1,6 +1,5 @@
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
-using Joinery.Dovetail;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -74,7 +73,7 @@ public partial class ValidationOpenApiSchemaTransformerTests
         builder.WebHost.UseTestServer();
         builder.Services.AddOpenApi();
         builder.Services.AddOpenApiTestsValidators();
-        new ValidationOpenApiJoint().Register(await Context(), builder.Services);
+        new ValidationOpenApiJoint().Register(await JointContext.Create(), builder.Services);
         var app = builder.Build();
         app.MapOpenApi();
         app.MapPost("/launchers", (Launcher launcher) => TypedResults.Ok(launcher)).ProducesProblem(500).ProducesValidationProblem();
@@ -171,7 +170,4 @@ public partial class ValidationOpenApiSchemaTransformerTests
             v.EnsureEach(x => x.Tags).MaxLength(12);
         }
     }
-
-    private static async Task<IDovetailContext> Context() =>
-        await DovetailContext.FromAsync(DovetailContextBuilder.Create([], new Dictionary<object, object>(), []));
 }

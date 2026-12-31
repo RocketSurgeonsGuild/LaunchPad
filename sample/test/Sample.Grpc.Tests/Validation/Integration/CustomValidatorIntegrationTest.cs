@@ -4,11 +4,11 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Sample.Core;
 using Sample.Core.Domain;
-using Sample.Grpc.Tests.Helpers;
+using Sample.Testing;
 
 namespace Sample.Grpc.Tests.Validation.Integration;
 
-public class CustomValidatorIntegrationTest : WebAppFixtureTest
+public class CustomValidatorIntegrationTest : WebAppFixtureTest<Program>
 {
     [Test]
     public async Task Should_ResponseMessage_When_MessageIsValid()

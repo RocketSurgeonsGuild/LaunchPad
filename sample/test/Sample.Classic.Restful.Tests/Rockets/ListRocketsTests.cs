@@ -1,16 +1,14 @@
 using System.Net;
 using System.Text.Json;
-
 using Microsoft.Extensions.DependencyInjection;
-
-using Sample.Classic.Restful.Tests.Helpers;
 using Sample.Core;
 using Sample.Core.Domain;
+using Sample.Testing;
 
 namespace Sample.Classic.Restful.Tests.Rockets;
 
 /// <summary>The rockets one page at a time: each page links the pages around it with an RFC 8288 Link header.</summary>
-public class ListRocketsTests : WebAppFixtureTest
+public class ListRocketsTests : WebAppFixtureTest<Program>
 {
     [Test]
     public async Task Should_Answer_A_Page_And_Link_The_Pages_Around_It()

@@ -8,7 +8,12 @@ namespace Rocket.Surgery.LaunchPad.Events;
 ///     Checks every outbox of the application when it starts, and sends them for as long as it runs, unless
 ///     <see cref="OutboxOptions.SendInBackground" /> is off.
 /// </summary>
-internal sealed partial class OutboxBackgroundService(IEnumerable<IOutboxSender> senders, IOptions<OutboxOptions> options, ILogger<OutboxBackgroundService> logger) : BackgroundService
+internal sealed partial class OutboxBackgroundService(
+    IEnumerable<IOutboxSender> senders,
+    IOptions<OutboxOptions> options,
+    TimeProvider timeProvider,
+    ILogger<OutboxBackgroundService> logger
+) : BackgroundService
 {
     public override async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -43,7 +48,7 @@ internal sealed partial class OutboxBackgroundService(IEnumerable<IOutboxSender>
                 LogOutboxFailed(e, sender.Outbox, wait);
             }
 
-            if (wait > TimeSpan.Zero) await Task.Delay(wait, stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            if (wait > TimeSpan.Zero) await Task.Delay(wait, timeProvider, stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
 
         await sender.ReleaseAsync().ConfigureAwait(false);
