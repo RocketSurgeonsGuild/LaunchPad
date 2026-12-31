@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Authorization.HotChocolate
 
 - Package: `Rocket.Surgery.LaunchPad.Authorization.HotChocolate`
-- Version: `2.0.1-beta.744`
+- Version: `2.0.1-beta.745`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.cdd2f3dc58ad9b929a6cd8b84fecd14d7993708f/hotchocolate/src/Authorization.HotChocolate)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.b43e1339c104307cd1917a7a4e2d3c05a652d7fc/hotchocolate/src/Authorization.HotChocolate)
 - NuGet: [Rocket.Surgery.LaunchPad.Authorization.HotChocolate](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Authorization.HotChocolate)
 
 ## Namespaces

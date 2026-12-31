@@ -12,7 +12,7 @@ The caller isn't signed in: what a stream or a request with no response throws w
 ## NotAuthenticatedException(string)
 
 - Name: `Constructor(string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cdd2f3dc58ad9b929a6cd8b84fecd14d7993708f/foundation/src/Foundation/NotAuthenticatedException.cs#L16)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b43e1339c104307cd1917a7a4e2d3c05a652d7fc/foundation/src/Foundation/NotAuthenticatedException.cs#L16)
 
 Initializes a new instance of the [NotAuthenticatedException](/LaunchPad/api/rocket.surgery.launchpad.foundation/notauthenticatedexception.md) class.
 
@@ -37,7 +37,7 @@ public sealed class NotAuthenticatedException
 ## NotAuthenticatedException(string, Exception)
 
 - Name: `Constructor(string, Exception)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cdd2f3dc58ad9b929a6cd8b84fecd14d7993708f/foundation/src/Foundation/NotAuthenticatedException.cs#L26)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b43e1339c104307cd1917a7a4e2d3c05a652d7fc/foundation/src/Foundation/NotAuthenticatedException.cs#L26)
 
 Initializes a new instance of the [NotAuthenticatedException](/LaunchPad/api/rocket.surgery.launchpad.foundation/notauthenticatedexception.md) class.
 
@@ -65,7 +65,7 @@ public sealed class NotAuthenticatedException
 ## NotAuthenticatedException
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cdd2f3dc58ad9b929a6cd8b84fecd14d7993708f/foundation/src/Foundation/NotAuthenticatedException.cs#L31)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b43e1339c104307cd1917a7a4e2d3c05a652d7fc/foundation/src/Foundation/NotAuthenticatedException.cs#L31)
 
 Initializes a new instance of the [NotAuthenticatedException](/LaunchPad/api/rocket.surgery.launchpad.foundation/notauthenticatedexception.md) class.
 

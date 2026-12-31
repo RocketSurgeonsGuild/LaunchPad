@@ -13,7 +13,7 @@ Pushes one event to the clients of one event host, by calling the client's metho
 ## SignalRPusher(IServiceProvider, string)
 
 - Name: `Constructor(IServiceProvider, string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cdd2f3dc58ad9b929a6cd8b84fecd14d7993708f/eventing/src/Events.Producers.SignalR/SignalRPusher.cs#L41-L52)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b43e1339c104307cd1917a7a4e2d3c05a652d7fc/eventing/src/Events.Producers.SignalR/SignalRPusher.cs#L41-L52)
 
 Takes what it needs from the application's services.
 

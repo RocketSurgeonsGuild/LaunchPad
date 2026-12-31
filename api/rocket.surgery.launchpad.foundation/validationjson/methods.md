@@ -15,7 +15,7 @@ Failures as JSON, written without a serializer: what a transport sends where it 
 - Name: `Format(object?)`
 - Modifiers: `static` `nullable`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cdd2f3dc58ad9b929a6cd8b84fecd14d7993708f/foundation/src/Foundation/Validation/ValidationJson.cs#L20-L28)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b43e1339c104307cd1917a7a4e2d3c05a652d7fc/foundation/src/Foundation/Validation/ValidationJson.cs#L20-L28)
 
 The value of a message's placeholder as text a client can read back: a number or a date in its invariant form.
 
@@ -47,7 +47,7 @@ public static class ValidationJson
 - Name: `ToText(IEnumerable<ValidationFailure>, ValidationLimits?)`
 - Modifiers: `static`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cdd2f3dc58ad9b929a6cd8b84fecd14d7993708f/foundation/src/Foundation/Validation/ValidationJson.cs#L66)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b43e1339c104307cd1917a7a4e2d3c05a652d7fc/foundation/src/Foundation/Validation/ValidationJson.cs#L66)
 
 Failures as a JSON array in ASCII, for the `Validation-Notices` header: every other character is escaped.
 
@@ -82,7 +82,7 @@ public static class ValidationJson
 - Name: `ToUtf8Bytes(IEnumerable<ValidationFailure>, ValidationLimits?)`
 - Modifiers: `static`
 - Returns: `byte[]`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cdd2f3dc58ad9b929a6cd8b84fecd14d7993708f/foundation/src/Foundation/Validation/ValidationJson.cs#L57)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b43e1339c104307cd1917a7a4e2d3c05a652d7fc/foundation/src/Foundation/Validation/ValidationJson.cs#L57)
 
 Failures as the UTF-8 bytes of a JSON array, for gRPC's `validation-notices-bin` trailer.
 
@@ -116,7 +116,7 @@ public static class ValidationJson
 
 - Name: `Write(Utf8JsonWriter, IEnumerable<ValidationFailure>)`
 - Modifiers: `static`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.cdd2f3dc58ad9b929a6cd8b84fecd14d7993708f/foundation/src/Foundation/Validation/ValidationJson.cs#L37-L46)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b43e1339c104307cd1917a7a4e2d3c05a652d7fc/foundation/src/Foundation/Validation/ValidationJson.cs#L37-L46)
 
 Writes failures as a JSON array.
 
