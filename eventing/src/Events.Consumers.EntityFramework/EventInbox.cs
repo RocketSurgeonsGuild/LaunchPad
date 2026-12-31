@@ -69,7 +69,7 @@ internal sealed class EventInbox<TContext, TRequest>(
         }
 
         await services.GetRequiredService<EventsDatabase<TContext>>().EnsureAsync(cancellationToken).ConfigureAwait(false);
-        var message = InboxMessage.Create(subscription, eventName, source, eventId);
+        var message = InboxMessage.Create(subscription, eventName, source, eventId, services.GetRequiredService<TimeProvider>().GetUtcNow());
         if (await IsHandledAsync(context, message, cancellationToken).ConfigureAwait(false)) return Repeated(eventId, source);
 
         // A context that retries on failure takes a transaction only as a whole. It tries again until the handler has begun and never after that:

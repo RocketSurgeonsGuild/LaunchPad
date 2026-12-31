@@ -41,6 +41,9 @@ public interface IEventPublisher
     ///     Several hosts could not take the event. One host's exception is thrown as it is. The other hosts still got it, but nothing is
     ///     pushed to clients when the outbox could not keep it. A push that fails after a commit is logged instead.
     /// </exception>
+    /// <exception cref="TimeoutException">
+    ///     An event host did not push the event to its clients in time, outside of a transaction.
+    /// </exception>
     ValueTask PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default)
         where TEvent : notnull;
 }

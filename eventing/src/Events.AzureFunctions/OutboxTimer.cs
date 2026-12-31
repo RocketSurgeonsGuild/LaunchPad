@@ -31,8 +31,23 @@ public sealed class OutboxTimer(IEnumerable<IOutboxSender> outboxes, IEnumerable
     /// </summary>
     /// <param name="timer">The timer.</param>
     /// <param name="cancellationToken">Cancelled when the application stops.</param>
-    /// <returns>A task that completes when nothing is left that can be sent now.</returns>
+    /// <returns>A task that completes when nothing is left that can be sent now, or when the application stops.</returns>
     [Function(FunctionName)]
     public Task RunAsync([TimerTrigger("%" + ScheduleSetting + "%")] TimerInfo timer, CancellationToken cancellationToken) =>
-        Task.WhenAll([.. outboxes.Select(outbox => outbox.SendAllAsync(cancellationToken)), .. inboxes.Select(inbox => inbox.CleanAsync(cancellationToken))]);
+        Task.WhenAll(
+            [
+                .. outboxes.Select(outbox => UntilStopped(outbox.SendAllAsync(cancellationToken), cancellationToken)),
+                .. inboxes.Select(inbox => UntilStopped(inbox.CleanAsync(cancellationToken), cancellationToken)),
+            ]
+        );
+
+    // What is left waits for the next run, as an event that can't be sent does, so a run that stops hasn't failed.
+    private static async Task UntilStopped(Task run, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await run.ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+    }
 }

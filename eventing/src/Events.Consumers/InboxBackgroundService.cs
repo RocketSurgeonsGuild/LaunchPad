@@ -8,7 +8,12 @@ namespace Rocket.Surgery.LaunchPad.Events;
 ///     Checks every inbox of the application when it starts, and cleans them for as long as it runs, unless
 ///     <see cref="InboxOptions.CleanInBackground" /> is off.
 /// </summary>
-internal sealed partial class InboxBackgroundService(IEnumerable<IInboxCleaner> cleaners, IOptions<InboxOptions> options, ILogger<InboxBackgroundService> logger) : BackgroundService
+internal sealed partial class InboxBackgroundService(
+    IEnumerable<IInboxCleaner> cleaners,
+    IOptions<InboxOptions> options,
+    TimeProvider timeProvider,
+    ILogger<InboxBackgroundService> logger
+) : BackgroundService
 {
     public override async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -40,7 +45,7 @@ internal sealed partial class InboxBackgroundService(IEnumerable<IInboxCleaner> 
                 LogInboxNotCleaned(e, cleaner.Inbox, interval);
             }
 
-            await Task.Delay(interval, stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            await Task.Delay(interval, timeProvider, stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
     }
 

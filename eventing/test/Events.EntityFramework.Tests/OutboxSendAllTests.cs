@@ -14,7 +14,7 @@ namespace Events.EntityFramework.Tests;
 [ClassDataSource<Sqlite>(Shared = SharedType.PerTestSession)]
 public class OutboxSendAllTests(TestDatabase database) : OutboxTest(database)
 {
-    // More than one batch, and one event that waits longer than the rest of the run would for a background service.
+    // More than one batch.
     [Test]
     public async Task Should_Send_All_That_Waits_And_Give_The_Lease_Up()
     {
@@ -22,7 +22,7 @@ public class OutboxSendAllTests(TestDatabase database) : OutboxTest(database)
         using var host = Build(sender, NotInBackground);
         await host.StartAsync(Cancellation);
         for (var i = 0; i < 7; i++) await host.Launch($"{i}", Cancellation);
-        await Task.Delay(200, Cancellation);
+        await host.Services.GetServices<IHostedService>().OfType<BackgroundService>().Single().ExecuteTask.Should().BeNull();
         await sender.Sent.IsEmpty.Should().BeTrue();
 
         await Outbox(host).SendAllAsync(Cancellation);
