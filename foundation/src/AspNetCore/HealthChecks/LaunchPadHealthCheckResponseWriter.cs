@@ -1,9 +1,12 @@
+using System.Buffers;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 
+using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 using HttpJsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
@@ -22,7 +25,8 @@ namespace Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks;
 ///     </para>
 ///     <para>
 ///         The <c>exception</c> of an entry is the whole <see cref="Exception.ToString" />: its type, message, stack trace and inner exceptions.
-///         Serve the report on a port of its own (<see cref="LaunchPadHealthCheckOptions.Port" />) when it must not be public.
+///         The report has it only in Development, on the health port (<see cref="LaunchPadHealthCheckOptions.Port" />), or where
+///         <see cref="LaunchPadHealthCheckOptions.IncludeExceptions" /> says so. Elsewhere it has nothing taken from an exception.
 ///     </para>
 /// </remarks>
 /// <example>
@@ -55,9 +59,14 @@ public static class LaunchPadHealthCheckResponseWriter
         context.Response.ContentType = ContentType;
         var serializerOptions = context.RequestServices?.GetService<IOptions<HttpJsonOptions>>()?.Value.SerializerOptions;
 
-        // Not the body's stream: System.Text.Json flushes the writer after each data value, and a stream of a response can't be written to synchronously.
-        await using (var writer = new Utf8JsonWriter(context.Response.BodyWriter)) Write(writer, report, serializerOptions);
-        await context.Response.BodyWriter.FlushAsync(context.RequestAborted);
+        // The serializer flushes the writer after each value of the data, which a response doesn't allow: the report is written apart first.
+        var json = new ArrayBufferWriter<byte>();
+        await using (var writer = new Utf8JsonWriter(json))
+        {
+            Write(writer, report, serializerOptions, IncludesExceptions(context));
+        }
+
+        await context.Response.Body.WriteAsync(json.WrittenMemory, context.RequestAborted);
     }
 
     /// <summary>
@@ -66,7 +75,8 @@ public static class LaunchPadHealthCheckResponseWriter
     /// <param name="writer">The writer to write to.</param>
     /// <param name="report">The report to write.</param>
     /// <param name="serializerOptions">The options whose resolvers write the health check data values, if any.</param>
-    public static void Write(Utf8JsonWriter writer, HealthReport report, JsonSerializerOptions? serializerOptions = null)
+    /// <param name="includeExceptions">Whether the report has the exceptions of the failed checks.</param>
+    public static void Write(Utf8JsonWriter writer, HealthReport report, JsonSerializerOptions? serializerOptions = null, bool includeExceptions = false)
     {
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(report);
@@ -82,16 +92,16 @@ public static class LaunchPadHealthCheckResponseWriter
             writer.WriteStartObject("data");
             foreach (var (key, value) in entry.Data)
             {
+                if (!includeExceptions && ( value is Exception || ( value is string text && Quotes(text, entry.Exception) ) )) continue;
                 writer.WritePropertyName(key);
                 WriteValue(writer, value, serializerOptions);
             }
 
             writer.WriteEndObject();
 
-            // As HealthChecks.UI does, an entry with no description of its own is described by its exception's message.
-            if (( entry.Description ?? entry.Exception?.Message ) is { } description) writer.WriteString("description", description);
+            if (Description(entry, includeExceptions) is { } description) writer.WriteString("description", description);
             writer.WriteString("duration", entry.Duration.ToString());
-            if (entry.Exception is { } exception) writer.WriteString("exception", exception.ToString());
+            if (includeExceptions && entry.Exception is { } exception) writer.WriteString("exception", exception.ToString());
             writer.WriteString("status", entry.Status.ToString());
 
             writer.WriteStartArray("tags");
@@ -109,6 +119,36 @@ public static class LaunchPadHealthCheckResponseWriter
         writer.WriteEndObject();
     }
 
+    // As HealthChecks.UI does, an entry with no description of its own is described by its exception's message. ASP.NET Core describes a check
+    // that threw that way itself, and a check may quote the message in a sentence of its own.
+    private static string? Description(HealthReportEntry entry, bool includeExceptions) =>
+        includeExceptions
+            ? entry.Description ?? entry.Exception?.Message
+            : Quotes(entry.Description, entry.Exception)
+                ? null
+                : entry.Description;
+
+    // Whether a text has the message of the exception or of one inside it.
+    private static bool Quotes(string? text, Exception? exception) =>
+        text is { }
+     && exception is { }
+     && ( ( exception.Message is { Length: > 0 } message && text.Contains(message, StringComparison.Ordinal) )
+       || ( exception is AggregateException { InnerExceptions: var all } ? all.Any(inner => Quotes(text, inner)) : Quotes(text, exception.InnerException) ) );
+
+    private static bool IncludesExceptions(HttpContext context)
+    {
+        if (context.RequestServices is not { } services) return false;
+        var options = services.GetService<IOptions<LaunchPadHealthCheckOptions>>()?.Value;
+        return options?.IncludeExceptions ?? ( services.GetService<IHostEnvironment>()?.IsDevelopment() is true || IsOnHealthPort(context, services, options?.Port) );
+    }
+
+    // The port counts only where the server listens on it: elsewhere the report is on the application's own addresses.
+    private static bool IsOnHealthPort(HttpContext context, IServiceProvider services, int? port) =>
+        port is { } own
+     && context.Connection.LocalPort == own
+     && services.GetService<IServer>() is { } server
+     && HealthCheckPortStartupFilter.IsBound(server.Features, own);
+
     private static void WriteValue(Utf8JsonWriter writer, object? value, JsonSerializerOptions? options)
     {
         switch (value)
@@ -123,13 +163,22 @@ public static class LaunchPadHealthCheckResponseWriter
                 break;
         }
 
-        if (TryGetTypeInfo(options, value.GetType()) is { } typeInfo)
-        {
-            JsonSerializer.Serialize(writer, value, typeInfo);
-            return;
-        }
+        // Apart first: a value that can't be written, such as a NaN, must not take the report with it.
+        if (TryGetTypeInfo(options, value.GetType()) is { } typeInfo && TrySerialize(value, typeInfo) is { } json) writer.WriteRawValue(json);
+        else writer.WriteStringValue(value.ToString());
+    }
 
-        writer.WriteStringValue(value.ToString());
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A converter or a member of the value can throw anything")]
+    private static byte[]? TrySerialize(object value, JsonTypeInfo typeInfo)
+    {
+        try
+        {
+            return JsonSerializer.SerializeToUtf8Bytes(value, typeInfo);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     // The type info is resolved before anything is written, so a type no resolver supports falls back without leaving a half written value.

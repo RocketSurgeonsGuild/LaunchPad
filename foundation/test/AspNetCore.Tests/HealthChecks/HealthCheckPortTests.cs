@@ -71,6 +71,35 @@ public class HealthCheckPortTests
     }
 
     [Test]
+    public async Task Should_Show_Exceptions_On_The_Health_Port_Only_When_The_Server_Listens_On_It()
+    {
+        var (appPort, healthPort) = (HealthCheckHost.FreePort(), HealthCheckHost.FreePort());
+        var configuration = new Dictionary<string, string?> { ["LaunchPad:HealthChecks:Port"] = $"{healthPort}", ["environment"] = "Production" };
+
+        await using (var bound = await HealthCheckHost.StartAsync(new Dictionary<string, string?>(configuration) { ["urls"] = $"http://127.0.0.1:{appPort}" }, HealthCheckEndpointTests.AddFailingChecks, kestrel: true))
+        {
+            await HealthCheckEndpointTests.AssertReportAsync(await ReportAsync(bound.Client, healthPort), shown: true);
+        }
+
+        await using var unbound = await HealthCheckHost.StartAsync(
+            configuration,
+            builder =>
+            {
+                HealthCheckEndpointTests.AddFailingChecks(builder);
+                builder.WebHost.ConfigureKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, appPort));
+            },
+            kestrel: true
+        );
+        await HealthCheckEndpointTests.AssertReportAsync(await ReportAsync(unbound.Client, appPort), shown: false);
+
+        static async Task<string> ReportAsync(HttpClient client, int port)
+        {
+            using var response = await client.GetAsync(new Uri($"http://127.0.0.1:{port}/health"));
+            return await response.Content.ReadAsStringAsync();
+        }
+    }
+
+    [Test]
     [Arguments(null, null, null, "http://localhost:5000;http://*:8081")]
     [Arguments("http://localhost:5001;https://localhost:7001", null, null, "http://localhost:5001;https://localhost:7001;http://*:8081")]
     [Arguments(null, "8080", null, "http://*:8080;http://*:8081")]
