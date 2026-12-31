@@ -28,6 +28,13 @@
         <Using Include="TUnit.Assertions.Enums" />
     </ItemGroup>
     <!--
+        A test project whose own assembly is in the module paths of foundation/test/coverage.runsettings, for the templates in it, sets this. Its process
+        crashes on Linux without the file.
+    -->
+    <ItemGroup Condition="'$(IsTestProject)' == 'true' and '$(LaunchPadCoverTestAssembly)' == 'true'">
+        <Compile Include="$(SharedTests)CoveredTestAssembly.cs" Link="CoveredTestAssembly.cs" />
+    </ItemGroup>
+    <!--
         Every test project is wired through Dovetail and scanned through Specular. A test project gets the joints of the projects it references
         and the Specular scan results for them, which are produced by the analyzers of Joinery.Dovetail and Specular and so do not flow
         through a project reference.

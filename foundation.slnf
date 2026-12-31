@@ -25,6 +25,7 @@
       "foundation\\test\\Builds.TestSupport\\Builds.TestSupport.csproj",
       "foundation\\test\\Foundation.Tests\\Foundation.Tests.csproj",
       "foundation\\test\\Generators.Helpers.Tests\\Generators.Helpers.Tests.csproj",
+      "foundation\\test\\Hosting.Joints.Tests\\Hosting.Joints.Tests.csproj",
       "foundation\\test\\Hosting.Tests\\Hosting.Tests.csproj",
       "foundation\\test\\Idempotency.AspNetCore.Tests\\Idempotency.AspNetCore.Tests.csproj",
       "foundation\\test\\Idempotency.Tests\\Idempotency.Tests.csproj",

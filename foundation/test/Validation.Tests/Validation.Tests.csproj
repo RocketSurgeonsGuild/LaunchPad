@@ -2,6 +2,8 @@
     <!-- What LaunchPad's validation does at run time: the built-in rules, the messages and the results the generated validators are made of. -->
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <!-- For the templates in it (eng/Test.targets). -->
+        <LaunchPadCoverTestAssembly>true</LaunchPadCoverTestAssembly>
         <IsPackable>false</IsPackable>
     </PropertyGroup>
     <ItemGroup>

@@ -93,4 +93,9 @@
         Project="$(FoundationSource)Foundation/build/Rocket.Surgery.LaunchPad.Operations.targets"
         Condition="'$(LaunchPadProjectKind)' == 'Fixture' or '$(_SampleProject)' == 'true'"
     />
+    <!-- Coverage is measured of the templates where a test runs them. What is written into a package keeps its attributes, as in an application. -->
+    <Import
+        Project="$(MSBuildThisFileDirectory)eng/MeasuredTemplates.targets"
+        Condition="'$(LaunchPadProjectKind)' == 'Test' or '$(LaunchPadProjectKind)' == 'Fixture' or '$(LaunchPadProjectKind)' == 'Sample'"
+    />
 </Project>

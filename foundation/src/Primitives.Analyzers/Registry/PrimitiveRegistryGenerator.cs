@@ -348,6 +348,7 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
         {
             writer.Line();
             writer.Line("/// <summary>A value converter per domain primitive: an expression tree can't call a static abstract member, so each names its type.</summary>");
+            writer.Line($"[{Names.GeneratedCode}, global::Microsoft.CodeAnalysis.Embedded, global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]");
             writer.Open("internal static class LaunchPadPrimitivesValueConverters");
             foreach (var primitive in model.Primitives)
             {

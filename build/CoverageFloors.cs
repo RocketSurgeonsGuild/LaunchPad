@@ -7,13 +7,13 @@ using System.Xml.Linq;
 
 namespace Build;
 
-/// <summary>The least coverage of an assembly, in whole percent.</summary>
+/// <summary>The least coverage of an assembly or a template, in whole percent.</summary>
 /// <param name="Lines">Of its lines.</param>
 /// <param name="Branches">Of its branch outcomes.</param>
 public sealed record CoverageFloor(int Lines, int Branches);
 
-/// <summary>What the tests cover of an assembly.</summary>
-/// <param name="Assembly">The assembly's name.</param>
+/// <summary>What the tests cover of an assembly, or of a template that is written into applications.</summary>
+/// <param name="Assembly">The name of the assembly or the template.</param>
 /// <param name="CoveredLines">The lines that ran.</param>
 /// <param name="Lines">The lines there are.</param>
 /// <param name="CoveredBranches">The branch outcomes that happened.</param>
@@ -40,6 +40,15 @@ public sealed record AssemblyCoverage(string Assembly, int CoveredLines, int Lin
         all == 0 ? 0 : Math.Max(0, (int)Math.Floor(100d * ( covered - times * Math.Max(2, all * 0.005) ) / all));
 }
 
+/// <summary>A line that can run.</summary>
+/// <param name="Name">The name of the package or the template it is in.</param>
+/// <param name="File">Its file.</param>
+/// <param name="Number">Its number.</param>
+/// <param name="IsCovered">Whether it ran.</param>
+/// <param name="CoveredBranches">The branch outcomes that happened.</param>
+/// <param name="Branches">The branch outcomes there are.</param>
+public sealed record CoverageLine(string Name, string File, int Number, bool IsCovered, int CoveredBranches, int Branches);
+
 /// <summary>Something that is wrong with a floor.</summary>
 /// <param name="Text">What it is.</param>
 /// <param name="IsOutOfDate">
@@ -50,13 +59,15 @@ public sealed record FloorProblem(string Text, bool IsOutOfDate = false);
 
 /// <summary>
 ///     The floors of <c>build/coverage-floors.json</c> and the coverage they are compared with (<c>CONTRIBUTING.md</c> says how one is changed).
-///     Both go by the name of the assembly, so a project that moves to another folder keeps its floor. It uses nothing of the pipeline, so
+///     Both go by the name of the assembly or the template, so one that moves to another folder keeps its floor. It uses nothing of the pipeline, so
 ///     <c>foundation/test/Repository.Tests</c> compiles it too.
 /// </summary>
 public static partial class CoverageFloors
 {
     /// <summary>A floor this many percent below the one an assembly would get now has to be raised.</summary>
     public const int Slack = 2;
+
+    private const string TemplateExtension = ".cs.template";
 
     /// <summary>Reads the floors.</summary>
     /// <param name="json">The text of the file.</param>
@@ -68,37 +79,78 @@ public static partial class CoverageFloors
     public static string Write(IReadOnlyDictionary<string, CoverageFloor> floors) =>
         JsonSerializer.Serialize(new(floors.ToDictionary(), StringComparer.Ordinal), CoverageFloorsJson.Default.SortedDictionaryStringCoverageFloor) + "\n";
 
-    /// <summary>
-    ///     Reads the coverage of each assembly from a Cobertura report. A line counts once, however many classes the compiler made of the
-    ///     method it is in.
-    /// </summary>
-    /// <param name="cobertura">The report.</param>
-    public static IReadOnlyList<AssemblyCoverage> Measure(XDocument cobertura) =>
+    /// <summary>Reads the lines of the packages. What a test or a sample has is left out.</summary>
+    /// <param name="report">A Cobertura report.</param>
+    public static IReadOnlyList<CoverageLine> PackageLines(XDocument report) => Lines([report], static (assembly, file) => TemplateName(file) is null && assembly.StartsWith("Rocket.Surgery.LaunchPad.", StringComparison.Ordinal) ? assembly : null);
+
+    /// <summary>Reads the lines of the templates. One that is written into several projects has the lines that run in any of them.</summary>
+    /// <param name="reports">The Cobertura reports, of which one at a time is kept in memory.</param>
+    public static IReadOnlyList<CoverageLine> TemplateLines(IEnumerable<XDocument> reports) => Lines(reports, static (_, file) => TemplateName(file));
+
+    /// <summary>Adds up the lines of each package or template.</summary>
+    /// <param name="lines">The lines.</param>
+    public static IReadOnlyList<AssemblyCoverage> Measure(IEnumerable<CoverageLine> lines) =>
     [
-        .. cobertura.Descendants("package")
-                    .GroupBy(static package => package.Attribute("name")!.Value, StringComparer.Ordinal)
-                    .Select(static packages => Measure(packages.Key, packages.Descendants("class")))
-                    .OrderBy(static coverage => coverage.Assembly, StringComparer.Ordinal),
+        .. lines.GroupBy(static line => line.Name, StringComparer.Ordinal)
+                .Select(static all => new AssemblyCoverage(all.Key, all.Count(static line => line.IsCovered), all.Count(), all.Sum(static line => line.CoveredBranches), all.Sum(static line => line.Branches)))
+                .OrderBy(static coverage => coverage.Assembly, StringComparer.Ordinal),
     ];
 
-    private static AssemblyCoverage Measure(string assembly, IEnumerable<XElement> classes)
+    /// <summary>A Markdown list of the lines no test runs, and of those with a branch no test takes. The published report has it for the packages only.</summary>
+    /// <param name="lines">The lines.</param>
+    public static string NotRun(IEnumerable<CoverageLine> lines)
     {
-        var lines = classes.SelectMany(static type => type.Descendants("line").Select(line => (File: type.Attribute("filename")!.Value, Line: line)))
-                           .GroupBy(static line => (line.File, line.Line.Attribute("number")!.Value))
-                           .Select(
-                                static same =>
-                                {
-                                    var outcomes = same.Select(static line => Outcomes(line.Line)).ToArray();
-                                    return (
-                                        IsCovered: same.Any(static line => line.Line.Attribute("hits")!.Value != "0"),
-                                        Covered: outcomes.Max(static outcome => outcome.Covered),
-                                        All: outcomes.Max(static outcome => outcome.All)
-                                    );
-                                }
-                            )
-                           .ToArray();
-        return new(assembly, lines.Count(static line => line.IsCovered), lines.Length, lines.Sum(static line => line.Covered), lines.Sum(static line => line.All));
+        var list = new StringBuilder();
+        foreach (var all in lines.GroupBy(static line => line.Name, StringComparer.Ordinal).OrderBy(static all => all.Key, StringComparer.Ordinal))
+        {
+            string[] parts =
+            [
+                .. Text("not run", all.Where(static line => !line.IsCovered)),
+                .. Text("not every branch", all.Where(static line => line.IsCovered && line.CoveredBranches < line.Branches)),
+            ];
+            if (parts is not []) list.Append(CultureInfo.InvariantCulture, $"- {all.Key}: {string.Join("; ", parts)}\n");
+        }
+
+        return list.ToString();
+
+        static IEnumerable<string> Text(string what, IEnumerable<CoverageLine> lines) =>
+            lines.Select(static line => line.Number).Distinct().Order().ToArray() is { Length: > 0 } numbers ? [$"{what} {string.Join(", ", numbers)}"] : [];
     }
+
+    // A line counts once, however many classes the compiler made of the method it is in.
+    private static IReadOnlyList<CoverageLine> Lines(IEnumerable<XDocument> reports, Func<string, string, string?> nameOf) =>
+    [
+        .. reports.SelectMany(report => Read(report, nameOf))
+                  .GroupBy(static line => (line.Name, line.File, line.Number))
+                  .Select(static same => same.Aggregate(static (one, other) => one with
+                       {
+                           IsCovered = one.IsCovered || other.IsCovered,
+                           CoveredBranches = Math.Max(one.CoveredBranches, other.CoveredBranches),
+                           Branches = Math.Max(one.Branches, other.Branches),
+                       })),
+    ];
+
+    private static CoverageLine[] Read(XDocument report, Func<string, string, string?> nameOf) =>
+    [
+        .. from package in report.Descendants("package")
+           from type in package.Descendants("class")
+           let file = type.Attribute("filename")!.Value
+           let name = nameOf(package.Attribute("name")!.Value, file)
+           where name is { }
+           from line in type.Descendants("line")
+           let outcomes = Outcomes(line)
+           select new CoverageLine(
+               name,
+               file,
+               int.Parse(line.Attribute("number")!.Value, CultureInfo.InvariantCulture),
+               line.Attribute("hits")!.Value != "0",
+               outcomes.Covered,
+               outcomes.All
+           ),
+    ];
+
+    private static string? TemplateName(string file) =>
+        file.EndsWith(TemplateExtension, StringComparison.Ordinal) ? file[( file.LastIndexOfAny(['/', '\\']) + 1 )..^TemplateExtension.Length] : null;
 
     private static (int Covered, int All) Outcomes(XElement line) =>
         ConditionCoverage().Match(line.Attribute("condition-coverage")?.Value ?? "") is { Success: true } match
@@ -114,6 +166,11 @@ public static partial class CoverageFloors
                    .Where(static name => name.StartsWith("Rocket.Surgery.LaunchPad.", StringComparison.Ordinal)
                        && !$"{name}.".StartsWith("Rocket.Surgery.LaunchPad.Sdk.", StringComparison.Ordinal)),
     ];
+
+    /// <summary>The templates that are measured, by name (<c>eng/MeasuredTemplates.targets</c>).</summary>
+    /// <param name="targets">The file that lists them.</param>
+    public static IReadOnlyList<string> Templates(XDocument targets) =>
+        [.. targets.Descendants("LaunchPadMeasuredTemplate").Select(static template => template.Attribute("Include")!.Value)];
 
     /// <summary>Raises each floor to what is covered now, and gives a new assembly one. None is lowered or removed.</summary>
     /// <param name="floors">The floors.</param>
@@ -133,7 +190,7 @@ public static partial class CoverageFloors
     /// <summary>What is wrong: nothing when every assembly has a floor that fits what is covered.</summary>
     /// <param name="floors">The floors.</param>
     /// <param name="measured">The coverage.</param>
-    /// <param name="packages">The packages there are, which all have to be in the report.</param>
+    /// <param name="packages">The packages and measured templates there are, which all have to be in the report.</param>
     public static IEnumerable<FloorProblem> Problems(
         IReadOnlyDictionary<string, CoverageFloor> floors,
         IReadOnlyCollection<AssemblyCoverage> measured,
@@ -142,6 +199,13 @@ public static partial class CoverageFloors
     {
         foreach (var coverage in measured)
         {
+            // Its floor would be zero, which nothing can be below.
+            if (coverage is { CoveredLines: 0, Lines: > 0 })
+            {
+                yield return new($"No test runs a line of {coverage.Assembly}.");
+                continue;
+            }
+
             if (!floors.TryGetValue(coverage.Assembly, out var floor))
             {
                 yield return new($"{coverage.Assembly} has no floor. {Text(coverage.LinePercent)}% of its lines and {Text(coverage.BranchPercent)}% of its branches are covered.");
@@ -154,9 +218,9 @@ public static partial class CoverageFloors
 
         var reported = measured.Select(static coverage => coverage.Assembly).ToHashSet(StringComparer.Ordinal);
         foreach (var package in packages.Where(package => !reported.Contains(package)).Order(StringComparer.Ordinal))
-            yield return new($"{package} isn't in the coverage report: no test project references it.");
+            yield return new($"{package} isn't in the coverage report: no test loads it, or no test project has the template.");
         foreach (var assembly in floors.Keys.Where(assembly => !reported.Contains(assembly)).Except(packages, StringComparer.Ordinal).Order(StringComparer.Ordinal))
-            yield return new($"{assembly} has a floor and is no package. Rename the floor with its project, or remove it.");
+            yield return new($"{assembly} has a floor and is no package or measured template. Rename the floor with it, or remove it.");
     }
 
     private static FloorProblem? Compare(string assembly, string what, double percent, int floor, int least, int possible) =>
@@ -169,7 +233,7 @@ public static partial class CoverageFloors
     /// <param name="measured">The coverage.</param>
     public static string Table(IReadOnlyDictionary<string, CoverageFloor> floors, IEnumerable<AssemblyCoverage> measured)
     {
-        var table = new StringBuilder("| Assembly | Lines | Floor | Branches | Floor |\n| --- | ---: | ---: | ---: | ---: |\n");
+        var table = new StringBuilder("| Assembly or template | Lines | Floor | Branches | Floor |\n| --- | ---: | ---: | ---: | ---: |\n");
         foreach (var coverage in measured)
         {
             var floor = floors.GetValueOrDefault(coverage.Assembly);

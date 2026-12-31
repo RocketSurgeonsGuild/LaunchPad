@@ -27,6 +27,7 @@
   <Folder Name="/config/eng/">
     <File Path="eng/DovetailHosts.targets" />
     <File Path="eng/Fixture.props" />
+    <File Path="eng/MeasuredTemplates.targets" />
     <File Path="eng/Pack.targets" />
     <File Path="eng/PackedPackages.props" />
     <File Path="eng/Paths.props" />
@@ -129,6 +130,7 @@
     <Project Path="foundation/test/Generators.Hosts.Tests/Generators.Hosts.Tests.csproj" />
     <Project Path="foundation/test/Generators.Json.Tests/Generators.Json.Tests.csproj" />
     <Project Path="foundation/test/Generators.TestSupport/Generators.TestSupport.csproj" />
+    <Project Path="foundation/test/Hosting.Joints.Tests/Hosting.Joints.Tests.csproj" />
     <Project Path="foundation/test/Hosting.Tests/Hosting.Tests.csproj" />
     <Project Path="foundation/test/Idempotency.AspNetCore.Tests/Idempotency.AspNetCore.Tests.csproj" />
     <Project Path="foundation/test/Idempotency.Tests/Idempotency.Tests.csproj" />

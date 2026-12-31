@@ -44,6 +44,7 @@ namespace Rocket.Surgery.LaunchPad.Primitives.Generated
     }
 
     /// <summary>A value converter per domain primitive: an expression tree can't call a static abstract member, so each names its type.</summary>
+    [global::System.CodeDom.Compiler.GeneratedCode("Rocket.Surgery.LaunchPad.Primitives", "1.0.0"), global::Microsoft.CodeAnalysis.Embedded, global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     internal static class LaunchPadPrimitivesValueConverters
     {
         public sealed class Sample_Application_ChannelValueConverter() : global::Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<global::Sample.Application.Channel, string>(value => value.Value, value => global::Sample.Application.Channel.Create(value), LaunchPadPrimitivesEntityFramework.Hints(global::Sample.Application.Channel.Description));

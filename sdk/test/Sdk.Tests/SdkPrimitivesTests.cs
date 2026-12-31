@@ -1,4 +1,7 @@
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 
 using Microsoft.Build.Utilities.ProjectCreation;
 
@@ -146,6 +149,42 @@ public class SdkPrimitivesTests(string targetFramework)
 
         await output.Should().Contain("id: IdOperationFilterInput");
         await Verify(output, "txt");
+    }
+
+    /// <summary>
+    ///     An application's own coverage report leaves out what LaunchPad writes into it: each type says so. LaunchPad's tests take that off
+    ///     (<c>eng/MeasuredTemplates.targets</c>), and an application must not get it.
+    /// </summary>
+    [Test]
+    public async Task Should_Leave_The_Templates_Out_Of_The_Coverage_Of_An_Application()
+    {
+        using var tree = await Tree(graphQL: true, program: FilteringApp, packages: ["HotChocolate.Data"]);
+
+        await tree.Build("app", Cancellation);
+
+        await using var assembly = File.OpenRead(tree.OutputPath("app", "app.dll"));
+        using var file = new PEReader(assembly);
+        var reader = file.GetMetadataReader();
+        var written = reader.TypeDefinitions
+                            .Select(reader.GetTypeDefinition)
+                            .Where(type => !type.IsNested && Regex.IsMatch(reader.GetString(type.Name), "^(LaunchPad|DomainPrimitiveRouteView$|JointDbContextOptionsBuilder`1$)"))
+                            .Select(type => (Name: reader.GetString(type.Name), Attributes: type.GetCustomAttributes().Select(attribute => Name(reader, attribute)).ToArray()))
+                            .ToArray();
+
+        // Of Primitives, Foundation and Hosting.
+        await written.Select(type => type.Name).Should().Contain("DomainPrimitiveRouteView");
+        await written.Select(type => type.Name).Should().Contain("JointDbContextOptionsBuilder`1");
+        await written.Select(type => type.Name).Should().Contain("LaunchPadPrimitivesHotChocolateJoint");
+        await written.Select(type => type.Name).Should().Contain("LaunchPadPrimitivesEntityFrameworkJoint");
+        await written.Select(type => type.Name).Should().Contain("LaunchPadValidatorsJoint");
+        await written.Select(type => type.Name).Should().Contain("LaunchPadOtlpExporterJoint");
+        await written.Where(type => !type.Attributes.Contains("ExcludeFromCodeCoverageAttribute")).Select(type => type.Name).Should().BeEmpty();
+
+        static string Name(MetadataReader reader, CustomAttributeHandle handle) =>
+            reader.GetCustomAttribute(handle).Constructor is { Kind: HandleKind.MemberReference } constructor
+         && reader.GetMemberReference((MemberReferenceHandle)constructor).Parent is { Kind: HandleKind.TypeReference } type
+                ? reader.GetString(reader.GetTypeReference((TypeReferenceHandle)type).Name)
+                : "";
     }
 
     /// <summary>
