@@ -63,12 +63,12 @@ public sealed class AddOutboxToModelCodeFix : CodeFixProvider
         if (root is null || model is null || updated is null) return document;
 
         var imported = model.GetImportScopes(declaration.SpanStart, cancellationToken)
-                            .Any(scope => scope.Imports.Any(i => i.NamespaceOrType.ToDisplayString() == EventNames.OutboxPackage));
+                            .Any(scope => scope.Imports.Any(i => i.NamespaceOrType.ToDisplayString() == EventNames.OutboxNamespace));
         root = root.ReplaceNode(declaration, updated.WithAdditionalAnnotations(Formatter.Annotation));
         if (!imported)
         {
             var generator = SyntaxGenerator.GetGenerator(document);
-            root = generator.AddNamespaceImports(root, generator.NamespaceImportDeclaration(EventNames.OutboxPackage));
+            root = generator.AddNamespaceImports(root, generator.NamespaceImportDeclaration(EventNames.OutboxNamespace));
         }
 
         return document.WithSyntaxRoot(root);

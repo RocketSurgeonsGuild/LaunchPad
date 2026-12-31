@@ -1131,7 +1131,7 @@ public class PushAfterCommitTests(TestDatabase database) : OutboxTest(database)
         private async ValueTask Push<TEvent>(PublishedEvent<TEvent> published, string pad, CancellationToken cancellationToken)
             where TEvent : notnull
         {
-            using var send = EventsInstrumentation.StartSend("test", "clients", typeof(TEvent).Name, published);
+            using var send = SendingInstrumentation.StartSend("test", "clients", typeof(TEvent).Name, published);
             Sends.Enqueue(send);
             Tokens.Enqueue(cancellationToken);
             if (!IsScopeComplete && Transaction.Current is { }) Interlocked.Increment(ref _ambient);

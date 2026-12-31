@@ -29,12 +29,11 @@ public static class InboxRegistrationExtensions
 
         if (services.Any(service => !service.IsKeyedService && service.ImplementationInstance is InboxName existing && existing.Name == inbox)) return false;
 
-        services.AddLaunchPadEvents();
+        services.AddLogging();
         services.AddOptions<InboxOptions>();
-        services.AddOptions<OutboxOptions>();
         services.AddSingleton(new InboxName(inbox));
         services.AddSingleton<IInboxCleaner>(provider => new InboxCleaner(inbox, store(provider), provider.GetRequiredService<IOptions<InboxOptions>>().Value));
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, OutboxBackgroundService>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, InboxBackgroundService>());
         return true;
     }
 }

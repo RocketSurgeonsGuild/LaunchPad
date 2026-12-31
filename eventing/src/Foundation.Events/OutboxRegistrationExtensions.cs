@@ -32,7 +32,6 @@ public static class OutboxRegistrationExtensions
 
         services.AddLaunchPadEvents();
         services.AddOptions<OutboxOptions>();
-        services.AddOptions<InboxOptions>();
         services.AddSingleton(new OutboxName(outbox));
         services.AddSingleton<IOutboxSender>(
             provider => new OutboxSender(

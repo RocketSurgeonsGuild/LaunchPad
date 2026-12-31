@@ -380,7 +380,7 @@ killed, another one takes over once the lease has ended.
 
 ### Sending from Azure Functions
 
-An Azure Functions application can send the outbox on a timer, and delete old events from the [inbox](#handled-once): beside the background service of another application, or in its place where no
+An Azure Functions application can send the outbox on a timer, and delete old events from the [inbox](#handled-once): beside the background services of another application, or in their place where no
 application is always running. Reference `Rocket.Surgery.LaunchPad.AzureFunctions.Events` in it, along with the packages and the event hosts
 of the application that publishes. The package has the function, `LaunchPadOutbox`; the application only sets its schedule, in the application
 setting `LaunchPadOutboxSchedule`:
@@ -398,7 +398,7 @@ setting `LaunchPadOutboxSchedule`:
 - **A run sends everything that waits**, then gives the lease up. While another application holds the lease the run does nothing, so an
   application whose background service sends all the time leaves the function nothing to do. To leave sending to the function alone, set
   `SendInBackground` to `false` in the other applications.
-- **The background service is off in the application that has the function**, since Azure Functions may stop it while no function runs. Set
+- **The background services are off in the application that has the function**, since Azure Functions may stop it while no function runs. Set
   `OutboxOptions.SendInBackground` and `InboxOptions.CleanInBackground` to `true` to have both, on a plan that is always on.
 - **An event waits for the next run** when it can't be sent. A run fails only when the database can't be reached or used.
 - **A run that Azure Functions ends**, because it takes longer than the application's `functionTimeout`, loses no event. The lease ends by itself,
