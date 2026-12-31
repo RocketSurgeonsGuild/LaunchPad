@@ -61,6 +61,18 @@ public class MemberOriginTests : ReaderTest
     }
 
     [Test]
+    [Arguments("", BindingSource.Body, false, false)]
+    [Arguments("[property: ApiRoute]", BindingSource.Body, false, false)]
+    [Arguments("[property: ApiQuery]", BindingSource.Body, false, false)]
+    [Arguments("[property: ApiHeader]", BindingSource.Body, false, false)]
+    [Arguments("[property: IfMatch]", BindingSource.Body, true, false)]
+    [Arguments("[property: IdempotencyKey]", BindingSource.Body, false, true)]
+    [Arguments("[property: ApiService, ApiHeader]", BindingSource.Service, false, false)]
+    [Arguments("[property: ApiIgnore, ApiRoute]", BindingSource.Ignored, false, false)]
+    public async Task Should_Take_A_Member_From_The_One_Value_Of_Another_Transport(string attributes, object expected, bool isEntityTag, bool isIdempotencyKey) =>
+        await MemberOrigin.InOneValue(Member(attributes, "Id")).Should().BeEqualTo(new((BindingSource)expected, isEntityTag, isIdempotencyKey, null));
+
+    [Test]
     [Arguments(BindingSource.Route, true, true)]
     [Arguments(BindingSource.Query, true, true)]
     [Arguments(BindingSource.Header, true, true)]

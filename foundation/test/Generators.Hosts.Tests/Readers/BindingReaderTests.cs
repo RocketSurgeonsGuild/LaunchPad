@@ -91,6 +91,39 @@ public class BindingReaderTests : ReaderTest
         await Reported(operation).Should().BeEqualTo(isHttp ? "LPAD1059" : "");
     }
 
+    // Another transport carries the request as one value, so where HTTP takes a member from can't be wrong there.
+    [Test]
+    [Arguments("[ApiRoute] public string? Name { get; init; }", "LPAD1004 LPAD1006")]
+    [Arguments("[Microsoft.AspNetCore.Mvc.FromRoute] public string? Name { get; set; }", "LPAD1004")]
+    [Arguments("[ApiQuery] public RocketModel? Rocket { get; set; }", "LPAD1005")]
+    [Arguments("[ApiHeader] public RocketModel? Rocket { get; set; }", "LPAD1005")]
+    [Arguments("[ApiHeader] public string? Tenant { get; init; }", "LPAD1006")]
+    [Arguments("[IfMatch] public string? Tag { get; init; }", "LPAD1006")]
+    [Arguments("[IdempotencyKey] public string? Key { get; init; }", "LPAD1006")]
+    public async Task Should_Leave_Out_Where_Http_Binds_A_Member_From_On_Another_Transport(string member, string overHttp)
+    {
+        const string Settings = "(Verb = \"PUT\", Route = \"rockets\")";
+        await Made("class", member, Settings, overHttp);
+
+        var operation = Operation(HostKind.GrpcService, $"public sealed class ChangeRocket : IRequest<RocketModel> {{ {member} }} [Operation<ChangeRocket>] public partial class Host;");
+        var binding = await Read(operation, isHttp: false).Should().NotBeNull();
+
+        await binding!.Members.Single().Source.Should().BeEqualTo(BindingSource.Body);
+        await Reported(operation).Should().BeEmpty();
+    }
+
+    // An entity tag of a type LaunchPad can't compare is as wrong on every transport.
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Should_Report_The_Type_Of_An_Entity_Tag_On_Every_Transport(bool isHttp)
+    {
+        var operation = Edit("[property: IfMatch] object Tag");
+
+        await Read(operation, isHttp).Should().BeNull();
+        await Reported(operation).Should().BeEqualTo("LPAD1046");
+    }
+
     // Without a body the server makes the request, and the first member it can't set is enough to say so.
     [Test]
     [Arguments("class", "public string? Name { get; } public string? Site { get; }", "LPAD1006")]
