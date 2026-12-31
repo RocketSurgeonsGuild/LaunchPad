@@ -1,0 +1,23 @@
+# DocumentBuild Properties
+
+- Package: [Rocket.Surgery.LaunchPad.Events](/LaunchPad/pr-preview/pr-3838/api/rocket.surgery.launchpad.events.md)
+- Type: [DocumentBuild](/LaunchPad/pr-preview/pr-3838/api/rocket.surgery.launchpad.events/documentbuild.md)
+- Kind: `Properties`
+- Members: `1`
+
+Tells a build that runs the application to write its OpenAPI and AsyncAPI documents ( `Microsoft.Extensions.ApiDescription.Server`) from the application itself.
+
+<a id="isrunning"></a>
+
+## IsRunning
+
+- Name: `IsRunning`
+- Modifiers: `static` `get`
+- Returns: `bool`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3838-merge.Sha.fb12844258501ed33f2dec61d2ff36161b3292ee/eventing/src/Events/DocumentBuild.cs#L32)
+
+Whether this process is a build that writes the application's documents.
+
+```csharp
+public static bool IsRunning { get; }
+```
