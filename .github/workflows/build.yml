@@ -7,8 +7,8 @@ on:
             - next
         tags:
             - v*
-    # Whatever the base: a pull request stacked on another one is built and tested too. What deploys or publishes for a pull request (docs and
-    # publish-results.yml) checks that the base is main or next; publish runs for version tags only.
+    # Whatever the base: a pull request stacked on another one is built and tested too. What deploys or publishes for a pull request (docs,
+    # publish-results.yml and TUnit's reports) checks that the base is main or next; publish runs for version tags only.
     pull_request:
     merge_group:
         branches:
@@ -28,6 +28,11 @@ jobs:
     # package-tests run in a job of their own instead, in parallel with this one.
     pipeline:
         runs-on: ubuntu-latest
+        # TUnit publishes each suite's HTML report to the pull request's Artifacts tab with the GITHUB_TOKEN of the Build step, which
+        # needs to write pull requests. A fork's token can't, so its reports are only in the run's test data.
+        permissions:
+            contents: read
+            pull-requests: write
         timeout-minutes: 60
         steps:
             - name: Checkout
@@ -85,6 +90,8 @@ jobs:
                   mise run build
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  # A pull request stacked on another one keeps its reports in the run's test data (see pull_request above).
+                  TUNIT_DISABLE_ARTIFACT_UPLOAD: ${{ github.event_name == 'pull_request' && github.base_ref != 'main' && github.base_ref != 'next' }}
                   # The package-tests job runs these; the pipeline still builds them (ExcludeTests, globs relative to the root). Here rather
                   # than in build/appsettings.yaml, so `mise run build` on a dev machine still runs every test.
                   ExcludeTests__0: '**/Sdk.Tests/**'
