@@ -2,10 +2,10 @@
 
 - Kind: `record`
 - Package: [Rocket.Surgery.LaunchPad.Events.Producers](/LaunchPad/api/rocket.surgery.launchpad.events.producers.md)
-- Version: `2.0.1-beta.694`
+- Version: `2.0.1-beta.715`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/eventing/src/Events.Producers/PublishedEvent.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/eventing/src/Events.Producers/PublishedEvent.cs)
 - Implements: `IEquatable<PublishedEvent<TEvent>>`
 
 One publish of an event, as every transport gets it.
@@ -35,6 +35,7 @@ public sealed record PublishedEvent<TEvent>
 
 - [Event](/LaunchPad/api/rocket.surgery.launchpad.events.producers/publishedevent-1/properties.md#event) : `TEvent` `get; init` -- The event.
 - [Id](/LaunchPad/api/rocket.surgery.launchpad.events.producers/publishedevent-1/properties.md#id) : `string` `get; init` -- The ID of this publish, the same on every event host, so a receiver can tell that it has seen it before. A version 7 UUID, which sorts by the time it was made.
+- [Options](/LaunchPad/api/rocket.surgery.launchpad.events.producers/publishedevent-1/properties.md#options) : [EventPublishOptions?](/LaunchPad/api/rocket.surgery.launchpad.events.producers/eventpublishoptions.md) `get; init` -- The object the application passed to its publish, or null when it passed none. An outbox that sends the event later has to keep what it needs of it.
 - [Time](/LaunchPad/api/rocket.surgery.launchpad.events.producers/publishedevent-1/properties.md#time) : `DateTimeOffset` `get; init` -- When the event was published, in UTC.
 - [TraceParent](/LaunchPad/api/rocket.surgery.launchpad.events.producers/publishedevent-1/properties.md#traceparent) : `string?` `get; init` -- The trace the event was published in, as a W3C `traceparent`, or null when there was none. A transport that has a place for it sends it with the event, so that what a receiver does belongs to the same trace.
 - [TraceState](/LaunchPad/api/rocket.surgery.launchpad.events.producers/publishedevent-1/properties.md#tracestate) : `string?` `get; init` -- The W3C `tracestate` that goes with `PublishedEvent`1.TraceParent`, or null.

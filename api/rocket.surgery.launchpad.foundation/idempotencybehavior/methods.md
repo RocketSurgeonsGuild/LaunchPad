@@ -15,7 +15,7 @@ What LaunchPad's idempotency behavior does with a request that has a key (docs/a
 - Name: `HandleAsync(TRequest, string, Func<CancellationToken, ValueTask<TResponse>>, IIdempotentRequest<TRequest, TResponse>, IIdempotencyStore, JsonSerializerOptions, IdempotencyOptions?, IIdempotencyScope?, ILogger?, TimeProvider?, CancellationToken)`
 - Modifiers: `static`
 - Returns: `ValueTask<TResponse>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/foundation/src/Foundation/Idempotency/IdempotencyBehavior.cs#L58-L179)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/foundation/src/Foundation/Idempotency/IdempotencyBehavior.cs#L60-L185)
 
 Answers a request whose key was seen before with the response stored for it, and runs the handler of any other and stores what it answers. A handler that throws or refuses the caller stores nothing and releases the key. A request whose key is empty runs as one without a key.
 
@@ -68,6 +68,10 @@ public static class IdempotencyBehavior
 ## Returns
 
 `ValueTask<TResponse>` -- The response.
+
+## Exceptions
+
+- `InvalidOperationException` -- The scope can't tell the caller from others. Nothing was looked up, and the handler didn't run.
 
 ## Remarks
 

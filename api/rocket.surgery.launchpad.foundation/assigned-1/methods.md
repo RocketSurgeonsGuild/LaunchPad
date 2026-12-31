@@ -15,7 +15,7 @@ The Assigned type is used to differentiate between not set and set input values.
 - Name: `Empty(T?)`
 - Modifiers: `static`
 - Returns: [Assigned<T>](/LaunchPad/api/rocket.surgery.launchpad.foundation/assigned-1.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/foundation/src/Foundation/Assigned.cs#L47)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/foundation/src/Foundation/Assigned.cs#L51)
 
 Creates an empty Assigned that provides a default value.
 
@@ -43,7 +43,7 @@ public sealed class Assigned<T>
 - Name: `Equals(object?)`
 - Modifiers: `override`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/foundation/src/Foundation/Assigned.cs#L91)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/foundation/src/Foundation/Assigned.cs#L95)
 
 Compares this `Foundation.Assigned`1` value to another value.
 
@@ -73,7 +73,7 @@ public sealed class Assigned<T>
 
 - Name: `Equals(Assigned<T>)`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/foundation/src/Foundation/Assigned.cs#L113)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/foundation/src/Foundation/Assigned.cs#L117)
 
 Compares this `Foundation.Assigned`1` value to another value.
 
@@ -104,7 +104,7 @@ public sealed class Assigned<T>
 - Name: `GetHashCode`
 - Modifiers: `override`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/foundation/src/Foundation/Assigned.cs#L100)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/foundation/src/Foundation/Assigned.cs#L104)
 
 Serves as a hash function for a `Foundation.Assigned`1` object.
 
@@ -130,7 +130,7 @@ public sealed class Assigned<T>
 - Name: `op_Equality(Assigned<T>, Assigned<T>)`
 - Modifiers: `static`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/foundation/src/Foundation/Assigned.cs#L18)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/foundation/src/Foundation/Assigned.cs#L22)
 
 Operator call through to Equals
 
@@ -138,8 +138,8 @@ Operator call through to Equals
 public sealed class Assigned<T>
 {
     public static bool operator ==(
-        Assigned<T> left,
-        Assigned<T> right)
+        Assigned<T>? left,
+        Assigned<T>? right)
     {
         // ...
     }
@@ -165,7 +165,7 @@ public sealed class Assigned<T>
 - Name: `op_Implicit(T)`
 - Modifiers: `static`
 - Returns: [Assigned<T>](/LaunchPad/api/rocket.surgery.launchpad.foundation/assigned-1.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/foundation/src/Foundation/Assigned.cs#L35)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/foundation/src/Foundation/Assigned.cs#L39)
 
 Implicitly creates a new `Foundation.Assigned`1` from the given value.
 
@@ -192,15 +192,15 @@ public sealed class Assigned<T>
 - Name: `op_Implicit(Assigned<T>)`
 - Modifiers: `static` `nullable`
 - Returns: `T?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/foundation/src/Foundation/Assigned.cs#L40)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/foundation/src/Foundation/Assigned.cs#L44)
 
-Implicitly gets the Assigned value.
+Implicitly gets the Assigned value, which is the default of `T` for `null`.
 
 ```csharp
 public sealed class Assigned<T>
 {
     public static implicit operator T?(
-        Assigned<T> assigned)
+        Assigned<T>? assigned)
     {
         // ...
     }
@@ -219,7 +219,7 @@ public sealed class Assigned<T>
 - Name: `op_Inequality(Assigned<T>, Assigned<T>)`
 - Modifiers: `static`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/foundation/src/Foundation/Assigned.cs#L28)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/foundation/src/Foundation/Assigned.cs#L32)
 
 Operator call through to Equals
 
@@ -227,8 +227,8 @@ Operator call through to Equals
 public sealed class Assigned<T>
 {
     public static bool operator !=(
-        Assigned<T> left,
-        Assigned<T> right)
+        Assigned<T>? left,
+        Assigned<T>? right)
     {
         // ...
     }
@@ -253,7 +253,7 @@ public sealed class Assigned<T>
 - Name: `ToString`
 - Modifiers: `override`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/foundation/src/Foundation/Assigned.cs#L80)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/foundation/src/Foundation/Assigned.cs#L84)
 
 Provides the name string.
 

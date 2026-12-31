@@ -5,7 +5,7 @@
 - Kind: `Methods`
 - Members: `1`
 
-Makes what hands a received event to its handler. The code LaunchPad's analyzer writes for an event host calls it for each event the host receives.
+Makes what hands a received event to its handler. The code LaunchPad's analyzer writes for an event host calls it for each event the host receives, and a test does for a handler without a broker.
 
 <a id="create"></a>
 <a id="create-iserviceprovider-string-func-tevent-incomingevent-trequest"></a>
@@ -15,7 +15,7 @@ Makes what hands a received event to its handler. The code LaunchPad's analyzer 
 - Name: `Create(IServiceProvider, string, Func<TEvent, IncomingEvent, TRequest>)`
 - Modifiers: `static`
 - Returns: [IEventReceiver](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/ieventreceiver.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/eventing/src/Events.Consumers/EventReceiver.cs#L36-L42)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/eventing/src/Events.Consumers/EventReceiver.cs#L48-L54)
 
 Makes the receiver of one event. It fails when the application can't handle the event at all, so that it is known at startup and not with the first message.
 

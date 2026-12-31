@@ -3,7 +3,7 @@
 - Package: [Rocket.Surgery.LaunchPad.Events.Producers](/LaunchPad/api/rocket.surgery.launchpad.events.producers.md)
 - Type: [IOutboxStore](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ioutboxstore.md)
 - Kind: `Methods`
-- Members: `6`
+- Members: `11`
 
 Where an outbox is kept, as the one that sends it sees it: the committed messages, and the lease that says which instance of the application sends them. A package for a database implements it, and registers it with [OutboxRegistrationExtensions.TryAddOutbox(IServiceCollection, string, Func<IServiceProvider, IOutboxStore>)](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxregistrationextensions/methods.md#tryaddoutbox-iservicecollection-string-func-iserviceprovider-ioutboxstore).
 
@@ -41,6 +41,114 @@ public interface IOutboxStore
 
 `Task` -- A task that completes when none of them is read again.
 
+<a id="deleterefusedasync"></a>
+<a id="deleterefusedasync-timespan-int-cancellationtoken"></a>
+
+## DeleteRefusedAsync(TimeSpan, int, CancellationToken)
+
+- Name: `DeleteRefusedAsync(TimeSpan, int, CancellationToken)`
+- Modifiers: `abstract`
+- Returns: `Task<int>`
+
+Deletes the messages that were refused longest ago.
+
+```csharp
+public interface IOutboxStore
+{
+    public abstract Task<int> DeleteRefusedAsync(
+        TimeSpan retention,
+        int count,
+        CancellationToken cancellationToken)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `retention` (`TimeSpan`)
+  How long ago they have to have been refused, by the store's clock.
+- `count` (`int`)
+  The most messages to delete.
+- `cancellationToken` (`CancellationToken`)
+  The cancellation token.
+
+## Returns
+
+`Task<int>` -- How many were deleted. Fewer than `count` means there are no others.
+
+<a id="failasync"></a>
+<a id="failasync-outboxmessage-bool-cancellationtoken"></a>
+
+## FailAsync(OutboxMessage, bool, CancellationToken)
+
+- Name: `FailAsync(OutboxMessage, bool, CancellationToken)`
+- Modifiers: `abstract`
+- Returns: `Task`
+
+Records that a message could not be sent: it adds one to [OutboxMessage.Attempts](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage/properties.md#attempts), and the message is read again.
+
+```csharp
+public interface IOutboxStore
+{
+    public abstract Task FailAsync(
+        OutboxMessage message,
+        bool isReported,
+        CancellationToken cancellationToken)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `message` ([OutboxMessage](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage.md))
+  The message, as [IOutboxStore.ReadAsync(int, IReadOnlyCollection<OutboxRoute>, CancellationToken)](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ioutboxstore/methods.md#readasync-int-ireadonlycollection-outboxroute-cancellationtoken) returned it.
+- `isReported` (`bool`)
+  Whether to set [OutboxMessage.ReportedAt](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage/properties.md#reportedat), as the failure is logged as an error now.
+- `cancellationToken` (`CancellationToken`)
+  The cancellation token.
+
+## Returns
+
+`Task` -- A task that completes when it was recorded.
+
+<a id="measureasync"></a>
+<a id="measureasync-int-cancellationtoken"></a>
+
+## MeasureAsync(int, CancellationToken)
+
+- Name: `MeasureAsync(int, CancellationToken)`
+- Modifiers: `abstract`
+- Returns: [Task<OutboxBacklog>](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxbacklog.md)
+
+Counts the messages, for the metrics and the health check of the outbox. It is called again and again, also by instances that send nothing, so it must not read more than it needs for its answer.
+
+```csharp
+public interface IOutboxStore
+{
+    public abstract Task<OutboxBacklog> MeasureAsync(
+        int most,
+        CancellationToken cancellationToken)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `most` (`int`)
+  Where to stop counting. An outbox that has more says this many.
+- `cancellationToken` (`CancellationToken`)
+  The cancellation token.
+
+## Returns
+
+[Task<OutboxBacklog>](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxbacklog.md) -- What is in the outbox.
+
 <a id="readasync"></a>
 <a id="readasync-int-ireadonlycollection-outboxroute-cancellationtoken"></a>
 
@@ -71,6 +179,43 @@ public interface IOutboxStore
   The most messages to return. Fewer than that means there are no others.
 - `except` ([IReadOnlyCollection<OutboxRoute>](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxroute.md))
   The events to leave out.
+- `cancellationToken` (`CancellationToken`)
+  The cancellation token.
+
+## Returns
+
+[Task<IReadOnlyList<OutboxMessage>>](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage.md) -- The messages.
+
+<a id="readrefusedasync"></a>
+<a id="readrefusedasync-int-outboxmessage-cancellationtoken"></a>
+
+## ReadRefusedAsync(int, OutboxMessage?, CancellationToken)
+
+- Name: `ReadRefusedAsync(int, OutboxMessage?, CancellationToken)`
+- Modifiers: `abstract`
+- Returns: [Task<IReadOnlyList<OutboxMessage>>](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage.md)
+
+Reads refused messages, the ones first that were refused first.
+
+```csharp
+public interface IOutboxStore
+{
+    public abstract Task<IReadOnlyList<OutboxMessage>> ReadRefusedAsync(
+        int count,
+        OutboxMessage? after,
+        CancellationToken cancellationToken)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `count` (`int`)
+  The most messages to return. Fewer than that means there are no others.
+- `after` ([OutboxMessage?](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage.md))
+  The last message of the call before, to go on behind it, or null to begin.
 - `cancellationToken` (`CancellationToken`)
   The cancellation token.
 
@@ -148,6 +293,40 @@ public interface IOutboxStore
 ## Returns
 
 `Task` -- A task that completes when the lease has ended.
+
+<a id="resendrefusedasync"></a>
+<a id="resendrefusedasync-string-cancellationtoken"></a>
+
+## ResendRefusedAsync(string?, CancellationToken)
+
+- Name: `ResendRefusedAsync(string?, CancellationToken)`
+- Modifiers: `abstract`
+- Returns: `Task<int>`
+
+Makes refused messages ones that [IOutboxStore.ReadAsync(int, IReadOnlyCollection<OutboxRoute>, CancellationToken)](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ioutboxstore/methods.md#readasync-int-ireadonlycollection-outboxroute-cancellationtoken) returns again, as they were before they failed for the first time: without [OutboxMessage.RefusedAt](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage/properties.md#refusedat), [OutboxMessage.RefusedReason](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage/properties.md#refusedreason), [OutboxMessage.Attempts](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage/properties.md#attempts) and [OutboxMessage.ReportedAt](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage/properties.md#reportedat).
+
+```csharp
+public interface IOutboxStore
+{
+    public abstract Task<int> ResendRefusedAsync(
+        string? eventId,
+        CancellationToken cancellationToken)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `eventId` (`string?`)
+  The ID of the event, of which each event host has a message, or null for every refused message.
+- `cancellationToken` (`CancellationToken`)
+  The cancellation token.
+
+## Returns
+
+`Task<int>` -- How many messages there were.
 
 <a id="takeleaseasync"></a>
 <a id="takeleaseasync-guid-timespan-cancellationtoken"></a>

@@ -8,12 +8,12 @@
 A subscription an event host receives an event from. LaunchPad's Azure Functions package makes a function for each.
 
 <a id="constructor"></a>
-<a id="constructor-string-string-func-iserviceprovider-ieventreceiver"></a>
+<a id="constructor-string-string-string-func-iserviceprovider-ieventreceiver"></a>
 
-## EventSubscription(string, string, Func<IServiceProvider, IEventReceiver>)
+## EventSubscription(string, string, string, Func<IServiceProvider, IEventReceiver>)
 
-- Name: `Constructor(string, string, Func<IServiceProvider, IEventReceiver>)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L13-L28)
+- Name: `Constructor(string, string, string, Func<IServiceProvider, IEventReceiver>)`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L14-L34)
 
 A subscription an event host receives an event from. LaunchPad's Azure Functions package makes a function for each.
 
@@ -23,6 +23,7 @@ public sealed class EventSubscription
     public EventSubscription(
         string topic,
         string name,
+        string eventHost,
         Func<IServiceProvider, IEventReceiver> receiver)
     {
         // ...
@@ -36,5 +37,7 @@ public sealed class EventSubscription
   The topic's name, which is the event's.
 - `name` (`string`)
   The subscription's name.
+- `eventHost` (`string`)
+  The full name of the event host.
 - `receiver` (`Func<IServiceProvider, IEventReceiver>`)
   Makes what handles the event. It is called once, when the application starts.

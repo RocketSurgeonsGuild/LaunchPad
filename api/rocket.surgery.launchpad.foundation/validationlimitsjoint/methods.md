@@ -13,7 +13,7 @@ Checks the application's [ValidationLimits](/LaunchPad/api/rocket.surgery.launch
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/foundation/src/Foundation/Joints/ValidationLimitsJoint.cs#L20-L34)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/foundation/src/Foundation/Joints/ValidationLimitsJoint.cs#L20-L34)
 
 Register the Service part.
 

@@ -14,7 +14,7 @@ Authorizes the endpoint of an event host. The code LaunchPad's analyzer writes f
 
 - Name: `KeepDefaultPolicy(IEndpointConventionBuilder)`
 - Modifiers: `static`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/foundation/src/AspNetCore/EventHostAuthorization.cs#L24-L36)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/foundation/src/AspNetCore/EventHostAuthorization.cs#L24-L36)
 
 Keeps the application's default policy on an endpoint that asks for it, whatever else is asked for. ASP.NET Core leaves the default policy out where an endpoint or its group has an `Authorization.AuthorizationPolicy` of its own, such as one written with `RequireAuthorization(policy => ...)`, so asking for more would let in clients that aren't signed in.
 

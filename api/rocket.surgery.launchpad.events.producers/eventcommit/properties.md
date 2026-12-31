@@ -5,7 +5,7 @@
 - Kind: `Properties`
 - Members: `2`
 
-What waits for the changes one event was published with: the hosts that push the event to connected clients, which can't take a push back. Whoever saves those changes says when they are committed, with [EventCommit.CommittedAsync](/LaunchPad/api/rocket.surgery.launchpad.events.producers/eventcommit/methods.md#committedasync). When they are rolled back or never saved it says nothing, and nothing is pushed.
+What waits for the changes one event was published with: the hosts that push the event to connected clients, which can't take a push back. Whoever saves those changes says when they are committed, with [EventCommit.Committed](/LaunchPad/api/rocket.surgery.launchpad.events.producers/eventcommit/methods.md#committed). When they are rolled back or never saved it says nothing, and nothing is pushed.
 
 <a id="eventid"></a>
 
@@ -14,7 +14,7 @@ What waits for the changes one event was published with: the hosts that push the
 - Name: `EventId`
 - Modifiers: `get`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/eventing/src/Events.Producers/EventCommit.cs#L19)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/eventing/src/Events.Producers/EventCommit.cs#L19)
 
 The ID of the publish, for a log.
 
@@ -29,7 +29,7 @@ public string EventId { get; }
 - Name: `EventType`
 - Modifiers: `get`
 - Returns: `Type`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/eventing/src/Events.Producers/EventCommit.cs#L24)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/eventing/src/Events.Producers/EventCommit.cs#L24)
 
 The type the event was published as, for a log.
 

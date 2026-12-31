@@ -2,10 +2,10 @@
 
 - Kind: `interface`
 - Package: [Rocket.Surgery.LaunchPad.Events.Producers](/LaunchPad/api/rocket.surgery.launchpad.events.producers.md)
-- Version: `2.0.1-beta.694`
+- Version: `2.0.1-beta.715`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/eventing/src/Events.Producers/IEventPublisher.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/eventing/src/Events.Producers/IEventPublisher.cs)
 
 Publishes events: plain types that say something happened. One publish sends the event over every event host that lists it with `[Sends<T>]`.
 
@@ -30,4 +30,4 @@ An event host over a client transport (server-sent events, SignalR) pushes the e
 
 ## Methods
 
-- [PublishAsync(TEvent, CancellationToken)](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ieventpublisher/methods.md#publishasync-tevent-cancellationtoken) : `ValueTask` `abstract` -- Publishes an event to every event host that lists `TEvent`. An event no host lists goes nowhere.
+- [PublishAsync(TEvent, EventPublishOptions?, CancellationToken)](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ieventpublisher/methods.md#publishasync-tevent-eventpublishoptions-cancellationtoken) : `ValueTask` `abstract` -- Publishes an event to every event host that lists `TEvent`. An event no host lists goes nowhere.

@@ -3,9 +3,45 @@
 - Package: [Rocket.Surgery.LaunchPad.Events.Consumers](/LaunchPad/api/rocket.surgery.launchpad.events.consumers.md)
 - Type: [ReceivingInstrumentation](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/receivinginstrumentation.md)
 - Kind: `Methods`
-- Members: `3`
+- Members: `4`
 
-The span of each delivery of an event to an application that handles it. It belongs to the activity source of `Events.EventsInstrumentation`.
+The span of each delivery of an event to an application that handles it, and the count of deliveries by their outcome ( `launchpad.events.deliveries`). They belong to the activity source and the meter of `Events.EventsInstrumentation`.
+
+<a id="recorddelivery"></a>
+<a id="recorddelivery-string-string-string-outcome"></a>
+
+## RecordDelivery(string, string, string, Outcome)
+
+- Name: `RecordDelivery(string, string, string, Outcome)`
+- Modifiers: `static`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/eventing/src/Events.Consumers/ReceivingInstrumentation.cs#L34-L42)
+
+Counts a delivery. A transport calls it once for each, when it knows the outcome.
+
+```csharp
+public static class ReceivingInstrumentation
+{
+    public static void RecordDelivery(
+        string eventHost,
+        string eventName,
+        string subscription,
+        Outcome outcome)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `eventHost` (`string`)
+  The full name of the event host that receives the event.
+- `eventName` (`string`)
+  The name on the wire of the event the subscription is for.
+- `subscription` (`string`)
+  What it was received from.
+- `outcome` ([Outcome](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/outcome.md))
+  What the handler answered.
 
 <a id="setoutcome"></a>
 <a id="setoutcome-activity-outcome"></a>
@@ -14,7 +50,7 @@ The span of each delivery of an event to an application that handles it. It belo
 
 - Name: `SetOutcome(Activity, Outcome)`
 - Modifiers: `static`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/eventing/src/Events.Consumers/ReceivingInstrumentation.cs#L72-L84)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/eventing/src/Events.Consumers/ReceivingInstrumentation.cs#L102-L108)
 
 Records on the span of a delivery what became of the event. Anything but [Done](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/done.md) marks the span as failed.
 
@@ -44,7 +80,7 @@ public static class ReceivingInstrumentation
 
 - Name: `SetRepeated(Activity?)`
 - Modifiers: `static`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/eventing/src/Events.Consumers/ReceivingInstrumentation.cs#L93-L99)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/eventing/src/Events.Consumers/ReceivingInstrumentation.cs#L126-L132)
 
 Records on the span of a delivery that the event was handled before, so an inbox skipped it ( `launchpad.event.repeated`). The answer, [Done](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/done.md), doesn't tell it from an event that was handled now.
 
@@ -72,7 +108,7 @@ public static class ReceivingInstrumentation
 - Name: `StartProcess(string, string, string, string, IncomingEvent)`
 - Modifiers: `static`
 - Returns: `Activity`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/eventing/src/Events.Consumers/ReceivingInstrumentation.cs#L31-L62)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/eventing/src/Events.Consumers/ReceivingInstrumentation.cs#L61-L92)
 
 Starts the span of handling one delivery of an event, in the trace the event was published in. A transport calls it, and runs the handler while the span is current, so what the handler does is in that trace too.
 

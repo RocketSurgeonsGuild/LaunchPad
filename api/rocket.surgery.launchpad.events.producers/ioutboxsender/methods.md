@@ -56,11 +56,15 @@ public interface IOutboxSender
 ## Parameters
 
 - `cancellationToken` (`CancellationToken`)
-  The cancellation token. What is on its way to the broker is still waited for, for [IEventSender.MaxSendDuration](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ieventsender/properties.md#maxsendduration) at most.
+  The cancellation token. What is on its way to the broker is still waited for, for [IEventSender.MaxSendDuration](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ieventsender/properties.md#maxsendduration) at most, and nothing else is sent.
 
 ## Returns
 
 `Task` -- A task that completes when there is nothing left that can be sent now.
+
+## Exceptions
+
+- `OperationCanceledException` -- It was cancelled before it had sent everything. What is left stays in the outbox.
 
 ## Remarks
 
@@ -91,11 +95,15 @@ public interface IOutboxSender
 ## Parameters
 
 - `cancellationToken` (`CancellationToken`)
-  The cancellation token. What is on its way to the broker is still waited for, for [IEventSender.MaxSendDuration](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ieventsender/properties.md#maxsendduration) at most.
+  The cancellation token. What is on its way to the broker is still waited for, for [IEventSender.MaxSendDuration](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ieventsender/properties.md#maxsendduration) at most, and nothing else is sent.
 
 ## Returns
 
 `Task<TimeSpan>` -- How long to wait before the next call; nothing when there may be more events to send now.
+
+## Exceptions
+
+- `OperationCanceledException` -- It was cancelled before it had sent the events it read, which stay in the outbox.
 
 ## Remarks
 

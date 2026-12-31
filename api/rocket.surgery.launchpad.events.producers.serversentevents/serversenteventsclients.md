@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents](/LaunchPad/api/rocket.surgery.launchpad.events.producers.serversentevents.md)
-- Version: `2.0.1-beta.694`
+- Version: `2.0.1-beta.715`
 - Namespace: `Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/eventing/src/Events.Producers.ServerSentEvents/ServerSentEventsClients.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/eventing/src/Events.Producers.ServerSentEvents/ServerSentEventsClients.cs)
 
 The clients connected to one event host over server-sent events. The code LaunchPad's analyzer writes for the host derives a class of its own from it, which is a singleton.
 
@@ -30,4 +30,4 @@ An event is written once and queued for each client, so publishing never waits f
 
 ## Methods
 
-- [ConnectAsync(HttpContext)](/LaunchPad/api/rocket.surgery.launchpad.events.producers.serversentevents/serversenteventsclients/methods.md#connectasync-httpcontext) : `Task` -- Sends the host's events to a client until it leaves, falls behind or the application stops.
+- [ConnectAsync(HttpContext)](/LaunchPad/api/rocket.surgery.launchpad.events.producers.serversentevents/serversenteventsclients/methods.md#connectasync-httpcontext) : `Task` -- Sends the host's events to a client until it leaves, its token expires, it falls behind or the application stops. One that is over a limit is refused.

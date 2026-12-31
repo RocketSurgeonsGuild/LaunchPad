@@ -2,11 +2,11 @@
 
 - Kind: `record`
 - Package: [Rocket.Surgery.LaunchPad.Events.Consumers](/LaunchPad/api/rocket.surgery.launchpad.events.consumers.md)
-- Version: `2.0.1-beta.694`
+- Version: `2.0.1-beta.715`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/eventing/src/Events.Consumers/Received.cs)
-- Implements: `IRequest<Outcome>`, [IReceivedEvent](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/ireceivedevent.md), `IEquatable<Received<TEvent>>`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/eventing/src/Events.Consumers/Received.cs)
+- Implements: `IRequest<Outcome>`, [IReceivedEvent](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/ireceivedevent.md), `IDeliveredRequest`, `IEquatable<Received<TEvent>>`
 
 The Keryx request of an event the application receives. An application derives one sealed type from it for each event its event hosts list with `[Receives<TEvent>]`, beside the event's one handler, which answers an [Outcome](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/outcome.md).
 
@@ -18,6 +18,7 @@ namespace Rocket.Surgery.LaunchPad.Events;
 public abstract record Received<TEvent>
     : Keryx.IRequest<Rocket.Surgery.LaunchPad.Events.Outcome>,
       Rocket.Surgery.LaunchPad.Events.IReceivedEvent,
+      Rocket.Surgery.LaunchPad.Foundation.IDeliveredRequest,
       System.IEquatable<Rocket.Surgery.LaunchPad.Events.Received<TEvent>>
     where TEvent : notnull
 {
@@ -32,6 +33,8 @@ public abstract record Received<TEvent>
 ## Remarks
 
 The derived type takes the event and nothing else. LaunchPad makes one for each delivery and sets what the message says about it.
+
+Only LaunchPad delivers one. With `Rocket.Surgery.LaunchPad.Authorization` it needs no access rule, and is refused when anything else sends it. A test hands an event to its handler with [EventReceiver.Create(IServiceProvider, string, Func<TEvent, IncomingEvent, TRequest>)](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/eventreceiver/methods.md#create-iserviceprovider-string-func-tevent-incomingevent-trequest).
 
 ## Properties
 

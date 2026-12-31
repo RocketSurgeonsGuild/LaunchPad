@@ -14,7 +14,7 @@ The default [IIdempotencyStore](/LaunchPad/api/rocket.surgery.launchpad.foundati
 
 - Name: `GetAsync(string, CancellationToken)`
 - Returns: `ValueTask<ReadOnlyMemory<byte>>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L57-L60)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L57-L60)
 
 The entry stored for a key, or null when there is none or its time is over.
 
@@ -48,7 +48,7 @@ public sealed class HybridCacheIdempotencyStore
 
 - Name: `TryAddAsync(string, ReadOnlyMemory<byte>, TimeSpan, CancellationToken)`
 - Returns: `ValueTask<bool>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L66-L76)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L66-L76)
 
 Stores the entry of a key only when the key has none, so of two requests that begin at once with a key, one runs.
 
@@ -92,7 +92,7 @@ Across processes two requests can still both begin: HybridCache has no way to ad
 
 - Name: `TryRemoveAsync(string, ReadOnlyMemory<byte>, CancellationToken)`
 - Returns: `ValueTask<bool>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L101-L106)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L101-L106)
 
 Removes the entry of a key only while it is still the one given: another one is that of the same request sent again.
 
@@ -133,7 +133,7 @@ Across processes the entry can still be another one by the time it is removed, w
 
 - Name: `TryReplaceAsync(string, ReadOnlyMemory<byte>, ReadOnlyMemory<byte>, TimeSpan, CancellationToken)`
 - Returns: `ValueTask<bool>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L89-L95)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/foundation/src/Foundation/Idempotency/HybridCacheIdempotencyStore.cs#L89-L95)
 
 Replaces the entry of a key only while it is still the one given, so of two requests that find the same entry they can't read, one runs, and the response of one never takes the place of another's.
 

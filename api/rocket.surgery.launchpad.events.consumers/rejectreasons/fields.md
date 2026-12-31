@@ -3,9 +3,9 @@
 - Package: [Rocket.Surgery.LaunchPad.Events.Consumers](/LaunchPad/api/rocket.surgery.launchpad.events.consumers.md)
 - Type: [RejectReasons](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/rejectreasons.md)
 - Kind: `Fields`
-- Members: `3`
+- Members: `4`
 
-The reasons LaunchPad itself rejects a received event for, before its handler sees it.
+The reasons LaunchPad itself rejects a received event for.
 
 <a id="invalid"></a>
 
@@ -19,6 +19,20 @@ The event doesn't meet the rules of its validator.
 
 ```csharp
 public const static string Invalid
+```
+
+<a id="refused"></a>
+
+## Refused
+
+- Name: `Refused`
+- Modifiers: `static` `const`
+- Returns: `string`
+
+A request the handler sent was refused, as its caller may not send it, or the event itself was. The handler let the `Foundation.NotAuthenticatedException` or `Foundation.NotAuthorizedException` through.
+
+```csharp
+public const static string Refused
 ```
 
 <a id="unknownevent"></a>

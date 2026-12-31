@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Authorization](/LaunchPad/api/rocket.surgery.launchpad.authorization.md)
-- Version: `2.0.1-beta.694`
+- Version: `2.0.1-beta.715`
 - Namespace: `Rocket.Surgery.LaunchPad.Authorization.Joints`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/foundation/src/Authorization/Joints/AuthorizationJoint.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/foundation/src/Authorization/Joints/AuthorizationJoint.cs)
 - Implements: `IDovetailJoint`, `IServiceJoint`
 
 Registers what [AuthorizationCheck](/LaunchPad/api/rocket.surgery.launchpad.authorization/authorizationcheck.md) needs, ASP.NET Core's authorization services, the `Foundation.IIdempotencyScope` that keeps the stored answers of callers apart, and the self test that runs when the host starts. Without it every request fails. Implements the `Joints.IServiceJoint`
@@ -25,7 +25,7 @@ public sealed class AuthorizationJoint
 
 ## Remarks
 
-It registers no [ICallerProvider](/LaunchPad/api/rocket.surgery.launchpad.authorization/icallerprovider.md): without one there is no caller. An application's own `Foundation.IIdempotencyScope` is kept, and LaunchPad's default one for ASP.NET Core comes after this joint and finds one registered.
+It registers no [ICallerProvider](/LaunchPad/api/rocket.surgery.launchpad.authorization/icallerprovider.md), which [CallerProviderJoint](/LaunchPad/api/rocket.surgery.launchpad.authorization/callerproviderjoint.md) does where nothing else has. An application's own `Foundation.IIdempotencyScope` is kept, and LaunchPad's default one for ASP.NET Core comes after this joint and finds one registered.
 
 ## Constructors
 

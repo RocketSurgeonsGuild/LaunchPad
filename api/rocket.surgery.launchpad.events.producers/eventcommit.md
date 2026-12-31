@@ -2,12 +2,12 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Events.Producers](/LaunchPad/api/rocket.surgery.launchpad.events.producers.md)
-- Version: `2.0.1-beta.694`
+- Version: `2.0.1-beta.715`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/eventing/src/Events.Producers/EventCommit.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/eventing/src/Events.Producers/EventCommit.cs)
 
-What waits for the changes one event was published with: the hosts that push the event to connected clients, which can't take a push back. Whoever saves those changes says when they are committed, with [EventCommit.CommittedAsync](/LaunchPad/api/rocket.surgery.launchpad.events.producers/eventcommit/methods.md#committedasync). When they are rolled back or never saved it says nothing, and nothing is pushed.
+What waits for the changes one event was published with: the hosts that push the event to connected clients, which can't take a push back. Whoever saves those changes says when they are committed, with [EventCommit.Committed](/LaunchPad/api/rocket.surgery.launchpad.events.producers/eventcommit/methods.md#committed). When they are rolled back or never saved it says nothing, and nothing is pushed.
 
 ## Definition
 
@@ -27,5 +27,4 @@ public sealed class EventCommit
 
 ## Methods
 
-- [AllCommittedAsync(IEnumerable<EventCommit>)](/LaunchPad/api/rocket.surgery.launchpad.events.producers/eventcommit/methods.md#allcommittedasync-ienumerable-eventcommit) : `ValueTask` `static` -- Says that the changes of several events are committed, as [EventCommit.CommittedAsync](/LaunchPad/api/rocket.surgery.launchpad.events.producers/eventcommit/methods.md#committedasync) does for one. They are pushed one after the other, and what isn't pushed ten seconds later is given up, so that a commit with many events doesn't wait longer than one with a single event.
-- [CommittedAsync](/LaunchPad/api/rocket.surgery.launchpad.events.producers/eventcommit/methods.md#committedasync) : `ValueTask` -- Says that the changes are committed, which pushes the event. Only the first call does anything, so a commit that is reported twice pushes once.
+- [Committed](/LaunchPad/api/rocket.surgery.launchpad.events.producers/eventcommit/methods.md#committed) -- Says that the changes are committed, which has every event host push the event in the background. Only the first call does anything, so a commit that is reported twice pushes once.

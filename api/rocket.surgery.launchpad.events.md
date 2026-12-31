@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Events
 
 - Package: `Rocket.Surgery.LaunchPad.Events`
-- Version: `2.0.1-beta.694`
+- Version: `2.0.1-beta.715`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/eventing/src/Events)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/eventing/src/Events)
 - NuGet: [Rocket.Surgery.LaunchPad.Events](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Events)
 
 ## Namespaces
@@ -16,7 +16,7 @@
 - [EventHostMetadata](/LaunchPad/api/rocket.surgery.launchpad.events/eventhostmetadata.md) -- `class` `sealed` -- What an event host sends, how, and where. The code LaunchPad's analyzer writes for the host registers it as a service ( [EventHostServiceCollectionExtensions.AddEventHost(IServiceCollection, EventHostMetadata)](/LaunchPad/api/rocket.surgery.launchpad.events/eventhostservicecollectionextensions/methods.md#addeventhost-iservicecollection-eventhostmetadata)), and the endpoint of a host that has one carries the same object as metadata.
 - [EventHostServiceCollectionExtensions](/LaunchPad/api/rocket.surgery.launchpad.events/eventhostservicecollectionextensions.md) -- `class` `static` -- Registers what an application's event hosts say of themselves.
 - [EventListing](/LaunchPad/api/rocket.surgery.launchpad.events/eventlisting.md) -- `record` `sealed` -- An event as one event host lists it.
-- [EventsInstrumentation](/LaunchPad/api/rocket.surgery.launchpad.events/eventsinstrumentation.md) -- `class` `static` -- The traces of events. Publishing one is a span of the trace it is published in, such as an HTTP request's, each event host that sends it adds a span below that ( `SendingInstrumentation`), and so does each delivery to an application that handles it ( `ReceivingInstrumentation`). Nothing is recorded until a listener subscribes to [EventsInstrumentation.Name](/LaunchPad/api/rocket.surgery.launchpad.events/eventsinstrumentation/fields.md#name), which `LaunchPadEventsInstrumentationJoint` does in an application with OpenTelemetry.
+- [EventsInstrumentation](/LaunchPad/api/rocket.surgery.launchpad.events/eventsinstrumentation.md) -- `class` `static` -- The traces and metrics of events. Publishing one is a span of the trace it is published in, such as an HTTP request's, each event host that sends it adds a span below that ( `SendingInstrumentation`), and so does each delivery to an application that handles it ( `ReceivingInstrumentation`). Nothing is recorded or measured until a listener subscribes to [EventsInstrumentation.Name](/LaunchPad/api/rocket.surgery.launchpad.events/eventsinstrumentation/fields.md#name), which `LaunchPadEventsInstrumentationJoint` does in an application with OpenTelemetry.
 - [IInboxCleaner](/LaunchPad/api/rocket.surgery.launchpad.events/iinboxcleaner.md) -- `interface` -- Deletes from one inbox the events that were handled longer ago than [InboxOptions.Retention](/LaunchPad/api/rocket.surgery.launchpad.events/inboxoptions/properties.md#retention). LaunchPad registers one for each inbox, which the background service calls unless [InboxOptions.CleanInBackground](/LaunchPad/api/rocket.surgery.launchpad.events/inboxoptions/properties.md#cleaninbackground) is off.
 - [InboxMessage](/LaunchPad/api/rocket.surgery.launchpad.events/inboxmessage.md) -- `class` `sealed` -- An event in an inbox: a subscription's delivery of it was handled. It is saved with the changes of the handler, and deleted when it is older than [InboxOptions.Retention](/LaunchPad/api/rocket.surgery.launchpad.events/inboxoptions/properties.md#retention).
 - [InboxOptions](/LaunchPad/api/rocket.surgery.launchpad.events/inboxoptions.md) -- `class` `sealed` -- How the inboxes of an application record the events they handle, and for how long.

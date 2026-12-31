@@ -2,12 +2,12 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Events.Consumers](/LaunchPad/api/rocket.surgery.launchpad.events.consumers.md)
-- Version: `2.0.1-beta.694`
+- Version: `2.0.1-beta.715`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/eventing/src/Events.Consumers/ReceivingInstrumentation.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/eventing/src/Events.Consumers/ReceivingInstrumentation.cs)
 
-The span of each delivery of an event to an application that handles it. It belongs to the activity source of `Events.EventsInstrumentation`.
+The span of each delivery of an event to an application that handles it, and the count of deliveries by their outcome ( `launchpad.events.deliveries`). They belong to the activity source and the meter of `Events.EventsInstrumentation`.
 
 ## Definition
 
@@ -22,6 +22,7 @@ public static class ReceivingInstrumentation
 
 ## Methods
 
+- [RecordDelivery(string, string, string, Outcome)](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/receivinginstrumentation/methods.md#recorddelivery-string-string-string-outcome) `static` -- Counts a delivery. A transport calls it once for each, when it knows the outcome.
 - [SetOutcome(Activity, Outcome)](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/receivinginstrumentation/methods.md#setoutcome-activity-outcome) `static` -- Records on the span of a delivery what became of the event. Anything but [Done](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/done.md) marks the span as failed.
 - [SetRepeated(Activity?)](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/receivinginstrumentation/methods.md#setrepeated-activity) `static` -- Records on the span of a delivery that the event was handled before, so an inbox skipped it ( `launchpad.event.repeated`). The answer, [Done](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/done.md), doesn't tell it from an event that was handled now.
 - [StartProcess(string, string, string, string, IncomingEvent)](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/receivinginstrumentation/methods.md#startprocess-string-string-string-string-incomingevent) : `Activity` `static` -- Starts the span of handling one delivery of an event, in the trace the event was published in. A transport calls it, and runs the handler while the span is current, so what the handler does is in that trace too.

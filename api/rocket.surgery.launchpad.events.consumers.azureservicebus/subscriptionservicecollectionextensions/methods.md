@@ -8,14 +8,14 @@
 Registers what the event hosts over Azure Service Bus receive with.
 
 <a id="addazureservicebussubscription"></a>
-<a id="addazureservicebussubscription-iservicecollection-string-string-func-iserviceprovider-ieventreceiver"></a>
+<a id="addazureservicebussubscription-iservicecollection-string-string-string-func-iserviceprovider-ieventreceiver"></a>
 
-## AddAzureServiceBusSubscription(IServiceCollection, string, string, Func<IServiceProvider, IEventReceiver>)
+## AddAzureServiceBusSubscription(IServiceCollection, string, string, string, Func<IServiceProvider, IEventReceiver>)
 
-- Name: `AddAzureServiceBusSubscription(IServiceCollection, string, string, Func<IServiceProvider, IEventReceiver>)`
+- Name: `AddAzureServiceBusSubscription(IServiceCollection, string, string, string, Func<IServiceProvider, IEventReceiver>)`
 - Modifiers: `extension`
 - Returns: `IServiceCollection`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/eventing/src/Events.Consumers.AzureServiceBus/SubscriptionServiceCollectionExtensions.cs#L29-L41)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/eventing/src/Events.Consumers.AzureServiceBus/SubscriptionServiceCollectionExtensions.cs#L30-L43)
 
 Registers a subscription an event host receives an event from. The `Add{Host}` LaunchPad's analyzer writes for the host calls it for each event the host receives. Adding a subscription again changes nothing.
 
@@ -26,6 +26,7 @@ public static class SubscriptionServiceCollectionExtensions
         this IServiceCollection services,
         string topic,
         string subscription,
+        string eventHost,
         Func<IServiceProvider, IEventReceiver> receiver)
     {
         // ...
@@ -41,6 +42,8 @@ public static class SubscriptionServiceCollectionExtensions
   The topic's name, which is the event's.
 - `subscription` (`string`)
   The subscription's name.
+- `eventHost` (`string`)
+  The full name of the event host, which the metrics have.
 - `receiver` (`Func<IServiceProvider, IEventReceiver>`)
   Makes what handles the event. It is called once, when the application starts.
 

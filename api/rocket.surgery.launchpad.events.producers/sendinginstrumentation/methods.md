@@ -5,7 +5,7 @@
 - Kind: `Methods`
 - Members: `2`
 
-The spans of publishing an event and of each event host that sends it. They belong to the activity source of `Events.EventsInstrumentation`.
+The spans of publishing an event and of each event host that sends it, and the count of the events a broker refused ( `launchpad.events.refusals`). They belong to the activity source and the meter of `Events.EventsInstrumentation`.
 
 <a id="startsend"></a>
 <a id="startsend-string-string-string-publishedevent-tevent"></a>
@@ -15,7 +15,7 @@ The spans of publishing an event and of each event host that sends it. They belo
 - Name: `StartSend(string, string, string, PublishedEvent<TEvent>)`
 - Modifiers: `static` `nullable`
 - Returns: `Activity?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/eventing/src/Events.Producers/SendingInstrumentation.cs#L27-L28)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/eventing/src/Events.Producers/SendingInstrumentation.cs#L38-L39)
 
 Starts the span of one event host sending an event. A transport calls it. The span belongs to the publish and not to what is running now, so an event that is sent later, or from a background service, stays in the trace of its publish.
 
@@ -55,7 +55,7 @@ public static class SendingInstrumentation
 - Name: `StartSend(string, string, OutgoingEvent)`
 - Modifiers: `static` `nullable`
 - Returns: `Activity?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/eventing/src/Events.Producers/SendingInstrumentation.cs#L41-L42)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/eventing/src/Events.Producers/SendingInstrumentation.cs#L52-L53)
 
 Starts the span of one event host sending an event an outbox kept. A transport calls it. The span belongs to the trace the event was published in, however long ago that was, and not to the outbox that sends it.
 

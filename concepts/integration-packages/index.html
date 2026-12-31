@@ -103,7 +103,7 @@ migrations.</li>
 </tr>
 <tr>
 <td><code dir="auto">NetTopologySuite</code></td>
-<td><code dir="auto">.Spatial</code>, and <code dir="auto">.StrawberryShake.Spatial</code> with StrawberryShake</td>
+<td><code dir="auto">.Spatial</code>, and <code dir="auto">.Spatial.StrawberryShake</code> with StrawberryShake</td>
 </tr>
 <tr>
 <td>LaunchPad’s validation (always)</td>
@@ -130,8 +130,8 @@ migrations.</li>
 <td><code dir="auto">.Events.AsyncApi</code> (see <a href="#events">Events</a>)</td>
 </tr>
 <tr>
-<td><code dir="auto">.Authorization</code> of LaunchPad</td>
-<td><code dir="auto">.Authorization.AspNetCore</code>, in an ASP.NET Core application (<a href="../authorization/#aspnet-core">access rules</a>)</td>
+<td><code dir="auto">.Authorization</code> or <code dir="auto">.Authorization.AspNetCore</code> of LaunchPad</td>
+<td>in an ASP.NET Core application <code dir="auto">.Authorization.AspNetCore</code>, and <code dir="auto">.Authorization.HotChocolate</code> with HotChocolate (<a href="../authorization/">access rules</a>)</td>
 </tr>
 </tbody>
 </table>
@@ -334,7 +334,7 @@ integration package it is part of:</p>
 <div class="expressive-code"><link rel="stylesheet" href="/LaunchPad/_astro/ec.w36nc.css"><script type="module" src="/LaunchPad/_astro/ec.0vx5m.js"></script><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="xml"><code><div class="ec-line"><div class="code"><span style="--1:#8844AE"><span style="--0:#7FDBCA">&#x3C;</span><span style="--0:#CAECE6">PropertyGroup</span><span style="--0:#7FDBCA">></span></span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&#x3C;</span><span style="--0:#CAECE6">LaunchPadEnableNodaTime</span><span style="--0:#7FDBCA">></span></span><span style="--0:#D6DEEB;--1:#403F53">false</span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&#x3C;/</span><span style="--0:#CAECE6">LaunchPadEnableNodaTime</span><span style="--0:#7FDBCA">></span></span></div></div><div class="ec-line"><div class="code"><span style="--1:#8844AE"><span style="--0:#7FDBCA">&#x3C;/</span><span style="--0:#CAECE6">PropertyGroup</span><span style="--0:#7FDBCA">></span></span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="<PropertyGroup>  <LaunchPadEnableNodaTime>false</LaunchPadEnableNodaTime></PropertyGroup>"><div></div></button></div></figure></div>
 <p>The properties are <code dir="auto">LaunchPadEnableHosting</code>, <code dir="auto">LaunchPadEnableFoundation</code>, <code dir="auto">LaunchPadEnableAspNetCore</code>, <code dir="auto">LaunchPadEnableAspNetCoreMvc</code> (MVC only; it defaults to
 <code dir="auto">false</code> when the project sets <code dir="auto">PublishAot</code> or <code dir="auto">IsAotCompatible</code>), <code dir="auto">LaunchPadEnableOpenApi</code> (OpenAPI, and Scalar with it), <code dir="auto">LaunchPadEnableScalar</code> (serving the OpenAPI documents and their viewer), <code dir="auto">LaunchPadEnableNodaTime</code>,
-<code dir="auto">LaunchPadEnableNetTopologySuite</code>, <code dir="auto">LaunchPadEnableValidation</code>, <code dir="auto">LaunchPadEnableAuthorization</code> (the package for ASP.NET Core only), <code dir="auto">LaunchPadEnableGrpc</code>, <code dir="auto">LaunchPadEnableHotChocolate</code>,
+<code dir="auto">LaunchPadEnableNetTopologySuite</code>, <code dir="auto">LaunchPadEnableValidation</code>, <code dir="auto">LaunchPadEnableAuthorization</code> (the packages for ASP.NET Core and HotChocolate only), <code dir="auto">LaunchPadEnableGrpc</code>, <code dir="auto">LaunchPadEnableHotChocolate</code>,
 <code dir="auto">LaunchPadEnableStrawberryShake</code>, <code dir="auto">LaunchPadEnableOpenTelemetry</code> and <code dir="auto">LaunchPadEnableOtlpExporter</code> (the exporter only).</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="direct-references">Direct references</h2><a class="sl-anchor-link" href="#direct-references"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Direct references”</span></a></div>
 <p>A <strong>direct reference</strong> is a package or project reference a project declares itself, as opposed to one it only receives through

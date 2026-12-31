@@ -3,25 +3,56 @@
 - Package: [Rocket.Surgery.LaunchPad.AspNetCore](/LaunchPad/api/rocket.surgery.launchpad.aspnetcore.md)
 - Type: [UserIdempotencyScope](/LaunchPad/api/rocket.surgery.launchpad.aspnetcore/useridempotencyscope.md)
 - Kind: `Methods`
-- Members: `1`
+- Members: `2`
 
-The default `Foundation.IIdempotencyScope` of an ASP.NET Core application: the ID of the authenticated user of the current request, its `ClaimTypes.NameIdentifier` claim or else its `sub` claim. An anonymous request, or one with no such claim, has no scope, and its key belongs to the operation alone.
+The default `Foundation.IIdempotencyScope` of an ASP.NET Core application: the user of the current request, by the issuer and the value of the `ClaimTypes.NameIdentifier` claim or else the `sub` claim. A user who is signed in without one is `IdempotencyCaller.Unknown`, so a request with a key fails. A request nobody is signed in for has no caller, and its key belongs to the operation alone. Code that runs outside an HTTP request, or on a connection (a WebSocket or a SignalR hub) whose request nobody signed in for, may have a user this scope doesn't know, so there the caller is `IdempotencyCaller.Unknown` too.
 
-<a id="getscope"></a>
+<a id="callerof"></a>
+<a id="callerof-claimsprincipal"></a>
 
-## GetScope
+## CallerOf(ClaimsPrincipal)
 
-- Name: `GetScope`
-- Modifiers: `nullable`
-- Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.42ef202c3c697eab7ef768320a2c2d98b1fb6e1f/foundation/src/AspNetCore/Idempotency/UserIdempotencyScope.cs#L20-L22)
+- Name: `CallerOf(ClaimsPrincipal)`
+- Modifiers: `static`
+- Returns: `IdempotencyCaller`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/foundation/src/AspNetCore/Idempotency/UserIdempotencyScope.cs#L44-L50)
 
-The caller of the request being handled, or null when there is none (an anonymous request).
+Names a user as this scope does, for a scope of the application's own that knows the user from somewhere else, such as the connection of a SignalR hub.
 
 ```csharp
 public sealed class UserIdempotencyScope
 {
-    public string? GetScope()
+    public static IdempotencyCaller CallerOf(
+        ClaimsPrincipal user)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `user` (`ClaimsPrincipal`)
+  The user.
+
+## Returns
+
+`IdempotencyCaller` -- The caller: `IdempotencyCaller.Unknown` where an authenticated identity has no ID, and `IdempotencyCaller.Anonymous` where no identity is authenticated.
+
+<a id="getcaller"></a>
+
+## GetCaller
+
+- Name: `GetCaller`
+- Returns: `IdempotencyCaller`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.074a5a1bb1e5d06e77e73c71b7aafc052974fc50/foundation/src/AspNetCore/Idempotency/UserIdempotencyScope.cs#L26-L30)
+
+The caller of the request being handled: `IdempotencyCaller.Named`, `IdempotencyCaller.Anonymous` where there is none, or `IdempotencyCaller.Unknown` where there is one that can't be told from others, whose request then fails.
+
+```csharp
+public sealed class UserIdempotencyScope
+{
+    public IdempotencyCaller GetCaller()
     {
         // ...
     }
@@ -30,4 +61,4 @@ public sealed class UserIdempotencyScope
 
 ## Returns
 
-`string?` -- The caller.
+`IdempotencyCaller` -- The caller.

@@ -75,7 +75,7 @@ public static partial class LaunchRocket
         Request request, LaunchContext context, IEventPublisher events, TimeProvider time, CancellationToken cancellationToken)
     {
         context.Launches.Add(new() { RocketId = request.Id });
-        await events.PublishAsync(new RocketLaunched(request.Id, "39A"), cancellationToken);
+        await events.PublishAsync(new RocketLaunched(request.Id, "39A"), cancellationToken: cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         return new(time.GetUtcNow());
     }
@@ -86,12 +86,16 @@ public static partial class LaunchRocket
   [saved with the application's changes](#publishing-with-the-applications-changes), and once they are committed it goes to Service Bus and
   to every host over server-sent events and SignalR that lists it too. When they are rolled back, or never saved, nobody gets it.
 - **An event only hosts over server-sent events and SignalR list** [is pushed at once](#when-clients-get-an-event), unless a transaction is
-  open. Without one, publish it _after_ the save, and pass `CancellationToken.None`: `PublishAsync` stops when its token is cancelled, so a
+  open. Without one, publish it _after_ the save, and pass no cancellation token: `PublishAsync` stops when the one it has is cancelled, so a
   caller that disconnects between the save and the publish would lose the event for everyone.
 - **The type argument decides which hosts get the event**, not the type of the value. A union is listed and published as the union, and
   written as its case: `PublishAsync<MissionOutcome>(new Landed("LZ-1"))`.
 - **Publishing doesn't wait for clients or for a broker.** The task completes when every host has queued the event, given it to SignalR's
   [backplane](#several-instances) or added it to its outbox.
+- **`PublishAsync` takes `EventPublishOptions`**, which have no settings yet: they are where a later version puts what is said about one event,
+  such as a delay, without a change to the interface your code calls and mocks. Leave them out, and name the token:
+  `PublishAsync(launched, cancellationToken: cancellationToken)`. Every outbox, and every transport that pushes to clients, gets the object you pass, as
+  `PublishedEvent<TEvent>.Options`. What sends an outbox to a broker gets what the outbox kept.
 - **The publisher is a scoped service.** A singleton, such as a background service, creates a scope to publish.
 - **When a host fails**, for example because no JSON context declares the event, `PublishAsync` throws the failure. The other hosts still get
   the event, except that clients don't get one the outbox could not take. A push that fails after the commit can't be thrown any more, so it
@@ -117,14 +121,28 @@ published in.
 - **A push that fails doesn't fail the save.** The changes are committed by then, so `SaveChangesAsync` and `CommitAsync` succeed, the
   failure is logged as an error, and the span of that event host is marked as failed. A request that is cancelled after the commit doesn't
   stop the push either.
-- **The save or commit waits for the pushes**, and a transaction of your own keeps its database connection meanwhile. That is short, as a push
-  doesn't wait for clients, only for a SignalR [backplane](#several-instances). After 10 seconds for all
-  the events of a commit, what isn't pushed is given up and logged. The events are pushed in the order they were published.
+- **The save or commit doesn't wait for a push.** It puts the event in a queue and returns, so a slow SignalR
+  [backplane](#several-instances) keeps no database connection. Each event host has a queue of its own and pushes its events one after the
+  other, in the order they were published. A push that takes longer than 10 seconds is given up and logged as an error.
+- **A full queue gives the push up**, with a warning that names the event. The commit neither waits nor fails. A commit puts all of its
+  events in the queue at once, so set `QueueSize` higher than the most events one commit has. A host that needs 20 milliseconds for a push
+  keeps up with 50 events a second.
+- **An application that stops** pushes what is still in the queues, for five seconds at most. A warning says how many events it gave up. Its
+  own clients are disconnected by then, so this is for those of [other instances](#several-instances).
+- **A publish that pushes at once waits for the push**, after what is in the queue of that event host, for 10 seconds at most. After them it
+  fails with a `TimeoutException` that names what should have pushed the event, also when only the events before it took that long. The other event
+  hosts still get the event. A push that was given up and fails later is logged as an error.
 - **A retry pushes once.** When an execution strategy runs a transaction again, only the attempt that commits counts.
 - **A commit that PostgreSQL turns into a rollback pushes nothing.** It does that after a statement in the transaction failed, without an
   error. So before a transaction with waiting events is committed, LaunchPad runs a `SELECT 1` in it, which fails in such a transaction.
   [SQL Server](#sql-server) and [SQLite](#sqlite) commit what the other statements did, so clients do get those events.
-- **Don't change an event after publishing it.** Clients get the object as it is at the commit; Service Bus gets it as it was published.
+- **Don't change an event after publishing it**, not even after the commit. Clients get the object as it is when it is pushed, and nothing
+  says when that is; Service Bus gets it as it was published.
+
+| `EventPushOptions` | Default   | Meaning                                                                                                          |
+| ------------------ | --------- | ---------------------------------------------------------------------------------------------------------------- |
+| `QueueSize`        | 1000      | How many events can wait in the queue of one event host                                                          |
+| `StopTimeout`      | 5 seconds | How long an application that stops waits for the events in the queues. The host's `ShutdownTimeout` includes it. |
 
 Some cases need care with transactions of your own. Where LaunchPad can't tell whether an event was committed, clients don't get it, and a
 warning is logged except where noted:
@@ -182,7 +200,7 @@ Publishing adds the event to the **outbox**, a table of the host's `DbContext`, 
 private static async ValueTask<Response> Handle(Request request, LaunchContext context, IEventPublisher events, CancellationToken cancellationToken)
 {
     context.Launches.Add(new() { RocketId = request.Id });
-    await events.PublishAsync(new RocketLaunched(request.Id, "39A"), cancellationToken);
+    await events.PublishAsync(new RocketLaunched(request.Id, "39A"), cancellationToken: cancellationToken);
     await context.SaveChangesAsync(cancellationToken);
     return new();
 }
@@ -213,11 +231,15 @@ dotnet ef migrations add AddEvents
 
 - **Apply the migration before the application that needs it starts.** An application that already had an outbox gets a migration for
   `LaunchPadInbox`. Until the table is there every event it receives fails, and goes to the dead-letter queue after its last delivery.
-
+- **An application on an earlier preview needs another migration.** `LaunchPadOutbox` has two more columns, `Attempts` and `ReportedAt`, and an
+  index of `RefusedAt` and `Sequence`. Without the columns no event can be published or sent. Refused events used to stay for good, and now
+  [those older than 30 days are deleted](#refused-events) as soon as the application runs: set `RefusedRetention` to `null` first to keep them.
 - **You need no `IDesignTimeDbContextFactory`.** `dotnet ef` takes the `DbContext` from the application, with the tables. If you have one, it
   has to [apply the application's Joints](#a-design-time-factory), or its next migration drops them.
 - **Change them in `OnModelCreating`** like any table, for example `modelBuilder.Entity<OutboxMessage>().ToTable("outbox", "events")`. Two
   contexts on the same database, each with an event host, need tables with different names.
+- **Query filters don't apply to them.** LaunchPad leaves out the filters of the `DbContext` when it asks its own tables, so one that you give
+  every entity, for tenants or for soft deletes, hides no event from it.
 - **A row says which event host and event it is for.** Renaming an event host's class, or an event, leaves the rows that weren't sent yet
   behind: they are logged and stay in the table. Send them first, or rename them there with a migration.
 
@@ -267,15 +289,15 @@ another one, reference `Rocket.Surgery.LaunchPad.Events.Producers.EntityFramewor
 
 When the application starts, it checks what they count on: a query must neither see what another transaction has not committed yet, nor wait
 for it. It writes a row in a transaction, looks for it from a second connection, and rolls the transaction back. When the database fails this,
-the application stops with a message that says what is wrong. When the database can't be reached at that moment, the application starts, and
-nothing is sent or received until the check has passed.
+the application stops with a message that says what is wrong. When the database can't be reached at that moment, the application starts, logs
+a warning that says why, and nothing is sent or received until the check has passed.
 
 That check is all LaunchPad knows of a database it isn't tested on. When it passes with the provider of another database than these three, the
 application starts and logs one warning for each `DbContext`, with the provider's name. Try out there what your application counts on, above all that two copies of
 an event that arrive at once are handled once. `EventsDatabaseOptions.CheckIsolation = false` turns the check off, for a database that is
 known to pass and can't be checked this way, for example because the application may have only one connection.
 
-Once you have tried it out, turn the warning off by its log category, which has nothing else in it:
+Once you have tried it out, turn the warning off by its log category. The only other warning in it is that the check could not be done when the application started:
 
 ```json title="appsettings.json"
 {
@@ -348,23 +370,32 @@ time**, and the inbox's transaction is that writer for as long as a handler runs
 ### Who sends
 
 Every instance of the application has a background service for the outbox. One of them sends at a time, the one that holds its **lease**, a
-row that says by the database's clock until when it does. It renews the lease while it runs, and gives it up when it stops. When it is
+row that says by the database's clock until when it does. It renews the lease while it runs, and gives it up when it stops. An
+application that stops finishes the send that is on its way and starts no other: what is left of the batch waits for the next instance. When it is
 killed, another one takes over once the lease has ended.
 
 - **A broker that can't be reached costs no event.** The events stay in the table, and are tried again after one second, then two, up to
   `MaxRetryDelay`. The events of other topics go on.
-- **An event the namespace refuses**, because it is larger than the topic takes, is logged as an error and set aside, so the ones behind it
-  are sent. Its row stays, with `RefusedAt` and `RefusedReason`; set `RefusedAt` to null to try it again.
+- **An event that keeps failing is logged as an error**, once, when it has failed `ReportAttempts` times or is older than `ReportAge`. The
+  entry has its name, its ID, its event host, how often it failed and how old it is, so you can alert on it. The event is never given up: it stays
+  first in line, and the later events of its topic wait behind it. Its row counts the `Attempts`, for all instances together.
+- **An event the namespace refuses**, because it is larger than the topic takes, is logged as an error and [set aside](#refused-events), so the
+  ones behind it are sent.
 - **A database that answers too slowly for the lease** costs no event either, but nothing is sent while it lasts. The instance logs a warning,
   gives the lease up so that a faster one can take over, and keeps trying. Raise `LeaseDuration` when that goes on.
 
-| `OutboxOptions`    | Default    | Meaning                                                                                                                                                |
-| ------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `LeaseDuration`    | 1 minute   | How long an instance is the one that sends after it last said so. It has to be longer than one send may take, or the application stops when it starts. |
-| `PollingInterval`  | 1 second   | How often the sending instance looks for new events                                                                                                    |
-| `BatchSize`        | 100        | How many events it reads at a time                                                                                                                     |
-| `MaxRetryDelay`    | 30 seconds | The longest it waits before it tries again                                                                                                             |
-| `SendInBackground` | on         | Whether this application's background service sends. Off, something else has to, such as [Azure Functions](#sending-from-azure-functions).             |
+| `OutboxOptions`     | Default    | Meaning                                                                                                                                                |
+| ------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `LeaseDuration`     | 1 minute   | How long an instance is the one that sends after it last said so. It has to be longer than one send may take, or the application stops when it starts. |
+| `PollingInterval`   | 1 second   | How often the sending instance looks for new events                                                                                                    |
+| `BatchSize`         | 100        | How many events it reads at a time                                                                                                                     |
+| `MaxRetryDelay`     | 30 seconds | The longest it waits before it tries again                                                                                                             |
+| `ReportAttempts`    | 20         | After how many failed attempts an event is logged as an error. With the other defaults that takes about eight minutes.                                 |
+| `ReportAge`         | 1 hour     | How long after its publish an event that can't be sent is logged as an error, even with fewer attempts                                                 |
+| `RefusedRetention`  | 30 days    | How long a refused event is kept. Null keeps it until the application deletes it.                                                                      |
+| `SendInBackground`  | on         | Whether this application's background service sends. Off, something else has to, such as [Azure Functions](#sending-from-azure-functions).             |
+| `MeasuringInterval` | 15 seconds | How often an instance counts what is in the outbox for its [metrics and health check](#metrics-and-health)                                             |
+| `MaxMeasured`       | 10,000     | How far it counts                                                                                                                                      |
 
 | `AzureServiceBusOptions`                | Default              | Meaning                                                                                                  |
 | --------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -375,6 +406,32 @@ killed, another one takes over once the lease has ended.
 | `CreateTopics`                          | off                  | Creates the topics that don't exist when the application starts                                          |
 | `AdministrationConnectionString`        | `ConnectionString`   | What `CreateTopics` uses, where it is another one: the emulator manages its topics on another port       |
 | `ConfigureClient`                       |                      | Changes the other options of Azure's client, such as `TransportType`                                     |
+
+#### Refused events
+
+An event the broker refused stays in the outbox with the time and the reason. Trying it again as it is mostly ends the same way, so nothing does
+that by itself. Once the cause is gone, such as after the topic was given a larger limit, inject `IRefusedEvents` and send it again:
+
+```csharp
+app.MapGet("/outbox/refused", async (IRefusedEvents refused, CancellationToken cancellationToken) =>
+    ( await refused.ListAsync(cancellationToken: cancellationToken) )
+   .Select(message => new RefusedEvent(message.EventId, message.EventName, message.RefusedAt, message.RefusedReason))
+   .ToArray());
+
+app.MapPost("/outbox/refused/{eventId}", async (string eventId, IRefusedEvents refused, CancellationToken cancellationToken) =>
+    await refused.ResendAsync(eventId, cancellationToken) ? Results.Accepted() : Results.NotFound());
+
+public sealed record RefusedEvent(string Id, string Name, DateTime? RefusedAt, string? Reason);
+```
+
+Protect such endpoints like any other that administers the application, and declare `RefusedEvent[]` in its
+[JSON context](../../guides/json-and-native-aot/).
+
+- **It keeps its ID**, so a receiver that got it some other way skips it. `ResendAllAsync` does the same for all of them.
+- **`ListAsync` answers a page**, the ones first that were refused first. Pass the last event of a page to get the next one: `await refused.ListAsync(100, page[^1], cancellationToken)`.
+- **After 30 days it is deleted**, by whichever instance sends, which logs how many it deleted. `RefusedRetention` changes that.
+- **There is one `IRefusedEvents` for each outbox.** An application with two `DbContext`s that have one injects
+  `IEnumerable<IRefusedEvents>`, and tells them apart by `Outbox`.
 
 ### Sending from Azure Functions
 
@@ -398,9 +455,11 @@ setting `LaunchPadOutboxSchedule`:
   `SendInBackground` to `false` in the other applications.
 - **The background services are off in the application that has the function**, since Azure Functions may stop it while no function runs. Set
   `OutboxOptions.SendInBackground` and `InboxOptions.CleanInBackground` to `true` to have both, on a plan that is always on.
-- **An event waits for the next run** when it can't be sent. A run fails only when the database can't be reached or used.
+- **An event waits for the next run** when it can't be sent. The run then ends with a warning that names the events, and
+  [an event that keeps failing](#who-sends) is logged as an error. A run fails only when the database can't be reached or used.
+- **It deletes [refused events](#refused-events) too** once they are older than `RefusedRetention`.
 - **A run that Azure Functions ends**, because it takes longer than the application's `functionTimeout`, loses no event. The lease ends by itself,
-  and a later run goes on.
+  and a later run goes on. When it can still say that it stops, the run ends after the send that is on its way and gives the lease up.
 
 Any other timer can do the same: inject `IEnumerable<IOutboxSender>` and call `SendAllAsync` on each, and
 `IEnumerable<IInboxCleaner>` and call `CleanAsync` on each.
@@ -411,14 +470,15 @@ The outbox on Entity Framework Core is one implementation of what `Rocket.Surger
 database can have one, such as a document database whose documents hold their own events:
 
 - an `IEventOutbox<TEvent>` adds the event, made with `OutboxMessage.Create`, to what the application saves, and keeps the `EventCommit` it
-  is given with it. Call its `CommittedAsync()`, or `EventCommit.AllCommittedAsync()` for several, once the changes are committed, and never when they aren't: that is what
+  is given with it. Call its `Committed()` once the changes are committed, for several events in the order they were published, and never when they aren't: that is what
   [pushes the event to clients](#when-clients-get-an-event). It is null when no host does;
 - an `IEventTransaction`, registered as a scoped service, is optional. It makes an event no outbox keeps wait for a transaction that is open;
-- an `IOutboxStore` reads the committed messages, deletes the sent ones, and keeps the lease. Its messages can derive from `OutboxMessage`,
+- an `IOutboxStore` reads the committed messages, deletes the sent ones, counts them for the [metrics](#metrics-and-health), and keeps the lease. Its messages can derive from `OutboxMessage`,
   to say which document they are in;
 - `services.TryAddOutbox(...)` registers the store and `services.TryAddOutboxRoute(...)` who sends each event.
 
-The lease, the retries and the background service are LaunchPad's for all of them. The generated event hosts over Azure Service Bus use the
+The lease, the retries and the background service are LaunchPad's for all of them. They take the time from the application's `TimeProvider`, so a
+test can move it. An `IOutboxStore` decides by its database's clock when a lease ends, so that no instance's clock matters. The generated event hosts over Azure Service Bus use the
 one on Entity Framework Core.
 
 ### Topics
@@ -486,7 +546,10 @@ public static partial class OnPaymentSettled
 }
 ```
 
-- **It is a Keryx request like any other**, so its behaviors run, and it can be sent in a test without a broker. Each delivery has a service scope of its own.
+- **It is a Keryx request**, so its behaviors run. Each delivery has a service scope of its own. A test
+  [delivers an event](../../guides/events/#test-a-handler) without a broker.
+- **It states no access rule**, as the broker decided who may send it. [Who the handler is](#who-a-handler-is) says what that means for the
+  requests it sends.
 - **The request and its handler can be in a library** the application references. LPAD4036 reports a listed event with no request, and its code
   fix writes one. Keryx reports a request with no handler, or with two.
 - **`message` has what the sender said about the event**: its `Id`, the same at every delivery, its `Source` and `Time`, and the
@@ -501,12 +564,12 @@ public static partial class OnPaymentSettled
 
 ### What a handler answers
 
-| Outcome                    | What becomes of the event                                                                               |
-| -------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `new Done()`               | It is handled, and leaves the subscription.                                                             |
-| `new Retry()`              | It is delivered again later. `new Retry(TimeSpan.FromMinutes(1))` says when; `Reason` says why.         |
-| `new Reject("The reason")` | It goes to the subscription's dead-letter queue at once, with the reason and an optional `Description`. |
-| an exception               | The same as `Retry()`, with the exception logged and kept as the reason.                                |
+| Outcome                    | What becomes of the event                                                                                                                                                                                                           |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `new Done()`               | It is handled, and leaves the subscription.                                                                                                                                                                                         |
+| `new Retry()`              | It is delivered again later. `new Retry(TimeSpan.FromMinutes(1))` says when; `Reason` says why.                                                                                                                                     |
+| `new Reject("The reason")` | It goes to the subscription's dead-letter queue at once, with the reason and an optional `Description`.                                                                                                                             |
+| an exception               | The same as `Retry()`, with the exception logged and the name of its type kept as the reason, except `NotAuthenticatedException` and `NotAuthorizedException`, which are a `Reject` because the next delivery would be refused too. |
 
 ### Handled once
 
@@ -541,8 +604,8 @@ both are committed or neither is.
 - **Repeats after seven days**, or whatever `Retention` says. Make it longer than an event can wait in the subscription or its dead-letter queue and still be sent again.
 
 **A handler that catches a failed SQL statement** on PostgreSQL can't go on as if nothing happened ([SQL Server](#sql-server) and [SQLite](#sqlite) differ). PostgreSQL gives up the whole transaction with the first
-statement that fails, and commits nothing of it. The inbox notices: the event isn't recorded, and the delivery fails with a message that says
-so, in the log and in the dead-letter queue. A `DbUpdateException` from `SaveChangesAsync` is the exception, as Entity Framework Core goes back to
+statement that fails, and commits nothing of it. The inbox notices: the event isn't recorded, and the delivery fails with an exception that says
+so in the log. A `DbUpdateException` from `SaveChangesAsync` is the exception, as Entity Framework Core goes back to
 a savepoint of its own. Around raw SQL, or a query, make one:
 
 ```csharp
@@ -577,20 +640,32 @@ where it finds the inbox's transaction open. One without a phase runs before it,
 **Turn the inbox off** with `Inbox = false` on the event host. It then needs no `DbContext` to receive, and works under [native AOT](#native-aot). Every handler
 has to be safe to run twice for one event, one after the other or at the same time.
 
+An event host without an inbox adds no tables. If no other host of the application uses the `DbContext` for an outbox or an inbox, its model has lost all three, and the next migration
+**drops them**, with the events they remember. To keep them, such as for turning the inbox on again, call `modelBuilder.AddLaunchPadEvents()` in `OnModelCreating`.
+
 ### Retries
 
 The wait before the next delivery is two seconds, then four, and doubles up to five minutes. A subscription allows ten deliveries unless it
 says otherwise, which with these defaults take over thirteen minutes, so a shorter outage costs no event. After the last one Azure Service
-Bus moves the event to the dead-letter queue itself. Why the last delivery failed is in the message's `launchpad_retryReason` property.
+Bus moves the event to the dead-letter queue itself. Why the last delivery failed is in the message's `launchpad_retryReason` property:
+the reason the handler gave, or the name of the exception's type. The exception's text is only in the log, as it can hold what not everybody who
+reads the queue may see.
 
-- **An event that waits stays locked to the instance**, because Azure Service Bus has no delay of its own, and counts towards
-  `MaxConcurrentEvents`. An instance whose handlers all fail therefore stops taking events, rather than failing all of them.
+- **An event that waits stays locked to the instance**, because Azure Service Bus has no delay of its own, and the instance renews the lock
+  until the wait is over.
+- **The instance goes on with other events** while up to `MaxWaitingEvents` wait, 100 for each subscription by default. When that many wait, one
+  more counts towards `MaxConcurrentEvents` until its delay is over. An instance whose handlers all fail therefore stops taking events once
+  `MaxWaitingEvents` and `MaxConcurrentEvents` of them wait, rather than failing all of them. Set `MaxWaitingEvents` lower to stop sooner in an
+  outage, or higher when a few events of many fail for long. Every event that waits is in the instance's memory.
+- **`CountWaitingEvents` stops sooner still**: every event that waits then counts towards `MaxConcurrentEvents`.
 - **`MaxRetryDelay` is the longest delay**, also for one the handler asks for. For a longer wait, save the work and answer `Done`.
 - **The last delivery waits too**, before Azure Service Bus gets it back and moves it to the dead-letter queue.
 - **When the application stops**, it takes no new events, gives back those that wait at once, and waits for the handlers that run, for as
   long as the host's `ShutdownTimeout` (30 seconds by default). After that their cancellation token is cancelled, and their events are
   delivered to another instance. A handler that needs a hosted service of the application works until that service stops: one registered
   after the event host stops first.
+- **A handler has to stop when its cancellation token is cancelled.** One that goes on after `MaxHandlingTime` takes the place of another event, and
+  its own event may be delivered again beside it. The log then has an error with the event's name and ID.
 
 ### What no handler sees
 
@@ -598,9 +673,12 @@ These go to the dead-letter queue at once, since no later delivery would change 
 
 | Dead-letter reason | When                                                                                                          |
 | ------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `Unreadable`       | The body isn't JSON the event can be read from, or doesn't say which derived type it is.                      |
+| `Unreadable`       | The body isn't JSON the event can be read from, or doesn't say which derived type it is. The log says why.    |
 | `UnknownEvent`     | The message's `cloudEvents_type` isn't the name of the event the host receives from the topic, or is missing. |
 | `Invalid`          | The event breaks its [validation](../validation/) rules. The description says which.                          |
+
+Only a body that is wrong is `Unreadable`. When reading it fails for another reason, such as an exception from a JSON converter of the application,
+the event is delivered again like after any other exception, and the log has an error.
 
 The rules are the event's own: attributes on a type marked `[Validate]`, or a `Validate` function, which can be in the application that
 receives it. An event without rules is always valid. Rules for the `Received<TEvent>` request are not used, and LPAD3110 reports a
@@ -616,6 +694,27 @@ public static partial class OnPaymentSettled
 A message from a service without LaunchPad is read too, as long as it is a CloudEvent in binary mode with the attribute names of
 [the message](#the-message).
 
+### Who a handler is
+
+This is about an application with [`Rocket.Surgery.LaunchPad.Authorization`](../authorization/). There a request states who may send it, and a
+received event is the exception: LaunchPad's receiver delivers it, and no access rule on it is asked. When anything else sends the request,
+such as another handler or an endpoint, it is refused.
+
+The handler has no user, so a request it sends that not everyone may send is refused. Name the service it works as on the event's request:
+
+```csharp
+[RunAsServiceIdentity("payments", "orders:write")]
+public sealed record Message(PaymentSettled Event) : Received<PaymentSettled>(Event);
+```
+
+The delivery's service scope then has that [service identity](../authorization/#background-work), so the requests the handler sends, and the
+services that ask for the caller when they use it, see it. A service scope that the handler opens itself doesn't have it.
+
+**A refusal rejects the event.** When a request the handler sends is refused with an exception that the handler doesn't catch
+(`NotAuthenticatedException` or `NotAuthorizedException`), the event goes to the dead-letter queue with the reason `Refused`, since the next delivery
+would be refused too. What the handler saved is rolled back by the [inbox](#handled-once). A request with a union response answers the
+refusal as a case, and the handler decides what it means. Any other exception means another delivery. All of this is so without the package too.
+
 ### Settings for receiving
 
 These are on `AzureServiceBusOptions`, beside those for [the namespace](#who-sends):
@@ -623,7 +722,9 @@ These are on `AzureServiceBusOptions`, beside those for [the namespace](#who-sen
 | Setting               | Default   | Meaning                                                                                                  |
 | --------------------- | --------- | -------------------------------------------------------------------------------------------------------- |
 | `Receive`             | on        | Off, this instance leaves the events to the others.                                                      |
-| `MaxConcurrentEvents` | 10        | How many events of one subscription an instance handles at a time, those that wait for a retry included  |
+| `MaxConcurrentEvents` | 10        | How many events of one subscription an instance handles at a time                                        |
+| `MaxWaitingEvents`    | 100       | How many more events of one subscription can [wait for a retry](#retries) on an instance                 |
+| `CountWaitingEvents`  | off       | On, every event that waits counts towards `MaxConcurrentEvents`, and `MaxWaitingEvents` has no effect.   |
 | `MaxHandlingTime`     | 5 minutes | How long a handler may take. Then its cancellation token is cancelled, and the event is delivered again. |
 | `RetryDelay`          | 2 seconds | The wait before the second delivery. It doubles with each one after that.                                |
 | `MaxRetryDelay`       | 5 minutes | The longest wait                                                                                         |
@@ -682,7 +783,7 @@ starts says that the setting is missing. On Kubernetes it isn't needed.
   time the application starts, and every hour while it runs.
 - **What a handler publishes is saved with its changes**, but Azure may stop the application before the event is sent, which then waits until the
   application runs again. An application that also sends should [send on a timer](#sending-from-azure-functions). That timer then cleans the inbox too.
-- **An event that waits for a retry keeps its function running**, and you pay for that time. Lower `MaxRetryDelay` to pay less: the ten deliveries are
+- **An event that waits for a retry keeps its function running**, and you pay for that time. It also takes one of the `maxConcurrentCalls` in `host.json`. Lower `MaxRetryDelay` to pay less: the ten deliveries are
   then used up sooner.
 - **A run counts as a success whatever the handler answered**, since the function did its work. It fails only when the event could not be settled. Look at the logs, the `process` spans or the
   dead-letter queue for what failed, and not at the function's failures.
@@ -691,13 +792,13 @@ starts says that the setting is missing. On Kubernetes it isn't needed.
 
 What differs in the settings:
 
-| Setting                         | In Azure Functions                                                                                                                                                                                                 |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Receive`                       | Off, there are no functions.                                                                                                                                                                                       |
-| `MaxHandlingTime`               | A handler and the wait after it together also end 30 seconds before `functionTimeout` in `host.json` (5 minutes on the Consumption plan and 30 on the others, if it isn't set). A warning says so if you set more. |
-| `RetryDelay`, `MaxRetryDelay`   | The same, within that time                                                                                                                                                                                         |
-| `MaxConcurrentEvents`           | No effect, and a warning if you set it. Set `extensions.serviceBus.maxConcurrentCalls` in `host.json`.                                                                                                             |
-| `ConfigureClient`, `Credential` | Only for sending                                                                                                                                                                                                   |
+| Setting                                                         | In Azure Functions                                                                                                                                                                                                 |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Receive`                                                       | Off, there are no functions.                                                                                                                                                                                       |
+| `MaxHandlingTime`                                               | A handler and the wait after it together also end 30 seconds before `functionTimeout` in `host.json` (5 minutes on the Consumption plan and 30 on the others, if it isn't set). A warning says so if you set more. |
+| `RetryDelay`, `MaxRetryDelay`                                   | The same, within that time                                                                                                                                                                                         |
+| `MaxConcurrentEvents`, `MaxWaitingEvents`, `CountWaitingEvents` | No effect, and a warning if you set one. Set `extensions.serviceBus.maxConcurrentCalls` in `host.json`.                                                                                                            |
+| `ConfigureClient`, `Credential`                                 | Only for sending                                                                                                                                                                                                   |
 
 :::caution
 A handler that goes on after its cancellation token is canceled can reach `functionTimeout`. Azure Functions then ends the whole application, with
@@ -748,6 +849,9 @@ A host that says nothing asks for an authenticated user. An operation host that 
 handler, and an event has none. The application needs `AddAuthentication()` and `AddAuthorization()` unless every host allows anonymous
 clients.
 
+With [`Rocket.Surgery.LaunchPad.Authorization`](../authorization/#event-hosts) a host takes the same access rules as a request, beside these settings, and
+one that states neither is a build error.
+
 A client of a host that names no policy or role has to pass the application's default policy, which asks for an authenticated user unless the
 application changes it. That holds when you ask for more on the endpoint or a group it is in, as with
 `RequireAuthorization(policy => ...)`, where ASP.NET Core would leave the default policy out. The fallback policy doesn't apply, as every
@@ -776,8 +880,18 @@ What you set for one event has to be readable too: the `Name` of its `[Event]`, 
 isn't is LPAD4012, over every transport, and only that event is left out. It would otherwise be sent under its type's name, or be described in
 another document. The `Subscription` of a host over Azure Service Bus is LPAD4012 as well, and leaves out the host.
 
-Authorization is checked when a client connects. A client whose token expires, or who loses a role, keeps the stream it has until it
-disconnects.
+Authorization is checked when a client connects. The stream ends when the client's token or sign-in expires, and the client can connect again
+with a new one. A client that signs out, or loses a role or a scope or whose token is revoked before that, keeps the stream it has until then,
+or until it disconnects.
+
+- The time is the one authentication gives: the expiry of a bearer token, or that of a sign-in cookie. A cookie that is renewed while the user
+  works doesn't extend a stream that is open, so the stream ends when the cookie it began with would have, and the next one has the new cookie.
+  Of several sign-ins, the one that expires first counts.
+- A client whose token has expired by the time it connects is answered with 401, also in the minutes for which bearer authentication
+  still accepts it (its clock skew).
+- A client whose authentication names no expiry stays connected, and so does every client of a host with `AllowAnonymous`. Handlers for API
+  keys and for token introspection often name none, although the token has one: set `ExpiresUtc` in the `AuthenticationProperties` of the ticket.
+- `ServerSentEventsOptions.CloseOnAuthenticationExpiration = false` keeps every stream until its client leaves.
 
 ### What a client can rely on
 
@@ -785,6 +899,8 @@ disconnects.
   is ignored, and what was published while a client was away is lost to it. A client that needs the current state reads it after connecting.
 - **Only the publishing instance's clients get an event.** With several instances of an application, the clients of the others don't.
 - **A slow client is disconnected**, not left to miss an event it can't know about. The connection is cut, so an `EventSource` connects again.
+- **A client has to be able to start again.** An `EventSource` connects again by itself when a stream ends, but gives up when it is refused
+  (401, 429 or 503). Listen to its `error` event, and make a new one when its `readyState` is `EventSource.CLOSED`.
 - **A stream carries one host's events**, so a browser needs a connection for each host it listens to. Over HTTP/1.1 a browser allows about
   six for each origin, in all its tabs together. Serve event streams over HTTP/2 or later.
 
@@ -808,10 +924,20 @@ services.Configure<ServerSentEventsOptions>(options =>
 });
 ```
 
-| Option                 | Default    | Meaning                                                                                                |
-| ---------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
-| `ClientBufferCapacity` | 256        | How many events can wait for one client. A client that falls further behind is disconnected.           |
-| `KeepAliveInterval`    | 15 seconds | How often a comment is sent, so no proxy closes a quiet connection. `Timeout.InfiniteTimeSpan`: never. |
+| Option                            | Default    | Meaning                                                                                                |
+| --------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
+| `ClientBufferCapacity`            | 256        | How many events can wait for one client. A client that falls further behind is disconnected.           |
+| `KeepAliveInterval`               | 15 seconds | How often a comment is sent, so no proxy closes a quiet connection. `Timeout.InfiniteTimeSpan`: never. |
+| `CloseOnAuthenticationExpiration` | `true`     | Whether a stream ends when its client's token or sign-in expires.                                      |
+| `MaxConnectionsPerUser`           | 100        | How many streams one user can have. One more is answered with 429. `null`: any number.                 |
+| `MaxConnections`                  | 10,000     | How many streams all clients can have together. One more is answered with 503. `null`: any number.     |
+
+The two limits protect the memory of an instance from a client that opens streams without end:
+
+- They count for one instance of the application, over all its hosts for server-sent events. Two instances take twice as many.
+- A user is known by the ID in the sign-in, the `NameIdentifier` or `sub` claim, and by who issued it. A client without one, such as an
+  anonymous one, counts for `MaxConnections` only. To limit those by their address, put ASP.NET Core's rate limiting on the endpoint.
+- A client is refused before its stream begins, and one that leaves makes room at once.
 
 `Map{Host}()` returns the endpoint's convention builder, for anything else. A host can also configure its endpoint itself, wherever it is
 mapped:
@@ -896,11 +1022,32 @@ public static partial class LaunchUpdates
 {
     static partial void ConfigureEndpoint(IEndpointConventionBuilder endpoint) => endpoint.RequireCors("dashboards");
 
-    static partial void ConfigureConnections(HttpConnectionDispatcherOptions options) => options.CloseOnAuthenticationExpiration = true;
+    static partial void ConfigureConnections(HttpConnectionDispatcherOptions options) => options.TransportMaxBufferSize = 128 * 1024;
 }
 ```
 
-`CloseOnAuthenticationExpiration` disconnects a client when its token expires. Without it, a client keeps the connection it has.
+A client is disconnected when its token or sign-in expires, as over server-sent events. SignalR looks about once in a second. It knows only the
+`AllowAnonymous` of the event host: where the application calls `AllowAnonymous()` on the endpoint or its group, turn
+`CloseOnAuthenticationExpiration` off in `ConfigureConnections`. `SignalREventsOptions` has the settings of every host over SignalR:
+
+```csharp
+services.Configure<SignalREventsOptions>(options => options.MaxConnectionsPerUser = 20);
+```
+
+| Option                            | Default | Meaning                                                                                                |
+| --------------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `CloseOnAuthenticationExpiration` | `true`  | Whether a client is disconnected when its token or sign-in expires.                                    |
+| `MaxConnectionsPerUser`           | 100     | How many connections one user can have. One more is answered with 429. `null`: any number.             |
+| `MaxConnections`                  | 10,000  | How many connections all clients can have together. One more is answered with 503. `null`: any number. |
+
+- What a host sets in its `ConfigureConnections` comes last, so `options.CloseOnAuthenticationExpiration = false` there is for that host alone.
+- SignalR's own `EnableAuthenticationRefresh`, which can be set there too, lets a client bring a new token to the connection it has.
+- The limits count as they do for [server-sent events](#settings), and apart from those. An application's own hubs aren't counted.
+- A client with `withAutomaticReconnect()` tries again when it was disconnected, and gives up after some tries. Connect it again in `onclose`.
+- A client that polls and goes away without a word counts until SignalR gives it up, after 15 seconds
+  (`ConnectionOptions.DisconnectTimeout`). One that has only negotiated doesn't count yet; SignalR forgets it after the same time.
+- With SignalR's stateful reconnect (`AllowStatefulReconnects`) a client whose WebSocket was lost needs a place again when it comes back, and is
+  refused if there is none.
 
 ### Several instances
 
@@ -968,7 +1115,8 @@ that adds it warns (IL2026, IL2104, IL3053). Event hosts over JSON publish witho
 - The Scalar viewer lists them after the OpenAPI documents, as `internal events` and `public-v2 events`.
 
 A document has the address of each event host the application maps and the topic of each event it sends to or receives from Azure Service Bus, and the events
-with their JSON schemas. An event the application receives is an operation with the action `receive`. An event that is on several hosts is an operation of each. The descriptions are the XML
+with their JSON schemas. An event the application receives is an operation with the action `receive`. An event that is on several hosts is an operation of each. What a client needs to connect to a host with
+[access rules](../authorization/#event-hosts) is the `security` of its operations. The descriptions are the XML
 documentation of the hosts and events, in projects that set `GenerateDocumentationFile`. A union is one message whose schema is any of its
 cases. An `[Obsolete]` event is marked deprecated, with the dates of its
 [`[Deprecated]`](../../guides/api-generators/#dated-deprecation-of-one-operation) as `x-deprecation-date` and `x-sunset-date`. What only the transport
@@ -1128,6 +1276,65 @@ POST /launch                    the HTTP request, in its caller's trace
 A log message of LaunchPad that names one event has the event's ID in the property `CloudEventId`: the `id` its receivers and clients get, by which the
 logs of the applications that sent and received it can be searched. `EventId` is the ID of the log entry, as in every .NET log.
 
+## Metrics and health
+
+The same Joint gives OpenTelemetry the metrics of events, so an application that exports metrics has them without any setup. They come from
+meters with the name `EventsInstrumentation.Name`. An application without Joints calls `metrics.AddMeter(EventsInstrumentation.Name)`.
+
+| Metric                               | Unit         | Tags                                                                                                                 | What it says                                                                 |
+| ------------------------------------ | ------------ | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `launchpad.events.outbox.oldest_age` | `s`          | `launchpad.outbox`                                                                                                   | How long the event that is first in line has waited, 0 when none waits       |
+| `launchpad.events.outbox.waiting`    | `{event}`    | `launchpad.outbox`                                                                                                   | How many events wait to be sent                                              |
+| `launchpad.events.outbox.refused`    | `{event}`    | `launchpad.outbox`                                                                                                   | How many [refused events](#refused-events) the outbox keeps                  |
+| `launchpad.events.refusals`          | `{event}`    | `launchpad.event.host`, `launchpad.event.name`                                                                       | A counter of the events the broker refused                                   |
+| `launchpad.events.deliveries`        | `{delivery}` | `launchpad.event.host`, `launchpad.event.name`, `messaging.destination.subscription.name`, `launchpad.event.outcome` | A counter of the deliveries this instance handled: `done`, `retry`, `reject` |
+| `launchpad.events.clients`           | `{client}`   | `launchpad.event.host`, `messaging.system` (`server_sent_events`, `signalr`)                                         | How many clients are connected to the event host on this instance            |
+
+`launchpad.outbox` is the full name of the `DbContext`. No metric says which event or whose client it is: the traces and the log do.
+
+**Worth an alert:**
+
+- `launchpad.events.outbox.oldest_age` above what your receivers can wait. It is the one number that says that events don't get away,
+  whether the broker is down, one event blocks its topic or nothing runs that sends. The number of waiting events says less, as many can
+  wait for a second.
+- `launchpad.events.outbox.refused` above 0, and any increase of `launchpad.events.deliveries` with the outcome `reject`. Each is an event that
+  nobody handles unless somebody does something. A counter has no value before it counted something, so its first value is an increase too:
+  `increase()` in Prometheus doesn't see that one.
+- a share of `retry` among the deliveries that stays high. Azure Service Bus itself moves an event to the dead-letter queue after its last
+  delivery, without telling the application, so that delivery is counted as a `retry`. Alert on the namespace's own metric for
+  dead-lettered messages as well.
+
+**Reading them:**
+
+- **The three of the outbox are the database's**, and every instance reads the same one. Take the maximum over the instances and never the
+  sum. The others are each instance's own, so add those up.
+- **An instance reads the outbox every 15 seconds** (`OutboxOptions.MeasuringInterval`) and only while something listens to the metrics, also
+  where it [doesn't send](#sending-from-azure-functions). It counts up to 10,000 events (`MaxMeasured`), so an outbox with more says that
+  many.
+- **There is no number while the database can't be read.** The instance logs a warning once.
+- **A refused event that is [sent again](#refused-events) counts from its publish**, so `oldest_age` can be days until it is sent, and the health
+  check answers `Degraded` for as long.
+- **An event host has no `clients` before its first client connected**, and says 0 after its last one left. A client over long polling that
+  goes without a word is counted until SignalR gives it up, after 15 seconds.
+
+### The health check of an outbox
+
+Each outbox has a health check, `outbox:` and the full name of its `DbContext`, with the tags `events` and `outbox`. An application with
+[health checks](../../guides/health-checks/) has it without any setup. It reports `Degraded` when the event that is first in line has waited
+for longer than `MaxAge`, and when the database can't be read or doesn't answer within 0.8 seconds, as a probe of Kubernetes has one second by
+default. The report doesn't say why it couldn't be read, as it can be open to everybody: the log does. LaunchPad's readiness endpoint answers `Degraded` with 200, so the
+application stays in rotation: a new instance couldn't send more than this one.
+
+| `OutboxHealthOptions` | Default    | Meaning                                                                          |
+| --------------------- | ---------- | -------------------------------------------------------------------------------- |
+| `MaxAge`              | 5 minutes  | How long the event that is first in line may wait                                |
+| `MaxWaiting`          | no limit   | How many events may wait. The outbox is counted that far then                    |
+| `FailureStatus`       | `Degraded` | What it reports. `Unhealthy` makes the readiness endpoint answer 503 by default. |
+
+Where a timer sends the outbox, `MaxAge` has to be longer than the time between two runs. The check answers with what the metrics counted
+last, when that is less than `MeasuringInterval` ago, so probes don't add up to more queries. To leave the check out of an endpoint of your
+own, filter by its tags.
+
 ## Native AOT
 
 Event hosts over server-sent events and SignalR, and the AsyncAPI documents, work under native AOT and use no reflection for JSON. **The outbox and the inbox don't**, because
@@ -1159,7 +1366,7 @@ has a classifier, such as `[JsonUnion(TypeClassifier = typeof(JsonUnionTypeStruc
 | LPAD4007 | a version is not a number like `2.1` or a date like `2024-12-01`, with or without a status (`-beta`)      |
 | LPAD4008 | two hosts have the same route                                                                             |
 | LPAD4009 | a host lists no event, or a class lists events without `[EventHost]` (a warning)                          |
-| LPAD4010 | a host allows anonymous clients and asks for authorization                                                |
+| LPAD4010 | a host allows anonymous clients and asks for authorization, with a setting or an access rule              |
 | LPAD4011 | a host has an attribute that limits who may connect, such as `[Authorize]`, which has no effect there     |
 | LPAD4012 | a setting of a host or an event is empty, blank or can't be read when the host is generated               |
 | LPAD4020 | two events of a SignalR host have names that differ only in case                                          |
