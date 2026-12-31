@@ -3,8 +3,8 @@ using Microsoft.EntityFrameworkCore;
 
 using Rocket.Surgery.Extensions.Testing.SourceGenerators;
 using Rocket.Surgery.LaunchPad.Analyzers.Eventing;
-using Rocket.Surgery.LaunchPad.AzureServiceBus;
-using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+using Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
 
 namespace Generators.Eventing.Tests;
 
@@ -112,8 +112,8 @@ public class AzureServiceBusHostTests() : EventHostTest()
            .WithGenerator<ServerSentEventsGenerator>()
            .WithGenerator<EventHostsGenerator>()
            .WithAnalyzer<EventHostAnalyzer>()
-           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.IEventPublisher).Assembly, typeof(DbContext).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization).Assembly)
-           .AddReferences(withPackages ? [typeof(AzureServiceBusOptions).Assembly, typeof(OutboxServiceCollectionExtensions).Assembly] : []);
+           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.EventHostMetadata).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.IEventPublisher).Assembly, typeof(DbContext).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization).Assembly)
+           .AddReferences(withPackages ? [typeof(TopicServiceCollectionExtensions).Assembly, typeof(OutboxServiceCollectionExtensions).Assembly] : []);
 }
 
 /// <summary>LPAD1030 for event hosts over Azure Service Bus: an event without source generated JSON metadata can't be kept in the outbox.</summary>
@@ -126,7 +126,7 @@ public class AzureServiceBusJsonMetadataTests() : EventHostTest()
     {
         var result = await ( await EventServer() )
                           .WithGenerator<AzureServiceBusGenerator>()
-                          .AddReferences(typeof(DbContext).Assembly, typeof(AzureServiceBusOptions).Assembly, typeof(OutboxServiceCollectionExtensions).Assembly)
+                          .AddReferences(typeof(DbContext).Assembly, typeof(TopicServiceCollectionExtensions).Assembly, typeof(OutboxServiceCollectionExtensions).Assembly)
                           .AddSources(
                                Usings + """
                                [EventHost(EventTransport.AzureServiceBus)]

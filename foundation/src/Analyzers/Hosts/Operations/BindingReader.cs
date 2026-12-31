@@ -32,7 +32,8 @@ internal static class BindingReader
         foreach (var member in members)
         {
             var origin = MemberOrigin.Of(member, address?.Tokens ?? [], hasBody);
-            var entityTag = origin.IsEntityTag ? EntityTagTypes.KindOf(member.Type) : EntityTagKind.None;
+            var (entityTagType, entityTagCount) = origin.IsEntityTag ? EntityTagTypes.Of(member.Type) : (member.Type, EntityTagCount.One);
+            var entityTag = origin.IsEntityTag ? EntityTagTypes.KindOf(entityTagType) : EntityTagKind.None;
             if (origin.IsEntityTag && entityTag == EntityTagKind.None)
             {
                 operation.Report(ApiDiagnostics.EntityTagTypeNotSupported, wireType.Name, member.Name, "IfMatch", member.Type.ToDisplayString());
@@ -44,7 +45,7 @@ internal static class BindingReader
             var (isReadable, isCollection) = origin.IsEntityTag ? (true, false) : TextValues.Read(member.Type, origin.Source == BindingSource.Query);
             if (!CanBind(operation, wireType, member, address, origin, name, isReadable)) succeeded = false;
             var model = Model(operation, member, origin, name.Name, isCollection);
-            bound.Add(origin.IsEntityTag ? AsEntityTag(model, member, entityTag) : model);
+            bound.Add(origin.IsEntityTag ? AsEntityTag(model, member, entityTag, entityTagType, entityTagCount) : model);
         }
 
         return CanMake(operation, wireType, bound, hasBody, supportsWith) && succeeded ? new(bound, supportsWith) : null;
@@ -123,7 +124,7 @@ internal static class BindingReader
 
     // An entity tag's header is bound as text whatever the member's type, so the OpenAPI document describes it as a string. It is bound as
     // optional text even for a member that isn't nullable: the server answers 428, not the binder's 400, when it is missing.
-    private static MemberModel AsEntityTag(MemberModel model, TypeMember member, EntityTagKind kind)
+    private static MemberModel AsEntityTag(MemberModel model, TypeMember member, EntityTagKind kind, ITypeSymbol entityTagType, EntityTagCount count)
     {
         // A reference type whose nullability is unknown (#nullable disable) may be null, so its entity tag is optional, not required.
         var isNullable = model.IsNullable || ( member.Type.IsReferenceType && member.Type.NullableAnnotation == NullableAnnotation.None );
@@ -135,7 +136,8 @@ internal static class BindingReader
             ParseKind = ParseKind.String,
             ParseType = "string",
             EntityTag = kind,
-            EntityTagType = NotNull(EntityTagTypes.Underlying(member.Type)),
+            EntityTagType = NotNull(EntityTagTypes.Underlying(entityTagType)),
+            EntityTagCount = count,
             DefaultIsNull = member.Type.IsReferenceType && !isNullable,
         };
     }

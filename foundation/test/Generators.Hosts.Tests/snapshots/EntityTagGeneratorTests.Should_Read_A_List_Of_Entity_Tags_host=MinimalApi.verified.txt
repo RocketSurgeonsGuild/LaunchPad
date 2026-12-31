@@ -1,0 +1,9 @@
+﻿{
+  AnalyzerDiagnostics: {
+    Rocket.Surgery.LaunchPad.Analyzers.Hosts.OperationHostAnalyzer: []
+  },
+  FinalDiagnostics: [],
+  GeneratorDiagnostics: {
+    Rocket.Surgery.LaunchPad.Analyzers.Hosts.MinimalApi.MinimalApiGenerator: []
+  }
+}

@@ -13,7 +13,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Eventing;
 /// </summary>
 /// <remarks>
 ///     Every generic type is closed here, so nothing is found by reflection and it all works under native AOT. The runtime half is
-///     Rocket.Surgery.LaunchPad.ServerSentEvents.
+///     Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.
 /// </remarks>
 [Generator]
 public sealed class ServerSentEventsGenerator : IIncrementalGenerator
@@ -60,18 +60,9 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
 
     private static string Write(EventHostModel host)
     {
-        var members = new List<CodeMember>
-        {
-            Method(
-                    Modifiers(SyntaxKind.PublicKeyword, SyntaxKind.StaticKeyword),
-                    Type(ServiceCollection),
-                    $"Add{host.Name}",
-                    Parameters(This(Type(ServiceCollection), "services")),
-                    Registrations(host)
-                )
-               .Documented(
-                    $"<summary>\n    Registers what sends a published event to the clients of <see cref=\"{host.Identifier}\" />. Calling it again changes nothing.\n</summary>\n<returns>The services.</returns>"
-                ),
+        // Without what would ask the host's rules there is no endpoint to open (LPAD6010).
+        CodeMember[] map = !host.HasEndpoint ? [] :
+        [
             Method(
                     Modifiers(SyntaxKind.PublicKeyword, SyntaxKind.StaticKeyword),
                     Type(EndpointBuilder),
@@ -82,6 +73,20 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
                .Documented(
                     $"<summary>\n    Maps <c>GET {Xml(host.Route)}</c>, where a client connects to receive the events of <see cref=\"{host.Identifier}\" /> as server-sent events.\n</summary>\n<returns>The endpoint, to add metadata or conventions to it.</returns>"
                 ),
+        ];
+        List<CodeMember> members =
+        [
+            Method(
+                    Modifiers(SyntaxKind.PublicKeyword, SyntaxKind.StaticKeyword),
+                    Type(ServiceCollection),
+                    $"Add{host.Name}",
+                    Parameters(This(Type(ServiceCollection), "services")),
+                    Registrations(host)
+                )
+               .Documented(
+                    $"<summary>\n    Registers what sends a published event to the clients of <see cref=\"{host.Identifier}\" />. Calling it again changes nothing.\n</summary>\n<returns>The services.</returns>"
+                ),
+            .. map,
             Class(
                     Clients,
                     Modifiers(SyntaxKind.PrivateKeyword, SyntaxKind.SealedKeyword),
@@ -92,7 +97,7 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
             EventHostDescriptionEmit.Member(host, Description(host)),
             PartialHook("ConfigureEndpoint", true, Parameter(Type(EndpointBuilder), "endpoint"))
                .Summary($"Customises the generated endpoint, for example with CORS or a rate limit. Implement it in your part of <see cref=\"{host.Identifier}\" />."),
-        };
+        ];
         var type = Class(host.Identifier, Modifiers(Accessibility(host.Accessibility), SyntaxKind.StaticKeyword, SyntaxKind.PartialKeyword), members)
            .AddAttributeLists(GeneratedCode("Rocket.Surgery.LaunchPad.Events.ServerSentEvents", typeof(ServerSentEventsGenerator).Assembly.GetName().Version));
         // MapGet is called as an extension: HotChocolate.AspNetCore declares a class with the same full name as ASP.NET Core's.
@@ -117,7 +122,7 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
     {
         var services = Id("services");
         yield return ThrowIfNull("services");
-        yield return Statement(Invoke(Member($"{Events}.EventServiceCollectionExtensions", "AddLaunchPadEvents"), services));
+        yield return Statement(Invoke(Member($"{Events}.EventPublisherServiceCollectionExtensions", "AddLaunchPadEvents"), services));
         yield return EventHostDescriptionEmit.Register(services);
         yield return Statement(Invoke(GenericMember(Name(ServiceCollectionDescriptors), "TryAddSingleton", Type(Clients)), services));
         foreach (var listing in host.Events)

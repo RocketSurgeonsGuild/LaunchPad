@@ -1,0 +1,484 @@
+﻿{
+  asyncapi: 3.1.0,
+  info: {
+    title: Events.AsyncApi.Tests | internal-v4,
+    version: 1.0.0
+  },
+  id: urn:internal-v4,
+  defaultContentType: application/json,
+  servers: {
+    sse: {
+      host: localhost,
+      protocol: sse
+    }
+  },
+  channels: {
+    UnionEvents: {
+      address: /events/union,
+      messages: {
+        LaunchReviewed: {
+          payload: {
+            $ref: #/components/schemas/launchReviewed
+          },
+          contentType: application/json,
+          name: LaunchReviewed,
+          description: A launch, with what came of the ones before it: unions in every place a member can have one.,
+          bindings: {
+            x-sse: {
+              event: LaunchReviewed
+            }
+          }
+        },
+        RocketPart: {
+          payload: {
+            $ref: #/components/schemas/rocketPart
+          },
+          contentType: application/json,
+          name: RocketPart,
+          description: A part of a rocket, which can hold others.,
+          bindings: {
+            x-sse: {
+              event: RocketPart
+            }
+          }
+        },
+        ConvoyLeft: {
+          payload: {
+            $ref: #/components/schemas/convoyLeft
+          },
+          contentType: application/json,
+          name: ConvoyLeft,
+          description: Trucks on their way to the pad: a truck contains itself only through a union.,
+          bindings: {
+            x-sse: {
+              event: ConvoyLeft
+            }
+          }
+        },
+        CountdownState: {
+          payload: {
+            $ref: #/components/schemas/countdownState
+          },
+          contentType: application/json,
+          name: CountdownState,
+          description: What the countdown does: a case without members, which leaves System.Text.Json's own schema without cases.,
+          bindings: {
+            x-sse: {
+              event: CountdownState
+            }
+          }
+        },
+        WeatherOutcome: {
+          payload: {
+            $ref: #/components/schemas/weatherOutcome
+          },
+          contentType: application/json,
+          name: WeatherOutcome,
+          description: What the weather did to a launch: its cases have the names of those of a mission's outcome.,
+          bindings: {
+            x-sse: {
+              event: WeatherOutcome
+            }
+          }
+        },
+        Lost: {
+          payload: {
+            $ref: #/components/schemas/lost
+          },
+          contentType: application/json,
+          name: Lost,
+          description: A rocket did not come back: an event of its own too.,
+          bindings: {
+            x-sse: {
+              event: Lost
+            }
+          }
+        }
+      },
+      description: Events that are unions, or have one inside.,
+      servers: [
+        {
+          $ref: #/servers/sse
+        }
+      ],
+      bindings: {
+        x-sse: {
+          method: GET,
+          contentType: text/event-stream
+        }
+      }
+    }
+  },
+  operations: {
+    UnionEvents.send.LaunchReviewed: {
+      action: send,
+      channel: {
+        $ref: #/channels/UnionEvents
+      },
+      description: A launch, with what came of the ones before it: unions in every place a member can have one.,
+      messages: [
+        {
+          $ref: #/channels/UnionEvents/messages/LaunchReviewed
+        }
+      ]
+    },
+    UnionEvents.send.RocketPart: {
+      action: send,
+      channel: {
+        $ref: #/channels/UnionEvents
+      },
+      description: A part of a rocket, which can hold others.,
+      messages: [
+        {
+          $ref: #/channels/UnionEvents/messages/RocketPart
+        }
+      ]
+    },
+    UnionEvents.send.ConvoyLeft: {
+      action: send,
+      channel: {
+        $ref: #/channels/UnionEvents
+      },
+      description: Trucks on their way to the pad: a truck contains itself only through a union.,
+      messages: [
+        {
+          $ref: #/channels/UnionEvents/messages/ConvoyLeft
+        }
+      ]
+    },
+    UnionEvents.send.CountdownState: {
+      action: send,
+      channel: {
+        $ref: #/channels/UnionEvents
+      },
+      description: What the countdown does: a case without members, which leaves System.Text.Json's own schema without cases.,
+      messages: [
+        {
+          $ref: #/channels/UnionEvents/messages/CountdownState
+        }
+      ]
+    },
+    UnionEvents.send.WeatherOutcome: {
+      action: send,
+      channel: {
+        $ref: #/channels/UnionEvents
+      },
+      description: What the weather did to a launch: its cases have the names of those of a mission's outcome.,
+      messages: [
+        {
+          $ref: #/channels/UnionEvents/messages/WeatherOutcome
+        }
+      ]
+    },
+    UnionEvents.send.Lost: {
+      action: send,
+      channel: {
+        $ref: #/channels/UnionEvents
+      },
+      description: A rocket did not come back: an event of its own too.,
+      messages: [
+        {
+          $ref: #/channels/UnionEvents/messages/Lost
+        }
+      ]
+    }
+  },
+  components: {
+    schemas: {
+      convoyLeft: {
+        type: object,
+        description: Trucks on their way to the pad: a truck contains itself only through a union.,
+        required: [
+          lead
+        ],
+        properties: {
+          lead: {
+            $ref: #/components/schemas/truck
+          }
+        }
+      },
+      countdownState: {
+        type: object,
+        description: What the countdown does: a case without members, which leaves System.Text.Json's own schema without cases.,
+        anyOf: [
+          {
+            $ref: #/components/schemas/countdownStateRunning
+          },
+          {
+            $ref: #/components/schemas/countdownStateDone
+          },
+          {
+            $ref: #/components/schemas/missionOutcome
+          }
+        ]
+      },
+      countdownStateDone: {
+        type: object
+      },
+      countdownStateRunning: {
+        type: object,
+        required: [
+          seconds
+        ],
+        properties: {
+          seconds: {
+            type: integer,
+            format: int32
+          }
+        }
+      },
+      crate: {
+        type: object,
+        required: [
+          holds
+        ],
+        properties: {
+          holds: {
+            type: array,
+            items: {
+              $ref: #/components/schemas/truck
+            }
+          }
+        }
+      },
+      inspection: {
+        anyOf: [
+          {
+            $ref: #/components/schemas/launchWindow
+          },
+          {
+            type: integer,
+            format: int32
+          },
+          {
+            type: array,
+            items: {
+              $ref: #/components/schemas/missionOutcome
+            }
+          }
+        ]
+      },
+      landed: {
+        type: object,
+        required: [
+          site
+        ],
+        properties: {
+          site: {
+            type: string
+          }
+        }
+      },
+      landed2: {
+        type: object,
+        required: [
+          windSpeed
+        ],
+        properties: {
+          windSpeed: {
+            type: number,
+            format: double
+          }
+        }
+      },
+      launchReviewed: {
+        type: object,
+        description: A launch, with what came of the ones before it: unions in every place a member can have one.,
+        required: [
+          outcome,
+          previous,
+          history,
+          byPad,
+          weather,
+          inspection
+        ],
+        properties: {
+          outcome: {
+            $ref: #/components/schemas/missionOutcome
+          },
+          previous: {
+            anyOf: [
+              {
+                type: null
+              },
+              {
+                $ref: #/components/schemas/missionOutcome
+              }
+            ]
+          },
+          history: {
+            type: array,
+            items: {
+              $ref: #/components/schemas/missionOutcome
+            }
+          },
+          byPad: {
+            type: object,
+            additionalProperties: {
+              $ref: #/components/schemas/missionOutcome
+            }
+          },
+          weather: {
+            description: What the weather did.,
+            allOf: [
+              {
+                $ref: #/components/schemas/weatherOutcome
+              }
+            ]
+          },
+          inspection: {
+            $ref: #/components/schemas/inspection
+          }
+        }
+      },
+      launchWindow: {
+        enum: [
+          primary,
+          backup
+        ]
+      },
+      load: {
+        type: object,
+        anyOf: [
+          {
+            $ref: #/components/schemas/crate
+          },
+          {
+            $ref: #/components/schemas/tank
+          }
+        ]
+      },
+      lost: {
+        type: object,
+        description: A rocket did not come back: an event of its own too.,
+        required: [
+          lastContact,
+          altitude
+        ],
+        properties: {
+          lastContact: {
+            type: string
+          },
+          altitude: {
+            type: integer,
+            format: int32
+          }
+        }
+      },
+      lost2: {
+        type: object,
+        required: [
+          storm
+        ],
+        properties: {
+          storm: {
+            type: string
+          }
+        }
+      },
+      missionOutcome: {
+        type: object,
+        anyOf: [
+          {
+            $ref: #/components/schemas/landed
+          },
+          {
+            $ref: #/components/schemas/lost
+          }
+        ]
+      },
+      payload: {
+        type: object,
+        required: [
+          mass
+        ],
+        properties: {
+          mass: {
+            type: number,
+            format: double
+          }
+        }
+      },
+      rocketPart: {
+        type: object,
+        description: A part of a rocket, which can hold others.,
+        anyOf: [
+          {
+            $ref: #/components/schemas/rocketStage
+          },
+          {
+            $ref: #/components/schemas/payload
+          }
+        ]
+      },
+      rocketStage: {
+        type: object,
+        required: [
+          name,
+          holds,
+          top,
+          below
+        ],
+        properties: {
+          name: {
+            type: string
+          },
+          holds: {
+            type: array,
+            items: {
+              $ref: #/components/schemas/rocketPart
+            }
+          },
+          top: {
+            $ref: #/components/schemas/rocketPart
+          },
+          below: {
+            anyOf: [
+              {
+                type: null
+              },
+              {
+                $ref: #/components/schemas/rocketStage
+              }
+            ]
+          }
+        }
+      },
+      tank: {
+        type: object,
+        required: [
+          litres
+        ],
+        properties: {
+          litres: {
+            type: integer,
+            format: int32
+          }
+        }
+      },
+      truck: {
+        type: object,
+        required: [
+          load
+        ],
+        properties: {
+          load: {
+            $ref: #/components/schemas/load
+          }
+        }
+      },
+      weatherOutcome: {
+        type: object,
+        description: What the weather did to a launch: its cases have the names of those of a mission's outcome.,
+        anyOf: [
+          {
+            $ref: #/components/schemas/landed2
+          },
+          {
+            $ref: #/components/schemas/lost2
+          }
+        ]
+      }
+    }
+  }
+}

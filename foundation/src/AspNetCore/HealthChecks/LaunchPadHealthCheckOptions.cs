@@ -24,6 +24,9 @@ public sealed class LaunchPadHealthCheckOptions
     /// <summary>The configuration section the options are bound from.</summary>
     public const string SectionName = "LaunchPad:HealthChecks";
 
+    // One segment of a path: no route parameter, query or escape, and not one that browsers take out of a path (. and ..).
+    private const string Segment = @"(?!\.{1,2}(/|$))[^/\s?#%{}*\\]+";
+
     /// <summary>
     ///     The port the health check endpoints are served on, alone. When it is <see langword="null" /> (the default) they are served on the
     ///     application's own addresses.
@@ -39,13 +42,30 @@ public sealed class LaunchPadHealthCheckOptions
     public int? Port { get; set; }
 
     /// <summary>The path of the health report, which the liveness and readiness paths sit under. The default is <c>/health</c>.</summary>
+    /// <remarks>It starts with a slash and doesn't end with one, and is matched as it is: it has no route parameters.</remarks>
+    [Validation.Rules.NotEmpty(Message = SectionName + ":Path must be a path that starts with a slash and does not end with one, such as /health")]
+    [Validation.Rules.Matches("^(/" + Segment + ")+$", Message = SectionName + ":Path must be a path that starts with a slash and does not end with one, such as /health")]
     public string Path { get; set; } = "/health";
 
     /// <summary>The liveness path, under <see cref="Path" />. The default is <c>live</c>.</summary>
+    [Validation.Rules.NotEmpty(Message = SectionName + ":LivePath must be a path below the health report's, such as live")]
+    [Validation.Rules.Matches("^/?" + Segment + "(/" + Segment + ")*$", Message = SectionName + ":LivePath must be a path below the health report's, such as live")]
     public string LivePath { get; set; } = "live";
 
     /// <summary>The readiness path, under <see cref="Path" />. The default is <c>ready</c>.</summary>
+    [Validation.Rules.NotEmpty(Message = SectionName + ":ReadyPath must be a path below the health report's, such as ready")]
+    [Validation.Rules.Matches("^/?" + Segment + "(/" + Segment + ")*$", Message = SectionName + ":ReadyPath must be a path below the health report's, such as ready")]
     public string ReadyPath { get; set; } = "ready";
+
+    /// <summary>
+    ///     Whether the health report has the exception of each failed check: its type, message, stack trace and inner exceptions. When it is
+    ///     <see langword="null" /> (the default) it has them in Development, and where the request came in on <see cref="Port" />.
+    /// </summary>
+    /// <remarks>
+    ///     An exception can name servers, users and queries. Without it the report leaves out a description that is only the exception's
+    ///     message too, as that of a check that threw is.
+    /// </remarks>
+    public bool? IncludeExceptions { get; set; }
 
     /// <summary>
     ///     The status code each endpoint answers for each <see cref="HealthStatus" />. The defaults are 200 for <see cref="HealthStatus.Healthy" />

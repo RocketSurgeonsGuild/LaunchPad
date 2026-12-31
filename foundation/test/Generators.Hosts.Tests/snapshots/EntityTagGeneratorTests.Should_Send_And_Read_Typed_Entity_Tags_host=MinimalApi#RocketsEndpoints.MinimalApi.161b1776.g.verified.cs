@@ -302,7 +302,7 @@ public static partial class RocketsEndpoints
 
         string? __raw_Version = httpContext.Request.Headers["If-Match"];
         var @version = string.IsNullOrEmpty(__raw_Version) ? null : __raw_Version;
-        if (ApiFormat.EntityTag(@version) == null)
+        if (ApiFormat.EntityTags(@version) == null)
         {
             await TypedResults.Problem(new ProblemDetails() { Status = 428, Title = "Precondition required", Detail = "The If-Match header must carry the entity tag of the version this request changes: read the resource and send its ETag as If-Match." }).ExecuteAsync(httpContext).ConfigureAwait(false);
             return;
@@ -634,7 +634,7 @@ public static partial class RocketsEndpoints
 
         string? __raw_Version = httpContext.Request.Headers["If-Match"];
         var @version = string.IsNullOrEmpty(__raw_Version) ? null : __raw_Version;
-        if (ApiFormat.EntityTag(@version) == null)
+        if (ApiFormat.EntityTags(@version) == null)
         {
             await TypedResults.Problem(new ProblemDetails() { Status = 428, Title = "Precondition required", Detail = "The If-Match header must carry the entity tag of the version this request changes: read the resource and send its ETag as If-Match." }).ExecuteAsync(httpContext).ConfigureAwait(false);
             return;

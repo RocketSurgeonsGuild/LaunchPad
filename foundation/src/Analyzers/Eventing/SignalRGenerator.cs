@@ -13,7 +13,7 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Eventing;
 /// </summary>
 /// <remarks>
 ///     The hub has no methods, so a client can't call the server over it, and it is not a <c>Hub&lt;T&gt;</c>, which native AOT doesn't
-///     support: the methods of the clients are called by name. The runtime half is Rocket.Surgery.LaunchPad.SignalR.
+///     support: the methods of the clients are called by name. The runtime half is Rocket.Surgery.LaunchPad.Events.Producers.SignalR.
 /// </remarks>
 [Generator]
 public sealed class SignalRGenerator : IIncrementalGenerator
@@ -63,18 +63,9 @@ public sealed class SignalRGenerator : IIncrementalGenerator
 
     private static string Write(EventHostModel host)
     {
-        var members = new List<CodeMember>
-        {
-            Method(
-                    Modifiers(SyntaxKind.PublicKeyword, SyntaxKind.StaticKeyword),
-                    Type(ServiceCollection),
-                    $"Add{host.Name}",
-                    Parameters(This(Type(ServiceCollection), "services")),
-                    Registrations(host)
-                )
-               .Documented(
-                    $"<summary>\n    Registers what sends a published event to the clients of <see cref=\"{host.Identifier}\" />. Calling it again changes nothing.\n</summary>\n<returns>The services.</returns>"
-                ),
+        // Without what would ask the host's rules there is no endpoint to open (LPAD6010).
+        CodeMember[] map = !host.HasEndpoint ? [] :
+        [
             Method(
                     Modifiers(SyntaxKind.PublicKeyword, SyntaxKind.StaticKeyword),
                     Type(EndpointBuilder),
@@ -85,6 +76,20 @@ public sealed class SignalRGenerator : IIncrementalGenerator
                .Documented(
                     $"<summary>\n    Maps the SignalR hub <c>{Xml(host.Route)}</c>, which calls a client's method named after each event of <see cref=\"{host.Identifier}\" />.\n</summary>\n<returns>The endpoints of the hub, to add metadata or conventions to them.</returns>"
                 ),
+        ];
+        List<CodeMember> members =
+        [
+            Method(
+                    Modifiers(SyntaxKind.PublicKeyword, SyntaxKind.StaticKeyword),
+                    Type(ServiceCollection),
+                    $"Add{host.Name}",
+                    Parameters(This(Type(ServiceCollection), "services")),
+                    Registrations(host)
+                )
+               .Documented(
+                    $"<summary>\n    Registers what sends a published event to the clients of <see cref=\"{host.Identifier}\" />. Calling it again changes nothing.\n</summary>\n<returns>The services.</returns>"
+                ),
+            .. map,
             Class(Hub, Modifiers(SyntaxKind.PrivateKeyword, SyntaxKind.SealedKeyword), [], Type("global::Microsoft.AspNetCore.SignalR.Hub"))
                .Summary($"The hub of <see cref=\"{host.Identifier}\" />. It has no methods, so a client can't call the server."),
             EventHostDescriptionEmit.Member(host, Description(host)),
@@ -92,7 +97,7 @@ public sealed class SignalRGenerator : IIncrementalGenerator
                .Summary($"Customises the hub's endpoints, for example with CORS or a rate limit. Implement it in your part of <see cref=\"{host.Identifier}\" />."),
             PartialHook("ConfigureConnections", true, Parameter(Type(ConnectionOptions), "options"))
                .Summary($"Customises the hub's connections, for example their transports or whether they end with the client's token. Implement it in your part of <see cref=\"{host.Identifier}\" />."),
-        };
+        ];
         var type = Class(host.Identifier, Modifiers(Accessibility(host.Accessibility), SyntaxKind.StaticKeyword, SyntaxKind.PartialKeyword), members)
            .AddAttributeLists(GeneratedCode("Rocket.Surgery.LaunchPad.Events.SignalR", typeof(SignalRGenerator).Assembly.GetName().Version));
         return Render(host.Namespace, [type]).AllowObsolete(host.Events.Any(e => e.IsObsolete));
@@ -122,7 +127,7 @@ public sealed class SignalRGenerator : IIncrementalGenerator
     {
         var services = Id("services");
         yield return ThrowIfNull("services");
-        yield return Statement(Invoke(Member($"{Events}.EventServiceCollectionExtensions", "AddLaunchPadEvents"), services));
+        yield return Statement(Invoke(Member($"{Events}.EventPublisherServiceCollectionExtensions", "AddLaunchPadEvents"), services));
         yield return EventHostDescriptionEmit.Register(services);
         yield return Statement(Invoke(GenericMember(Name(Runtime), "AddHub", Type(Hub)), services));
         foreach (var listing in host.Events)

@@ -73,6 +73,26 @@ public class AnonymousEndpointTests
         await ( await app.Client(Application.Alice).PostAsync("/guarded", null, Application.Cancellation) ).StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
     }
 
+    /// <summary>Such an endpoint runs before UseAuthorization() is asked.</summary>
+    [Test]
+    public async Task Should_Not_Let_Anyone_In_At_An_Endpoint_That_Ends_The_Pipeline_Early()
+    {
+        await using var app = await Start(it => it.MapPost("/short", () => "launched").RequireAccessOf<LaunchRocket.Request>().ShortCircuit());
+        await Assert.That(async () => await app.Client(null).PostAsync("/short", null, Application.Cancellation)).Throws<InvalidOperationException>();
+    }
+
+    // Both can answer the path, and routing leaves the first out before anything looks at it.
+    [Test]
+    public async Task Should_Answer_Where_Only_An_Endpoint_That_Does_Not_Match_Is_Open()
+    {
+        await using var app = await Start(it => it.MapGet("/early", () => ""));
+        app.MapPost("/late/{number:int}", () => "launched").RequireAccessOf<LaunchRocket.Request>().AllowAnonymous();
+        app.MapPost("/late/{name}", () => "launched").RequireAccessOf<LaunchRocket.Request>();
+        await Assert.That(async () => await app.Client(null).PostAsync("/late/1", null, Application.Cancellation)).Throws<InvalidOperationException>().WithMessageContaining("/late/{number:int}");
+        await ( await app.Client(null).PostAsync("/late/one", null, Application.Cancellation) ).StatusCode.Should().BeEqualTo(HttpStatusCode.Unauthorized);
+        await ( await app.Client(Application.Alice).PostAsync("/late/one", null, Application.Cancellation) ).StatusCode.Should().BeEqualTo(HttpStatusCode.OK);
+    }
+
     [Test]
     public async Task Should_Start_Where_Nothing_Is_Turned_Off()
     {

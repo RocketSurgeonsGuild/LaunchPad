@@ -189,4 +189,44 @@ public class PublishedPatternTests
         await Regex.IsMatch(value, published.Checked).Should().BeEqualTo(!found.Value.IsAccepted);
         if (isAccepted is { } accepted) await found.Value.IsAccepted.Should().BeEqualTo(accepted);
     }
+
+    /// <summary>
+    ///     An expression whose matches take too long says nothing: that no value matched in time is no disagreement, or a busy machine would report
+    ///     one for a pattern that is fine.
+    /// </summary>
+    [Test]
+    public async Task Should_Not_Report_A_Disagreement_When_Matching_Takes_Too_Long()
+    {
+        // The lookahead tries every way to split the letters before it gives up.
+        const string pattern = @"^(?=(a+)+!)a{40}\d\z";
+        await Assert.That(() => Regex.IsMatch(new string('a', 40) + "1", pattern, RegexOptions.None, TimeSpan.FromMilliseconds(250)))
+           .Throws<RegexMatchTimeoutException>();
+
+        var found = PatternDisagreement.Find(pattern, RegexOptions.None, PublishedPattern.Read(pattern), static _ => true);
+
+        await Assert.That(found).IsNull();
+    }
+
+    /// <summary>A value whose match takes too long is left out, and the ones after it are still compared.</summary>
+    [Test]
+    public async Task Should_Find_A_Disagreement_After_A_Match_That_Takes_Too_Long()
+    {
+        const string pattern = @"^(?:(?=(a+)+!)a{40}|x)\d\z";
+        var slow = new string('a', 40) + "1";
+
+        var found = PatternDisagreement.Find(pattern, RegexOptions.None, PublishedPattern.Read(pattern), value => value == slow || value[0] == 'x');
+
+        await Assert.That(found).IsEqualTo(new PatternDisagreement.Result("x\u0661", true));
+    }
+
+    /// <summary>A normalization can take too long as well, and an exception would end the analyzer.</summary>
+    [Test]
+    public async Task Should_Not_Fail_When_A_Normalization_Takes_Too_Long()
+    {
+        const string pattern = @"^\d+\z";
+
+        var found = PatternDisagreement.Find(pattern, RegexOptions.None, PublishedPattern.Read(pattern), static _ => throw new RegexMatchTimeoutException());
+
+        await Assert.That(found).IsNull();
+    }
 }

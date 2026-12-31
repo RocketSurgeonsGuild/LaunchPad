@@ -147,6 +147,12 @@ public partial class RocketsController : ControllerBase
             return ValidationProblem(ModelState);
         }
 
+        if (!ApiFormat.IsEntityTag(@ifMatch))
+        {
+            ModelState.AddModelError("If-Match", "The value of the If-Match header is not one entity tag of this resource.");
+            return ValidationProblem(ModelState);
+        }
+
         var __wire = __body;
         __wire = __wire with
         {
@@ -203,9 +209,15 @@ public partial class RocketsController : ControllerBase
             return ValidationProblem(ModelState);
         }
 
-        if (ApiFormat.EntityTag(@ifMatch) == null)
+        if (ApiFormat.EntityTags(@ifMatch) == null)
         {
             return Problem("The If-Match header must carry the entity tag of the version this request changes: read the resource and send its ETag as If-Match.", null, 428, "Precondition required", null);
+        }
+
+        if (!ApiFormat.IsEntityTag(@ifMatch))
+        {
+            ModelState.AddModelError("If-Match", "The value of the If-Match header is not one entity tag of this resource.");
+            return ValidationProblem(ModelState);
         }
 
         var __wire = new global::Sample.Contracts.DeleteRocket.Request(@id, ApiFormat.EntityTag(@ifMatch)!);

@@ -8,8 +8,9 @@ using Api.Aot.Server;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 using Rocket.Surgery.LaunchPad.Api;
-using Rocket.Surgery.LaunchPad.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events;
+using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
+using Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus;
 
 var builder = WebApplication.CreateSlimBuilder(args);
 builder.Services.AddKeryx();
@@ -112,7 +113,7 @@ namespace Api.Aot.Server
                 cancellationToken
             );
             // Nothing is saved that could be rolled back, so the clients of the other hosts get it now.
-            if (commit is { }) await commit.CommittedAsync();
+            commit?.Committed();
         }
     }
 

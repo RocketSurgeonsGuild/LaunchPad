@@ -71,26 +71,25 @@ internal static class EventHostReader
         var canEmit = IsStaticPartial(host, cancellationToken);
         if (!canEmit) report?.Invoke(Diagnostic.Create(EventDiagnostics.HostMustBeStaticPartial, hostLocation, CodeFixProperties, host.Name));
 
-        var transport = attribute.ConstructorArguments is [{ Value: int value }] ? Transport(value) : EventTransportKind.Unknown;
+        var transport = attribute.ConstructorArguments is [{ Value: int value }] ? EventNames.Transport(value) : EventTransportKind.Unknown;
         if (transport is EventTransportKind.Unknown) canEmit = false;
         var listings = EventNames.Listings(host).ToArray();
         if (listings.Length == 0) Report(EventDiagnostics.HostSendsNothing, hostLocation, host.Name, "is an event host that lists no event");
         var sends = Sends(listings);
         var isBroker = transport is EventTransportKind.AzureServiceBus;
         var receives = isBroker && listings.Any(EventNames.IsReceived);
-        foreach (var (name, package, type) in EventPackages.Of(transport, sends, receives))
+        foreach (var (does, name, package, type) in EventPackages.Of(transport, sends, receives))
         {
             if (compilation.GetTypeByMetadataName(type) is { }) continue;
-            Report(EventDiagnostics.PackageNotReferenced, attributeLocation, host.Name, sends && package != EventNames.ReceivingPackage ? "sends" : "receives", name, package);
+            Report(EventDiagnostics.PackageNotReferenced, attributeLocation, host.Name, does, name, package);
             canEmit = false;
         }
 
         var hasOutbox = isBroker && sends;
         var hasInbox = receives && HasInbox(attribute);
-        // For a host that sends it is reported already.
-        if (hasInbox && !sends && compilation.GetTypeByMetadataName(EventNames.InboxExtensions) is null)
+        if (hasInbox && compilation.GetTypeByMetadataName(EventNames.InboxExtensions) is null)
         {
-            Report(EventDiagnostics.InboxPackageNotReferenced, attributeLocation, host.Name, EventNames.OutboxPackage);
+            Report(EventDiagnostics.InboxPackageNotReferenced, attributeLocation, host.Name, EventNames.InboxPackage);
             canEmit = false;
         }
 
@@ -131,7 +130,12 @@ internal static class EventHostReader
         var roles = Strings(attribute, "Roles");
         var schemes = Strings(attribute, "AuthenticationSchemes");
         var allowAnonymous = Argument(attribute, "AllowAnonymous") is true;
-        string[] authorization = [.. new[] { ("Policy", policies), ("Roles", roles), ("AuthenticationSchemes", schemes) }.Where(s => s.Item2.Length > 0).Select(s => s.Item1)];
+        var rules = AccessStatements.Rules(host);
+        string[] authorization =
+        [
+            .. new[] { ("Policy", policies), ("Roles", roles), ("AuthenticationSchemes", schemes) }.Where(s => s.Item2.Length > 0).Select(s => s.Item1),
+            .. rules.Select(rule => $"[{AccessStatements.ShortText(rule.Attribute)}]"),
+        ];
         if (allowAnonymous && authorization.Length > 0 && isReadable && !isBroker)
         {
             Report(EventDiagnostics.AnonymousWithAuthorization, attributeLocation, host.Name, string.Join(" and ", authorization));
@@ -154,7 +158,15 @@ internal static class EventHostReader
                 allowAnonymous,
                 events.Select(e => e.Listing).ToEquatableArray()
             )
-        { DbContext = dbContext?.FullyQualified(), HasInbox = hasInbox, Subscription = subscription, Description = Documentation.Summary(host, documentation) };
+        {
+            DbContext = dbContext?.FullyQualified(),
+            HasInbox = hasInbox,
+            Subscription = subscription,
+            Description = Documentation.Summary(host, documentation),
+            AccessRules = rules.Select(rule => AccessStatements.Model(rule.Attribute)).ToEquatableArray(),
+            HasEndpointAccess = compilation.GetTypeByMetadataName(AccessStatements.EventHostAccess) is { },
+            HasAccessRules = compilation.GetTypeByMetadataName(AccessStatements.Rule) is { },
+        };
         return new(model, LocationInfo.From(attributeLocation) ?? LocationInfo.None, events.Select(e => e.Location).ToEquatableArray());
     }
 
@@ -165,7 +177,7 @@ internal static class EventHostReader
     public static IEnumerable<UnreadableSetting> UnreadableSettings(INamedTypeSymbol host, CancellationToken cancellationToken)
     {
         if (EventNames.EventHost(host) is not { ConstructorArguments: [{ Value: int value }] } attribute) return [];
-        var transport = Transport(value);
+        var transport = EventNames.Transport(value);
         if (transport is EventTransportKind.Unknown) return [];
         var isBroker = transport is EventTransportKind.AzureServiceBus;
         // What a host only receives over a broker is the compiler's or the analyzer's to report over another transport.
@@ -211,33 +223,15 @@ internal static class EventHostReader
     // The hooks of the generated class, which the application implements.
     private static readonly string[] Hooks = ["ConfigureEndpoint", "ConfigureConnections"];
 
-    // What to do instead of putting an attribute that says who may connect, from where or how often on a host, or null for any other attribute. An
-    // event host is as invisible to every framework as the class of a Minimal API host.
-    private static string? Instead(AttributeData attribute, EventTransportKind transport) =>
-        HostAttributes.Ignored(attribute, HostKind.MinimalApi) switch
-        {
-            IgnoredAttribute.None => null,
-            _ when transport is EventTransportKind.AzureServiceBus => "remove it, as a broker decides itself who may read from it",
-            IgnoredAttribute.Cors => "call RequireCors(...) in ConfigureEndpoint instead",
-            IgnoredAttribute.NoCors => "call WithMetadata(new DisableCorsAttribute()) in ConfigureEndpoint instead",
-            IgnoredAttribute.RateLimiting => "call RequireRateLimiting(...) in ConfigureEndpoint instead",
-            IgnoredAttribute.NoRateLimiting => "call DisableRateLimiting() in ConfigureEndpoint instead",
-            IgnoredAttribute.Antiforgery => "remove it, as a client only receives events",
-            IgnoredAttribute.Authorization => "say who may connect with Policy, Roles or AuthenticationSchemes in its [EventHost] instead",
-            IgnoredAttribute.HostName => "call RequireHost(...) in ConfigureEndpoint instead",
-            IgnoredAttribute.Anonymous => "remove it, or set AllowAnonymous = true in its [EventHost] to let everyone connect",
-            _ => throw new ArgumentOutOfRangeException(nameof(attribute)),
-        };
-
     // ASP.NET Core never sees the class, which is static and so has no base class either: an endpoint of server-sent events has no class, and
-    // SignalR reads the attributes of the generated hub.
+    // SignalR reads the attributes of the generated hub. LaunchPad's access rules are asked of a client that connects.
     private static bool CanAuthorize(INamedTypeSymbol host, EventTransportKind transport, Action<DiagnosticDescriptor, Location?, object[]> report, CancellationToken cancellationToken)
     {
         var canAuthorize = true;
         var hooks = Hooks.SelectMany(name => host.GetMembers(name)).SelectMany(hook => hook.GetAttributes());
-        foreach (var attribute in host.GetAttributes().Concat(hooks))
+        foreach (var attribute in EventHostAuthorization.IgnoredAttributes(host).Concat(hooks))
         {
-            if (Instead(attribute, transport) is not { } instead) continue;
+            if (EventHostAuthorization.Instead(attribute, transport) is not { } instead) continue;
             report(EventDiagnostics.HostAuthorizationIgnored, Location(attribute, cancellationToken) ?? host.Locations.FirstOrDefault(), [AttributeSettings.NameOf(attribute.AttributeClass!), host.Name, instead]);
             canAuthorize = false;
         }
@@ -256,7 +250,7 @@ internal static class EventHostReader
     /// </summary>
     public static (INamedTypeSymbol DbContext, string Tables)? EventsContext(INamedTypeSymbol host, Compilation compilation, CancellationToken cancellationToken)
     {
-        if (EventNames.EventHost(host) is not { ConstructorArguments: [{ Value: int transport }] } attribute || Transport(transport) is not EventTransportKind.AzureServiceBus) return null;
+        if (EventNames.EventHost(host) is not { ConstructorArguments: [{ Value: int transport }] } attribute || EventNames.Transport(transport) is not EventTransportKind.AzureServiceBus) return null;
 
         var listings = EventNames.Listings(host).ToArray();
         var tables = (Sends(listings), HasInbox(attribute) && listings.Any(EventNames.IsReceived)) switch
@@ -455,16 +449,6 @@ internal static class EventHostReader
 
         return events;
     }
-
-    // The values of EventTransport, which EventAttributeSources declares.
-    private static EventTransportKind Transport(int value) =>
-        value switch
-        {
-            0 => EventTransportKind.ServerSentEvents,
-            1 => EventTransportKind.SignalR,
-            2 => EventTransportKind.AzureServiceBus,
-            _ => EventTransportKind.Unknown,
-        };
 
     private static bool IsVersion(string version) =>
         ValidVersion.Match(version) is { Success: true } match

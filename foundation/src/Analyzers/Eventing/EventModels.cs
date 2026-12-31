@@ -1,16 +1,8 @@
 using Microsoft.CodeAnalysis;
+using Rocket.Surgery.LaunchPad.Analyzers.Authorization;
 using Rocket.Surgery.LaunchPad.Analyzers.Core;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Eventing;
-
-/// <summary>What carries the events of an event host, as <c>EventTransport</c> says on <c>[EventHost]</c>.</summary>
-internal enum EventTransportKind
-{
-    Unknown,
-    ServerSentEvents,
-    SignalR,
-    AzureServiceBus,
-}
 
 /// <summary>One event an event host lists with <c>[Sends&lt;T&gt;]</c> or <c>[Receives&lt;T&gt;]</c>.</summary>
 /// <param name="Type">The event's type, fully qualified.</param>
@@ -65,6 +57,22 @@ internal sealed record EventHostModel(
     /// <summary>The summary of the host's documentation.</summary>
     public string? Description { get; init; }
 
+    /// <summary>The access rules on the host's class, which a client has to meet to connect.</summary>
+    public EquatableArray<AccessRuleModel> AccessRules { get; init; } = EquatableArray<AccessRuleModel>.Empty;
+
+    /// <summary>Whether the project references the package that asks access rules at an endpoint.</summary>
+    public bool HasEndpointAccess { get; init; }
+
+    /// <summary>Whether the project has access rules at all: it references the package that declares them.</summary>
+    public bool HasAccessRules { get; init; }
+
+    /// <summary>Whether the host gets an endpoint. One whose rules nothing would ask has none (LPAD6010).</summary>
+    public bool HasEndpoint => AccessRules.IsEmpty || HasEndpointAccess;
+
+    /// <summary>What the documents say a client needs: one of these sets of scopes, or an empty one where it only has to be signed in. None without a rule.</summary>
+    public IEnumerable<IEnumerable<string>> RequiredScopes =>
+        AccessRules.IsEmpty ? [] : ScopeAlternatives.Of(AccessRules).Alternatives is { IsEmpty: false } alternatives ? alternatives.Select(static scopes => scopes.AsEnumerable()) : [[]];
+
     /// <summary>The host's name as C# writes it: with an <c>@</c> when it is a keyword. A host is never nested or generic.</summary>
     public string Identifier => FullyQualifiedName[( FullyQualifiedName.LastIndexOfAny(['.', ':']) + 1 )..];
 }
@@ -87,20 +95,19 @@ internal sealed record EventHostReading(EventHostModel Host, LocationInfo Locati
 
 internal static class EventPackages
 {
-    /// <summary>The packages a host needs: the transport as a sentence names it, the package, and a type the package has.</summary>
+    /// <summary>The packages a host needs: what it does with its events, the transport as a sentence names it, the package, and a type the package has.</summary>
     /// <param name="transport">The host's transport.</param>
     /// <param name="sends">Whether it sends events.</param>
     /// <param name="receives">Whether it receives events.</param>
-    public static (string Transport, string Package, string Type)[] Of(EventTransportKind transport, bool sends, bool receives) =>
+    public static (string Does, string Transport, string Package, string Type)[] Of(EventTransportKind transport, bool sends, bool receives) =>
         transport switch
         {
-            EventTransportKind.ServerSentEvents => [("server-sent events", EventNames.ServerSentEventsPackage, EventNames.ServerSentEventsClients)],
-            EventTransportKind.SignalR => [("SignalR", EventNames.SignalRPackage, EventNames.SignalREventHost)],
+            EventTransportKind.ServerSentEvents => [("sends", "server-sent events", EventNames.ServerSentEventsPackage, EventNames.ServerSentEventsClients)],
+            EventTransportKind.SignalR => [("sends", "SignalR", EventNames.SignalRPackage, EventNames.SignalREventHost)],
             EventTransportKind.AzureServiceBus =>
             [
-                ("Azure Service Bus", EventNames.AzureServiceBusPackage, EventNames.AzureServiceBusOptions),
-                .. sends ? new[] { ("Azure Service Bus", EventNames.OutboxPackage, EventNames.OutboxExtensions) } : [],
-                .. receives ? new[] { ("Azure Service Bus", EventNames.ReceivingPackage, EventNames.Received) } : [],
+                .. sends ? new[] { ("sends", "Azure Service Bus", EventNames.TopicPackage, EventNames.TopicExtensions), ("sends", "Azure Service Bus", EventNames.OutboxPackage, EventNames.OutboxExtensions) } : [],
+                .. receives ? new[] { ("receives", "Azure Service Bus", EventNames.SubscriptionPackage, EventNames.SubscriptionExtensions) } : [],
             ],
             EventTransportKind.Unknown => [],
             _ => [],

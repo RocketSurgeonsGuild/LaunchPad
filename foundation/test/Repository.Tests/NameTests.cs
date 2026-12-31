@@ -31,9 +31,9 @@ public class NameTests
     [Arguments(NameUse.Assembly, "Rocket.Surgery.LaunchPad.Scalar", "JsonOptionsUsage.cs")]
     [Arguments(NameUse.Type, "Rocket.Surgery.LaunchPad.Events.IReceivedEvent", "JsonContextManifestGenerator.cs")]
     [Arguments(NameUse.Namespace, "Rocket.Surgery.LaunchPad.Events", "FunctionTarget.cs")]
-    [Arguments(NameUse.Package, "Rocket.Surgery.LaunchPad.Foundation.Events.Receiving", "EventNames.cs")]
-    [Arguments(NameUse.Assembly, "Rocket.Surgery.LaunchPad.Foundation.Events.Receiving", "Rocket.Surgery.LaunchPad.Foundation.Templates.targets")]
-    [Arguments(NameUse.Package, "Rocket.Surgery.LaunchPad.Foundation.Events.Receiving", "Rocket.Surgery.LaunchPad.Detection.Events.targets")]
+    [Arguments(NameUse.Package, "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus", "EventNames.cs")]
+    [Arguments(NameUse.Assembly, "Rocket.Surgery.LaunchPad.Events.Consumers", "Rocket.Surgery.LaunchPad.Foundation.Templates.targets")]
+    [Arguments(NameUse.Package, "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus", "Rocket.Surgery.LaunchPad.Detection.Events.targets")]
     [Arguments(NameUse.Assembly, "Rocket.Surgery.LaunchPad.Foundation", "JsonContextManifest.cs")]
     [Arguments(NameUse.Assembly, "Rocket.Surgery.LaunchPad.NodaTime", "PrimitiveSymbols.cs")]
     [Arguments(NameUse.Type, "Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed", "UnionResults.cs")]
@@ -52,9 +52,9 @@ public class NameTests
     // the condition of a template
     [Arguments(
         "Rocket.Surgery.LaunchPad.Foundation.Templates.targets",
-        "Keryx;Rocket.Surgery.LaunchPad.Foundation.Events.Receiving",
-        "Keryx;Rocket.Surgery.LaunchPad.Foundation.Events.Received",
-        "References of <_LaunchPadFoundationKeryxHostTemplate Include=\"LaunchPadInboxBehavior\"> looks up the assembly Rocket.Surgery.LaunchPad.Foundation.Events.Received: no project of the solution makes an assembly with that name"
+        "Keryx;Rocket.Surgery.LaunchPad.Events.Consumers",
+        "Keryx;Rocket.Surgery.LaunchPad.Events.Consumer",
+        "References of <_LaunchPadFoundationKeryxHostTemplate Include=\"LaunchPadInboxBehavior\"> looks up the assembly Rocket.Surgery.LaunchPad.Events.Consumer: no project of the solution makes an assembly with that name"
     )]
     // the SDK's detection: a package it adds, and one it looks for
     [Arguments(
@@ -65,7 +65,7 @@ public class NameTests
     )]
     [Arguments(
         "Rocket.Surgery.LaunchPad.Detection.Events.targets",
-        "'Identity', 'Rocket.Surgery.LaunchPad.SignalR'",
+        "'Identity', 'Rocket.Surgery.LaunchPad.Events.Producers.SignalR'",
         "'Identity', 'Rocket.Surgery.LaunchPad.Signals'",
         "Condition of <_LaunchPadEventTransport Include=\"SignalR\"> looks up the package Rocket.Surgery.LaunchPad.Signals: no project of the solution makes a package with that ID"
     )]
@@ -74,9 +74,9 @@ public class NameTests
     [Arguments("EventNames.cs", "Namespace + \".Outcome\"", "Namespace + \".Outcomes\"", "looks up Rocket.Surgery.LaunchPad.Events.Outcomes: no project of the solution has a package, an assembly, a namespace or a type with that name")]
     [Arguments(
         "EventNames.cs",
-        "ReceivingPackage = \"Rocket.Surgery.LaunchPad.Foundation.Events.Receiving\"",
-        "ReceivingPackage = \"Rocket.Surgery.LaunchPad.Foundation.Events\"",
-        "looks up the type Rocket.Surgery.LaunchPad.Events.Received`1: it is in Rocket.Surgery.LaunchPad.Foundation.Events.Receiving, not in Rocket.Surgery.LaunchPad.Foundation.Events",
+        "SubscriptionPackage = \"Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus\"",
+        "SubscriptionPackage = \"Rocket.Surgery.LaunchPad.Events.AzureServiceBus\"",
+        "looks up the type Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.SubscriptionServiceCollectionExtensions: it is in Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus, not in Rocket.Surgery.LaunchPad.Events.AzureServiceBus",
         "EventModels.cs"
     )]
     [Arguments(
@@ -106,7 +106,6 @@ public class NameTests
         await Files.Value.All[path].Should().Contain(right);
 
         var user = usedIn is null ? path : Files.Value.All.Keys.Single(z => z.EndsWith($"/{usedIn}", StringComparison.Ordinal));
-
         var found = Wrong(Collect(Files.Value.With(path, text => text.Replace(right, wrong, StringComparison.Ordinal)), user));
 
         await found.Should().Contain(z => z.StartsWith($"{user}:", StringComparison.Ordinal) && z.Contains(message, StringComparison.Ordinal));

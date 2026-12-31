@@ -5,4 +5,22 @@
         <None Include="buildMultiTargeting/*.*" Pack="true" PackagePath="buildMultiTargeting" />
         <None Include="buildTransitive/*.*" Pack="true" PackagePath="buildTransitive" />
     </ItemGroup>
+    <!--
+        A package that uses the internals of another one works only with the version it was built with. ExactVersion="true" on the ProjectReference
+        has the packed package ask for that version ([2.0.0]), where NuGet writes a minimum (2.0.0).
+    -->
+    <Target Name="_LaunchPadExactProjectVersions" AfterTargets="_GetProjectReferenceVersions">
+        <ItemGroup>
+            <_LaunchPadOtherProject Include="@(_ProjectReferencesWithVersions)" />
+            <_LaunchPadOtherProject Remove="@(ProjectReference->WithMetadataValue('ExactVersion', 'true')->'%(FullPath)')" />
+            <_LaunchPadExactProject Include="@(_ProjectReferencesWithVersions)" />
+            <_LaunchPadExactProject Remove="@(_LaunchPadOtherProject)" />
+            <_ProjectReferencesWithVersions Remove="@(_LaunchPadExactProject)" />
+            <_ProjectReferencesWithVersions Include="@(_LaunchPadExactProject)" ProjectVersion="[%(ProjectVersion)]" />
+        </ItemGroup>
+        <Error
+            Condition="'@(_LaunchPadExactProject->Count())' != '@(ProjectReference->WithMetadataValue('ExactVersion', 'true')->Count())'"
+            Text="$(MSBuildProjectName) doesn't ask for the exact version of @(ProjectReference->WithMetadataValue('ExactVersion', 'true')->'%(Filename)', ', '): the target _GetProjectReferenceVersions of NuGet's pack doesn't give their versions any more."
+        />
+    </Target>
 </Project>

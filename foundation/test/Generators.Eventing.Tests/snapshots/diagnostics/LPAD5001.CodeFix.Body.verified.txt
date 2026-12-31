@@ -22,7 +22,7 @@ using Rocket.Surgery.LaunchPad.Events;
 using Sample.Contracts; using Outcome = Sample.Contracts.Outcome;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
-using Rocket.Surgery.LaunchPad.EntityFramework.Events;
+using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 
 namespace Sample.Host
 {

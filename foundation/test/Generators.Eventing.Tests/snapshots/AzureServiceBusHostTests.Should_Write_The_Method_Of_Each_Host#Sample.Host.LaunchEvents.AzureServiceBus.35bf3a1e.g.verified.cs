@@ -20,16 +20,16 @@ namespace Sample.Host
         public static IServiceCollection AddLaunchEvents(this IServiceCollection services)
         {
             ArgumentNullException.ThrowIfNull(services);
-            global::Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddLaunchPadEvents(services);
-            global::Rocket.Surgery.LaunchPad.Events.EventServiceCollectionExtensions.AddEventHost(services, __Metadata);
-            global::Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusServiceCollectionExtensions.AddAzureServiceBusTopic(services, "RocketLaunched");
-            global::Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxServiceCollectionExtensions.AddOutboxEvent<global::Sample.Host.LaunchContext, global::Sample.Contracts.RocketLaunched>(services, "Sample.Host.LaunchEvents", "RocketLaunched", static provider => global::Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusEventSender.Create(provider, "RocketLaunched"));
-            global::Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusServiceCollectionExtensions.AddAzureServiceBusTopic(services, "countdown.held");
-            global::Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxServiceCollectionExtensions.AddOutboxEvent<global::Sample.Host.LaunchContext, global::Sample.Contracts.CountdownHeld>(services, "Sample.Host.LaunchEvents", "countdown.held", static provider => global::Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusEventSender.Create(provider, "countdown.held"));
-            global::Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusServiceCollectionExtensions.AddAzureServiceBusTopic(services, "Outcome");
-            global::Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxServiceCollectionExtensions.AddOutboxEvent<global::Sample.Host.LaunchContext, global::Sample.Contracts.Outcome>(services, "Sample.Host.LaunchEvents", "Outcome", static provider => global::Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusEventSender.Create(provider, "Outcome"));
-            global::Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusServiceCollectionExtensions.AddAzureServiceBusTopic(services, "ChangedOfRocketLaunched");
-            global::Rocket.Surgery.LaunchPad.EntityFramework.Events.OutboxServiceCollectionExtensions.AddOutboxEvent<global::Sample.Host.LaunchContext, global::Sample.Contracts.Changed<global::Sample.Contracts.RocketLaunched>>(services, "Sample.Host.LaunchEvents", "ChangedOfRocketLaunched", static provider => global::Rocket.Surgery.LaunchPad.AzureServiceBus.AzureServiceBusEventSender.Create(provider, "ChangedOfRocketLaunched"));
+            global::Rocket.Surgery.LaunchPad.Events.EventPublisherServiceCollectionExtensions.AddLaunchPadEvents(services);
+            global::Rocket.Surgery.LaunchPad.Events.EventHostServiceCollectionExtensions.AddEventHost(services, __Metadata);
+            global::Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.TopicServiceCollectionExtensions.AddAzureServiceBusTopic(services, "RocketLaunched");
+            global::Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxServiceCollectionExtensions.AddOutboxEvent<global::Sample.Host.LaunchContext, global::Sample.Contracts.RocketLaunched>(services, "Sample.Host.LaunchEvents", "RocketLaunched", static provider => global::Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.AzureServiceBusEventSender.Create(provider, "RocketLaunched"));
+            global::Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.TopicServiceCollectionExtensions.AddAzureServiceBusTopic(services, "countdown.held");
+            global::Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxServiceCollectionExtensions.AddOutboxEvent<global::Sample.Host.LaunchContext, global::Sample.Contracts.CountdownHeld>(services, "Sample.Host.LaunchEvents", "countdown.held", static provider => global::Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.AzureServiceBusEventSender.Create(provider, "countdown.held"));
+            global::Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.TopicServiceCollectionExtensions.AddAzureServiceBusTopic(services, "Outcome");
+            global::Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxServiceCollectionExtensions.AddOutboxEvent<global::Sample.Host.LaunchContext, global::Sample.Contracts.Outcome>(services, "Sample.Host.LaunchEvents", "Outcome", static provider => global::Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.AzureServiceBusEventSender.Create(provider, "Outcome"));
+            global::Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.TopicServiceCollectionExtensions.AddAzureServiceBusTopic(services, "ChangedOfRocketLaunched");
+            global::Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxServiceCollectionExtensions.AddOutboxEvent<global::Sample.Host.LaunchContext, global::Sample.Contracts.Changed<global::Sample.Contracts.RocketLaunched>>(services, "Sample.Host.LaunchEvents", "ChangedOfRocketLaunched", static provider => global::Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.AzureServiceBusEventSender.Create(provider, "ChangedOfRocketLaunched"));
             return services;
         }
 

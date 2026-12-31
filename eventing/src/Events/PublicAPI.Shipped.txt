@@ -1,0 +1,109 @@
+#nullable enable
+const Rocket.Surgery.LaunchPad.Events.EventsInstrumentation.Name = "Rocket.Surgery.LaunchPad.Events" -> string!
+override Rocket.Surgery.LaunchPad.Events.EventDeprecation.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Events.EventDeprecation.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Events.EventDeprecation.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Events.EventListing.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Events.EventListing.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Events.EventListing.ToString() -> string!
+Rocket.Surgery.LaunchPad.Events.DocumentBuild
+Rocket.Surgery.LaunchPad.Events.EventDeprecation
+Rocket.Surgery.LaunchPad.Events.EventDeprecation.<Clone>$() -> Rocket.Surgery.LaunchPad.Events.EventDeprecation!
+Rocket.Surgery.LaunchPad.Events.EventDeprecation.Date.get -> string?
+Rocket.Surgery.LaunchPad.Events.EventDeprecation.Date.init -> void
+Rocket.Surgery.LaunchPad.Events.EventDeprecation.Equals(Rocket.Surgery.LaunchPad.Events.EventDeprecation? other) -> bool
+Rocket.Surgery.LaunchPad.Events.EventDeprecation.EventDeprecation() -> void
+Rocket.Surgery.LaunchPad.Events.EventDeprecation.Link.get -> string?
+Rocket.Surgery.LaunchPad.Events.EventDeprecation.Link.init -> void
+Rocket.Surgery.LaunchPad.Events.EventDeprecation.Message.get -> string?
+Rocket.Surgery.LaunchPad.Events.EventDeprecation.Message.init -> void
+Rocket.Surgery.LaunchPad.Events.EventDeprecation.Sunset.get -> string?
+Rocket.Surgery.LaunchPad.Events.EventDeprecation.Sunset.init -> void
+Rocket.Surgery.LaunchPad.Events.EventDirection
+Rocket.Surgery.LaunchPad.Events.EventDirection.Receive = 1 -> Rocket.Surgery.LaunchPad.Events.EventDirection
+Rocket.Surgery.LaunchPad.Events.EventDirection.Send = 0 -> Rocket.Surgery.LaunchPad.Events.EventDirection
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.AddressBindings.get -> string?
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.AddressBindings.init -> void
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.AddressBindingsFactory.get -> System.Func<System.IServiceProvider!, string!>?
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.AddressBindingsFactory.init -> void
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.AuthenticationSchemes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.AuthenticationSchemes.init -> void
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.Description.get -> string?
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.Description.init -> void
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.EventHostMetadata(string! name, System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Events.EventListing!>! events) -> void
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.Events.get -> System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Events.EventListing!>!
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.Name.get -> string!
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.Protocol.get -> string?
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.Protocol.init -> void
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.RequiredScopes.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>?
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.RequiredScopes.init -> void
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.Route.get -> string?
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.Route.init -> void
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.Server.get -> string?
+Rocket.Surgery.LaunchPad.Events.EventHostMetadata.Server.init -> void
+Rocket.Surgery.LaunchPad.Events.EventHostServiceCollectionExtensions
+Rocket.Surgery.LaunchPad.Events.EventListing
+Rocket.Surgery.LaunchPad.Events.EventListing.<Clone>$() -> Rocket.Surgery.LaunchPad.Events.EventListing!
+Rocket.Surgery.LaunchPad.Events.EventListing.Address.get -> string?
+Rocket.Surgery.LaunchPad.Events.EventListing.Address.init -> void
+Rocket.Surgery.LaunchPad.Events.EventListing.AddressBindings.get -> string?
+Rocket.Surgery.LaunchPad.Events.EventListing.AddressBindings.init -> void
+Rocket.Surgery.LaunchPad.Events.EventListing.Bindings.get -> string?
+Rocket.Surgery.LaunchPad.Events.EventListing.Bindings.init -> void
+Rocket.Surgery.LaunchPad.Events.EventListing.Deprecation.get -> Rocket.Surgery.LaunchPad.Events.EventDeprecation?
+Rocket.Surgery.LaunchPad.Events.EventListing.Deprecation.init -> void
+Rocket.Surgery.LaunchPad.Events.EventListing.Description.get -> string?
+Rocket.Surgery.LaunchPad.Events.EventListing.Description.init -> void
+Rocket.Surgery.LaunchPad.Events.EventListing.Direction.get -> Rocket.Surgery.LaunchPad.Events.EventDirection
+Rocket.Surgery.LaunchPad.Events.EventListing.Direction.init -> void
+Rocket.Surgery.LaunchPad.Events.EventListing.DocumentName.get -> string!
+Rocket.Surgery.LaunchPad.Events.EventListing.DocumentName.init -> void
+Rocket.Surgery.LaunchPad.Events.EventListing.Equals(Rocket.Surgery.LaunchPad.Events.EventListing? other) -> bool
+Rocket.Surgery.LaunchPad.Events.EventListing.EventListing() -> void
+Rocket.Surgery.LaunchPad.Events.EventListing.EventType.get -> System.Type!
+Rocket.Surgery.LaunchPad.Events.EventListing.EventType.init -> void
+Rocket.Surgery.LaunchPad.Events.EventListing.Headers.get -> string?
+Rocket.Surgery.LaunchPad.Events.EventListing.Headers.init -> void
+Rocket.Surgery.LaunchPad.Events.EventListing.MessageBindings.get -> string?
+Rocket.Surgery.LaunchPad.Events.EventListing.MessageBindings.init -> void
+Rocket.Surgery.LaunchPad.Events.EventListing.Name.get -> string!
+Rocket.Surgery.LaunchPad.Events.EventListing.Name.init -> void
+Rocket.Surgery.LaunchPad.Events.EventsInstrumentation
+Rocket.Surgery.LaunchPad.Events.IInboxCleaner
+Rocket.Surgery.LaunchPad.Events.IInboxCleaner.CleanAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.IInboxCleaner.Inbox.get -> string!
+Rocket.Surgery.LaunchPad.Events.IInboxCleaner.VerifyAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.InboxMessage
+Rocket.Surgery.LaunchPad.Events.InboxMessage.EventId.get -> string!
+Rocket.Surgery.LaunchPad.Events.InboxMessage.EventId.init -> void
+Rocket.Surgery.LaunchPad.Events.InboxMessage.EventName.get -> string!
+Rocket.Surgery.LaunchPad.Events.InboxMessage.EventName.init -> void
+Rocket.Surgery.LaunchPad.Events.InboxMessage.HandledAt.get -> System.DateTime
+Rocket.Surgery.LaunchPad.Events.InboxMessage.HandledAt.init -> void
+Rocket.Surgery.LaunchPad.Events.InboxMessage.InboxMessage() -> void
+Rocket.Surgery.LaunchPad.Events.InboxMessage.Key.get -> byte[]!
+Rocket.Surgery.LaunchPad.Events.InboxMessage.Key.init -> void
+Rocket.Surgery.LaunchPad.Events.InboxMessage.Source.get -> string?
+Rocket.Surgery.LaunchPad.Events.InboxMessage.Source.init -> void
+Rocket.Surgery.LaunchPad.Events.InboxMessage.Subscription.get -> string!
+Rocket.Surgery.LaunchPad.Events.InboxMessage.Subscription.init -> void
+Rocket.Surgery.LaunchPad.Events.InboxOptions
+Rocket.Surgery.LaunchPad.Events.InboxOptions.CleanInBackground.get -> bool
+Rocket.Surgery.LaunchPad.Events.InboxOptions.CleanInBackground.set -> void
+Rocket.Surgery.LaunchPad.Events.InboxOptions.CleaningInterval.get -> System.TimeSpan
+Rocket.Surgery.LaunchPad.Events.InboxOptions.CleaningInterval.set -> void
+Rocket.Surgery.LaunchPad.Events.InboxOptions.InboxOptions() -> void
+Rocket.Surgery.LaunchPad.Events.InboxOptions.IsolationLevel.get -> System.Data.IsolationLevel
+Rocket.Surgery.LaunchPad.Events.InboxOptions.IsolationLevel.set -> void
+Rocket.Surgery.LaunchPad.Events.InboxOptions.Retention.get -> System.TimeSpan
+Rocket.Surgery.LaunchPad.Events.InboxOptions.Retention.set -> void
+static Rocket.Surgery.LaunchPad.Events.DocumentBuild.IsRunning.get -> bool
+static Rocket.Surgery.LaunchPad.Events.EventDeprecation.operator !=(Rocket.Surgery.LaunchPad.Events.EventDeprecation? left, Rocket.Surgery.LaunchPad.Events.EventDeprecation? right) -> bool
+static Rocket.Surgery.LaunchPad.Events.EventDeprecation.operator ==(Rocket.Surgery.LaunchPad.Events.EventDeprecation? left, Rocket.Surgery.LaunchPad.Events.EventDeprecation? right) -> bool
+static Rocket.Surgery.LaunchPad.Events.EventHostServiceCollectionExtensions.AddEventHost(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Rocket.Surgery.LaunchPad.Events.EventHostMetadata! host) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rocket.Surgery.LaunchPad.Events.EventListing.operator !=(Rocket.Surgery.LaunchPad.Events.EventListing? left, Rocket.Surgery.LaunchPad.Events.EventListing? right) -> bool
+static Rocket.Surgery.LaunchPad.Events.EventListing.operator ==(Rocket.Surgery.LaunchPad.Events.EventListing? left, Rocket.Surgery.LaunchPad.Events.EventListing? right) -> bool
+static Rocket.Surgery.LaunchPad.Events.EventsInstrumentation.ActivitySource.get -> System.Diagnostics.ActivitySource!
+static Rocket.Surgery.LaunchPad.Events.EventsInstrumentation.Fail(System.Diagnostics.Activity? activity, System.Exception! exception) -> void
+static Rocket.Surgery.LaunchPad.Events.InboxMessage.Create(string! subscription, string! eventName, string? source, string! eventId, System.DateTimeOffset handledAt) -> Rocket.Surgery.LaunchPad.Events.InboxMessage!
