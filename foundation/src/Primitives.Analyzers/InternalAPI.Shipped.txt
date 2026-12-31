@@ -116,6 +116,7 @@ Rocket.Surgery.LaunchPad.Generation.LocationInfo.ToLocation() -> Microsoft.CodeA
 Rocket.Surgery.LaunchPad.Generation.SourceWriter
 Rocket.Surgery.LaunchPad.Generation.SourceWriter.Close(string! suffix = "") -> Rocket.Surgery.LaunchPad.Generation.SourceWriter!
 Rocket.Surgery.LaunchPad.Generation.SourceWriter.Indent() -> Rocket.Surgery.LaunchPad.Generation.SourceWriter!
+Rocket.Surgery.LaunchPad.Generation.SourceWriter.Indentation.get -> string!
 Rocket.Surgery.LaunchPad.Generation.SourceWriter.Initializer(System.Collections.Generic.IReadOnlyList<string!>! elements, string! suffix) -> Rocket.Surgery.LaunchPad.Generation.SourceWriter!
 Rocket.Surgery.LaunchPad.Generation.SourceWriter.Line(string! text = "") -> Rocket.Surgery.LaunchPad.Generation.SourceWriter!
 Rocket.Surgery.LaunchPad.Generation.SourceWriter.Open(string? header = null) -> Rocket.Surgery.LaunchPad.Generation.SourceWriter!

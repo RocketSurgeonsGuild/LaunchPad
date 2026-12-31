@@ -55,8 +55,8 @@ public sealed class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGener
 
         var excludedProperties = InheritFromMembers.Excluded(targetSymbol).Concat(InheritFromMembers.Excluded(propertyTrackingSymbol)).ToImmutableHashSet();
         var symbolMemberNames = symbol.MemberNames.ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
-        var targetSymbolInheritedMembers = InheritFromMembers.Settable(compilation, targetSymbol);
-        var propertyTrackingSymbolInheritedMembers = InheritFromMembers.Settable(compilation, propertyTrackingSymbol);
+        var targetSymbolInheritedMembers = InheritFromMembers.SettableProperties(compilation, targetSymbol);
+        var propertyTrackingSymbolInheritedMembers = InheritFromMembers.SettableProperties(compilation, propertyTrackingSymbol);
         var memberNamesSet = targetSymbol
                             .MemberNames
                             .Concat(targetSymbolInheritedMembers.Select(z => z.Name))

@@ -12,6 +12,9 @@ internal sealed class SourceWriter(string? endOfLine = null)
     private readonly string _endOfLine = endOfLine ?? new StringBuilder().AppendLine().ToString();
     private int _depth;
 
+    /// <summary>What a line starts with here, for text that has an indentation of its own (<see cref="Raw" />).</summary>
+    public string Indentation => new(' ', _depth * 4);
+
     /// <summary>Text with several lines, each at the current indentation, or an empty line.</summary>
     public SourceWriter Line(string text = "")
     {

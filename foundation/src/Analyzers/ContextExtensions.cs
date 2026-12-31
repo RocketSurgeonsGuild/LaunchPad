@@ -1,8 +1,5 @@
 using System.Globalization;
 using System.Text;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
-using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers;
 
@@ -96,41 +93,11 @@ internal static class Helpers
         return builder.ToString();
     }
 
-    /// <summary>The <see cref="CompilerGenerated" /> attribute list as text.</summary>
+    /// <summary>The attribute list of a generated type as text.</summary>
     internal static readonly string CompilerGeneratedText =
-        $"[System.CodeDom.Compiler.GeneratedCode(\"{AssemblyInfo.Project.AssemblyName}\", \"{AssemblyInfo.Attributes.FileVersion}\"), System.Runtime.CompilerServices.CompilerGenerated]";
+        $"[global::System.CodeDom.Compiler.GeneratedCode(\"{AssemblyInfo.Project.AssemblyName}\", \"{AssemblyInfo.Attributes.FileVersion}\"), global::System.Runtime.CompilerServices.CompilerGenerated]";
 
     /// <summary>The attribute list of a generated member as text.</summary>
     internal static readonly string CompilerAttributesText =
         $"[System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage, System.CodeDom.Compiler.GeneratedCode(\"{AssemblyInfo.Project.AssemblyName}\", \"{AssemblyInfo.Attributes.FileVersion}\"), System.Runtime.CompilerServices.CompilerGenerated]";
-
-    internal static AttributeListSyntax CompilerGenerated =
-        AttributeList(
-            SeparatedList(
-                [
-                    Attribute(ParseName("System.CodeDom.Compiler.GeneratedCode"))
-                       .WithArgumentList(
-                            AttributeArgumentList(
-                                SeparatedList(
-                                    [
-                                        AttributeArgument(
-                                            LiteralExpression(
-                                                SyntaxKind.StringLiteralExpression,
-                                                Literal(AssemblyInfo.Project.AssemblyName)
-                                            )
-                                        ),
-                                        AttributeArgument(
-                                            LiteralExpression(
-                                                SyntaxKind.StringLiteralExpression,
-                                                Literal(AssemblyInfo.Attributes.FileVersion)
-                                            )
-                                        ),
-                                    ]
-                                )
-                            )
-                        ),
-                    Attribute(ParseName("System.Runtime.CompilerServices.CompilerGenerated")),
-                ]
-            )
-        );
 }
