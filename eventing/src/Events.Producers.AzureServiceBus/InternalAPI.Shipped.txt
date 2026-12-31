@@ -1,0 +1,13 @@
+#nullable enable
+Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.AssemblyInfo
+Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.EventMessage
+Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.SendingConnection
+Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.SendingConnection.CreateSender(string! topic) -> Azure.Messaging.ServiceBus.ServiceBusSender!
+Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.SendingConnection.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.SendingConnection.MaxSendDuration.get -> System.TimeSpan
+Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.SendingConnection.SendingConnection(Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions!>! options, Microsoft.Extensions.Hosting.IHostEnvironment! environment) -> void
+Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.SendingConnection.SendTimeout.get -> System.TimeSpan
+Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.SendingConnection.Source.get -> string!
+static Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus.EventMessage.Create(Rocket.Surgery.LaunchPad.Events.OutgoingEvent! outgoing, string! source) -> Azure.Messaging.ServiceBus.ServiceBusMessage!
