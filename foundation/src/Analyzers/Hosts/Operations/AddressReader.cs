@@ -126,7 +126,7 @@ internal static class AddressReader
 
     private static string? RouteConstraint(ITypeSymbol type)
     {
-        var underlying = BindingReader.Element(type);
+        var underlying = TextValues.Element(type);
         var value = underlying.GetMembers("Value").OfType<IPropertySymbol>().FirstOrDefault(p => p is { IsStatic: false, DeclaredAccessibility: Accessibility.Public });
         var constraint = BuiltInConstraint(underlying);
         return constraint ?? ( value is { } && underlying.SpecialType == SpecialType.None ? BuiltInConstraint(value.Type) : null );
