@@ -7,8 +7,7 @@
         <ProjectReference Include="..\..\src\Spatial\Rocket.Surgery.LaunchPad.Spatial.csproj" />
     </ItemGroup>
     <ItemGroup>
-        <Compile Include="$(SharedTests)JointContext.cs" Link="Shared/JointContext.cs" />
-        <Compile Include="$(SharedTests)Destructuring.cs" Link="Shared/Destructuring.cs" />
+        <Compile Include="$(SharedTests)JointContext.cs;$(SharedTests)SerilogRendering.cs" LinkBase="Shared" />
         <Using Include="Rocket.Surgery.LaunchPad.Testing" />
     </ItemGroup>
 </Project>

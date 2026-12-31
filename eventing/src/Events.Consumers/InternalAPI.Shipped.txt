@@ -10,7 +10,7 @@ Rocket.Surgery.LaunchPad.Events.EventReceiver<TEvent, TRequest>
 Rocket.Surgery.LaunchPad.Events.EventReceiver<TEvent, TRequest>.EventReceiver(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, string! eventName, System.Text.Json.Serialization.Metadata.JsonTypeInfo<TEvent>! json, System.Func<TEvent, Rocket.Surgery.LaunchPad.Events.IncomingEvent!, TRequest!>! request) -> void
 Rocket.Surgery.LaunchPad.Events.EventReceiver<TEvent, TRequest>.ReceiveAsync(Rocket.Surgery.LaunchPad.Events.IncomingEvent! incoming, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Events.Outcome>
 Rocket.Surgery.LaunchPad.Events.InboxBackgroundService
-Rocket.Surgery.LaunchPad.Events.InboxBackgroundService.InboxBackgroundService(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Events.IInboxCleaner!>! cleaners, Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.Events.InboxOptions!>! options, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.Events.InboxBackgroundService!>! logger) -> void
+Rocket.Surgery.LaunchPad.Events.InboxBackgroundService.InboxBackgroundService(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Events.IInboxCleaner!>! cleaners, Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.Events.InboxOptions!>! options, System.TimeProvider! timeProvider, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.Events.InboxBackgroundService!>! logger) -> void
 Rocket.Surgery.LaunchPad.Events.InboxCleaner
 Rocket.Surgery.LaunchPad.Events.InboxCleaner.CleanAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.Events.InboxCleaner.Inbox.get -> string!

@@ -20,8 +20,8 @@ public class SpatialSerilogJointTests
     {
         var context = await JointContext.Create();
 
-        await Destructuring
-           .Render(configuration => Joint.Register(context, new ServiceCollection(), configuration), new Point(30, 10))
+        await SerilogRendering
+           .RenderDestructured(configuration => Joint.Register(context, new ServiceCollection(), configuration), new Point(30, 10))
            .Should().BeEqualTo("Value \"POINT (30 10)\"");
     }
 
@@ -31,9 +31,9 @@ public class SpatialSerilogJointTests
         var context = await JointContext.Create();
         var geometry = new Point(30, 10);
 
-        var withJoint = Destructuring.Render(configuration => Joint.Register(context, new ServiceCollection(), configuration), geometry);
-        var withExtension = Destructuring.Render(configuration => configuration.Destructure.NetTopologySuiteTypes(), geometry);
-        var withoutDestructuring = Destructuring.Render(_ => { }, geometry);
+        var withJoint = SerilogRendering.RenderDestructured(configuration => Joint.Register(context, new ServiceCollection(), configuration), geometry);
+        var withExtension = SerilogRendering.RenderDestructured(configuration => configuration.Destructure.NetTopologySuiteTypes(), geometry);
+        var withoutDestructuring = SerilogRendering.RenderDestructured(_ => { }, geometry);
 
         await withJoint.Should().BeEqualTo(withExtension);
         await withJoint.Should().NotBeEqualTo(withoutDestructuring);

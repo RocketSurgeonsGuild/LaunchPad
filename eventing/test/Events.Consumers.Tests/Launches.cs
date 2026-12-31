@@ -62,7 +62,7 @@ internal sealed class MemoryInbox(string subscription) : IEventInbox<OnLaunched.
     public async ValueTask<Outcome> HandleAsync(string eventId, string? source, Func<CancellationToken, ValueTask<Outcome>> handler, CancellationToken cancellationToken)
     {
         Asked.Enqueue(eventId);
-        return _handled.Add(Convert.ToHexString(InboxMessage.Create(subscription, nameof(Launched), source, eventId).Key)) ? await handler(cancellationToken) : new Done();
+        return _handled.Add(Convert.ToHexString(InboxMessage.Create(subscription, nameof(Launched), source, eventId, default).Key)) ? await handler(cancellationToken) : new Done();
     }
 }
 

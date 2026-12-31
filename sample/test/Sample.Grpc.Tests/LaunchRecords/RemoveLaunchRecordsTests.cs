@@ -1,16 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
-
 using Sample.Core;
 using Sample.Core.Domain;
 using Sample.Core.Models;
-using Sample.Grpc.Tests.Helpers;
 using Sample.Grpc.Tests.Validation;
-
+using Sample.Testing;
 using LR = Sample.Grpc.LaunchRecords;
 
 namespace Sample.Grpc.Tests.LaunchRecords;
 
-public class RemoveLaunchRecordsTests : WebAppFixtureTest
+public class RemoveLaunchRecordsTests : WebAppFixtureTest<Program>
 {
     private static readonly Faker Faker = new();
 

@@ -85,5 +85,37 @@ public class AssignedTests
     }
 
     [Test]
+    public async Task Should_Give_The_Same_Answer_For_Null_From_Both_Sides()
+    {
+        Assigned<string>? none = null;
+        var unset = Assigned<string>.Empty("fallback");
+        var set = new Assigned<string>("launch");
+        var setToNull = new Assigned<string>(null);
+
+        await ( none == unset ).Should().BeTrue();
+        await ( unset == none ).Should().BeTrue();
+        await ( none != unset ).Should().BeFalse();
+        await ( unset != none ).Should().BeFalse();
+        await ( none == set ).Should().BeFalse();
+        await ( set == none ).Should().BeFalse();
+        await ( none != set ).Should().BeTrue();
+        await ( set != none ).Should().BeTrue();
+        await ( none == setToNull ).Should().BeFalse();
+        await ( setToNull == none ).Should().BeFalse();
+        await ( none == null ).Should().BeTrue();
+        await ( none != null ).Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Should_Convert_Null_To_The_Default_Of_Its_Type()
+    {
+        string? text = (Assigned<string>?)null;
+        int number = (Assigned<int>?)null;
+
+        await text.Should().BeNull();
+        await number.Should().BeEqualTo(0);
+    }
+
+    [Test]
     public async Task Should_Not_Equal_Another_Type() => await new Assigned<int>(3).Equals((object)3).Should().BeFalse();
 }

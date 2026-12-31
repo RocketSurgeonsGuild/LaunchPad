@@ -118,6 +118,7 @@
     <Project Path="foundation/test/AspNetCore.Mvc.Tests/AspNetCore.Mvc.Tests.csproj" />
     <Project Path="foundation/test/AspNetCore.Tests.Library/AspNetCore.Tests.Library.csproj" />
     <Project Path="foundation/test/AspNetCore.Tests/AspNetCore.Tests.csproj" />
+    <Project Path="foundation/test/Builds.TestSupport/Builds.TestSupport.csproj" />
     <Project Path="foundation/test/Foundation.Tests/Foundation.Tests.csproj" />
     <Project Path="foundation/test/Generators.Authorization.Tests/Generators.Authorization.Tests.csproj" />
     <Project Path="foundation/test/Generators.Core.Tests/Generators.Core.Tests.csproj" />
@@ -244,6 +245,7 @@
     <Project Path="sample/test/Sample.Minimal.Tests/Sample.Minimal.Tests.csproj" />
     <Project Path="sample/test/Sample.Pages.Tests/Sample.Pages.Tests.csproj" />
     <Project Path="sample/test/Sample.Restful.Tests/Sample.Restful.Tests.csproj" />
+    <Project Path="sample/test/Sample.Testing/Sample.Testing.csproj" />
     <Project Path="sample/test/Sample.Worker.Tests/Sample.Worker.Tests.csproj" />
   </Folder>
   <Folder Name="/sdk/" />

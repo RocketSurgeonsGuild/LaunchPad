@@ -11,7 +11,7 @@
         <ProjectReference Include="..\..\src\Validation.HotChocolate\Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj" />
     </ItemGroup>
     <ItemGroup>
-        <Compile Include="$(SharedTests)JointContext.cs" Link="Shared/JointContext.cs" />
+        <Compile Include="$(SharedTests)JointContext.cs" LinkBase="Shared" />
         <Using Include="Rocket.Surgery.LaunchPad.Testing" />
     </ItemGroup>
     <ItemGroup>

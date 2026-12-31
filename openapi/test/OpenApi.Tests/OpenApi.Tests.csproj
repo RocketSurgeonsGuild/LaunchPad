@@ -33,4 +33,8 @@
         <!-- Its OpenApiSchema would hide the one of Microsoft.OpenApi in what LaunchPad.Primitives writes into the project. -->
         <Using Remove="Rocket.Surgery.LaunchPad.Tests" />
     </ItemGroup>
+    <ItemGroup>
+        <Compile Include="$(SharedTests)JointContext.cs" LinkBase="Shared" />
+        <Using Include="Rocket.Surgery.LaunchPad.Testing" />
+    </ItemGroup>
 </Project>

@@ -11,6 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
 using Rocket.Surgery.LaunchPad.Events.EntityFramework;
@@ -47,6 +48,23 @@ public class InboxTests(TestDatabase database) : OutboxTest(database)
         await rows.Select(row => $"{row.Subscription} {row.EventName} {row.Source} {row.EventId}").Should().BeEquivalentTo([$"{Control} Launched {Source} 1", $"{Control} Launched {Source} 2"]);
         await ( DateTime.UtcNow - rows[0].HandledAt ).Should().BeLessThan(TimeSpan.FromMinutes(1));
         await Logs.Of(LogLevel.Information).Single(message => message.Contains("handled before")).Should().BeEqualTo($"Launched (1 of {Source}) from {Control} was handled before, so this delivery is skipped");
+    }
+
+    [Test]
+    public async Task Should_Take_The_Times_Of_An_Event_From_The_Application()
+    {
+        var time = new FakeTimeProvider(new(2031, 4, 12, 6, 7, 0, TimeSpan.Zero));
+        using var host = Build(services => services.AddSingleton<TimeProvider>(time));
+        await Receive(host, "1", Launch("39A"));
+        await ( await host.WithContext(context => context.Set<InboxMessage>().Select(row => row.HandledAt).SingleAsync(Cancellation)) ).Should().BeEqualTo(time.GetUtcNow().UtcDateTime);
+
+        var cleaner = host.Services.GetServices<IInboxCleaner>().Single();
+        time.Advance(new InboxOptions().Retention);
+        await cleaner.CleanAsync(Cancellation);
+        await ( await Handled(host) ).Should().BeEqualTo(1);
+        time.Advance(TimeSpan.FromSeconds(1));
+        await cleaner.CleanAsync(Cancellation);
+        await ( await Handled(host) ).Should().BeEqualTo(0);
     }
 
     // The answers are no exceptions, so nothing but the inbox would roll them back.

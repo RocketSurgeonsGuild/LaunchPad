@@ -57,5 +57,5 @@ public class NetTopologySuiteDestructuringTests
 
     private static AttributesTable Attributes() => new() { { "label", "Pad 39A" }, { "crew", 7 }, { "thrust", 34.5 } };
 
-    private static string Logged(object value) => Destructuring.Render(static configuration => configuration.Destructure.NetTopologySuiteTypes(), value);
+    private static string Logged(object value) => SerilogRendering.RenderDestructured(static configuration => configuration.Destructure.NetTopologySuiteTypes(), value);
 }

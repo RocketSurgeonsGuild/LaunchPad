@@ -1,16 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
-
 using Sample.Core;
 using Sample.Core.Domain;
 using Sample.Core.Models;
-using Sample.Grpc.Tests.Helpers;
 using Sample.Grpc.Tests.Validation;
-
+using Sample.Testing;
 using R = Sample.Grpc.Rockets;
 
 namespace Sample.Grpc.Tests.Rockets;
 
-public class RemoveRocketsTests : WebAppFixtureTest
+public class RemoveRocketsTests : WebAppFixtureTest<Program>
 {
     private static readonly Faker Faker = new();
 

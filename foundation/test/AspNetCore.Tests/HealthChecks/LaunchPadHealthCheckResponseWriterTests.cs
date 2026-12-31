@@ -69,7 +69,7 @@ public class LaunchPadHealthCheckResponseWriterTests
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
         {
-            LaunchPadHealthCheckResponseWriter.Write(writer, report);
+            LaunchPadHealthCheckResponseWriter.Write(writer, report, includeExceptions: true);
         }
 
         return System.Text.Encoding.UTF8.GetString(stream.ToArray());

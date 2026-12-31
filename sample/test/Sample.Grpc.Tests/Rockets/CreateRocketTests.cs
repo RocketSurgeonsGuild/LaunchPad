@@ -1,13 +1,11 @@
 using Grpc.Core;
-
-using Sample.Grpc.Tests.Helpers;
 using Sample.Grpc.Tests.Validation;
-
+using Sample.Testing;
 using R = Sample.Grpc.Rockets;
 
 namespace Sample.Grpc.Tests.Rockets;
 
-public class CreateRocketTests : WebAppFixtureTest
+public class CreateRocketTests : WebAppFixtureTest<Program>
 {
     [Test]
     public async Task Should_Create_A_Rocket()

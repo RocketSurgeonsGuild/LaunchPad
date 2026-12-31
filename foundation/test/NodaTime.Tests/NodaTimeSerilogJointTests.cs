@@ -17,8 +17,8 @@ public class NodaTimeSerilogJointTests
     {
         var context = await JointContext.Create();
 
-        await Destructuring
-           .Render(configuration => Joint.Register(context, new ServiceCollection(), configuration), Instant.FromUtc(2022, 1, 1, 4, 4, 4))
+        await SerilogRendering
+           .RenderDestructured(configuration => Joint.Register(context, new ServiceCollection(), configuration), Instant.FromUtc(2022, 1, 1, 4, 4, 4))
            .Should().BeEqualTo("Value \"2022-01-01T04:04:04Z\"");
     }
 
@@ -28,9 +28,9 @@ public class NodaTimeSerilogJointTests
         var context = await JointContext.Create();
         var value = new Interval(Instant.FromUtc(2022, 1, 1, 4, 4, 4), Instant.FromUtc(2022, 1, 2, 4, 4, 4));
 
-        var withJoint = Destructuring.Render(configuration => Joint.Register(context, new ServiceCollection(), configuration), value);
-        var withExtension = Destructuring.Render(configuration => configuration.Destructure.NodaTimeTypes(), value);
-        var withoutDestructuring = Destructuring.Render(_ => { }, value);
+        var withJoint = SerilogRendering.RenderDestructured(configuration => Joint.Register(context, new ServiceCollection(), configuration), value);
+        var withExtension = SerilogRendering.RenderDestructured(configuration => configuration.Destructure.NodaTimeTypes(), value);
+        var withoutDestructuring = SerilogRendering.RenderDestructured(_ => { }, value);
 
         await withJoint.Should().BeEqualTo(withExtension);
         await withJoint.Should().NotBeEqualTo(withoutDestructuring);

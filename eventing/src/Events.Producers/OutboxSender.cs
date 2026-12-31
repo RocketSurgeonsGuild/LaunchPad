@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 using Microsoft.Extensions.Logging;
 
 namespace Rocket.Surgery.LaunchPad.Events;
@@ -17,6 +15,7 @@ internal sealed partial class OutboxSender(
     IServiceProvider services,
     IEnumerable<OutboxRegistration> registrations,
     OutboxOptions options,
+    TimeProvider timeProvider,
     ILogger<OutboxSender> logger
 ) : IOutboxSender, IDisposable
 {
@@ -28,7 +27,7 @@ internal sealed partial class OutboxSender(
     private readonly Dictionary<OutboxRoute, IEventSender> _senders = [];
     private readonly Dictionary<OutboxRoute, Delay> _delays = [];
     private readonly List<OutboxMessage> _sent = [];
-    private readonly HeldLease _lease = new(store, options.LeaseDuration);
+    private readonly HeldLease _lease = new(store, options.LeaseDuration, timeProvider);
     private bool _verified;
     private bool _sending;
     private bool _tooLate;
@@ -125,12 +124,12 @@ internal sealed partial class OutboxSender(
         // Sent earlier, when the database could not be told: they must not be read again.
         await DeleteSentAsync(cancellationToken).ConfigureAwait(false);
 
-        var now = Stopwatch.GetTimestamp();
-        var messages = await store.ReadAsync(options.BatchSize, [.. _delays.Where(delay => delay.Value.Until > now).Select(delay => delay.Key)], cancellationToken).ConfigureAwait(false);
+        var waiting = _delays.Where(delay => timeProvider.GetElapsedTime(delay.Value.Since) < delay.Value.Wait).Select(delay => delay.Key);
+        var messages = await store.ReadAsync(options.BatchSize, [.. waiting], cancellationToken).ConfigureAwait(false);
         foreach (var route in messages.GroupBy(message => new OutboxRoute(message.EventHost, message.EventName)))
         {
-            if (cancellationToken.IsCancellationRequested) break;
-            if (!await SendAsync(route.Key, [.. route]).ConfigureAwait(false)) return Standby;
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!await SendAsync(route.Key, [.. route], cancellationToken).ConfigureAwait(false)) return Standby;
         }
 
         return messages.Count >= options.BatchSize ? TimeSpan.Zero : options.PollingInterval;
@@ -148,8 +147,8 @@ internal sealed partial class OutboxSender(
     }
 
     // Returns whether this instance still has the lease for the events of another route. What is on its way when the application stops is waited
-    // for, for MaxSendDuration at most: a cancelled send may have arrived.
-    private async Task<bool> SendAsync(OutboxRoute route, OutboxMessage[] messages)
+    // for, for MaxSendDuration at most: a cancelled send may have arrived. No other is begun then.
+    private async Task<bool> SendAsync(OutboxRoute route, OutboxMessage[] messages, CancellationToken cancellationToken)
     {
         if (!_senders.TryGetValue(route, out var sender))
         {
@@ -161,7 +160,9 @@ internal sealed partial class OutboxSender(
         OutgoingEvent[] events = [.. messages.Select(Outgoing)];
         for (var next = 0; next < events.Length;)
         {
-            if (!await CanSendAsync(await _lease.RenewAsync(sender.MaxSendDuration, CancellationToken.None).ConfigureAwait(false)).ConfigureAwait(false)) return false;
+            if (!await CanSendAsync(await _lease.RenewAsync(sender.MaxSendDuration, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false)) return false;
+            // After the lease, as the database can take its time to answer.
+            cancellationToken.ThrowIfCancellationRequested();
             int sent;
             try
             {
@@ -202,7 +203,7 @@ internal sealed partial class OutboxSender(
     {
         var failures = _delays.TryGetValue(route, out var delay) ? delay.Failures + 1 : 1;
         var wait = options.RetryDelay(failures);
-        _delays[route] = new(failures, Stopwatch.GetTimestamp() + (long)( wait.TotalSeconds * Stopwatch.Frequency ));
+        _delays[route] = new(failures, timeProvider.GetTimestamp(), wait);
         return wait;
     }
 
@@ -242,5 +243,5 @@ internal sealed partial class OutboxSender(
     [LoggerMessage(LogLevel.Information, "The database didn't say whether this instance has the lease on the outbox of {Outbox}, and it could not be given up; if it has, another instance takes over when it ends")]
     private partial void LogReleaseInDoubt(Exception exception, string outbox);
 
-    private readonly record struct Delay(int Failures, long Until);
+    private readonly record struct Delay(int Failures, long Since, TimeSpan Wait);
 }
