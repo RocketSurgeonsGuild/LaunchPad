@@ -69,6 +69,50 @@ public partial class DocumentOutboxTests
         await logs.Of(LogLevel.Error).Single().Should().Contain($"({refused.EventId}) of");
     }
 
+    // Whatever keeps the outbox, LaunchPad lists what was refused, sends it again and deletes it in the end.
+    [Test]
+    public async Task Should_List_Resend_And_Delete_Refused_Events_In_Documents()
+    {
+        var (database, broker) = (new DocumentDatabase(), new Broker { Refuses = "large" });
+        await using var services = Services(database, broker);
+        var (sender, refused) = (services.GetRequiredService<IOutboxSender>(), services.GetRequiredService<IRefusedEvents>());
+        foreach (var pad in new[] { "large 1", "39A", "large 2" }) await Launch(services, pad, save: true);
+        await sender.SendAllAsync(Cancellation);
+
+        await refused.Outbox.Should().BeEqualTo("launches");
+        var listed = await refused.ListAsync(cancellationToken: Cancellation);
+        await listed.Select(message => message.RefusedReason).Should().BeEquivalentTo(["too large", "too large"]);
+
+        broker.Refuses = "large 2";
+        await ( await refused.ResendAllAsync(Cancellation) ).Should().BeEqualTo(2);
+        await sender.SendAllAsync(Cancellation);
+        await broker.Sent.Should().BeEquivalentTo(["""{"pad":"39A"}""", """{"pad":"large 1"}"""]);
+
+        database.Time.Advance(TimeSpan.FromDays(30));
+        await sender.SendAllAsync(Cancellation);
+        await database.Documents["large 2"].Outbox.Should().HaveSingleItem();
+        database.Time.Advance(TimeSpan.FromHours(1));
+        await sender.SendAllAsync(Cancellation);
+        await database.Documents["large 2"].Outbox.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Should_Report_An_Event_In_A_Document_That_Can_Not_Be_Sent()
+    {
+        var (database, logs) = (new DocumentDatabase(), new Warnings());
+        await using var services = Services(database, new Broker { IsAway = true }, options => options.ReportAttempts = 3, logs.AddTo);
+        await Launch(services, "39A", save: true);
+
+        for (var run = 0; run < 5; run++)
+        {
+            await services.GetRequiredService<IOutboxSender>().SendAllAsync(Cancellation);
+            database.Time.Advance(TimeSpan.FromMinutes(1));
+        }
+
+        await database.Documents["39A"].Outbox.Single().Attempts.Should().BeEqualTo(5);
+        await logs.Messages.Where(message => message.Contains("can't be sent: it failed 3 times", StringComparison.Ordinal)).Should().HaveSingleItem();
+    }
+
     // The first question to a database can take long, as it opens the connection. Nobody else has the lease, so the run has to send.
     [Test]
     public async Task Should_Send_When_The_Lease_Took_Long_To_Get()
@@ -91,10 +135,14 @@ public partial class DocumentOutboxTests
         await using var others = Services(database, fast);
         await Launch(services, "39A", save: true);
 
+        // The background service asks again every few seconds, and says it once.
+        for (var question = 0; question < 2; question++) await services.GetRequiredService<IOutboxSender>().SendBatchAsync(Cancellation);
+        await logs.Messages.Single().Should().Contain("OutboxOptions.LeaseDuration");
+        // A run of a timer says it each time, or it would look like one that had nothing to send.
         for (var run = 0; run < 2; run++) await services.GetRequiredService<IOutboxSender>().SendAllAsync(Cancellation);
+        await logs.Messages.Count(message => message.Contains("OutboxOptions.LeaseDuration", StringComparison.Ordinal)).Should().BeEqualTo(3);
 
         await slow.Sent.Should().BeEmpty();
-        await logs.Messages.Single().Should().Contain("OutboxOptions.LeaseDuration");
         await database.Holder.Should().BeNull();
 
         database.EveryLeaseTakes = TimeSpan.Zero;
@@ -271,9 +319,50 @@ public partial class DocumentOutboxTests
             return Task.CompletedTask;
         }
 
+        public Task FailAsync(OutboxMessage message, bool isReported, CancellationToken cancellationToken)
+        {
+            var document = Documents[( (DocumentMessage)message ).DocumentId];
+            document.Outbox[document.Outbox.FindIndex(other => IsSame(other, message))] = Read(document, message, null, message.Attempts + 1, isReported ? Now : message.ReportedAt);
+            return Task.CompletedTask;
+        }
+
+        public Task<IReadOnlyList<OutboxMessage>> ReadRefusedAsync(int count, OutboxMessage? after, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<OutboxMessage>>([.. Refused.SkipWhile(message => after is { } && message.RefusedAt <= after.RefusedAt).Take(count)]);
+
+        public Task<int> ResendRefusedAsync(string? eventId, CancellationToken cancellationToken)
+        {
+            DocumentMessage[] refused = [.. Refused.Where(message => eventId is null || message.EventId == eventId)];
+            foreach (var message in refused)
+            {
+                var document = Documents[message.DocumentId];
+                document.Outbox[document.Outbox.FindIndex(other => IsSame(other, message))] = new()
+                {
+                    EventId = message.EventId,
+                    EventHost = message.EventHost,
+                    EventName = message.EventName,
+                    Time = message.Time,
+                    Content = message.Content,
+                };
+            }
+
+            return Task.FromResult(refused.Length);
+        }
+
+        public Task<int> DeleteRefusedAsync(TimeSpan retention, int count, CancellationToken cancellationToken)
+        {
+            DocumentMessage[] old = [.. Refused.Where(message => message.RefusedAt < Now - retention).Take(count)];
+            foreach (var message in old) Documents[message.DocumentId].Outbox.RemoveAll(other => IsSame(other, message));
+            return Task.FromResult(old.Length);
+        }
+
+        private DateTime Now => Time.GetUtcNow().UtcDateTime;
+
+        private IEnumerable<DocumentMessage> Refused =>
+            Documents.Values.SelectMany(document => document.Outbox.Select(message => Read(document, message, null))).Where(message => message.RefusedAt is { }).OrderBy(message => message.RefusedAt);
+
         private static bool IsSame(OutboxMessage left, OutboxMessage right) => (left.EventId, left.EventHost) == (right.EventId, right.EventHost);
 
-        private static DocumentMessage Read(Document document, OutboxMessage message, string? refused) =>
+        private DocumentMessage Read(Document document, OutboxMessage message, string? refused, int? attempts = null, DateTime? reportedAt = null) =>
             new()
             {
                 DocumentId = document.Id,
@@ -282,7 +371,9 @@ public partial class DocumentOutboxTests
                 EventName = message.EventName,
                 Time = message.Time,
                 Content = message.Content,
-                RefusedAt = refused is null ? message.RefusedAt : DateTime.UtcNow,
+                Attempts = attempts ?? message.Attempts,
+                ReportedAt = reportedAt ?? message.ReportedAt,
+                RefusedAt = refused is null ? message.RefusedAt : Now,
                 RefusedReason = refused ?? message.RefusedReason,
             };
     }
@@ -322,12 +413,15 @@ public partial class DocumentOutboxTests
     {
         public ConcurrentQueue<string> Sent { get; } = [];
 
-        public string? Refuses { get; init; }
+        public string? Refuses { get; set; }
+
+        public bool IsAway { get; init; }
 
         public TimeSpan MaxSendDuration => TimeSpan.FromMilliseconds(500);
 
         public ValueTask<int> SendAsync(IReadOnlyList<OutgoingEvent> events, CancellationToken cancellationToken)
         {
+            if (IsAway) throw new TimeoutException("the broker is away");
             foreach (var json in events.Select(e => Encoding.UTF8.GetString(e.Content.Span)))
             {
                 if (Refuses is { } refused && json.Contains(refused, StringComparison.Ordinal)) throw new EventRefusedException("too large");
