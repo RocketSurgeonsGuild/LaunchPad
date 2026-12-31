@@ -15,8 +15,7 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
         // LoggerTest disposes these when the test ends, which unloads the collectible context.
         Disposables.Add(AssemblyLoadContext);
 
-        Builder = GeneratorTestContextBuilder
-                 .Create()
+        Builder = GeneratorTestCompilation.Builder
                  .WithLogger(Logger)
                  .WithAssemblyLoadContext(AssemblyLoadContext)
                  .AddReferences(
@@ -37,8 +36,7 @@ public abstract class GeneratorTest() : LoggerTest<TestRecord>(TestRecord.Create
         string source,
         CancellationToken cancellationToken
     ) =>
-        GeneratorTestContextBuilder
-           .Create()
+        GeneratorTestCompilation.Builder
            .WithLogger(Logger)
            .WithAssemblyLoadContext(AssemblyLoadContext)
            .WithProjectName(projectName)

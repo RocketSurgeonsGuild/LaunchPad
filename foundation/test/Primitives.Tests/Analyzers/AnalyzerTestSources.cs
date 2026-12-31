@@ -52,8 +52,7 @@ internal static class AnalyzerTestSources
     /// </summary>
     public static GeneratorTestContextBuilder Builder<TAnalyzer>(string source)
         where TAnalyzer : DiagnosticAnalyzer, new() =>
-        GeneratorTestContextBuilder
-           .Create()
+        GeneratorTestCompilation.Builder
            .WithLanguageVersion(LanguageVersion.Preview)
            .WithDocumentationMode(DocumentationMode.Diagnose)
            .AddReferences(typeof(Rocket.Surgery.LaunchPad.Primitives.IDomainPrimitive<>).Assembly)
@@ -322,8 +321,7 @@ internal static class AnalyzerTestSources
     /// </summary>
     public static async Task<GeneratorTestResults> CompileWithGenerator(string projectName, string source)
     {
-        var results = await GeneratorTestContextBuilder
-                           .Create()
+        var results = await GeneratorTestCompilation.Builder
                            .WithProjectName(projectName)
                            .WithLanguageVersion(LanguageVersion.Preview)
                            .AddReferences(typeof(Rocket.Surgery.LaunchPad.Primitives.IDomainPrimitive<>).Assembly)
@@ -342,8 +340,7 @@ internal static class AnalyzerTestSources
     /// </summary>
     public static Task<GeneratorTestResults> AnalyzeWithGenerator<TAnalyzer>(string source)
         where TAnalyzer : DiagnosticAnalyzer, new() =>
-        GeneratorTestContextBuilder
-           .Create()
+        GeneratorTestCompilation.Builder
            .WithLanguageVersion(LanguageVersion.Preview)
            .WithDocumentationMode(DocumentationMode.Diagnose)
            .AddReferences(typeof(Rocket.Surgery.LaunchPad.Primitives.IDomainPrimitive<>).Assembly)
