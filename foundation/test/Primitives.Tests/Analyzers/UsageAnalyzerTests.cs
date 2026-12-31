@@ -1,4 +1,3 @@
-using Rocket.Surgery.Extensions.Testing.SourceGenerators;
 using Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers;
 using Rocket.Surgery.LaunchPad.Primitives.Analyzers.CodeFixes;
 
@@ -116,8 +115,7 @@ public class UninitializedStructTests
     [Test]
     public async Task Should_Report_A_Domain_Primitive_Of_A_Referenced_Assembly()
     {
-        var contracts = await GeneratorTestContextBuilder
-                             .Create()
+        var contracts = await GeneratorTestCompilation.Builder
                              .WithProjectName("Contracts")
                              .WithLanguageVersion(Microsoft.CodeAnalysis.CSharp.LanguageVersion.Preview)
                              .AddReferences(typeof(Rocket.Surgery.LaunchPad.Primitives.IDomainPrimitive<>).Assembly)
@@ -154,8 +152,7 @@ public class UninitializedStructTests
     [Test]
     public async Task Should_Ignore_A_Project_That_Does_Not_Reference_Primitives()
     {
-        var result = await GeneratorTestContextBuilder
-                          .Create()
+        var result = await GeneratorTestCompilation.Builder
                           .WithLanguageVersion(Microsoft.CodeAnalysis.CSharp.LanguageVersion.Preview)
                           .AddSource("PrimitiveAttributes.g.cs", Attributes)
                           .AddSource("EmbeddedAttribute.g.cs", EmbeddedAttribute)
