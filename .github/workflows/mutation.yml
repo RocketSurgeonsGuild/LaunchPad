@@ -1,0 +1,61 @@
+name: mutation
+
+# Changes the code of the parts where a mistake is expensive in small ways and reports each change that no test notices
+# (`mise run test:mutation`). It only reports: a low score fails nothing, and it is no check of a pull request.
+
+on:
+    schedule:
+        - cron: 0 5 * * *
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: mutation-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    mutation:
+        name: ${{ matrix.part }}
+        runs-on: ubuntu-latest
+        # A fork has no use for it every night.
+        if: github.event_name != 'schedule' || github.repository == 'RocketSurgeonsGuild/LaunchPad'
+        # Each run of a part has a limit of its own (MutationTests.Limit), after which the summary still says what the others found.
+        timeout-minutes: 345
+        strategy:
+            # A part that fails or takes too long says nothing about the others.
+            fail-fast: false
+            matrix:
+                # The parts of build/MutationTests.cs (MutationTestTests compares them).
+                part: [outbox, inbox, event-stores, authorization, validation, idempotency]
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v7
+              with:
+                  fetch-depth: '0'
+            - name: 🛠️ Setup mise
+              uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+              env:
+                  # One install at a time, as in build.yml.
+                  MISE_JOBS: '1'
+              with:
+                  install: true
+                  # The tests need none of the other tools.
+                  install_args: dotnet dotnet:dotnet-stryker
+                  cache: true
+                  # Restore only, from the key build.yml saves on main: build.yml is the single cache writer.
+                  cache_key: mise-{{platform}}-{{cache_period}}
+                  cache_max_age_days: 7
+                  cache_save: false
+                  experimental: true
+                  github_token: ${{ secrets.GITHUB_TOKEN }}
+            - name: 🧬 Run the mutation tests
+              # Not with `mise run`, which installs the other tools first.
+              run: dotnet run build/mutation-tests.cs -- ${{ matrix.part }}
+            - name: 🏺 Publish the report
+              if: always()
+              uses: actions/upload-artifact@v7
+              with:
+                  name: mutation-${{ matrix.part }}
+                  path: artifacts/mutation/

@@ -15,12 +15,15 @@
       "hotchocolate\\src\\HotChocolate\\Rocket.Surgery.LaunchPad.HotChocolate.csproj",
       "hotchocolate\\src\\NodaTime.HotChocolate\\Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.csproj",
       "hotchocolate\\src\\NodaTime.StrawberryShake\\Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.csproj",
-      "hotchocolate\\src\\StrawberryShake.Spatial\\Rocket.Surgery.LaunchPad.StrawberryShake.Spatial.csproj",
+      "hotchocolate\\src\\Spatial.StrawberryShake\\Rocket.Surgery.LaunchPad.Spatial.StrawberryShake.csproj",
       "hotchocolate\\src\\StrawberryShake\\Rocket.Surgery.LaunchPad.StrawberryShake.csproj",
       "hotchocolate\\src\\Validation.HotChocolate\\Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj",
       "hotchocolate\\test\\Authorization.HotChocolate.Tests\\Authorization.HotChocolate.Tests.csproj",
-      "hotchocolate\\test\\Graphql.Tests\\Graphql.Tests.csproj",
-      "hotchocolate\\test\\NodaTime.Graphql.Tests\\NodaTime.Graphql.Tests.csproj",
+      "hotchocolate\\test\\HotChocolate.Tests\\HotChocolate.Tests.csproj",
+      "hotchocolate\\test\\NodaTime.HotChocolate.Tests\\NodaTime.HotChocolate.Tests.csproj",
+      "hotchocolate\\test\\NodaTime.StrawberryShake.Tests\\NodaTime.StrawberryShake.Tests.csproj",
+      "hotchocolate\\test\\Spatial.StrawberryShake.Tests\\Spatial.StrawberryShake.Tests.csproj",
+      "hotchocolate\\test\\StrawberryShake.Tests\\StrawberryShake.Tests.csproj",
       "hotchocolate\\test\\Validation.HotChocolate.Tests\\Validation.HotChocolate.Tests.csproj"
     ]
   }

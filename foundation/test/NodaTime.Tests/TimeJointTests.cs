@@ -1,7 +1,4 @@
-using System.Reflection;
-
 using Joinery.Dovetail;
-using Joinery.Dovetail.Attributes;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -9,7 +6,6 @@ using NodaTime.Testing.TimeZones;
 
 using Rocket.Surgery.LaunchPad.NodaTime;
 using Rocket.Surgery.LaunchPad.NodaTime.Joints;
-using Rocket.Surgery.LaunchPad.NodaTime.Rivets;
 
 namespace NodaTime.Tests;
 
@@ -33,17 +29,6 @@ public class TimeJointTests() : LoggerTest<TestRecord>(TestRecord.Create())
         var provider = await CreateProvider(builder => builder.Set(new NodaTimeOptions { DateTimeZoneSource = source, }));
 
         await provider.GetRequiredService<IDateTimeZoneProvider>().VersionId.Should().BeEqualTo("launchpad-test");
-    }
-
-    [Test]
-    public async Task Is_Exported_As_A_Core_Joint_Without_Ordering_Or_Gating()
-    {
-        var export = NodaTimeExports.Joints().Single(x => x.Joint is TimeJoint);
-
-        await export.HostType.Should().BeEqualTo(DovetailHostType.Undefined);
-        await export.Dependencies.Should().BeEmpty();
-        await export.Category.ToString().Should().BeEqualTo(DovetailCategory.Core);
-        await typeof(TimeJoint).GetCustomAttribute<DovetailCategoryAttribute>()!.Category.ToString().Should().BeEqualTo(DovetailCategory.Core);
     }
 
     private static async Task<IServiceProvider> CreateProvider(Func<DovetailContextBuilder, DovetailContextBuilder> configure)

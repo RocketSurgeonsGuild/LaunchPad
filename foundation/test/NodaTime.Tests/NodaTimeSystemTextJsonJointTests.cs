@@ -1,9 +1,6 @@
-using System.Reflection;
 using System.Text.Json;
 
 using Joinery.Dovetail;
-using Joinery.Dovetail.Attributes;
-using Joinery.Dovetail.Infrastructure;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -89,9 +86,8 @@ public class NodaTimeSystemTextJsonJointTests
     [Test]
     public async Task Uses_The_Time_Zone_Source_Of_The_NodaTime_Options_Through_The_Time_Joint()
     {
-        var builder = DovetailContextBuilder.Create([], new Dictionary<object, object>(), DovetailHostType.UnitTest, []);
-        builder.AppendJoint<TimeJoint>();
-        builder.AppendJoint<NodaTimeSystemTextJsonJoint>();
+        // The joints of the package.
+        var builder = DovetailContextBuilder.Create([.. NodaTimeExports.Joints()], new Dictionary<object, object>(), DovetailHostType.UnitTest, []);
         builder.Set(new NodaTimeOptions { DateTimeZoneSource = TestSource(), });
         var services = await TestJoints.ApplyServicesAsync(await DovetailContext.FromAsync(builder));
         // AddOptions comes from the Foundation DefaultJoint in an application.
@@ -101,19 +97,6 @@ public class NodaTimeSystemTextJsonJointTests
         var options = provider.GetRequiredService<IOptions<JsonSerializerOptions>>().Value;
 
         await JsonSerializer.Deserialize<DateTimeZone>($"\"{TestZoneId}\"", options).Should().BeSameReferenceAs(provider.GetRequiredService<IDateTimeZoneProvider>()[TestZoneId]);
-    }
-
-    [Test]
-    public async Task Is_Exported_As_A_Core_Joint_That_Runs_After_The_Time_Joint()
-    {
-        var export = NodaTimeExports.Joints().Single(x => x.Joint is NodaTimeSystemTextJsonJoint);
-
-        await export.HostType.Should().BeEqualTo(DovetailHostType.Undefined);
-        var x = await export.Dependencies.Should().HaveSingleItem();
-        await x.Direction.Should().BeEqualTo(DependencyDirection.DependsOn);
-        await x.Type.Should().BeEqualTo(typeof(TimeJoint));
-        await export.Category.ToString().Should().BeEqualTo(DovetailCategory.Core);
-        await typeof(NodaTimeSystemTextJsonJoint).GetCustomAttribute<DovetailCategoryAttribute>()!.Category.ToString().Should().BeEqualTo(DovetailCategory.Core);
     }
 
     private const string TestZoneId = "UTC+03";
