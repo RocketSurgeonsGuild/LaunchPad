@@ -6,6 +6,10 @@ override Rocket.Surgery.LaunchPad.Events.InboxName.ToString() -> string!
 Rocket.Surgery.LaunchPad.Events.Consumers.AssemblyInfo
 Rocket.Surgery.LaunchPad.Events.Consumers.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.Events.Consumers.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.Events.Deliveries
+Rocket.Surgery.LaunchPad.Events.Deliveries.Delivered.get -> Rocket.Surgery.LaunchPad.Foundation.IDeliveredRequest?
+Rocket.Surgery.LaunchPad.Events.Deliveries.Delivered.set -> void
+Rocket.Surgery.LaunchPad.Events.Deliveries.Deliveries() -> void
 Rocket.Surgery.LaunchPad.Events.EventReceiver<TEvent, TRequest>
 Rocket.Surgery.LaunchPad.Events.EventReceiver<TEvent, TRequest>.EventReceiver(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, string! eventName, System.Text.Json.Serialization.Metadata.JsonTypeInfo<TEvent>! json, System.Func<TEvent, Rocket.Surgery.LaunchPad.Events.IncomingEvent!, TRequest!>! request, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.Events.IEventReceiver!>! logger) -> void
 Rocket.Surgery.LaunchPad.Events.EventReceiver<TEvent, TRequest>.ReceiveAsync(Rocket.Surgery.LaunchPad.Events.IncomingEvent! incoming, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Events.Outcome>

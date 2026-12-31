@@ -345,7 +345,7 @@ public static partial class OnRocketLaunched
 | `Done`                | The inbox records it with the handler's changes, and it leaves the subscription.                                                 |
 | `Retry`               | Everything the handler saved is rolled back, and it is delivered again after the delay, or after a growing one if you name none. |
 | `Reject`              | Everything is rolled back, and it goes to the subscription's dead-letter queue with the reason.                                  |
-| nothing, as it throws | The same as `Retry`, and the exception is logged.                                                                                |
+| nothing, as it throws | The same as `Retry`, and the exception is logged. One that says a caller was refused is the same as `Reject`.                    |
 
 A subscription allows ten deliveries by default. After the last one Service Bus moves the event to the dead-letter queue itself, so an event is never
 dropped without a trace. [Retries](../../concepts/events/#retries) has the delays and what waiting costs.
@@ -613,6 +613,32 @@ The dashboard shows the spans that send and process under names of its own: `MSG
 it; the `id` of an event there is `messaging.message.id` on the spans. An application without Joints
 [adds the activity source](../../concepts/events/#tracing) and [the meter](../../concepts/events/#metrics-and-health) itself.
 
+## Test a handler
+
+A test needs no broker. `EventReceiver` hands an event to its handler as a delivery does: it reads the JSON, opens a service scope, and the validation, the
+inbox and the handler run:
+
+```csharp
+var receiver = EventReceiver.Create<RocketLaunched, OnRocketLaunched.Message>(
+    app.Services,
+    "rocket.launched",
+    (launched, incoming) => new(launched) { Id = incoming.Id, Subscription = "tracking" }
+);
+
+var outcome = await receiver.ReceiveAsync(
+    new() { Id = "1", Name = "rocket.launched", Content = JsonSerializer.SerializeToUtf8Bytes(launched, TrackingJsonContext.Default.RocketLaunched) },
+    cancellationToken
+);
+```
+
+- **The outcome is what the broker would be told**: `Done`, `Retry` or `Reject` with its reason. An exception of the handler is thrown, and a broker would
+  deliver the event again. One that says a caller was refused is a `Reject`.
+- **The same `Id` twice is a repeat**, so the inbox lets the handler run once. Give each event of a test its own.
+- **Give it events of your own only.** The handler runs as the [service its request names](../../concepts/events/#who-a-handler-is), so never call it with what a
+  user sent.
+- **Don't send the request yourself.** It would skip reading the event and the scope of its own, and an application with
+  [access rules](../../concepts/authorization/) refuses a received event that wasn't delivered.
+
 ## What is promised, and what isn't
 
 **The outbox** promises that an event is sent if its changes are committed, and never if they aren't.
@@ -659,6 +685,6 @@ The services are deployed one at a time, and events wait in outboxes, subscripti
   [Receiving in Azure Functions](../../concepts/events/#receiving-in-azure-functions) first: one setting there keeps events out of the dead-letter queue.
 - **Native AOT.** Event hosts over server-sent events and SignalR, and the AsyncAPI documents, work. The outbox and the inbox don't, as Entity Framework Core doesn't, so neither do the two
   services of this guide. A service that only receives does with `Inbox = false` on its event host; its handlers then have to be safe to run twice.
-- **Authorization.** Who may connect to an event host is said with its own [settings](../../concepts/events/#who-receives-an-event). The package
-  [`Rocket.Surgery.LaunchPad.Authorization`](../../concepts/authorization/) doesn't cover received events yet: an application that references it refuses all of them
-  ([#3583](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3583)).
+- **Authorization.** Who may connect to an event host is said with its own [settings](../../concepts/events/#who-receives-an-event), or with the access rules of
+  [`Rocket.Surgery.LaunchPad.Authorization`](../../concepts/authorization/#event-hosts). With that package the handler of a received event
+  [names the service it works as](../../concepts/events/#who-a-handler-is).

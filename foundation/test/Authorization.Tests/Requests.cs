@@ -393,6 +393,32 @@ public static partial class OnPaymentSettled
     }
 }
 
+/// <summary>A received event whose handler works as a service, and sends a request that needs one of its scopes and one that needs another.</summary>
+public static partial class OnLaunchScrubbed
+{
+    [RunAsServiceIdentity("scrubber", "rockets:read")]
+    public sealed record Message(bool Writes, bool InNewScope = false) : IRequest<string>, IDeliveredRequest;
+
+    private static async ValueTask<string> Handle(Message message, ISender sender, IServiceScopeFactory scopes, CancellationToken cancellationToken)
+    {
+        await using var other = message.InNewScope ? scopes.CreateAsyncScope() : default(AsyncServiceScope?);
+        var answer = await ( other?.ServiceProvider.GetRequiredService<ISender>() ?? sender ).Send<Result>(message.Writes ? new NeedsScope.Request() : new NeedsReading.Request(), cancellationToken);
+        return $"{Callers.HandedOn()}: {answer.Value!.GetType().Name}";
+    }
+}
+
+public static partial class NeedsReading
+{
+    [RequireScope("rockets:read")]
+    public sealed record Request : IRequest<Result>;
+
+    private static Result Handle(Request request, Handled handled)
+    {
+        handled.Add();
+        return new Launch(Callers.HandedOn());
+    }
+}
+
 /// <summary>Sends an open request, in its own service scope or in one it opens, and says whom each handler was handed.</summary>
 public static partial class SendsOpenRequest
 {
