@@ -492,6 +492,43 @@ public class OutboxSenderTests
         await second.Sent.Should().BeEquivalentTo(["2"]);
     }
 
+    // The lease ends by itself, so the events that were sent count as sent.
+    [Test]
+    public async Task Should_Not_Fail_When_It_Could_Not_Give_Up_The_Lease()
+    {
+        var (outbox, broker, logs) = (new MemoryOutbox(), new MemoryBroker(), new MemoryLogs());
+        outbox.Before = (question, _) => question == nameof(IOutboxStore.ReleaseLeaseAsync) ? throw new TimeoutException("the database is away") : Task.CompletedTask;
+        outbox.Add("Launched", "1");
+        using var host = OutboxHost.Build(outbox, broker, logs);
+
+        await host.Sender().SendAllAsync(Cancellation);
+
+        await broker.Sent.Should().BeEquivalentTo(["1"]);
+        await outbox.Messages.Should().BeEmpty();
+        await logs.Of(LogLevel.Warning).Single().Should().Contain("could not be given up");
+    }
+
+    // It most likely never had the lease, so that is no warning, and what the caller learns is why it couldn't send.
+    [Test]
+    public async Task Should_Say_Why_It_Could_Not_Send_When_The_Lease_Is_In_Doubt()
+    {
+        var (outbox, broker, logs) = (new MemoryOutbox(), new MemoryBroker(), new MemoryLogs());
+        outbox.Before = (question, _) => question switch
+        {
+            nameof(IOutboxStore.TakeLeaseAsync) => throw new TimeoutException("no answer"),
+            nameof(IOutboxStore.ReleaseLeaseAsync) => throw new InvalidOperationException("the database is away"),
+            _ => Task.CompletedTask,
+        };
+        outbox.Add("Launched", "1");
+        using var host = OutboxHost.Build(outbox, broker, logs);
+
+        await Assert.That(() => host.Sender().SendAllAsync(Cancellation)).Throws<TimeoutException>();
+
+        await broker.Sent.Should().BeEmpty();
+        await logs.Of(LogLevel.Warning).Should().BeEmpty();
+        await logs.Of(LogLevel.Information).Count(message => message.Contains("could not be given up", StringComparison.Ordinal)).Should().BeEqualTo(1);
+    }
+
     // The transport's own timeouts have to fit, or another instance sends while this one still does. The settings are checked when the
     // application starts, not when a timer first runs.
     [Test]
