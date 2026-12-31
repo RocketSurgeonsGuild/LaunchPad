@@ -32,7 +32,7 @@ public sealed class FakeServiceBus : IDisposable
 
     public FakeServiceBus()
     {
-        var connections = new Connections();
+        var connections = new Connections(this);
         _port = connections.Port;
         _host = new(new Address("127.0.0.1", _port, scheme: Scheme));
         _host.CustomTransports.Add(Scheme, connections);
@@ -73,6 +73,9 @@ public sealed class FakeServiceBus : IDisposable
     /// <summary>Whether a transfer is never answered.</summary>
     public bool Hang { get; set; }
 
+    /// <summary>How long a write goes on after the client has what was written, as on a machine that is busy.</summary>
+    public TimeSpan WriteLasts { get; set; }
+
     /// <summary>Raised for every message that is taken.</summary>
     public event Action<Received>? Taken;
 
@@ -89,7 +92,16 @@ public sealed class FakeServiceBus : IDisposable
     public async Task<Settled> Settlement()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-        return await _settled.Reader.ReadAsync(timeout.Token);
+        try
+        {
+            return await _settled.Reader.ReadAsync(timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            throw new TimeoutException(
+                $"No message was settled for 30 seconds. Settled before: {List(AllSettled.Select(settled => $"{settled.MessageId} {settled.Outcome} {settled.DeliveryCount}"))}. {string.Join(" ", _subscriptions.Values.Select(subscription => subscription.Left))}"
+            );
+        }
     }
 
     public void Dispose()
@@ -100,6 +112,8 @@ public sealed class FakeServiceBus : IDisposable
 
     /// <summary>What a client connects to a port of this machine with.</summary>
     public static string ConnectionStringFor(int port) => $"Endpoint=sb://127.0.0.1:{port};SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;";
+
+    private static string List(IEnumerable<string> of) => string.Join(", ", of) is { Length: > 0 } list ? list : "none";
 
     // An HttpListener can't be given port 0. Another program can take the port that was free a moment ago, and then this one takes the next.
     private static (HttpListener Listener, int Port) StartHttp()
@@ -202,11 +216,13 @@ public sealed class FakeServiceBus : IDisposable
     /// </summary>
     private sealed class Connections : TransportProvider
     {
+        private readonly FakeServiceBus _owner;
         private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
         private volatile bool _closed;
 
-        public Connections()
+        public Connections(FakeServiceBus owner)
         {
+            _owner = owner;
             AddressSchemes = [Scheme];
             _listener.Start();
         }
@@ -219,7 +235,7 @@ public sealed class FakeServiceBus : IDisposable
             {
                 var socket = await _listener.AcceptSocketAsync();
                 socket.NoDelay = true;
-                return new Transport(new(socket, ownsSocket: true));
+                return new Transport(_owner, new(socket, ownsSocket: true));
             }
             // The host asks for the next connection whatever happened to the last, and goes on asking once it is closed.
             catch when (_closed)
@@ -236,7 +252,7 @@ public sealed class FakeServiceBus : IDisposable
         }
     }
 
-    private sealed class Transport(NetworkStream stream) : IAsyncTransport
+    private sealed class Transport(FakeServiceBus owner, NetworkStream stream) : IAsyncTransport
     {
         public void SetConnection(Connection connection) { }
 
@@ -245,13 +261,33 @@ public sealed class FakeServiceBus : IDisposable
         public async Task SendAsync(IList<ByteBuffer> bufferList, int listSize)
         {
             foreach (var buffer in bufferList) await stream.WriteAsync(buffer.Buffer.AsMemory(buffer.Offset, buffer.Length));
+            // Not a delay: AMQPNetLite doesn't wait for this method, only for the thread that calls it.
+            if (owner.WriteLasts > TimeSpan.Zero) Thread.Sleep(owner.WriteLasts);
         }
 
         public int Receive(byte[] buffer, int offset, int count) => stream.Read(buffer, offset, count);
 
-        public async Task<int> ReceiveAsync(byte[] buffer, int offset, int count) => await stream.ReadAsync(buffer.AsMemory(offset, count));
+        // All that is asked for, so that a frame comes whole: AMQPNetLite reads its size, and then the rest of it.
+        public async Task<int> ReceiveAsync(byte[] buffer, int offset, int count)
+        {
+            var read = await stream.ReadAtLeastAsync(buffer.AsMemory(offset, count), count, throwOnEndOfStream: false);
+            LimitWindow(buffer.AsSpan(offset, read));
+            return read;
+        }
 
         public void Close() => stream.Dispose();
+
+        // The Azure client says in each flow that its session takes any number of transfers (an incoming-window of uint.MaxValue). AMQPNetLite
+        // adds the ID of the next transfer the client expects, takes off that of the next one it sends itself, and counts a transfer as sent
+        // only after it was written. When the client's answer to a transfer is read before that, the sum is one more than a uint holds: a
+        // window of 0, with which the session writes no other delivery until the next flow, and a client that waits for messages sends none.
+        // Half as many is still more than there ever are. The fields are those of a flow in the AMQP specification, 2.7.4.
+        private static void LimitWindow(Span<byte> frame)
+        {
+            if (frame is not [2, 0, _, _, 0, 0x53, 0x13, 0xc0, _, _, var nextIncomingId, ..]) return;
+            var window = frame[( 10 + nextIncomingId switch { 0x70 => 5, 0x52 => 2, _ => 1 } )..];
+            if (window is [0x70, 0xff, 0xff, 0xff, 0xff, ..]) window[1] = 0x7f;
+        }
     }
 
     private sealed class Topics(FakeServiceBus owner) : ILinkProcessor
@@ -313,7 +349,11 @@ public sealed class FakeServiceBus : IDisposable
     private sealed class Subscription(FakeServiceBus owner, string path) : IMessageSource
     {
         private readonly Channel<Pending> _pending = Channel.CreateUnbounded<Pending>();
+        private readonly ConcurrentDictionary<ReceiveContext, string> _sent = [];
         private long _sequence;
+
+        /// <summary>What isn't settled, for a test that waits for it.</summary>
+        public string Left => $"{path} has {_pending.Reader.Count} to send, and sent without an answer: {List(_sent.Values)}.";
 
         public void Add(Pending pending) => _pending.Writer.TryWrite(pending);
 
@@ -339,12 +379,15 @@ public sealed class FakeServiceBus : IDisposable
                 [new Symbol("x-opt-enqueued-time")] = DateTime.UtcNow,
                 [new Symbol("x-opt-locked-until")] = DateTime.UtcNow.AddMinutes(30),
             };
-            return new(link, message) { UserToken = pending };
+            var context = new ReceiveContext(link, message) { UserToken = pending };
+            _sent[context] = message.Properties.MessageId;
+            return context;
         }
 
         public void DisposeMessage(ReceiveContext receiveContext, DispositionContext dispositionContext)
         {
             var pending = (Pending)receiveContext.UserToken;
+            _sent.TryRemove(receiveContext, out _);
             // The link was gone before the message was sent, or before the client said anything about it: AMQPNetLite settles that itself, without a state.
             if (dispositionContext.DeliveryState is Released or null)
             {
