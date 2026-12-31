@@ -23,8 +23,11 @@ The package is opt-in. Reference it in the projects that declare requests, and i
 ```
 
 To an ASP.NET Core application that references it the [LaunchPad SDK](../launchpad-sdk/) adds
-`Rocket.Surgery.LaunchPad.Authorization.AspNetCore`, which says who the caller is ([below](#aspnet-core)). An application that gets the rules only
-through a library doesn't get that package, and refuses every request that not everyone may send.
+`Rocket.Surgery.LaunchPad.Authorization.AspNetCore`, which says who the caller is ([below](#aspnet-core)), and to one that also references HotChocolate
+`Rocket.Surgery.LaunchPad.Authorization.HotChocolate` ([below](#graphql)). An application that gets the rules only through a library doesn't get these
+packages, so no user is signed in and the requests with a rule are refused. The warning LPAD6011 says so where the
+library doesn't bring the ASP.NET Core package either. Reference `Rocket.Surgery.LaunchPad.Authorization.AspNetCore` in the application itself, and the SDK adds the
+one for HotChocolate. If the library brings that package, nothing warns of the one for HotChocolate that is missing.
 
 The package uses ASP.NET Core's policies, requirements and handlers without the ASP.NET Core shared framework, so a worker or a console application can use
 it too. It supports native AOT.
@@ -275,7 +278,9 @@ answers refusals itself.
 
 HotChocolate opens service scopes of its own: one for each query field, for each operation over a WebSocket and for each event of a subscription.
 A caller belongs to one scope, so without help nobody is the caller there. `Rocket.Surgery.LaunchPad.Authorization.HotChocolate` hands the caller of
-the operation to all of them. Reference it in the application, beside the package for ASP.NET Core:
+the operation to all of them. The LaunchPad SDK adds it to a GraphQL server that references `Rocket.Surgery.LaunchPad.Authorization` or
+`Rocket.Surgery.LaunchPad.Authorization.AspNetCore` itself. Without the SDK,
+reference it in the application, beside the package for ASP.NET Core:
 
 ```xml
 <PackageReference Include="Rocket.Surgery.LaunchPad.Authorization.HotChocolate" Version="1.0.0" />
@@ -293,6 +298,8 @@ the operation to all of them. Reference it in the application, beside the packag
 - **The user of a WebSocket is the `HttpContext.User` of its connection.** HotChocolate's `DefaultSocketSessionInterceptor` reads it for each
   operation. Derive yours from it, and set that user in `OnConnectAsync` if your clients send their token in the first message. One
   that overrides `OnRequestAsync` and doesn't call its base has no caller, and guarded requests are refused.
+- **An `ICallerProvider` of your own decides here too.** It is asked in the scope of each operation, also over a WebSocket, and whom it names is the
+  caller. Where it answers null there is no caller: the user of the connection doesn't take its place. One that wraps LaunchPad's gets that user from it.
 - **A subscription keeps the user it began with**, also after their token expired. Close the connection to end it.
 - **A data loader with a service scope of its own has no caller**, and HotChocolate's `[DataLoader]` methods have one unless they say
   `ServiceScope = DataLoaderServiceScope.OriginalScope`. Set that on one that sends guarded requests.
@@ -434,7 +441,7 @@ too. The package registers an `IIdempotencyScope` for that, in place of LaunchPa
 ## What the build reports
 
 LaunchPad's analyzer reports a request nobody guards, and rules that nobody asks, in every project that references the package. All of these are
-errors, apart from the warning LPAD6007:
+errors, apart from the warnings LPAD6007, LPAD6011 and LPAD6013:
 
 | ID       | What is wrong                                                                                                                                               | Code fix                                         |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
@@ -447,6 +454,7 @@ errors, apart from the warning LPAD6007:
 | LPAD6007 | Warning: a behavior runs before the check, so it sees requests that will be refused and could answer them                                                   |                                                  |
 | LPAD6008 | An application doesn't have the package, and a library it references has requests with access rules                                                         |                                                  |
 | LPAD6009 | `[AllowAnonymousRequest]` beside a rule                                                                                                                     |                                                  |
+| LPAD6011 | Warning: a web application has the package and not the one for ASP.NET Core, and no `ICallerProvider` in it or a library, so no user is signed in           |                                                  |
 | LPAD6013 | Warning: the rules make more than 16 sets of scopes, and the documents list the first 16                                                                    |                                                  |
 | LPAD6014 | An authorization attribute that isn't LaunchPad's on a request, a base class of it, the class around it or its handler, or on a notification or its handler |                                                  |
 

@@ -88,6 +88,8 @@ Rocket.Surgery.LaunchPad.Authorization.HandedOnCaller.Caller.get -> System.Secur
 Rocket.Surgery.LaunchPad.Authorization.HandedOnCaller.IsUnknown.get -> bool
 Rocket.Surgery.LaunchPad.Authorization.IAuthorizationProbe
 Rocket.Surgery.LaunchPad.Authorization.IAuthorizationProbe.Result.get -> Rocket.Surgery.LaunchPad.Authorization.ProbeResult?
+Rocket.Surgery.LaunchPad.Authorization.ITransportCaller
+Rocket.Surgery.LaunchPad.Authorization.ITransportCaller.Is(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<System.Security.Claims.ClaimsPrincipal?>>! user) -> void
 Rocket.Surgery.LaunchPad.Authorization.ProbeResult
 Rocket.Surgery.LaunchPad.Authorization.ProbeResult.Checked() -> void
 Rocket.Surgery.LaunchPad.Authorization.ProbeResult.Handled() -> void

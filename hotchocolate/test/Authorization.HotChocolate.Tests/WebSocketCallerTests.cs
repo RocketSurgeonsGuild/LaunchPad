@@ -1,3 +1,5 @@
+using System.Security.Claims;
+
 using HotChocolate.AspNetCore;
 using HotChocolate.AspNetCore.Subscriptions;
 using HotChocolate.AspNetCore.Subscriptions.Protocols;
@@ -6,6 +8,7 @@ using HotChocolate.Execution;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 
+using Rocket.Surgery.LaunchPad.Authorization;
 using Rocket.Surgery.LaunchPad.Authorization.HotChocolate;
 
 namespace Authorization.HotChocolate.Tests;
@@ -77,6 +80,32 @@ public class WebSocketCallerTests
             await Of(await bob.Next()).Should().BeEqualTo($"from {name}: bob");
             await Of(await nobody.Next()).Should().BeEqualTo($"from {name}: Unauthorized");
         }
+    }
+
+    /// <summary>An application that says itself who the caller is, also that this user is nobody: the user of the connection never takes their place.</summary>
+    [Test]
+    [Arguments(null, "Unauthorized", "UNAUTHENTICATED")]
+    [Arguments(Application.Dana, "dana", "FORBIDDEN")]
+    public async Task Should_Have_Whom_The_Applications_Own_Provider_Names(string? caller, string name, string launched)
+    {
+        await using var app = await Application.Start(configure: builder => builder.Services.AddScoped<ICallerProvider>(_ => new OwnProvider(caller)));
+        await using var alice = await Connection.Open(app, Application.Alice);
+
+        foreach (var (operation, field, answer) in ((string, string, string)[])
+                 [
+                     ("{ whoAmI }", "whoAmI", name),
+                     ("{ whoAmIInItsScope }", "whoAmIInItsScope", name),
+                     ("mutation { launchRocket(request: { rocket: \"Falcon\" }) { by } }", "launchRocket", launched),
+                 ])
+        {
+            await ( await app.Post(Application.Alice, operation) ).Answer(field).Should().BeEqualTo(answer);
+            await ( await alice.Execute(operation) ).Answer(field).Should().BeEqualTo(answer);
+        }
+
+        await alice.Subscribe(News);
+        await app.Services.GetRequiredService<Listeners>().Wait(1);
+        await app.Post(Application.Bob, "mutation { announce(request: { text: \"one\" }) { by } }");
+        await Of(await alice.Next()).Should().BeEqualTo($"one: {name}");
     }
 
     /// <summary>Nothing but the scope of the event, where an application resolves queries in the scope of their operation.</summary>
@@ -182,6 +211,66 @@ public class WebSocketCallerTests
         await using var alice = await Connection.Open(app, Application.Alice, "/other");
         await ( await alice.Execute("{ whoAmI }") ).Answer("whoAmI").Should().BeEqualTo(expected);
         await ( await app.Post(Application.Alice, "{ whoAmI }", "/other") ).Answer("whoAmI").Should().BeEqualTo("alice");
+    }
+
+    /// <summary>The application wraps LaunchPad's provider: it learns the user of the connection from it, and its own answer counts.</summary>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Should_Have_Whom_A_Provider_Around_LaunchPads_Names(bool refuses)
+    {
+        await using var app = await Application.Start(configure: builder => builder.Host.UseServiceProviderFactory(new Decorating(inner => new Around(inner, refuses))));
+        await using var alice = await Connection.Open(app, Application.Alice);
+
+        foreach (var operation in new[] { "{ whoAmI }", "{ whoAmIInItsScope }" })
+        {
+            var overHttp = ( await app.Post(Application.Alice, operation) ).Answer(operation.Trim('{', '}', ' '));
+            await ( await alice.Execute(operation) ).Answer(operation.Trim('{', '}', ' ')).Should().BeEqualTo(overHttp);
+            await overHttp.Contains("alice", StringComparison.Ordinal).Should().BeEqualTo(!refuses);
+        }
+
+        await alice.Subscribe(News);
+        await app.Services.GetRequiredService<Listeners>().Wait(1);
+        await app.Post(Application.Bob, "mutation { announce(request: { text: \"one\" }) { by } }");
+        await ( await alice.Next() ).ToString().Contains("alice", StringComparison.Ordinal).Should().BeEqualTo(!refuses);
+    }
+
+    /// <summary>A registration that answers with no provider is one all the same, and nobody else is asked in its place.</summary>
+    [Test]
+    public async Task Should_Have_Nobody_Where_The_Registered_Provider_Is_Null()
+    {
+        await using var app = await Application.Start(configure: builder => builder.Services.AddScoped<ICallerProvider>(static _ => null!));
+        await using var alice = await Connection.Open(app, Application.Alice);
+
+        // Its handler injects no provider, which would fail first.
+        const string scrub = "mutation { scrubLaunch(request: { rocket: \"Falcon\" }) }";
+        await ( await app.Post(Application.Alice, scrub) ).Answer("scrubLaunch").Should().BeEqualTo("UNAUTHENTICATED");
+        await ( await alice.Execute(scrub) ).Answer("scrubLaunch").Should().BeEqualTo("UNAUTHENTICATED");
+    }
+
+    private sealed class Around(ICallerProvider inner, bool refuses) : ICallerProvider
+    {
+        public async ValueTask<ClaimsPrincipal?> GetCallerAsync(CancellationToken cancellationToken) =>
+            await inner.GetCallerAsync(cancellationToken) is { } user && !refuses ? user : null;
+    }
+
+    // Wraps what is registered once the joints have run, as a container's decorator does.
+    private sealed class Decorating(Func<ICallerProvider, ICallerProvider> decorate) : IServiceProviderFactory<IServiceCollection>
+    {
+        public IServiceCollection CreateBuilder(IServiceCollection services) => services;
+
+        public IServiceProvider CreateServiceProvider(IServiceCollection services)
+        {
+            var inner = services.Single(static it => it.ServiceType == typeof(ICallerProvider));
+            services.Remove(inner);
+            services.AddScoped(provider => decorate((ICallerProvider)inner.ImplementationFactory!(provider)));
+            return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        }
+    }
+
+    private sealed class OwnProvider(string? caller) : ICallerProvider
+    {
+        public ValueTask<ClaimsPrincipal?> GetCallerAsync(CancellationToken cancellationToken) => new(caller is null ? null : HeaderAuthenticationHandler.User(caller));
     }
 
     private sealed class SaysNothing : DefaultSocketSessionInterceptor

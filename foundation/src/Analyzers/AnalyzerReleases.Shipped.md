@@ -56,5 +56,6 @@ LPAD6006 | LaunchPad.Authorization | Error | AuthorizationAnalyzer, the applicat
 LPAD6007 | LaunchPad.Authorization | Warning | AuthorizationAnalyzer, a behavior is ordered before the authorization check
 LPAD6008 | LaunchPad.Authorization | Error | AuthorizationAnalyzer, a host without the authorization package has requests with access rules
 LPAD6009 | LaunchPad.Authorization | Error | AuthorizationAnalyzer, a request says [AllowAnonymousRequest] and has an access rule
+LPAD6011 | LaunchPad.Authorization | Warning | AuthorizationAnalyzer, a web application has the authorization package without the one for ASP.NET Core
 LPAD6013 | LaunchPad.Authorization | Warning | AuthorizationAnalyzer, the access rules of a request make more sets of scopes than the documents list
 LPAD6014 | LaunchPad.Authorization | Error | AuthorizationAnalyzer, an authorization attribute that no access rule of LaunchPad reads

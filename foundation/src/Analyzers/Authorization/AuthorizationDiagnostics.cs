@@ -140,6 +140,17 @@ internal static class AuthorizationDiagnostics
         "Someone who reads [AllowAnonymousRequest] would think that anyone may send the request. Beside an access rule, on the request or on a base class, it does nothing."
     );
 
+    public static readonly DiagnosticDescriptor AspNetCorePackageMissing = new(
+        "LPAD6011",
+        "Nobody is signed in to a web application",
+        "This web application has Rocket.Surgery.LaunchPad.Authorization and not Rocket.Surgery.LaunchPad.Authorization.AspNetCore, so no user is signed in and a request with an access rule is refused unless a service sends it; add a PackageReference to Rocket.Surgery.LaunchPad.Authorization.AspNetCore",
+        Category,
+        DiagnosticSeverity.Warning,
+        true,
+        "The package for ASP.NET Core says that the user of an HTTP request, a Blazor session or a hub call is the caller of the requests they send. The LaunchPad SDK adds it only where the application references Rocket.Surgery.LaunchPad.Authorization itself. An application that has an ICallerProvider of its own, or a library with one, hears nothing, as only the running application knows whether it is registered.",
+        customTags: WellKnownDiagnosticTags.CompilationEnd
+    );
+
     public static readonly DiagnosticDescriptor TooManyAlternatives = new(
         "LPAD6013",
         "Access rules make too many sets of scopes",

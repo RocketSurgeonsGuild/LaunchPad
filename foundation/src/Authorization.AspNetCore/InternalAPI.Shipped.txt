@@ -41,6 +41,7 @@ Rocket.Surgery.LaunchPad.Authorization.AspNetCore.OptionaryConfigurationOptions
 Rocket.Surgery.LaunchPad.Authorization.AspNetCore.ScopeCallerProvider
 Rocket.Surgery.LaunchPad.Authorization.AspNetCore.ScopeCallerProvider.Dispose() -> void
 Rocket.Surgery.LaunchPad.Authorization.AspNetCore.ScopeCallerProvider.GetCallerAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Security.Claims.ClaimsPrincipal?>
+Rocket.Surgery.LaunchPad.Authorization.AspNetCore.ScopeCallerProvider.Is(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<System.Security.Claims.ClaimsPrincipal?>>! user) -> void
 Rocket.Surgery.LaunchPad.Authorization.AspNetCore.ScopeCallerProvider.IsHubCall(Microsoft.AspNetCore.SignalR.HubCallerContext! connection) -> void
 Rocket.Surgery.LaunchPad.Authorization.AspNetCore.ScopeCallerProvider.IsSession() -> void
 Rocket.Surgery.LaunchPad.Authorization.AspNetCore.ScopeCallerProvider.ScopeCallerProvider(System.IServiceProvider! services, Rocket.Surgery.LaunchPad.Authorization.AccessGuard! guard, Microsoft.AspNetCore.Http.IHttpContextAccessor! accessor) -> void

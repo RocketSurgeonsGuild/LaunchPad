@@ -314,6 +314,22 @@ public class AuthorizationAnalyzerTests
     }
 
     [Test]
+    public async Task Should_Report_A_Web_Application_In_Which_Nobody_Is_Signed_In()
+    {
+        const string provider = "public sealed class Callers : ICallerProvider { public ValueTask<System.Security.Claims.ClaimsPrincipal?> GetCallerAsync(CancellationToken cancellationToken) => default; }";
+        var guarded = Compile("Library", "public static class A { [RequireSignedIn] public sealed record Request : IRequest<string>; }");
+
+        await Verify(( await Report("", true, libraries: guarded, web: true) ).Select(diagnostic => diagnostic.ToString()));
+        // A worker, a library, and applications that say themselves who the caller is.
+        await ( await Report("", true, libraries: guarded) ).Should().BeEmpty();
+        await ( await Report("", libraries: guarded, web: true) ).Should().BeEmpty();
+        await ( await Report(provider, true, libraries: guarded, web: true) ).Should().BeEmpty();
+        await ( await Report("", true, libraries: Compile("Callers", provider), web: true) ).Should().BeEmpty();
+        // With the package for ASP.NET Core.
+        await ( await Report("namespace Rocket.Surgery.LaunchPad.Authorization.AspNetCore { public sealed class RequireAccessOfAttribute<T> : Attribute; }", true, libraries: guarded, web: true) ).Should().BeEmpty();
+    }
+
+    [Test]
     public async Task Should_Say_What_To_Do()
     {
         var result = await Report(
@@ -511,13 +527,13 @@ public class AuthorizationAnalyzerTests
         return result.Success ? MetadataReference.CreateFromImage(stream.ToArray()) : throw new InvalidOperationException(string.Join("\n", result.Diagnostics));
     }
 
-    private static async Task<ImmutableArray<Diagnostic>> Report(string source, bool host = false, bool package = true, MetadataReference? libraries = null, string path = "Program.cs", MetadataReference? more = null)
+    private static async Task<ImmutableArray<Diagnostic>> Report(string source, bool host = false, bool package = true, MetadataReference? libraries = null, string path = "Program.cs", MetadataReference? more = null, bool web = false)
     {
         var compilation = Create("Application", source, package, path, [.. new[] { libraries, more }.OfType<MetadataReference>()]);
         var errors = compilation.GetDiagnostics(TestContext.Current!.Execution.CancellationToken).Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToArray();
         if (errors.Length > 0) throw new InvalidOperationException(string.Join("\n", errors.Select(error => error.ToString())));
 
-        var options = new AnalyzerOptions([], new HostOptions(host));
+        var options = new AnalyzerOptions([], new HostOptions(host, web));
         var diagnostics = await compilation.WithAnalyzers([new AuthorizationAnalyzer()], options).GetAnalyzerDiagnosticsAsync(TestContext.Current!.Execution.CancellationToken);
         return [.. diagnostics.OrderBy(diagnostic => diagnostic.Location.SourceSpan.Start).ThenBy(diagnostic => diagnostic.Id, StringComparer.Ordinal).ThenBy(diagnostic => diagnostic.ToString(), StringComparer.Ordinal)];
     }
@@ -550,17 +566,22 @@ public class AuthorizationAnalyzerTests
         return (text.ToString()[Usings.Length..], [.. actions.Select(action => action.Title)]);
     }
 
-    private sealed class HostOptions(bool isHost) : AnalyzerConfigOptionsProvider
+    private sealed class HostOptions(bool isHost, bool isWeb) : AnalyzerConfigOptionsProvider
     {
-        public override AnalyzerConfigOptions GlobalOptions { get; } = new Options(isHost);
+        public override AnalyzerConfigOptions GlobalOptions { get; } = new Options(isHost, isWeb);
         public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => GlobalOptions;
         public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => GlobalOptions;
 
-        private sealed class Options(bool isHost) : AnalyzerConfigOptions
+        private sealed class Options(bool isHost, bool isWeb) : AnalyzerConfigOptions
         {
             public override bool TryGetValue(string key, [NotNullWhen(true)] out string? value)
             {
-                value = key == "build_property.KeryxHost" ? isHost ? "true" : "false" : null;
+                value = key switch
+                {
+                    "build_property.KeryxHost" => isHost ? "true" : "false",
+                    "build_property.UsingMicrosoftNETSdkWeb" => isWeb ? "true" : "",
+                    _ => null,
+                };
                 return value is { };
             }
         }

@@ -35,6 +35,7 @@ public sealed class AuthorizationAspNetCoreJoint : IServiceJoint
 
         services.AddHttpContextAccessor();
         services.TryAddScoped<ScopeCallerProvider>();
+        services.TryAddScoped<ITransportCaller>(static provider => provider.GetRequiredService<ScopeCallerProvider>());
         services.TryAddScoped<ICallerProvider>(static provider => provider.GetRequiredService<ScopeCallerProvider>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<CircuitHandler, SessionCircuitHandler>());
 
