@@ -174,9 +174,6 @@ public sealed class MutableGenerator : IIncrementalGenerator
 }
 
 /// <summary>A property of a view model.</summary>
-/// <summary>
-/// 
-/// </summary>
 /// <param name="Name">The name of the property.</param>
 /// <param name="Type">Its type.</param>
 /// <param name="InConstructor">Whether a constructor of the target sets it.</param>
