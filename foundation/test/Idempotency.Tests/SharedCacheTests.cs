@@ -144,6 +144,7 @@ public class SharedCacheTests
     // The key's time is over on both, and the retry's entry is in the memory of its own instance: what the first one stored since is only in the
     // distributed cache. A retry that fails must not remove it, and one that answers must not replace it.
     [Test]
+    [Category("RealTime")]
     [Arguments("breaks")]
     [Arguments("refuses")]
     [Arguments("launches")]

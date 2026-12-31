@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
+        <LaunchPadTestCategory>Packages</LaunchPadTestCategory>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
         <!--
             The test application is an executable. TUnit's package targets say so too, but restore doesn't see them, so without this a restore

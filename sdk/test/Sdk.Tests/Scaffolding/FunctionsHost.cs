@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using TUnit.Core.Interfaces;
 
 namespace Sdk.Tests.Scaffolding;
 
@@ -141,8 +142,14 @@ internal sealed class FunctionsHost : IAsyncDisposable
 ///     Skips what runs in the Azure Functions host on a machine without it. CI installs it for these tests, so there they fail without it.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
-public sealed class NeedsFunctionsHostAttribute() : SkipAttribute("func isn't on the path (see .config/mise.functions.toml)")
+public sealed class NeedsFunctionsHostAttribute() : SkipAttribute("func isn't on the path (see .config/mise.functions.toml)"), ITestDiscoveryEventReceiver
 {
+    public ValueTask OnTestDiscovered(DiscoveredTestContext context)
+    {
+        context.AddCategory("Functions");
+        return default;
+    }
+
     public override Task<bool> ShouldSkip(TestRegisteredContext context) =>
         Task.FromResult(FunctionsHost.Tool is null && Environment.GetEnvironmentVariable("CI") is not { Length: > 0 });
 }

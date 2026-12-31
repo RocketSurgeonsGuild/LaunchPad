@@ -8,6 +8,7 @@
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
         <PackageReference Include="Testcontainers.PostgreSql" />
+        <Compile Include="$(SharedTests)Docker.cs" Link="Docker.cs" />
         <Compile Include="$(SharedTests)SqlServerContainer.cs" Link="SqlServerContainer.cs" />
         <ProjectReference Include="..\Events.EntityFramework.Tests.Sender\Events.EntityFramework.Tests.Sender.csproj" />
         <ProjectReference Include="..\..\src\Events.Consumers.EntityFramework\Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.csproj" />

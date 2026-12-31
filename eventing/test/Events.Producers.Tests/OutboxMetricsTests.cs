@@ -11,6 +11,7 @@ using Rocket.Surgery.LaunchPad.Tests;
 namespace Events.Producers.Tests;
 
 /// <summary>What an application says about its outbox, whoever sends it: here nobody does until a test asks for it.</summary>
+// Alone, as EventMetrics hears the meters of the whole process.
 [NotInParallel]
 public class OutboxMetricsTests
 {

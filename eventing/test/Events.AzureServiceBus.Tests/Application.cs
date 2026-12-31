@@ -43,12 +43,12 @@ public abstract class DatabaseServer : IAsyncInitializer, IAsyncDisposable
     public abstract ValueTask DisposeAsync();
 }
 
-public sealed class PostgreSql : DatabaseServer
+public sealed class PostgreSql : DatabaseServer, INeedsDocker
 {
     // Each test has a database, and so a pool, of its own: together they need more than the 100 connections PostgreSQL has by default.
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18-alpine").WithCommand("-c", "max_connections=300").Build();
+    private readonly Lazy<PostgreSqlContainer> _container = new(static () => new PostgreSqlBuilder("postgres:18-alpine").WithCommand("-c", "max_connections=300").Build());
 
-    public override string NewDatabase => new Npgsql.NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = $"test_{Guid.NewGuid():n}" }.ConnectionString;
+    public override string NewDatabase => new Npgsql.NpgsqlConnectionStringBuilder(_container.Value.GetConnectionString()) { Database = $"test_{Guid.NewGuid():n}" }.ConnectionString;
 
     public override Task<int> WaitingForALock(LaunchContext context, CancellationToken cancellationToken) =>
         context.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'").SingleAsync(cancellationToken);
@@ -57,7 +57,7 @@ public sealed class PostgreSql : DatabaseServer
 
     public override async Task Disconnect(DbConnection connection)
     {
-        await using var other = new Npgsql.NpgsqlConnection(_container.GetConnectionString());
+        await using var other = new Npgsql.NpgsqlConnection(_container.Value.GetConnectionString());
         await other.OpenAsync();
         await using var command = other.CreateCommand();
         command.CommandText = $"SELECT pg_terminate_backend({( (Npgsql.NpgsqlConnection)connection ).ProcessID}, 10000)";
@@ -66,16 +66,16 @@ public sealed class PostgreSql : DatabaseServer
 
     public override void Use(DbContextOptionsBuilder options, string connectionString) => options.UseNpgsql(connectionString);
 
-    public override Task InitializeAsync() => _container.StartAsync();
+    public override Task InitializeAsync() => _container.Value.StartAsync();
 
-    public override ValueTask DisposeAsync() => _container.DisposeAsync();
+    public override ValueTask DisposeAsync() => _container.IsValueCreated ? _container.Value.DisposeAsync() : default;
 }
 
-public sealed class SqlServer : DatabaseServer
+public sealed class SqlServer : DatabaseServer, INeedsDocker
 {
-    private readonly SqlServerContainer _container = new();
+    private readonly Lazy<SqlServerContainer> _container = new(static () => new());
 
-    public override string NewDatabase => new SqlConnectionStringBuilder(_container.ConnectionString) { InitialCatalog = $"test_{Guid.NewGuid():n}" }.ConnectionString;
+    public override string NewDatabase => new SqlConnectionStringBuilder(_container.Value.ConnectionString) { InitialCatalog = $"test_{Guid.NewGuid():n}" }.ConnectionString;
 
     public override string NewDatabaseWithoutReconnecting => new SqlConnectionStringBuilder(NewDatabase) { ConnectRetryCount = 0 }.ConnectionString;
 
@@ -87,7 +87,7 @@ public sealed class SqlServer : DatabaseServer
 
     public override async Task Disconnect(DbConnection connection)
     {
-        await using var other = new SqlConnection(_container.ConnectionString);
+        await using var other = new SqlConnection(_container.Value.ConnectionString);
         await other.OpenAsync();
         await using var command = other.CreateCommand();
         var session = ( (SqlConnection)connection ).ServerProcessId;
@@ -105,9 +105,9 @@ public sealed class SqlServer : DatabaseServer
 
     public override void Use(DbContextOptionsBuilder options, string connectionString) => options.UseSqlServer(connectionString);
 
-    public override Task InitializeAsync() => _container.InitializeAsync();
+    public override Task InitializeAsync() => _container.Value.InitializeAsync();
 
-    public override ValueTask DisposeAsync() => _container.DisposeAsync();
+    public override ValueTask DisposeAsync() => _container.IsValueCreated ? _container.Value.DisposeAsync() : default;
 }
 
 public sealed class Sqlite : DatabaseServer

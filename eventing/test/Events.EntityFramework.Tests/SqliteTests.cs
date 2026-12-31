@@ -67,6 +67,7 @@ public class SqliteTests(TestDatabase database) : OutboxTest(database)
 
     // The inbox's transaction is the one writer, so the second context waits for the handler that waits for it.
     [Test]
+    [Category("RealTime")]
     public async Task Should_Fail_The_Event_Of_A_Handler_That_Saves_Through_A_Second_Connection()
     {
         ConnectionString = new SqliteConnectionStringBuilder(ConnectionString) { DefaultTimeout = 1 }.ConnectionString;

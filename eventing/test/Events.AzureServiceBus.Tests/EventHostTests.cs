@@ -12,7 +12,7 @@ namespace Events.AzureServiceBus.Tests;
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
 [ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
 [ClassDataSource<Sqlite>(Shared = SharedType.PerTestSession)]
-[NotInParallel]
+[NotInParallel(nameof(Spans))]
 public class EventHostTests(DatabaseServer server)
 {
     [Test]
@@ -45,8 +45,7 @@ public class EventHostTests(DatabaseServer server)
         // The request was over before its event was sent.
         var publish = spans.All.Single(span => span.OperationName == "publish RocketLaunched" && span.TraceId == trace);
         // LaunchStream and LaunchUpdates push it to the application's own clients too.
-        var send = spans.All.Single(span => span.OperationName == "send RocketLaunched" && span.GetTagItem("messaging.system") is "servicebus");
-        await send.TraceId.Should().BeEqualTo(trace);
+        var send = spans.All.Single(span => span.OperationName == "send RocketLaunched" && span.TraceId == trace && span.GetTagItem("messaging.system") is "servicebus");
         await send.ParentSpanId.Should().BeEqualTo(publish.SpanId);
         await launched.Properties["traceparent"].Should().BeEqualTo(publish.Id);
         await spans.All.Count(span => span.OperationName == "send RocketLaunched" && span.ParentSpanId == publish.SpanId).Should().BeEqualTo(3);

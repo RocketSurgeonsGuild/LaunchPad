@@ -11,7 +11,6 @@ namespace Events.Producers.Tests;
 ///     An event carries the trace it was published in, and what sends it is part of that trace, whenever it does. TUnit listens to every
 ///     activity source, so what happens when nothing does can't be tested here.
 /// </summary>
-[NotInParallel(nameof(EventsInstrumentationTests))]
 public class EventsInstrumentationTests
 {
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;

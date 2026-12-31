@@ -211,7 +211,6 @@ public class EventHostTests
 
     // The request of a caller, the publish it makes and the send of the event host are one trace, which the client can continue.
     [Test]
-    [NotInParallel(nameof(Should_Trace_An_Event_From_The_Request_To_The_Client))]
     public async Task Should_Trace_An_Event_From_The_Request_To_The_Client()
     {
         using var spans = new Spans("Microsoft.AspNetCore");

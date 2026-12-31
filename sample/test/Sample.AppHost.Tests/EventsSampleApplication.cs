@@ -7,12 +7,14 @@ using Aspire.Hosting.Testing;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using Rocket.Surgery.LaunchPad.Tests;
+
 using TUnit.Core.Interfaces;
 
 namespace Sample.AppHost.Tests;
 
 /// <summary>The AppHost of the samples with the events sample alone, running, one for the whole run.</summary>
-public sealed class EventsSampleApplication : IAsyncInitializer, IAsyncDisposable
+public sealed class EventsSampleApplication : INeedsDocker, IAsyncInitializer, IAsyncDisposable
 {
     private static readonly string[] _others =
         ["restful", "classic-restful", "minimal", "graphql", "grpc", "pages", "blazor-server", "worker", "command", "blazor-wasm", "blazor-wasm-gateway"];

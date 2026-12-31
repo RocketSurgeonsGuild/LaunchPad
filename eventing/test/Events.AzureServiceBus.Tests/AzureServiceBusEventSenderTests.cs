@@ -168,6 +168,7 @@ public class AzureServiceBusEventSenderTests
 
     // The client's own settings would wait two minutes, and the outbox's lease would be over.
     [Test]
+    [Category("RealTime")]
     [Arguments(1)]
     [Arguments(2)]
     public async Task Should_Give_Up_In_Time(int events)
@@ -207,6 +208,7 @@ public class AzureServiceBusEventSenderTests
     }
 
     [Test]
+    // It hears the spans of every other test here, and they send events too.
     [NotInParallel]
     public async Task Should_Trace_Each_Event_Of_A_Batch_In_Its_Own_Trace()
     {

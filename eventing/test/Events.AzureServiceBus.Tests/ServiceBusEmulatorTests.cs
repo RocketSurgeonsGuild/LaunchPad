@@ -27,9 +27,9 @@ namespace Events.AzureServiceBus.Tests;
 ///     What the application publishes, read back from a subscription with the Service Bus client alone, as a service without LaunchPad does, and
 ///     what it receives itself.
 /// </summary>
-[NeedsDocker]
 [ClassDataSource<PostgreSql, ServiceBusEmulator>(Shared = [SharedType.PerTestSession, SharedType.PerTestSession])]
-[NotInParallel]
+// They share the topics and the subscription of one emulator, too.
+[NotInParallel([nameof(Spans), nameof(ServiceBusEmulator)])]
 public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator emulator)
 {
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
@@ -265,6 +265,7 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
 
     // The handler takes twice as long as the lock lasts, and the application is told to stop in the meantime.
     [Test]
+    [Category("RealTime")]
     public async Task Should_Keep_The_Lock_Of_What_It_Handles_While_It_Stops()
     {
         await SubscribeWithAShortLock();

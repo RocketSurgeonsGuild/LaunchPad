@@ -101,9 +101,9 @@ public abstract class TestDatabase : IAsyncInitializer, IAsyncDisposable
     public sealed override string ToString() => $"{Kind}";
 }
 
-public sealed class PostgreSql : TestDatabase
+public sealed class PostgreSql : TestDatabase, INeedsDocker
 {
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18-alpine").WithCommand("-c", "max_connections=300").Build();
+    private readonly Lazy<PostgreSqlContainer> _container = new(static () => new PostgreSqlBuilder("postgres:18-alpine").WithCommand("-c", "max_connections=300").Build());
 
     public override DatabaseKind Kind => DatabaseKind.PostgreSql;
 
@@ -162,24 +162,24 @@ public sealed class PostgreSql : TestDatabase
 
     public override string CountRows(string table) => $"ANALYZE \"{table}\"";
 
-    public override Task InitializeAsync() => _container.StartAsync();
+    public override Task InitializeAsync() => _container.Value.StartAsync();
 
-    public override ValueTask DisposeAsync() => _container.DisposeAsync();
+    public override ValueTask DisposeAsync() => _container.IsValueCreated ? _container.Value.DisposeAsync() : default;
 
     public override async Task<string> CreateDatabase(CancellationToken cancellationToken)
     {
         // Connections that stay in the pools of tests that are done would add up to more than the server takes.
-        var connectionString = new NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = $"test_{Guid.NewGuid():n}", MaxPoolSize = 20, ConnectionIdleLifetime = 5, ConnectionPruningInterval = 1 }.ConnectionString;
+        var connectionString = new NpgsqlConnectionStringBuilder(_container.Value.GetConnectionString()) { Database = $"test_{Guid.NewGuid():n}", MaxPoolSize = 20, ConnectionIdleLifetime = 5, ConnectionPruningInterval = 1 }.ConnectionString;
         using var host = Application.CreateBuilder(Kind, connectionString, _ => new FakeSender()).Build();
         await host.WithContext(context => context.Database.EnsureCreatedAsync(cancellationToken));
         return connectionString;
     }
 }
 
-public sealed class SqlServer : TestDatabase
+public sealed class SqlServer : TestDatabase, INeedsDocker
 {
     private readonly SemaphoreSlim _creating = new(1, 1);
-    private readonly SqlServerContainer _container = new();
+    private readonly Lazy<SqlServerContainer> _container = new(static () => new());
     private string _server = "";
 
     public override DatabaseKind Kind => DatabaseKind.SqlServer;
@@ -260,8 +260,8 @@ public sealed class SqlServer : TestDatabase
     // A new database is a copy of the server's model, which is three times as fast as making the tables in each.
     public override async Task InitializeAsync()
     {
-        await _container.InitializeAsync();
-        _server = _container.ConnectionString;
+        await _container.Value.InitializeAsync();
+        _server = _container.Value.ConnectionString;
         await Ask(_server, "ALTER DATABASE model SET READ_COMMITTED_SNAPSHOT ON", CancellationToken.None);
         using (var host = Application.CreateBuilder(Kind, new SqlConnectionStringBuilder(_server) { InitialCatalog = "model" }.ConnectionString, _ => new FakeSender()).Build())
         {
@@ -274,7 +274,7 @@ public sealed class SqlServer : TestDatabase
 
     public override async ValueTask DisposeAsync()
     {
-        await _container.DisposeAsync();
+        if (_container.IsValueCreated) await _container.Value.DisposeAsync();
         _creating.Dispose();
     }
 

@@ -28,6 +28,7 @@ oxfmt = "0.75.0"
 [tasks]
 build = { run = "dotnet run build/Build.cs" }
 filters = { run = "dotnet run build/evaluation/write-solution-filters.cs", description = "Write the solution filter of each area (foundation.slnf, ...) from the references of the projects" }
+"test:quick" = { run = "dotnet run build/quick-tests.cs --", description = "Build and run the tests that need no containers, no packed packages and no Azure Functions host, and don't wait for real time, without coverage" }
 "docs:api" = { run = "api-reference --solution LaunchPad.slnx --output docs/src/data/api", tools = { "dotnet:Rocket.Surgery.ApiReference" = "0.1.14" }, description = "Generate the C# API reference JSON (docs/src/data/api) from the Release build output: build first (mise run build, or dotnet build LaunchPad.slnx -c Release)" }
 docs = { run = [
   "dotnet build LaunchPad.slnx -c Release",

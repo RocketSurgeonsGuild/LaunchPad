@@ -18,11 +18,10 @@ namespace Events.AzureServiceBus.Tests;
 ///     An application that handles each event once, wired by its joints alone: the event host registers the inbox, and the behavior LaunchPad
 ///     writes into a Keryx host uses it. <c>InboxTransactionTests</c> of <c>Events.EntityFramework.Tests</c> has every way a transaction can end.
 /// </summary>
-[NeedsDocker]
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
 [ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
 [ClassDataSource<Sqlite>(Shared = SharedType.PerTestSession)]
-[NotInParallel]
+[NotInParallel(nameof(Spans))]
 public class InboxHostTests(DatabaseServer server)
 {
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;

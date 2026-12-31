@@ -36,6 +36,7 @@ public class WaitingEventsTests
 
     // As before there were places for them, and as with more than there are places.
     [Test]
+    [Category("RealTime")]
     [Arguments(true, 100, 2)]
     [Arguments(false, 3, 5)]
     public async Task Should_Stop_Taking_Events_When_Too_Many_Wait(bool counts, int waiting, int expected)
@@ -77,6 +78,7 @@ public class WaitingEventsTests
 
     // One for each delivery, and nothing of the event but what it is called.
     [Test]
+    // Alone, as EventMetrics hears the meters of the whole process.
     [NotInParallel]
     public async Task Should_Count_Deliveries_By_What_Became_Of_Them()
     {

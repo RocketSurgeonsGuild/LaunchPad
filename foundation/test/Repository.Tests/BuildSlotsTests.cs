@@ -9,6 +9,7 @@ namespace Repository.Tests;
 public class BuildSlotsTests
 {
     [Test]
+    [Category("RealTime")]
     public async Task Should_Share_The_Slots(CancellationToken cancellationToken)
     {
         var folder = ThrowawayFolder.CreateTemporary("slots");

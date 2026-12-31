@@ -1,6 +1,4 @@
 using Azure.Messaging.ServiceBus;
-
-using Events.AzureServiceBus.Tests;
 using Events.AzureServiceBus.Tests.Broker;
 
 using Microsoft.Build.Utilities.ProjectCreation;
@@ -17,7 +15,6 @@ namespace Sdk.Tests;
 /// <param name="targetFramework">The target framework of the throwaway project.</param>
 [TargetFrameworks]
 [NeedsFunctionsHost]
-[NeedsDocker]
 public class SdkFunctionsInboxTests(string targetFramework)
 {
     private const string Payments = "SELECT \"What\" FROM \"Payments\"";
@@ -29,6 +26,7 @@ public class SdkFunctionsInboxTests(string targetFramework)
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
     [Test]
+    [Category("RealTime")]
     public async Task Should_Handle_Each_Event_Once_And_Clean_The_Inbox_When_It_Starts()
     {
         using var tree = await Tree();

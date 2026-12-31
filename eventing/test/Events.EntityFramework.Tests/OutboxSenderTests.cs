@@ -295,6 +295,7 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
 
     // The sender is another process than the one that published, and is killed with an event sent that it could not delete.
     [Test]
+    [Category("RealTime")]
     public async Task Should_Send_Every_Committed_Event_When_The_Sender_Is_Killed()
     {
         const int hangAfter = 4;

@@ -37,6 +37,7 @@
         <!-- The official schema of an AsyncAPI 3.1 document. -->
         <Compile Include="..\Events.AsyncApi.Tests\AsyncApiSchema.cs" Link="AsyncApiSchema.cs" />
         <Compile Include="..\Events.EntityFramework.Tests\SqliteWriters.cs" Link="SqliteWriters.cs" />
+        <Compile Include="$(SharedTests)Docker.cs" Link="Shared\Docker.cs" />
         <Compile Include="$(SharedTests)SqlServerContainer.cs" Link="Shared\SqlServerContainer.cs" />
         <Compile Include="$(SharedTests)JsonSchemaExtensions.cs" Link="Shared\JsonSchemaExtensions.cs" />
         <EmbeddedResource Include="..\Events.AsyncApi.Tests\Schema\asyncapi-3.1.0.json" LogicalName="asyncapi-3.1.0.json" />

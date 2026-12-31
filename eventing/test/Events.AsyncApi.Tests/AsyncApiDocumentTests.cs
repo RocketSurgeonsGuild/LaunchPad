@@ -67,6 +67,7 @@ public class AsyncApiDocumentTests
     }
 
     // The object model reads a date-like text as a date and writes it in the time zone of the machine, which would move it by a day.
+    // It runs alone, as the time zone is that of the whole process.
     [Test]
     [NotInParallel]
     [Arguments("Pacific/Kiritimati", 14)]

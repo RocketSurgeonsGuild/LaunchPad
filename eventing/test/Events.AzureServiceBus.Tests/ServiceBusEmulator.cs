@@ -7,6 +7,8 @@ using Floci.Testcontainers.Az;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using Rocket.Surgery.LaunchPad.Tests;
+
 using TUnit.Core.Interfaces;
 
 namespace Events.AzureServiceBus.Tests;
@@ -19,12 +21,16 @@ namespace Events.AzureServiceBus.Tests;
 ///     or is killed. On Linux they are published to this machine only; Docker Desktop ignores the setting for that and publishes them on every
 ///     interface while the tests run. The emulator proves nothing about authentication, roles, TLS or throttling.
 /// </remarks>
-public sealed class ServiceBusEmulator : IAsyncInitializer, IAsyncDisposable
+public sealed class ServiceBusEmulator : INeedsDocker, IAsyncInitializer, IAsyncDisposable
 {
-    private readonly INetwork _network;
-    private readonly FlociAzContainer _container;
+    private INetwork? _network;
+    private FlociAzContainer? _container;
 
-    public ServiceBusEmulator()
+    public string ConnectionString { get; private set; } = "";
+
+    public string AdministrationConnectionString { get; private set; } = "";
+
+    public async Task InitializeAsync()
     {
         // The emulator can't be told where to publish the broker, so the network both are on says it. A release after 0.20.0 has a setting:
         // FLOCI_AZ_DOCKER_PUBLISH_LOOPBACK.
@@ -38,14 +44,7 @@ public sealed class ServiceBusEmulator : IAsyncInitializer, IAsyncDisposable
                     .WithNetwork(_network)
                     .WithEnvironment("FLOCI_AZ_DOCKER_NETWORK", network)
                     .Build();
-    }
 
-    public string ConnectionString { get; private set; } = "";
-
-    public string AdministrationConnectionString { get; private set; } = "";
-
-    public async Task InitializeAsync()
-    {
         // Testcontainers' own cleanup knows the emulator, not the containers the emulator starts.
         var reaper = await ResourceReaper.GetAndStartDefaultAsync(TestcontainersSettings.OS.DockerEndpointAuthConfig, NullLogger.Instance);
         await reaper.RegisterFilterAsync($"label=floci_namespace={_container.ResourceNamespace}");
@@ -57,27 +56,7 @@ public sealed class ServiceBusEmulator : IAsyncInitializer, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        await _container.DisposeAsync();
-        await _network.DisposeAsync();
-    }
-}
-
-/// <summary>Skips what needs containers on a machine where Docker doesn't run. CI always has it, so there the tests fail without it.</summary>
-[AttributeUsage(AttributeTargets.Class)]
-public sealed class NeedsDockerAttribute() : SkipAttribute("Docker isn't running")
-{
-    public override async Task<bool> ShouldSkip(TestRegisteredContext context)
-    {
-        if (Environment.GetEnvironmentVariable("CI") is { Length: > 0 }) return false;
-        try
-        {
-            using var client = TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientBuilder().Build();
-            await client.System.PingAsync();
-            return false;
-        }
-        catch (Exception)
-        {
-            return true;
-        }
+        if (_container is { }) await _container.DisposeAsync();
+        if (_network is { }) await _network.DisposeAsync();
     }
 }

@@ -107,6 +107,7 @@ public class InboxConcurrencyTests(TestDatabase database) : InboxTest(database)
 
     // They all wait for the row of the first one, and one of them has to be next.
     [Test]
+    [Category("RealTime")]
     [Arguments(System.Data.IsolationLevel.Unspecified)]
     [Arguments(System.Data.IsolationLevel.RepeatableRead)]
     [Arguments(System.Data.IsolationLevel.Serializable)]

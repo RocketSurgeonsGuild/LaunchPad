@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
+        <LaunchPadTestCategory>Packages</LaunchPadTestCategory>
         <!--
             MSBuild.ProjectCreation loads MSBuild from an installed SDK of the test host's major version, and global.json pins the SDK of
             the newest target framework, so the host runs on that one. The throwaway projects cover every target framework instead, through
@@ -20,6 +21,7 @@
         <PackageReference Include="Azure.Messaging.ServiceBus" />
         <PackageReference Include="Floci.Testcontainers.Az" />
         <PackageReference Include="Testcontainers.PostgreSql" />
+        <Compile Include="$(SharedTests)Docker.cs" Link="Scaffolding/Docker.cs" />
         <Compile Include="$(EventingTests)Events.AzureServiceBus.Tests/ServiceBusEmulator.cs" Link="Scaffolding/ServiceBusEmulator.cs" />
         <ProjectReference Include="$(EventingTests)Events.AzureServiceBus.Tests.Broker/Events.AzureServiceBus.Tests.Broker.csproj" />
     </ItemGroup>

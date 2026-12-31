@@ -69,6 +69,33 @@ dotnet run --project foundation/test/Repository.Tests
 It also fails when a generator, a template or the SDK looks up a package, an assembly or a type by a name no project has, which is what
 is left to correct after a rename.
 
+### Running the tests
+
+```bash
+mise run test:quick
+```
+
+runs the tests that need nothing but the .NET SDK and Git and don't take long, without coverage. It builds what they need first, and passes on what follows it to
+`dotnet test`. It leaves out four categories:
+
+| Category    | The tests                                                                                      | Without what they need       |
+| ----------- | ---------------------------------------------------------------------------------------------- | ---------------------------- |
+| `Packages`  | pack LaunchPad and build applications against it: `Sdk.Tests` and `Hosting.Tests`, all of both |                              |
+| `Docker`    | start a container                                                                              | skipped, but on CI they fail |
+| `Functions` | run an application in the Azure Functions host, `func` (`.config/mise.functions.toml` has it)  | skipped, but on CI they fail |
+| `RealTime`  | wait a second or more, as only a clock shows what they prove                                   |                              |
+
+Only `RealTime` is written on a test, as `[Category("RealTime")]`. The others follow from what a test uses:
+
+- **Docker.** What starts a container is a class of its own that tests are given (`[ClassDataSource<PostgreSql>]`), and it says `INeedsDocker`
+  ([`Docker.cs`](foundation/test/Shared/Docker.cs)). It makes the container in `InitializeAsync`, as its constructor runs for a skipped test too. A test class
+  that runs on PostgreSQL, SQL Server and SQLite is in the category for the first two only.
+- **Functions.** `[NeedsFunctionsHost]` sets it.
+- **Packages.** The project says so with `LaunchPadTestCategory`, and the quick run doesn't build it.
+
+A test that can't run beside others says what they share, `[NotInParallel(nameof(Spans))]` for example. Without a key it runs alone in the whole assembly, and a
+comment says why.
+
 ### After a folder moved
 
 A branch from before a folder moved can still have files at the old path once `main` is merged into it: Git moves the files both sides know,

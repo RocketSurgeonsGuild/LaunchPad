@@ -13,6 +13,7 @@ namespace Analyzers.Tests;
 ///     and one type for each generator. Explicit: it measures, and asserts nothing beyond the generators running cleanly.
 /// </summary>
 [Explicit]
+// Alone, as it takes the time.
 [NotInParallel]
 public class GeneratorBenchmarkTests
 {

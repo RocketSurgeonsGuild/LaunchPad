@@ -27,6 +27,12 @@
         <Using Include="TUnit.Assertions.Should.Extensions" />
         <Using Include="TUnit.Assertions.Enums" />
     </ItemGroup>
+    <!-- What every test of a project needs, for one that has no others: mise run test:quick doesn't build it then (build/quick-tests.cs). -->
+    <ItemGroup Condition="'$(LaunchPadTestCategory)' != ''">
+        <AssemblyAttribute Include="TUnit.Core.CategoryAttribute">
+            <_Parameter1>$(LaunchPadTestCategory)</_Parameter1>
+        </AssemblyAttribute>
+    </ItemGroup>
     <!--
         Every test project is wired through Dovetail and scanned through Specular. A test project gets the joints of the projects it references
         and the Specular scan results for them, which are produced by the analyzers of Joinery.Dovetail and Specular and so do not flow

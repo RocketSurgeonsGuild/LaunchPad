@@ -93,6 +93,7 @@ public sealed partial record Waiting(string Name)
 }
 
 /// <summary>What validating a request may cost, and how much an answer says.</summary>
+// Alone, as other tests would take processor time from the patterns whose time is limited here.
 [NotInParallel]
 public class ValidationLimitsTests
 {
@@ -228,6 +229,7 @@ public class ValidationLimitsTests
 
     // The time of the outer limits is used up by the second rule, so the third has none left: with the limits of its own it would pass.
     [Test]
+    [Category("RealTime")]
     public async Task Should_Apply_To_The_Rules_That_Come_After_One_That_Waits()
     {
         var result = await Validate(new Waiting(TooSlow), new() { MaxPatternTime = TimeSpan.FromMilliseconds(100) });

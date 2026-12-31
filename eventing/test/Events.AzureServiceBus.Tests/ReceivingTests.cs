@@ -17,9 +17,8 @@ namespace Events.AzureServiceBus.Tests;
 ///     An application that receives events, wired by its joints alone: what each outcome does with the message, and what the application does
 ///     when it stops. <see cref="ServiceBusEmulatorTests" /> has what only a broker of its own can prove.
 /// </summary>
-[NeedsDocker]
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
-[NotInParallel]
+[NotInParallel(nameof(Spans))]
 public class ReceivingTests(PostgreSql postgreSql)
 {
     private const string TraceParent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
@@ -97,7 +96,7 @@ public class ReceivingTests(PostgreSql postgreSql)
         await pushed.TraceParent.Should().BeEqualTo((string)held.Properties["traceparent"]);
         // The first attempt published too, and was rolled back.
         var publish = spans.All.Single(span => span.OperationName == "publish CountdownHeld" && span.Id == pushed.TraceParent);
-        var process = spans.All.Single(span => span.OperationName == "process RocketLaunched" && span.GetTagItem("messaging.servicebus.message.delivery_count") is 2);
+        var process = spans.All.Single(span => span.OperationName == "process RocketLaunched" && span.TraceId == publish.TraceId && span.GetTagItem("messaging.servicebus.message.delivery_count") is 2);
         await publish.TraceId.ToString().Should().BeEqualTo("0af7651916cd43dd8448eb211c80319c");
         await publish.ParentSpanId.Should().BeEqualTo(process.SpanId);
     }
@@ -123,6 +122,7 @@ public class ReceivingTests(PostgreSql postgreSql)
 
     // The broker allows ten deliveries by default, and a namespace that is told nothing hands them out within a second.
     [Test]
+    [Category("RealTime")]
     public async Task Should_Wait_Longer_After_Each_Failure()
     {
         using var broker = new FakeServiceBus();

@@ -36,6 +36,7 @@ public class EventsDatabaseTests(TestDatabase database) : OutboxTest(database)
     }
 
     [Test]
+    [Category("RealTime")]
     public async Task Should_Not_Start_On_A_Database_Whose_Queries_Wait()
     {
         using var host = BuildShared(null);
@@ -202,6 +203,7 @@ public class EventsDatabaseTests(TestDatabase database) : OutboxTest(database)
 
     // SqlClient has exceptions of its own for a query that is cancelled while it runs. This takes the 15 seconds the whole check has.
     [Test]
+    [Category("RealTime")]
     public async Task Should_Say_That_The_Database_Did_Not_Answer()
     {
         var reads = new Reads(

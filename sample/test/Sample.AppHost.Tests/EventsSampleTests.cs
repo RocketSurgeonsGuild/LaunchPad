@@ -2,7 +2,6 @@ using System.Net;
 
 namespace Sample.AppHost.Tests;
 
-[NeedsDocker]
 [ClassDataSource<EventsSampleApplication>(Shared = SharedType.PerTestSession)]
 public class EventsSampleTests(EventsSampleApplication application)
 {

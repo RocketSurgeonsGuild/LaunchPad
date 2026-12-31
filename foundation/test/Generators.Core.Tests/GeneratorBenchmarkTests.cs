@@ -14,6 +14,7 @@ namespace Generators.Core.Tests;
 ///     generators running cleanly.
 /// </summary>
 [Explicit]
+// Alone, as it takes the time.
 [NotInParallel]
 public class GeneratorBenchmarkTests() : GeneratorTest()
 {

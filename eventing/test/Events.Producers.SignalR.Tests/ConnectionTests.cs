@@ -282,6 +282,7 @@ public class ConnectionTests
 
     // The hub LaunchPad generates is nested in its event host, whose name it goes by. One that is in no class has only its own.
     [Test]
+    // Alone, as EventMetrics hears the meters of the whole process.
     [NotInParallel]
     public async Task Should_Know_A_Hub_That_Is_In_No_Event_Host_By_Its_Own_Name()
     {
@@ -311,6 +312,7 @@ public class ConnectionTests
 
     // Whatever its transport is, and also when it goes without a word.
     [Test]
+    // Alone, as EventMetrics hears the meters of the whole process.
     [NotInParallel]
     [Arguments(HttpTransportType.WebSockets)]
     [Arguments(HttpTransportType.ServerSentEvents)]

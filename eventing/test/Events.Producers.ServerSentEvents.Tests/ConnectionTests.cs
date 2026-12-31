@@ -139,6 +139,7 @@ public class ConnectionTests
     }
 
     [Test]
+    // Alone, as EventMetrics hears the meters of the whole process.
     [NotInParallel]
     public async Task Should_Say_How_Many_Clients_Each_Host_Has()
     {

@@ -42,6 +42,7 @@ public class EventTimeTests(TestDatabase database) : OutboxTest(database)
 
     // Another sender may not get it a moment before its holder stops counting on it, whatever the application's precision does to the time.
     [Test]
+    [Category("RealTime")]
     public async Task Should_Not_Give_A_Lease_Away_Before_It_Ends()
     {
         using var host = Build<Precision>(new FakeSender());

@@ -33,6 +33,7 @@ public class SdkFunctionsTests(string targetFramework)
     ///     With an event host in the application and one in a library, each with its handler, beside a function of the application's own.
     /// </summary>
     [Test]
+    [Category("RealTime")]
     public async Task Should_Receive_The_Events_Of_Every_Event_Host()
     {
         var tree = await Application(targetFramework);
@@ -140,6 +141,7 @@ public class SdkFunctionsTests(string targetFramework)
     ///     doesn't start and no event is taken.
     /// </summary>
     [Test]
+    [Category("RealTime")]
     public async Task Should_Not_Start_When_Nothing_Would_Run_The_Functions()
     {
         var tree = await Application(targetFramework);
@@ -412,7 +414,6 @@ public class SdkFunctionsTests(string targetFramework)
 /// <param name="targetFramework">The target framework of the throwaway projects.</param>
 [TargetFrameworks]
 [NeedsFunctionsHost]
-[NeedsDocker]
 public class SdkFunctionsLockTests(string targetFramework)
 {
     [ClassDataSource<ServiceBusEmulator>(Shared = SharedType.PerTestSession)]
