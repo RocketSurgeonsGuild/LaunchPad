@@ -1,16 +1,10 @@
-using System.IO.Compression;
-using System.Xml.Linq;
-
-using Hosting.Tests.Scaffolding;
-
 namespace Sdk.Tests.Scaffolding;
 
 /// <summary>
 ///     The LaunchPad SDKs (<c>Rocket.Surgery.LaunchPad.Sdk</c> and the others in <c>sdk/src</c>) and the packages they add to an
-///     application, packed from the repository into a feed of their own, once for all the tests. The version is unique to the run, so a copy an earlier run left in a packages folder cannot stand in for it.
+///     application, packed from the repository into a feed of their own, once for all the tests.
 /// </summary>
-/// <param name="Feed">The folder holding the packages; a folder with .nupkg files is a NuGet feed.</param>
-/// <param name="Version">The version of every package in the feed.</param>
+/// <param name="Feed">The feed.</param>
 /// <param name="SdkFiles">The files in the SDK package, without the package bookkeeping or the icon CI adds.</param>
 /// <param name="PackagesProps">The text of the props file the SDK generates when it is packed.</param>
 /// <param name="ConsoleSdkFiles">The files in the console SDK package (<see cref="ConsoleSdkPackageId" />), as <paramref name="SdkFiles" />.</param>
@@ -20,8 +14,7 @@ namespace Sdk.Tests.Scaffolding;
 ///     (<see cref="MirrorNames" />): the files of each package and the text of its props file, as <paramref name="SdkFiles" />.
 /// </param>
 internal sealed record PackedSdk(
-    string Feed,
-    string Version,
+    PackedFeed Feed,
     IReadOnlyList<string> SdkFiles,
     string PackagesProps,
     IReadOnlyList<string> ConsoleSdkFiles,
@@ -53,6 +46,11 @@ internal sealed record PackedSdk(
     public static string MirrorPackageId(string name) => $"{SdkPackageId}.{name}";
 
     /// <summary>
+    ///     The version of every package in the feed.
+    /// </summary>
+    public string Version => Feed.Version;
+
+    /// <summary>
     ///     Packs the packages, or returns the pack of this run.
     /// </summary>
     /// <returns>The packages.</returns>
@@ -63,15 +61,7 @@ internal sealed record PackedSdk(
     /// </summary>
     public static void Clean()
     {
-        if (!_packed.IsValueCreated || !_packed.Value.IsCompletedSuccessfully) return;
-        try
-        {
-            Directory.Delete(Directory.GetParent(_packed.Value.Result.Feed)!.FullName, recursive: true);
-        }
-        catch (IOException)
-        {
-            // best effort, the system cleans its temporary folder up
-        }
+        if (_packed is { IsValueCreated: true, Value: { IsCompletedSuccessfully: true } packed }) packed.Result.Feed.Delete();
     }
 
     /// <summary>
@@ -143,69 +133,21 @@ internal sealed record PackedSdk(
 
     private static async Task<PackedSdk> PackCore()
     {
-        var root = Path.Combine(Path.GetTempPath(), "launchpad-sdk-tests", $"pack-{Guid.NewGuid():N}");
-        var feed = Path.Combine(root, "feed");
-        Directory.CreateDirectory(feed);
-
-        // All the projects are packed by one build, so each project they share (Foundation, the analyzers) is built once and the projects
-        // build in parallel; packing them one dotnet pack at a time built every project's references again for each of them. ArtifactsPath
-        // keeps the intermediate files of this pack out of the projects' obj folders, where a build running at the same time (a developer's,
-        // or the other target framework of this test project) would collide with it. The package icon is a file the release pipeline puts
-        // in .temp, which a checkout does not have, and packing fails without it: nothing here looks at the icon.
-        var version = $"0.0.0-sdktests.{Guid.NewGuid().ToString("N")[..8]}";
-        var traversal = Path.Combine(root, "pack.proj");
-        await File.WriteAllTextAsync(traversal, PackProject(Path.Combine(root, "artifacts"), feed, version));
-        await DotnetCli.Run($"msbuild \"{traversal}\" -nologo -m -nodeReuse:false", Repository.Root);
-
-        var (files, packagesProps) = await ReadSdk(feed, SdkPackageId, version);
-        var (consoleFiles, consolePackagesProps) = await ReadSdk(feed, ConsoleSdkPackageId, version);
+        var feed = await PackedFeed.Pack("sdk");
+        var (files, packagesProps) = await ReadSdk(feed, SdkPackageId);
+        var (consoleFiles, consolePackagesProps) = await ReadSdk(feed, ConsoleSdkPackageId);
         var mirrors = new Dictionary<string, PackedSdkPackage>(StringComparer.Ordinal);
-        foreach (var name in MirrorNames)
-        {
-            var (mirrorFiles, mirrorPackagesProps) = await ReadSdk(feed, MirrorPackageId(name), version);
-            mirrors[name] = new(mirrorFiles, mirrorPackagesProps);
-        }
+        foreach (var name in MirrorNames) mirrors[name] = await ReadSdk(feed, MirrorPackageId(name));
 
-        return new(feed, version, files, packagesProps, consoleFiles, consolePackagesProps, mirrors);
+        return new(feed, files, packagesProps, consoleFiles, consolePackagesProps, mirrors);
     }
 
-    /// <summary>
-    ///     The files of an SDK package, without the package bookkeeping or the icon CI adds, and the text of its generated props file.
-    /// </summary>
-    private static async Task<(string[] Files, string PackagesProps)> ReadSdk(string feed, string packageId, string version)
+    private static async Task<PackedSdkPackage> ReadSdk(PackedFeed feed, string packageId)
     {
-        using var archive = ZipFile.OpenRead(Path.Combine(feed, $"{packageId}.{version}.nupkg"));
-        var files = archive
-                   .Entries
-                   .Select(z => z.FullName)
-                   .Where(z => !z.StartsWith("_rels/", StringComparison.Ordinal) && !z.StartsWith("package/", StringComparison.Ordinal) && !z.StartsWith("images/", StringComparison.Ordinal) && z != "[Content_Types].xml")
-                   .Order(StringComparer.Ordinal)
-                   .ToArray();
-        using var reader = new StreamReader(archive.GetEntry("Sdk/Packages.props")?.Open() ?? throw new InvalidOperationException($"{packageId} has no Sdk/Packages.props"));
-        return (files, await reader.ReadToEndAsync());
+        using var package = await feed.Open(packageId);
+        using var reader = new StreamReader(package.GetEntry("Sdk/Packages.props")?.Open() ?? throw new InvalidOperationException($"{packageId} has no Sdk/Packages.props"));
+        return new(PackedFeed.Files(package), await reader.ReadToEndAsync());
     }
-
-    /// <summary>
-    ///     A project that packs the packages of <c>eng/PackedPackages.props</c> in one parallel build, the way
-    ///     <c>sample/Sample.Sdk/build/pack.proj</c> does: the SDKs, every package they can add to an application, and the LaunchPad packages those
-    ///     depend on, so an application that restores them finds each in the feed.
-    /// </summary>
-    /// <param name="artifacts">The artifacts folder of the build.</param>
-    /// <param name="feed">The folder the packages are written to.</param>
-    /// <param name="version">The version of the packages.</param>
-    /// <returns>The text of the project.</returns>
-    private static string PackProject(string artifacts, string feed, string version) =>
-        new XDocument(
-            new XElement(
-                "Project",
-                new XAttribute("DefaultTargets", "PackLaunchPadPackages"),
-                new XElement(
-                    "PropertyGroup",
-                    new XElement("LaunchPadPackProperties", $"Configuration=Release;ArtifactsPath={artifacts};PackageOutputPath={feed};Version={version};PackageVersion={version};PackageIcon=")
-                ),
-                new XElement("Import", new XAttribute("Project", Path.Combine(Repository.Root, "eng", "Pack.targets")))
-            )
-        ).ToString();
 
     private static readonly Lazy<Task<PackedSdk>> _packed = new(PackCore);
 }

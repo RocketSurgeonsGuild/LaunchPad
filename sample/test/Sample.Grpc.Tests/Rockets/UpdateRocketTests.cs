@@ -1,18 +1,15 @@
 using Grpc.Core;
-
 using Microsoft.Extensions.DependencyInjection;
-
 using Sample.Core.Domain;
-using Sample.Grpc.Tests.Helpers;
 using Sample.Grpc.Tests.Validation;
-
+using Sample.Testing;
 using CoreRocketType = Sample.Core.Domain.RocketType;
 using GrpcRocketType = Sample.Grpc.RocketType;
 using R = Sample.Grpc.Rockets;
 
 namespace Sample.Grpc.Tests.Rockets;
 
-public class UpdateRocketTests : WebAppFixtureTest
+public class UpdateRocketTests : WebAppFixtureTest<Program>
 {
     private static readonly Faker Faker = new();
 

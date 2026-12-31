@@ -135,11 +135,11 @@ public class JsonContextManifestTaskTests
 
     private static async Task<string> Emit(DirectoryInfo directory, string name, string source)
     {
-        var references = ( (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")! )
-                        .Split(Path.PathSeparator)
+        var references = ReferenceAssemblies
+                        .Files
                         .Where(path => Path.GetFileName(path) is "System.Runtime.dll" or "System.Private.CoreLib.dll" or "netstandard.dll" or "System.Collections.dll")
                         .Append(typeof(JsonContextTypeAttribute).Assembly.Location)
-                        .Select(path => MetadataReference.CreateFromFile(path));
+                        .Select(ReferenceAssemblies.Of);
         var compilation = CSharpCompilation.Create(
             name,
             [CSharpSyntaxTree.ParseText(source, new(LanguageVersion.Latest))],
@@ -147,8 +147,7 @@ public class JsonContextManifestTaskTests
             new(OutputKind.DynamicallyLinkedLibrary)
         );
         var path = Path.Combine(directory.FullName, name + ".dll");
-        var result = compilation.Emit(path);
-        await result.Success.Should().Because(string.Join("\n", result.Diagnostics.Select(d => d.ToString()))).BeTrue();
+        await File.WriteAllBytesAsync(path, compilation.ToImage());
         return path;
     }
 }

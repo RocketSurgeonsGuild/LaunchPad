@@ -98,7 +98,7 @@ public class SdkFunctionsInboxTests(string targetFramework)
         var tree = new SdkTree(packed, targetFramework);
         var application = ProjectCreator
                          .Templates.SdkCsproj(sdk: "Azure.Functions.Sdk/1.1.0", targetFramework: targetFramework)
-                         .Property("RootNamespace", HostModelShape.RootNamespace)
+                         .Property("RootNamespace", HostPrograms.RootNamespace)
                          .ItemPackageReference("Keryx", Repository.PackageVersion("Keryx", targetFramework))
                          .ItemPackageReference(npgsql, Repository.PackageVersion(npgsql, targetFramework))
                          .ItemPackageReference(worker, Repository.PackageVersion(worker, targetFramework))

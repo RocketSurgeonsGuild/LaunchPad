@@ -29,23 +29,11 @@ internal static class GeneratorTestBuilder
         builder = withRegistry ? builder.WithGenerator<PrimitiveGenerators>() : builder.WithGenerator<DomainPrimitiveGenerator>();
         builder = builder
                      .AddReferences(typeof(PrimitiveError).Assembly)
-                     .AddReferences(Framework);
+                     .AddReferences([.. ReferenceAssemblies.Net]);
         if (!withAttributes) builder = builder.IgnoreOutputFile(AttributesFile).IgnoreOutputFile(EmbeddedAttributeFile);
         if (nodaTime) builder = builder.AddReferences(typeof(NodaTime.Instant).Assembly).AddPreprocessorSymbol("LAUNCHPAD_PRIMITIVES_NODATIME");
         return builder;
     }
-
-    /// <summary>
-    ///     The assemblies of the shared framework, as an application compiles against them: the generated code uses System.Text.Json,
-    ///     System.ComponentModel, regular expressions, frozen collections and so on.
-    /// </summary>
-    public static IReadOnlyCollection<string> Framework { get; } =
-    [
-        .. ( (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")! )
-          .Split(Path.PathSeparator)
-          .Where(static z => Path.GetFileName(z) is { } name && ( name.StartsWith("System.", StringComparison.Ordinal) || name is "netstandard.dll" or "mscorlib.dll" ))
-          .Where(static z => Path.GetDirectoryName(z) == Path.GetDirectoryName(typeof(object).Assembly.Location)),
-    ];
 
     /// <summary>
     ///     Runs the generator on <paramref name="source" />; with <paramref name="regex" /> the regular expression generator too, which implements

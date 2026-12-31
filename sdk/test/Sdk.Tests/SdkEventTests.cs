@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 
-using Hosting.Tests.Scaffolding;
 
 using Microsoft.Build.Utilities.ProjectCreation;
 
@@ -281,7 +280,7 @@ public class SdkEventTests(string targetFramework)
         const string worker = "Microsoft.Azure.Functions.Worker";
         var application = ProjectCreator
                          .Templates.SdkCsproj(sdk: "Azure.Functions.Sdk/1.1.0", targetFramework: targetFramework)
-                         .Property("RootNamespace", HostModelShape.RootNamespace)
+                         .Property("RootNamespace", HostPrograms.RootNamespace)
                          .ItemPackageReference(worker, Repository.PackageVersion(worker, targetFramework))
                          .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus", packed.Version)
                          .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.AzureFunctions", packed.Version);
@@ -341,7 +340,7 @@ public class SdkEventTests(string targetFramework)
         await written.Should().Contain("\"asyncapi\": \"3.1.0\"");
         await written.Should().Contain("\"PadCleaned\"");
 
-        var output = await tree.Run("app", Cancellation, "print");
+        var output = await tree.Run("app", "print", Cancellation);
 
         await output.Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
             """

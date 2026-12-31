@@ -135,7 +135,7 @@ public class SdkNodaTimeTests(string targetFramework)
         await File.WriteAllTextAsync(
             Path.Combine(tree.Directory, "app", "Program.cs"),
             $$"""
-            using {{HostModelShape.RootNamespace}};
+            using {{HostPrograms.RootNamespace}};
 
             var host = await Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder(args).ConfigureDovetail();
             System.Console.WriteLine($"Clock:{host.Services.GetService(typeof(NodaTime.IClock))?.GetType().Name}");

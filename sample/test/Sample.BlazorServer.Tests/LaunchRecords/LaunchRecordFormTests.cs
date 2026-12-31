@@ -3,11 +3,10 @@ using Keryx;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
-using Sample.BlazorServer.Tests.Helpers;
 using Sample.Core.Models;
 using Sample.Core.Operations.LaunchRecords;
 using Sample.Core.Operations.Rockets;
-using Sample.Tests;
+using Sample.Testing;
 using CreatePage = Sample.BlazorServer.Pages.LaunchRecords.Create;
 using EditPage = Sample.BlazorServer.Pages.LaunchRecords.Edit;
 
@@ -18,7 +17,7 @@ namespace Sample.BlazorServer.Tests.LaunchRecords;
 ///     requests, and send the request the view model makes. Each form is rendered with the application's services and filled in as a user
 ///     would.
 /// </summary>
-public class LaunchRecordFormTests : WebAppFixtureTest
+public class LaunchRecordFormTests : WebAppFixtureTest<Program>
 {
     [Test]
     public async Task Create_Sends_The_Launch_Record_The_Form_Is_Filled_With()

@@ -3,20 +3,19 @@ namespace Generators.Hosts.Tests;
 public class ControllerGeneratorTests() : GeneratorTest()
 {
     [Test]
-    [Arguments(Mediator.Keryx)]
-    public async Task Should_Generate_Actions(Mediator mediator)
+    public async Task Should_Generate_Actions()
     {
-        var contracts = await CompileContracts(mediator, Contracts.For(mediator));
-        var result = await Controllers(mediator, contracts).AddSources(Contracts.ControllerHost).Build().GenerateAsync(TestContext.CancellationToken);
+        var contracts = await CompileContracts(Contracts.Source);
+        var result = await Controllers(contracts).AddSources(Contracts.ControllerHost).Build().GenerateAsync(TestContext.CancellationToken);
 
-        await Verify(result).UseParameters(mediator);
+        await Verify(result);
     }
 
     [Test]
     public async Task Should_Keep_What_The_Host_Declares()
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts.For(Mediator.Keryx));
-        var result = await Controllers(Mediator.Keryx, contracts)
+        var contracts = await CompileContracts(Contracts.Source);
+        var result = await Controllers(contracts)
                           .AddSources(
                                """
                                using Microsoft.AspNetCore.Mvc;

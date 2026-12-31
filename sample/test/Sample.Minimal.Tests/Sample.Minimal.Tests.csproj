@@ -10,8 +10,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="$(SampleSource)Sample.Minimal/Sample.Minimal.csproj" />
-    <ProjectReference
-      Include="$(FoundationTests)TestSupport/TestSupport.csproj" />
+    <ProjectReference Include="../Sample.Testing/Sample.Testing.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- the Refit client Chirograph generates from the document the sample writes when it builds: its operations are all private -->
@@ -22,4 +21,7 @@
     <!-- a global using rather than one in each file: the generated code only exists after a build, so dotnet format (a design-time build) sees the namespace as unused and removes a using in a file -->
     <Using Include="Sample.Minimal.Tests.Client" />
   </ItemGroup>
+    <ItemGroup>
+        <Compile Include="$(SharedTests)SnapshotDefaults.cs" LinkBase="Shared" />
+    </ItemGroup>
 </Project>

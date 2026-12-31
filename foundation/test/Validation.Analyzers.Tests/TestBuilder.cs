@@ -27,18 +27,9 @@ internal static class TestBuilder
                      .WithProjectName("Application")
                      .WithLanguageVersion(LanguageVersion.Preview)
                      .AddReferences(typeof(IValidator<>).Assembly)
-                     .AddReferences(Framework);
+                     .AddReferences([.. ReferenceAssemblies.Net]);
         return services ? builder.AddReferences(typeof(IServiceCollection).Assembly, typeof(IValidateOptions<>).Assembly) : builder;
     }
-
-    /// <summary>The assemblies of the shared framework, as an application compiles against them.</summary>
-    public static IReadOnlyCollection<string> Framework { get; } =
-    [
-        .. ( (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")! )
-          .Split(Path.PathSeparator)
-          .Where(static z => Path.GetFileName(z) is { } name && ( name.StartsWith("System.", StringComparison.Ordinal) || name is "netstandard.dll" or "mscorlib.dll" ))
-          .Where(static z => Path.GetDirectoryName(z) == Path.GetDirectoryName(typeof(object).Assembly.Location)),
-    ];
 
     /// <summary>Runs the generator on <paramref name="source" />.</summary>
     public static Task<GeneratorTestResults> Generate(string source, bool services = false, params string[] others) =>
