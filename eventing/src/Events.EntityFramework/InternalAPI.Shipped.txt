@@ -41,7 +41,7 @@ Rocket.Surgery.LaunchPad.Events.EntityFramework.WaitingPush.Logger.get -> Micros
 Rocket.Surgery.LaunchPad.Events.EntityFramework.WaitingPush.MayBeLost.get -> bool
 Rocket.Surgery.LaunchPad.Events.EntityFramework.WaitingPush.Message.get -> Rocket.Surgery.LaunchPad.Events.OutboxMessage?
 Rocket.Surgery.LaunchPad.Events.EntityFramework.WaitingPush.Order.get -> long
-Rocket.Surgery.LaunchPad.Events.EntityFramework.WaitingPush.Report() -> Rocket.Surgery.LaunchPad.Events.EventCommit!
+Rocket.Surgery.LaunchPad.Events.EntityFramework.WaitingPush.Report() -> void
 Rocket.Surgery.LaunchPad.Events.EntityFramework.WaitingPush.Saved(long sequence) -> void
 Rocket.Surgery.LaunchPad.Events.EntityFramework.WaitingPush.Saving() -> void
 Rocket.Surgery.LaunchPad.Events.EntityFramework.WaitingPush.Sequence.get -> long
@@ -97,6 +97,7 @@ static Rocket.Surgery.LaunchPad.Events.EntityFramework.EventsServiceCollectionEx
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogCommitNotSeen(this Microsoft.Extensions.Logging.ILogger! logger, System.Type! eventType, string! cloudEventId) -> void
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogCommitUnknown(this Microsoft.Extensions.Logging.ILogger! logger, System.Exception? exception, System.Type! eventType, string! cloudEventId) -> void
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogInDoubt(this Microsoft.Extensions.Logging.ILogger! logger, System.Type! eventType, string! cloudEventId) -> void
+static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogNotChecked(this Microsoft.Extensions.Logging.ILogger! logger, System.Exception! exception, System.Type! dbContext) -> void
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogNothingCommitted(this Microsoft.Extensions.Logging.ILogger! logger, System.Exception? exception, System.Type! eventType, string! cloudEventId) -> void
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.Log.LogUntested(this Microsoft.Extensions.Logging.ILogger! logger, System.Type! dbContext, string? provider) -> void
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.TestedProviders.Contains(string? provider) -> bool
@@ -105,6 +106,5 @@ static Rocket.Surgery.LaunchPad.Events.EntityFramework.WaitingPushes.Find(System
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.WaitingPushes.Of(System.Data.Common.DbTransaction! transaction) -> Rocket.Surgery.LaunchPad.Events.EntityFramework.WaitingPushes!
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.WaitingPushes.Of(System.Transactions.Transaction! transaction) -> Rocket.Surgery.LaunchPad.Events.EntityFramework.WaitingPushes!
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.WaitingPushes.Report(System.Collections.Generic.IReadOnlyCollection<Rocket.Surgery.LaunchPad.Events.EntityFramework.WaitingPush!>! pushes) -> void
-static Rocket.Surgery.LaunchPad.Events.EntityFramework.WaitingPushes.ReportAsync(System.Collections.Generic.IReadOnlyCollection<Rocket.Surgery.LaunchPad.Events.EntityFramework.WaitingPush!>! pushes) -> System.Threading.Tasks.Task!
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.WaitingPushes.Used(System.Data.Common.DbTransaction! transaction, Microsoft.EntityFrameworkCore.DbContext? context) -> void
 static Rocket.Surgery.LaunchPad.Events.EntityFramework.WaitingPushes.Uses(Microsoft.EntityFrameworkCore.DbContext! context, System.Data.Common.DbTransaction! transaction) -> bool

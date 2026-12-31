@@ -54,8 +54,8 @@ public class EntityTagGeneratorTests() : GeneratorTest()
     [Arguments(HostCase.Controller)]
     public async Task Should_Send_And_Read_Entity_Tags(HostCase host)
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts);
-        var builder = host == HostCase.Controller ? Controllers(Mediator.Keryx, contracts) : Server(Mediator.Keryx, contracts);
+        var contracts = await CompileContracts(Contracts);
+        var builder = host == HostCase.Controller ? Controllers(contracts) : Server(contracts);
         var result = await builder.AddReferences(typeof(Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext).Assembly, typeof(Microsoft.OpenApi.OpenApiOperation).Assembly)
                                   .AddSources(
                                        $$"""
@@ -165,8 +165,8 @@ public class EntityTagGeneratorTests() : GeneratorTest()
     [Arguments(HostCase.Controller)]
     public async Task Should_Send_And_Read_Typed_Entity_Tags(HostCase host)
     {
-        var contracts = await CompileContracts(Mediator.Keryx, TypedContracts);
-        var builder = host == HostCase.Controller ? Controllers(Mediator.Keryx, contracts) : Server(Mediator.Keryx, contracts);
+        var contracts = await CompileContracts(TypedContracts);
+        var builder = host == HostCase.Controller ? Controllers(contracts) : Server(contracts);
         var result = await builder.AddReferences(typeof(Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext).Assembly, typeof(Microsoft.OpenApi.OpenApiOperation).Assembly)
                                   .AddSources(
                                        $$"""
@@ -183,14 +183,103 @@ public class EntityTagGeneratorTests() : GeneratorTest()
         await Verify(result).UseParameters(host);
     }
 
+    private const string ListedContracts = """
+
+        namespace Sample.Contracts
+        {
+            using System.Collections.Generic;
+
+            public static class ChangeCounted { public sealed record Request(System.Guid Id, [property: IfMatch] IReadOnlyList<int>? Versions) : IRequest<Counted>; }
+            public static class ChangeStamped { public sealed record Request(System.Guid Id, [property: IfMatch] long[] Versions) : IRequest<Counted>; }
+            public static class ChangeTexts { public sealed record Request(System.Guid Id, [property: IfMatch] IEnumerable<string>? Versions) : IRequest<Counted>; }
+            public static class ChangeTextArray { public sealed record Request(System.Guid Id, [property: IfMatch] string[]? Versions) : IRequest<Counted>; }
+            public static class ChangeRowed { public sealed record Request(System.Guid Id, [property: IfMatch] List<byte[]> Versions) : IRequest<Counted>; }
+            public static class ChangeRowArray { public sealed record Request(System.Guid Id, [property: IfMatch] byte[][]? Versions) : IRequest<Counted>; }
+            public static class ChangeKeyed { public sealed record Request(System.Guid Id, [property: IfMatch] ICollection<System.Guid> Versions) : IRequest<Counted>; }
+            public static class ChangeDated { public sealed record Request(System.Guid Id, [property: IfMatch] IList<System.DateTimeOffset>? Versions) : IRequest<Counted>; }
+            public static class ChangeEdited { public sealed record Request(System.Guid Id, [property: IfMatch] IReadOnlyCollection<Edition> Versions) : IRequest<Counted>; }
+        }
+        """;
+
+    // An [IfMatch] member that is a list has every entity tag of the header, whichever kind of list it is.
+    [Test]
+    [Arguments(HostCase.MinimalApi)]
+    [Arguments(HostCase.Controller)]
+    public async Task Should_Read_A_List_Of_Entity_Tags(HostCase host)
+    {
+        var contracts = await CompileContracts(TypedContracts + ListedContracts);
+        var builder = host == HostCase.Controller ? Controllers(contracts) : Server(contracts);
+        var result = await builder.AddReferences(typeof(Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext).Assembly, typeof(Microsoft.OpenApi.OpenApiOperation).Assembly)
+                                  .AddSources(
+                                       $$"""
+                                       using Rocket.Surgery.LaunchPad.Api;
+                                       using Sample.Contracts;
+
+                                       [Operation<ChangeCounted.Request>(Route = "counted/{id}", Verb = "PUT")]
+                                       [Operation<ChangeStamped.Request>(Route = "stamped/{id}", Verb = "PUT")]
+                                       [Operation<ChangeTexts.Request>(Route = "texts/{id}", Verb = "PUT")]
+                                       [Operation<ChangeTextArray.Request>(Route = "textarray/{id}", Verb = "PUT")]
+                                       [Operation<ChangeRowed.Request>(Route = "rowed/{id}", Verb = "PUT")]
+                                       [Operation<ChangeRowArray.Request>(Route = "rowarray/{id}", Verb = "PUT")]
+                                       [Operation<ChangeKeyed.Request>(Route = "keyed/{id}", Verb = "PUT")]
+                                       [Operation<ChangeDated.Request>(Route = "dated/{id}", Verb = "PUT")]
+                                       [Operation<ChangeEdited.Request>(Route = "edited/{id}", Verb = "DELETE")]
+                                       {{( host == HostCase.Controller ? "public partial class RocketsController;" : "public static partial class RocketsEndpoints;" )}}
+                                       """
+                                   )
+                                  .Build()
+                                  .GenerateAsync(TestContext.CancellationToken);
+
+        await Verify(result).UseParameters(host);
+    }
+
+    // A list has to be one the server can make, of a type an entity tag can have and that is never null. A response has one entity tag.
+    [Test]
+    [Arguments("[property: IfMatch] int?[] Versions", "[property: ETag] int Version", "Request.Versions")]
+    [Arguments("[property: IfMatch] System.Collections.Generic.IReadOnlyList<object> Versions", "[property: ETag] int Version", "Request.Versions")]
+    [Arguments("[property: IfMatch] System.Collections.Generic.IReadOnlyList<int[]> Versions", "[property: ETag] int Version", "Request.Versions")]
+    [Arguments("[property: IfMatch] System.Collections.Generic.List<string?>? Versions", "[property: ETag] int Version", "Request.Versions")]
+    [Arguments("[property: IfMatch] System.Collections.Generic.IReadOnlyList<byte> Versions", "[property: ETag] int Version", "Request.Versions")]
+    [Arguments("[property: IfMatch] System.Collections.Generic.HashSet<int> Versions", "[property: ETag] int Version", "Request.Versions")]
+    [Arguments("[property: IfMatch] int[] Versions", "[property: ETag] int[] Version", "RocketModel.Version")]
+    public async Task Should_Report_A_List_That_Cannot_Be_Entity_Tags(string ifMatch, string etag, string member)
+    {
+        var contracts = await CompileContracts(
+            $$"""
+            #nullable enable
+            using Keryx;
+            using Rocket.Surgery.LaunchPad.Api;
+
+            namespace Sample.Contracts
+            {
+                public sealed record RocketModel(System.Guid Id, {{etag}});
+                public static class EditRocket { public sealed record Request(System.Guid Id, {{ifMatch}}) : IRequest<RocketModel>; }
+            }
+            """
+        );
+        var result = await Server(contracts)
+                          .AddSources("using Rocket.Surgery.LaunchPad.Api; using Sample.Contracts; [Operation<EditRocket.Request>] public static partial class RocketsEndpoints;")
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        var reported = result.FinalDiagnostics.Where(d => d.Id == "LPAD1046").Select(d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        await reported.Should().HaveCount(1);
+        await reported[0].Should().StartWith(member);
+    }
+
     // gRPC and GraphQL read no header: a typed entity tag member is an ordinary member of its type there.
     [Test]
     [Arguments(HostCase.GrpcService)]
     [Arguments(HostCase.GraphQLMutation)]
     public async Task Should_Carry_Typed_Entity_Tags_As_Ordinary_Members(HostCase host)
     {
-        var contracts = await CompileContracts(Mediator.Keryx, TypedContracts);
-        var builder = host == HostCase.GrpcService ? GrpcServer(Mediator.Keryx, contracts) : GraphQLServer(Mediator.Keryx, contracts);
+        var contracts = await CompileContracts(
+            TypedContracts.Replace(
+                "public static class EditCounted ",
+                "public static class EditListed { public sealed record Request(System.Guid Id, [property: IfMatch] System.Collections.Generic.IReadOnlyList<int>? Versions) : IRequest<Counted>; }\n    public static class EditCounted "
+            )
+        );
+        var builder = host == HostCase.GrpcService ? GrpcServer(contracts) : GraphQLServer(contracts);
         var result = await builder.AddSources(
                                        $$"""
                                        using Rocket.Surgery.LaunchPad.Api;
@@ -199,6 +288,7 @@ public class EntityTagGeneratorTests() : GeneratorTest()
                                        [Operation<EditCounted.Request>]
                                        [Operation<EditRevised.Request>]
                                        [Operation<EditEdited.Request>]
+                                       [Operation<EditListed.Request>]
                                        public partial class {{( host == HostCase.GrpcService ? "RocketsService" : "RocketsMutations" )}};
                                        """
                                    )
@@ -216,7 +306,6 @@ public class EntityTagGeneratorTests() : GeneratorTest()
     public async Task Should_Not_Require_An_Entity_Tag_Whose_Nullability_Is_Unknown(HostCase host)
     {
         var contracts = await CompileContracts(
-            Mediator.Keryx,
             """
             #nullable disable
             using Keryx;
@@ -231,7 +320,7 @@ public class EntityTagGeneratorTests() : GeneratorTest()
             }
             """
         );
-        var builder = host == HostCase.Controller ? Controllers(Mediator.Keryx, contracts) : Server(Mediator.Keryx, contracts);
+        var builder = host == HostCase.Controller ? Controllers(contracts) : Server(contracts);
         var result = await builder.AddReferences(typeof(Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext).Assembly, typeof(Microsoft.OpenApi.OpenApiOperation).Assembly)
                                   .AddSources(
                                        $$"""
@@ -254,7 +343,6 @@ public class EntityTagGeneratorTests() : GeneratorTest()
     public async Task Should_Report_An_Entity_Tag_Of_A_Type_That_Is_Not_Supported()
     {
         var contracts = await CompileContracts(
-            Mediator.Keryx,
             """
             #nullable enable
             using Keryx;
@@ -274,7 +362,7 @@ public class EntityTagGeneratorTests() : GeneratorTest()
             }
             """
         );
-        var result = await Server(Mediator.Keryx, contracts)
+        var result = await Server(contracts)
                           .AddSources(
                                """
                                using Rocket.Surgery.LaunchPad.Api;

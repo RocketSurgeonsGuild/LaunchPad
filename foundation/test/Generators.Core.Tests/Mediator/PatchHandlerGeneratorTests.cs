@@ -61,8 +61,8 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
                 }
         """;
 
-    private Task<GeneratorTestResults> Generate(Mediator mediator, string source, params string[] sources) =>
-        Generate(MediatorAssemblies(mediator), source, sources);
+    private Task<GeneratorTestResults> Generate(string source, params string[] sources) =>
+        Project(MediatorAssemblies, source, sources).Build().GenerateAsync(TestContext.CancellationToken);
 
     // Nothing is written for a handler the generator reports: HandlePatch is missing, GetRequest has no declaration, and nobody uses the sender.
     private static readonly string[] _missing = ["CS0103", "CS0759", "CS9113"];
@@ -70,36 +70,32 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
     private Task<GeneratorTestResults> LeftAlone(string source, params string[] sources) => LeftAlone(_missing, source, sources);
 
     private Task<GeneratorTestResults> LeftAlone(string[] compiler, string source, params string[] sources) =>
-        Project(MediatorAssemblies(Mediator.Keryx), source, sources).ExpectCompilerDiagnostics(compiler).Build().GenerateAsync(TestContext.CancellationToken);
-
-    private Task<GeneratorTestResults> Generate(System.Reflection.Assembly[] mediator, string source, params string[] sources) =>
-        Project(mediator, source, sources).Build().GenerateAsync(TestContext.CancellationToken);
+        Project(MediatorAssemblies, source, sources).ExpectCompilerDiagnostics(compiler).Build().GenerateAsync(TestContext.CancellationToken);
 
     private static TestProjectBuilder Project(System.Reflection.Assembly[] mediator, string source, string[] sources) =>
         TestProjectBuilder
              .Create("Server")
              .AddPreprocessorSymbol("NET7_0_OR_GREATER")
              .WithGenerator<PatchHandlerGenerator>()
-             .AddReferences(FrameworkReferences)
+             .AddReferences([.. ReferenceAssemblies.AspNetCore])
              .AddReferences(mediator)
              .AddSources(PropertyTracking)
              .AddSources(source)
              .AddSources(sources);
 
     [Test]
-    [Arguments(Mediator.Keryx)]
-    public async Task Should_Generate_A_Patch_Handler(Mediator mediator)
+    public async Task Should_Generate_A_Patch_Handler()
     {
-        var result = await Generate(mediator, Operations(Handler()));
+        var result = await Generate(Operations(Handler()));
 
-        await Verify(result).UseParameters(mediator);
+        await Verify(result);
     }
 
     [Test]
     public async Task Should_Generate_A_Patch_Handler_When_GetRequest_Returns_A_Task()
     {
         // HandlePatch returns the task type GetRequest does.
-        var result = await Generate(Mediator.Keryx, Operations(Handler("Task")));
+        var result = await Generate(Operations(Handler("Task")));
 
         await Verify(result);
     }
@@ -110,7 +106,7 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
     public async Task Should_Write_A_Patch_Handler_Only_Where_Keryx_Is_Referenced(bool isReferenced)
     {
         var project = isReferenced
-            ? Project(MediatorAssemblies(Mediator.Keryx), Operations(Handler()), [])
+            ? Project(MediatorAssemblies, Operations(Handler()), [])
             // no mediator, no patch handler and no types of Keryx
             : Project([], Operations(Handler()), []).ExpectCompilerDiagnostics([.. _missing, "CS0246"]);
         var result = await project.Build().GenerateAsync(TestContext.CancellationToken);
@@ -125,7 +121,7 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
     public async Task Should_Send_Through_An_IMediator()
     {
         // The sender is anything that is or implements ISender; Keryx's IMediator is one.
-        var result = await Generate(Mediator.Keryx, Operations(Handler(sender: "IMediator")));
+        var result = await Generate(Operations(Handler(sender: "IMediator")));
 
         await Verify(result);
     }
@@ -226,7 +222,6 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
     {
         // The full request's member has another name; neither is nullable, so PATCH requires If-Match as PUT does.
         var result = await Generate(
-            Mediator.Keryx,
             TaggedOperations(
                 "public record Request(string Id, string SerialNumber, [property: Rocket.Surgery.LaunchPad.Api.IfMatch] string Version) : IRequest<RocketModel>;",
                 "[Rocket.Surgery.LaunchPad.Api.IfMatch] public string IfMatch { get; init; } = \"\";"
@@ -242,7 +237,6 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
     {
         // A class isn't a record, so its member is set rather than copied with `with`.
         var result = await Generate(
-            Mediator.Keryx,
             TaggedOperations(
                 """
                 public class Request(string id, string serialNumber, string? ifMatch) : IRequest<RocketModel>
@@ -298,12 +292,32 @@ public class PatchHandlerGeneratorTests() : GeneratorTest()
         await VerifyDiagnostics(result);
     }
 
+    // PATCH takes what PUT takes: a list goes to a list, and a single entity tag doesn't become one of several, or the other way round.
+    [Test]
+    [Arguments("System.Collections.Generic.IReadOnlyList<string>?", "System.Collections.Generic.IReadOnlyList<string>?", true)]
+    [Arguments("string[]", "string[]", true)]
+    [Arguments("string", "System.Collections.Generic.IReadOnlyList<string>?", false)]
+    [Arguments("System.Collections.Generic.IReadOnlyList<string>?", "string?", false)]
+    [Arguments("System.Collections.Generic.IReadOnlyList<string>?", "System.Collections.Generic.IReadOnlyList<string>", false)]
+    public async Task Should_Copy_A_List_Of_Entity_Tags_To_A_List(string patch, string full, bool isCopied)
+    {
+        var result = await LeftAlone(
+            isCopied ? [] : _missing,
+            TaggedOperations(
+                $"public record Request(string Id, string SerialNumber, [property: Rocket.Surgery.LaunchPad.Api.IfMatch] {full} Versions) : IRequest<RocketModel>;",
+                $"[Rocket.Surgery.LaunchPad.Api.IfMatch] public {patch} Versions {{ get; init; }} = default!;"
+            ).Replace("\"current\"", "default!"),
+            IfMatch
+        );
+
+        await result.FinalDiagnostics.Any(d => d.Id == "LPAD1050").Should().BeEqualTo(!isCopied);
+    }
+
     [Test]
     public async Task Should_Leave_A_Handler_That_Implements_The_Patch()
     {
         // No partial GetRequest: the handler applies the patch itself, and nothing is generated for it.
         var result = await Generate(
-            Mediator.Keryx,
             Operations(
                 """
                 internal sealed partial class EditRocketHandler(ISender mediator)

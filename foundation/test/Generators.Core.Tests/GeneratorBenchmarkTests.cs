@@ -5,7 +5,6 @@ using Rocket.Surgery.LaunchPad.Analyzers.Api.Controllers;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.GraphQL;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.Grpc;
 using Rocket.Surgery.LaunchPad.Analyzers.Api.MinimalApi;
-using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Generators.Core.Tests;
 
@@ -61,14 +60,14 @@ public class GeneratorBenchmarkTests() : GeneratorTest()
                 Parse("Hosts.cs", HostsSource()),
                 Parse("Unrelated.cs", "namespace Perf { public static class Unrelated { public const int Value = 1; } }"),
             ],
-            FrameworkReferences.Concat(
+            ReferenceAssemblies.AspNetCore.Concat(
                 [
-                    .. MediatorAssemblies(Mediator.Keryx).Select(a => TestProjectBuilder.Reference(a.Location)),
-                    TestProjectBuilder.Reference(typeof(ProtoBuf.Grpc.Configuration.ServiceAttribute).Assembly.Location),
-                    TestProjectBuilder.Reference(typeof(ProtoBuf.Grpc.Server.ServicesExtensions).Assembly.Location),
-                    TestProjectBuilder.Reference(typeof(ProtoBuf.ProtoContractAttribute).Assembly.Location),
-                    TestProjectBuilder.Reference(typeof(HotChocolate.Types.ObjectTypeAttribute).Assembly.Location),
-                    TestProjectBuilder.Reference(typeof(HotChocolate.Execution.Configuration.IRequestExecutorBuilder).Assembly.Location),
+                    .. MediatorAssemblies.Select(a => ReferenceAssemblies.Of(a.Location)),
+                    ReferenceAssemblies.Of(typeof(ProtoBuf.Grpc.Configuration.ServiceAttribute).Assembly.Location),
+                    ReferenceAssemblies.Of(typeof(ProtoBuf.Grpc.Server.ServicesExtensions).Assembly.Location),
+                    ReferenceAssemblies.Of(typeof(ProtoBuf.ProtoContractAttribute).Assembly.Location),
+                    ReferenceAssemblies.Of(typeof(HotChocolate.Types.ObjectTypeAttribute).Assembly.Location),
+                    ReferenceAssemblies.Of(typeof(HotChocolate.Execution.Configuration.IRequestExecutorBuilder).Assembly.Location),
                 ]
             ),
             new(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)

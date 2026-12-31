@@ -16,7 +16,7 @@ partial class TrackingContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230003702_Initial";
+    public override string LastMigrationId => "20261230102846_AddRefusedEvents";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -84,6 +84,9 @@ partial class TrackingContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(sequence);
 
+                b.Property<int>("Attempts")
+                    .HasColumnType("integer");
+
                 b.Property<byte[]>("Content")
                     .IsRequired()
                     .HasColumnType("bytea");
@@ -109,6 +112,9 @@ partial class TrackingContextModelSnapshot : ModelSnapshot
                 b.Property<string>("RefusedReason")
                     .HasColumnType("text");
 
+                b.Property<DateTime?>("ReportedAt")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<DateTime>("Time")
                     .HasColumnType("timestamp with time zone");
 
@@ -120,6 +126,8 @@ partial class TrackingContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text");
 
                 b.HasKey("Sequence");
+
+                b.HasIndex("RefusedAt", "Sequence");
 
                 b.ToTable("LaunchPadOutbox");
             });

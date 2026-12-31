@@ -1,8 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 
-using AspNetCore.Tests.Joints;
-
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -69,7 +67,7 @@ public class LaunchPadHealthCheckResponseWriterTests
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
         {
-            LaunchPadHealthCheckResponseWriter.Write(writer, report);
+            LaunchPadHealthCheckResponseWriter.Write(writer, report, includeExceptions: true);
         }
 
         return System.Text.Encoding.UTF8.GetString(stream.ToArray());

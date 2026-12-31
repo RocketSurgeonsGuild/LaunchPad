@@ -16,5 +16,8 @@ public sealed class ServerSentEventsPusher<TClients, TEvent>(TClients clients, s
     where TEvent : notnull
 {
     /// <inheritdoc />
+    public object EventHost => clients;
+
+    /// <inheritdoc />
     public ValueTask PushAsync(PublishedEvent<TEvent> published, CancellationToken cancellationToken) => clients.PushAsync(name, published, cancellationToken);
 }

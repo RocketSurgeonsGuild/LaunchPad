@@ -4,10 +4,8 @@
         <DefineConstants>$(DefineConstants);ROSLYN_CURRENT;ROSLYN4_8</DefineConstants>
     </PropertyGroup>
     <ItemGroup>
-        <!-- The explicit generator benchmarks share their harness. -->
-        <Compile Include="$(SharedTests)GeneratorBenchmark.cs" Link="Shared/GeneratorBenchmark.cs" />
-        <Compile Include="$(SharedTests)CompilerDiagnostics.cs;$(SharedTests)GeneratorTestCompilation.cs" LinkBase="Shared" />
-        <Using Include="Rocket.Surgery.LaunchPad.TestSupport" />
+        <ProjectReference Include="../Generators.TestSupport/Generators.TestSupport.csproj" />
+        <Using Include="Generators.TestSupport" />
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" PrivateAssets="all" />
         <PackageReference Include="Microsoft.CodeAnalysis.Common" PrivateAssets="all" />
         <PackageReference Include="Microsoft.CodeAnalysis.Features" PrivateAssets="all" />
@@ -19,6 +17,8 @@
         <ProjectReference Include="..\..\src\AspNetCore\Rocket.Surgery.LaunchPad.AspNetCore.csproj" />
         <!-- What the access rules of the test sources are. -->
         <ProjectReference Include="..\..\src\Authorization\Rocket.Surgery.LaunchPad.Authorization.csproj" />
+        <!-- What asks those of an event host. -->
+        <ProjectReference Include="..\..\src\Authorization.AspNetCore\Rocket.Surgery.LaunchPad.Authorization.AspNetCore.csproj" />
         <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <ProjectReference Include="$(EventingSource)Events.Consumers/Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
         <PackageReference Include="Rocket.Surgery.Extensions.Testing.SourceGenerators" />
@@ -28,5 +28,4 @@
         <ProjectReference
             Include="$(HotChocolateSource)HotChocolate/Rocket.Surgery.LaunchPad.HotChocolate.csproj" />
     </ItemGroup>
-
 </Project>

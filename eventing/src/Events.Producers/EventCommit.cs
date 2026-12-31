@@ -2,7 +2,7 @@ namespace Rocket.Surgery.LaunchPad.Events;
 
 /// <summary>
 ///     What waits for the changes one event was published with: the hosts that push the event to connected clients, which can't take a push
-///     back. Whoever saves those changes says when they are committed, with <see cref="CommittedAsync" />. When they are rolled back or never
+///     back. Whoever saves those changes says when they are committed, with <see cref="Committed" />. When they are rolled back or never
 ///     saved it says nothing, and nothing is pushed.
 /// </summary>
 [PublicAPI]
@@ -24,39 +24,24 @@ public sealed class EventCommit
     public Type EventType => _pushes.EventType;
 
     /// <summary>
-    ///     Says that the changes are committed, which pushes the event. Only the first call does anything, so a commit that is reported twice
-    ///     pushes once.
+    ///     Says that the changes are committed, which has every event host push the event in the background. Only the first call does anything,
+    ///     so a commit that is reported twice pushes once.
     /// </summary>
     /// <remarks>
-    ///     It never throws, as the commit can't be undone: a push that fails is logged, and marks the span of its event host as failed. It takes
-    ///     no cancellation token for the same reason, but gives up on a push that takes longer than ten seconds. For the events of one
-    ///     transaction use <see cref="AllCommittedAsync" />.
+    ///     It doesn't wait for a push and never throws, as the commit can't be undone, so it can be called with a database connection open. A push
+    ///     that fails is logged, and marks the span of its event host as failed; so does one that takes longer than ten seconds. For the events of
+    ///     one transaction call it in the order they were published, which is the order each host pushes them in.
     /// </remarks>
-    /// <returns>A task that completes when every host has pushed the event, or was given up.</returns>
-    public ValueTask CommittedAsync() => PushAsync(CancellationToken.None);
-
-    /// <summary>
-    ///     Says that the changes of several events are committed, as <see cref="CommittedAsync" /> does for one. They are pushed one after the
-    ///     other, and what isn't pushed ten seconds later is given up, so that a commit with many events doesn't wait longer than one with a
-    ///     single event.
-    /// </summary>
-    /// <param name="commits">The events of a transaction, in the order they were published.</param>
-    /// <returns>A task that completes when every host has pushed the events, or was given up.</returns>
-    public static async ValueTask AllCommittedAsync(IEnumerable<EventCommit> commits)
+    public void Committed()
     {
-        ArgumentNullException.ThrowIfNull(commits);
-        using var limit = new CancellationTokenSource(EventPublisher.PushTimeout);
-        foreach (var commit in commits) await commit.PushAsync(limit.Token).ConfigureAwait(false);
+        if (Interlocked.Exchange(ref _committed, 1) == 0 && _pushes.Release()) _pushes.Push();
     }
-
-    private ValueTask PushAsync(CancellationToken giveUp) =>
-        Interlocked.Exchange(ref _committed, 1) == 0 && _pushes.Release() ? _pushes.PushAsync(giveUp) : ValueTask.CompletedTask;
 }
 
 /// <summary>
 ///     The pushes of one publish, and how many commits they still wait for. The publish itself counts as one until it is over.
 /// </summary>
-internal sealed class EventPushes(Type eventType, string eventId, Func<CancellationToken, ValueTask> push)
+internal sealed class EventPushes(Type eventType, string eventId, Action push)
 {
     private int _waitingFor = 1;
 
@@ -74,5 +59,6 @@ internal sealed class EventPushes(Type eventType, string eventId, Func<Cancellat
     /// <returns>Whether nothing is left to wait for.</returns>
     public bool Release() => Interlocked.Decrement(ref _waitingFor) == 0;
 
-    public ValueTask PushAsync(CancellationToken giveUp) => push(giveUp);
+    /// <summary>Puts them in the queues of their event hosts.</summary>
+    public void Push() => push();
 }

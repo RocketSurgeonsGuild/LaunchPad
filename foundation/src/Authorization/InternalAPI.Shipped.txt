@@ -83,6 +83,9 @@ Rocket.Surgery.LaunchPad.Authorization.CallerClaims
 Rocket.Surgery.LaunchPad.Authorization.CallerIdempotencyScope
 Rocket.Surgery.LaunchPad.Authorization.CallerIdempotencyScope.CallerIdempotencyScope() -> void
 Rocket.Surgery.LaunchPad.Authorization.CallerIdempotencyScope.GetCaller() -> Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller
+Rocket.Surgery.LaunchPad.Authorization.GivenCallerProvider
+Rocket.Surgery.LaunchPad.Authorization.GivenCallerProvider.GetCallerAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Security.Claims.ClaimsPrincipal?>
+Rocket.Surgery.LaunchPad.Authorization.GivenCallerProvider.GivenCallerProvider(Rocket.Surgery.LaunchPad.Authorization.AccessGuard! guard) -> void
 Rocket.Surgery.LaunchPad.Authorization.HandedOnCaller
 Rocket.Surgery.LaunchPad.Authorization.HandedOnCaller.Caller.get -> System.Security.Claims.ClaimsPrincipal?
 Rocket.Surgery.LaunchPad.Authorization.HandedOnCaller.IsUnknown.get -> bool
@@ -100,6 +103,7 @@ Rocket.Surgery.LaunchPad.Authorization.RoleScopes.RoleScopes() -> void
 Rocket.Surgery.LaunchPad.Authorization.RootScope
 Rocket.Surgery.LaunchPad.Authorization.RootScope.Is(Rocket.Surgery.LaunchPad.Authorization.ScopeMarker! scope) -> bool
 Rocket.Surgery.LaunchPad.Authorization.RootScope.RootScope(System.IServiceProvider! root) -> void
+Rocket.Surgery.LaunchPad.Authorization.RunAsServiceIdentityAttribute.Identity.get -> Rocket.Surgery.LaunchPad.Authorization.ServiceIdentity!
 Rocket.Surgery.LaunchPad.Authorization.ScopeMarker
 Rocket.Surgery.LaunchPad.Authorization.ScopeMarker.ScopeMarker() -> void
 Rocket.Surgery.LaunchPad.Authorization.ScopeNames

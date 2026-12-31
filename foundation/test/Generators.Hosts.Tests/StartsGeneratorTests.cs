@@ -43,8 +43,8 @@ public class StartsGeneratorTests() : GeneratorTest()
     [Arguments(HostCase.Controller)]
     public async Task Should_Answer_Accepted_With_A_Location(HostCase host)
     {
-        var contracts = await CompileContracts(Mediator.Keryx, Contracts);
-        var builder = host == HostCase.Controller ? Controllers(Mediator.Keryx, contracts) : Server(Mediator.Keryx, contracts);
+        var contracts = await CompileContracts(Contracts);
+        var builder = host == HostCase.Controller ? Controllers(contracts) : Server(contracts);
         var result = await builder.AddReferences(typeof(Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext).Assembly, typeof(Microsoft.OpenApi.OpenApiOperation).Assembly)
                                   .AddSources(
                                        $$"""
@@ -70,7 +70,6 @@ public class StartsGeneratorTests() : GeneratorTest()
     public async Task Should_Return_The_Response_As_It_Is(HostCase host)
     {
         var contracts = await CompileContracts(
-            Mediator.Keryx,
             """
             #nullable enable
             using System.Runtime.Serialization;
@@ -94,7 +93,7 @@ public class StartsGeneratorTests() : GeneratorTest()
             """,
             typeof(System.Runtime.Serialization.DataContractAttribute).Assembly
         );
-        var result = await ( host == HostCase.GrpcService ? GrpcServer(Mediator.Keryx, contracts) : GraphQLServer(Mediator.Keryx, contracts) )
+        var result = await ( host == HostCase.GrpcService ? GrpcServer(contracts) : GraphQLServer(contracts) )
                           .AddSources(
                                host == HostCase.GrpcService
                                    ? """
@@ -124,7 +123,6 @@ public class StartsGeneratorTests() : GeneratorTest()
     public async Task Should_Report_What_Cannot_Answer_Accepted()
     {
         var contracts = await CompileContracts(
-            Mediator.Keryx,
             """
             #nullable enable
             using Keryx;
@@ -163,7 +161,7 @@ public class StartsGeneratorTests() : GeneratorTest()
             }
             """
         );
-        var result = await Server(Mediator.Keryx, contracts)
+        var result = await Server(contracts)
                           .AddSources(
                                """
                                using Rocket.Surgery.LaunchPad.Api;

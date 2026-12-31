@@ -1,7 +1,5 @@
 using System.Text.Json;
 
-using Hosting.Tests.Scaffolding;
-
 using Microsoft.Build.Utilities.ProjectCreation;
 
 namespace Sdk.Tests.Scaffolding;
@@ -24,21 +22,19 @@ internal sealed record SdkEvaluation(IReadOnlyList<string> Hosts, IReadOnlyList<
 ///     CLI, out of process, as a developer builds them.
 /// </summary>
 /// <remarks>Modelled on <c>SdkTestProject</c> in Dovetail's SDK tests.</remarks>
-internal sealed class SdkTree : IDisposable
+internal sealed class SdkTree : ThrowawayFolder
 {
     /// <summary>
     ///     Creates the tree.
     /// </summary>
     /// <param name="packages">The packed SDK and the packages it adds.</param>
     /// <param name="targetFramework">The target framework of the projects of the tree.</param>
-    public SdkTree(PackedSdk packages, string targetFramework)
+    public SdkTree(PackedSdk packages, string targetFramework) : base(CreateTemporary("sdk"), targetFramework)
     {
         _packages = packages;
-        TargetFramework = targetFramework;
-        Directory = System.IO.Directory.CreateDirectory(Path.Combine(ResolveLinks(Path.GetTempPath()), "launchpad-sdk-tests", $"app-{Guid.NewGuid():N}")).FullName;
 
         // NuGet.config with the packed feed and nuget.org, and a packages folder in the tree
-        _repository = PackageRepository.Create(Directory, new Uri(packages.Feed), new Uri("https://api.nuget.org/v3/index.json"));
+        _repository = PackageRepository.Create(Directory, new Uri(packages.Feed.Folder), new Uri("https://api.nuget.org/v3/index.json"));
 
         // the .NET SDK of the repository, and the LaunchPad SDK of this run
         GlobalJsonCreator
@@ -66,16 +62,6 @@ internal sealed class SdkTree : IDisposable
     }
 
     /// <summary>
-    ///     The folder.
-    /// </summary>
-    public string Directory { get; }
-
-    /// <summary>
-    ///     The target framework of the projects of the tree.
-    /// </summary>
-    public string TargetFramework { get; }
-
-    /// <summary>
     ///     Writes an MSBuild file.
     /// </summary>
     /// <param name="relativePath">The path in the tree.</param>
@@ -97,7 +83,7 @@ internal sealed class SdkTree : IDisposable
     public SdkTree AddProject(string name, HostModel host, ProjectCreator? project = null)
     {
         AddFile($"{name}/{name}.csproj", project ?? HostModelShape.Project(host, TargetFramework));
-        File.WriteAllText(Path.Combine(Directory, name, "Program.cs"), HostModelShape.Of(host).Program);
+        WriteFile($"{name}/Program.cs", HostPrograms.Of(host));
         return this;
     }
 
@@ -136,25 +122,6 @@ internal sealed class SdkTree : IDisposable
     }
 
     /// <summary>
-    ///     Builds a project.
-    /// </summary>
-    /// <param name="name">The name of the project.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The output of the build.</returns>
-    public Task<string> Build(string name, CancellationToken cancellationToken = default) =>
-        DotnetCli.Run($"build \"{ProjectPath(name)}\" --nologo -nodeReuse:false", Directory, null, cancellationToken);
-
-    /// <summary>
-    ///     Runs a project that was built, and returns what it wrote.
-    /// </summary>
-    /// <param name="name">The name of the project.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <param name="arguments">The application's command line, if any.</param>
-    /// <returns>The output of the application.</returns>
-    public Task<string> Run(string name, CancellationToken cancellationToken = default, string arguments = "") =>
-        DotnetCli.Run($"\"{Path.Combine(Directory, name, "bin", "Debug", TargetFramework, $"{name}.dll")}\" {arguments}".TrimEnd(), Directory, cancellationToken: cancellationToken);
-
-    /// <summary>
     ///     Reads a property of a project that was built, so that what its packages set is in it.
     /// </summary>
     /// <param name="name">The name of the project.</param>
@@ -184,53 +151,13 @@ internal sealed class SdkTree : IDisposable
     }
 
     /// <inheritdoc />
-    public void Dispose()
+    protected override void Dispose(bool disposing)
     {
-        _repository.Dispose();
-
-        // set SDK_TESTS_KEEP to look at what a failing test built
-        if (Environment.GetEnvironmentVariable("SDK_TESTS_KEEP") is { Length: > 0, }) return;
-
-        try
-        {
-            System.IO.Directory.Delete(Directory, recursive: true);
-        }
-        catch (IOException)
-        {
-            // best effort, the system cleans its temporary folder up
-        }
+        if (disposing) _repository.Dispose();
+        base.Dispose(disposing);
     }
 
     private static IEnumerable<JsonElement> ItemsNamed(JsonElement items, string name) => items.TryGetProperty(name, out var list) ? list.EnumerateArray() : [];
-
-    /// <summary>
-    ///     The path with its symbolic links resolved. macOS keeps its temporary folder behind <c>/var</c>, a link to <c>/private/var</c>:
-    ///     MSBuild reports the project of a project reference under the resolved path, and NuGet leaves a project it finds under another
-    ///     path than the reference's out of the restore.
-    /// </summary>
-    private static string ResolveLinks(string path)
-    {
-        if (OperatingSystem.IsWindows()) return path;
-
-        var resolved = Path.DirectorySeparatorChar.ToString();
-        foreach (var segment in path.Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
-        {
-            resolved = Path.Combine(resolved, segment);
-            if (new DirectoryInfo(resolved).ResolveLinkTarget(returnFinalTarget: true) is { } target) resolved = target.FullName;
-        }
-
-        return resolved;
-    }
-
-    private string ProjectPath(string name) => Path.Combine(Directory, name, $"{name}.csproj");
-
-    /// <summary>
-    ///     The packages folder of the machine, which the tree only reads.
-    /// </summary>
-    private static string GlobalPackagesFolder { get; } =
-        Environment.GetEnvironmentVariable("NUGET_PACKAGES") is { Length: > 0, } folder
-            ? folder
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
 
     private readonly PackedSdk _packages;
     private readonly PackageRepository _repository;

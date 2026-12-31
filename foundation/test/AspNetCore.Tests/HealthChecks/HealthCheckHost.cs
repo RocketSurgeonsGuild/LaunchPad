@@ -1,8 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
 
-using AspNetCore.Tests.Joints;
-
 using Joinery.Dovetail.Joints;
 
 using Microsoft.AspNetCore.Builder;
@@ -26,7 +24,9 @@ internal sealed class HealthCheckHost(WebApplication app, HttpClient client) : I
         bool kestrel = false
     )
     {
-        var builder = WebApplication.CreateSlimBuilder();
+        // the environment is read before the rest of the configuration
+        var environment = configuration is { } && configuration.TryGetValue("environment", out var name) ? name : null;
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = environment });
         if (!kestrel) builder.WebHost.UseTestServer();
         builder.Configuration.AddInMemoryCollection(configuration ?? new Dictionary<string, string?>());
         await builder.Services.ApplyService(await JointTestContext.CreateBuilder().AppendJoint<HealthChecksJoint>().CreateAsync());

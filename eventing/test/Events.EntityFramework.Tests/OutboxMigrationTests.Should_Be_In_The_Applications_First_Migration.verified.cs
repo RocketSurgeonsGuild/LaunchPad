@@ -66,6 +66,8 @@ public partial class _Initial : Migration
                 TraceParent = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
                 TraceState = table.Column<string>(type: "text", nullable: true),
                 Content = table.Column<byte[]>(type: "bytea", nullable: false),
+                Attempts = table.Column<int>(type: "integer", nullable: false),
+                ReportedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                 RefusedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                 RefusedReason = table.Column<string>(type: "text", nullable: true)
             },
@@ -110,6 +112,11 @@ public partial class _Initial : Migration
             name: "IX_LaunchPadInbox_HandledAt",
             table: "LaunchPadInbox",
             column: "HandledAt");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_LaunchPadOutbox_RefusedAt_Sequence",
+            table: "LaunchPadOutbox",
+            columns: new[] { "RefusedAt", "Sequence" });
     }
 
     /// <inheritdoc />

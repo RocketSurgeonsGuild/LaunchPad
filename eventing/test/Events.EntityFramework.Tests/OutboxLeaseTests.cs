@@ -3,6 +3,7 @@ using Events.EntityFramework.Tests.Sender;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Time.Testing;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 
@@ -39,16 +40,14 @@ public class OutboxLeaseTests(TestDatabase database) : OutboxTest(database)
     public async Task Should_Take_Over_A_Lease_That_Ended()
     {
         using var host = Build(new FakeSender());
-        var (first, second) = (Lease(host, TimeSpan.FromSeconds(5)), Lease(host, TimeSpan.FromSeconds(5)));
-        // The first lease connects, inserts the row and compiles the queries, which would take its time out of the lease.
-        var warmUp = Lease(host, TimeSpan.FromMinutes(1));
-        await warmUp.HoldAsync(TimeSpan.FromSeconds(1), Cancellation);
-        await warmUp.ReleaseAsync(Cancellation);
+        var time = new FakeTimeProvider();
+        var (first, second) = (Lease(host, TimeSpan.FromMinutes(1), time), Lease(host, TimeSpan.FromMinutes(1), time));
 
         await ( await first.HoldAsync(TimeSpan.FromSeconds(1), Cancellation) ).Should().BeEqualTo(LeaseAnswer.Held);
         await ( await second.HoldAsync(TimeSpan.FromSeconds(1), Cancellation) ).Should().BeEqualTo(LeaseAnswer.Elsewhere);
-        // It ends a second later in the database than the first one counts on.
-        await Task.Delay(TimeSpan.FromSeconds(6.2), Cancellation);
+        // The minute is over: in the database, by its own clock, and for the first one, by the application's.
+        await host.WithContext(context => context.Set<OutboxLease>().ExecuteUpdateAsync(set => set.SetProperty(lease => lease.ExpiresAt, _ => DateTime.UtcNow.AddSeconds(-1)), Cancellation));
+        time.Advance(TimeSpan.FromMinutes(1));
         await ( await second.HoldAsync(TimeSpan.FromSeconds(1), Cancellation) ).Should().BeEqualTo(LeaseAnswer.Held);
 
         // The first knows it by itself, and doesn't end a lease that is no longer its own.
@@ -117,7 +116,7 @@ public class OutboxLeaseTests(TestDatabase database) : OutboxTest(database)
         await other.StopAsync(Cancellation);
     }
 
-    private static HeldLease Lease(IHost host, TimeSpan duration) => new(Store(host), duration);
+    private static HeldLease Lease(IHost host, TimeSpan duration, TimeProvider? time = null) => new(Store(host), duration, time ?? TimeProvider.System);
 
     /// <summary>The first lease is taken in the database, and its answer is held back until the question is cancelled.</summary>
     private sealed class Taking : Microsoft.EntityFrameworkCore.Diagnostics.DbCommandInterceptor

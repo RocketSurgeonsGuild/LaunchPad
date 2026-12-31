@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 
@@ -7,14 +6,25 @@ using Keryx;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
+using Rocket.Surgery.LaunchPad.Foundation;
+
 namespace Rocket.Surgery.LaunchPad.Events;
 
 /// <summary>
 ///     Makes what hands a received event to its handler. The code LaunchPad's analyzer writes for an event host calls it for each event the
-///     host receives.
+///     host receives, and a test does for a handler without a broker.
 /// </summary>
+/// <remarks>
+///     What it is given counts as delivered: no access rule is asked, and the handler runs as the service its request names. So never call it with
+///     what came from outside, such as the body of an HTTP request.
+/// </remarks>
+/// <example>
+///     <code>
+///     var receiver = EventReceiver.Create&lt;PaymentSettled, OnPaymentSettled.Message&gt;(services, "payment.settled", (settled, incoming) => new(settled) { Id = incoming.Id });
+///     var outcome = await receiver.ReceiveAsync(new() { Id = "1", Name = "payment.settled", Content = json }, cancellationToken);
+///     </code>
+/// </example>
 [PublicAPI]
-[EditorBrowsable(EditorBrowsableState.Never)]
 public static class EventReceiver
 {
     /// <summary>
@@ -105,7 +115,18 @@ internal sealed class EventReceiver<TEvent, TRequest>(IServiceScopeFactory scope
         var scope = scopes.CreateAsyncScope();
         await using (scope.ConfigureAwait(false))
         {
-            return await scope.ServiceProvider.GetRequiredService<ISender>().Send(request(received, incoming), cancellationToken).ConfigureAwait(false);
+            var delivered = request(received, incoming);
+            // Nothing was delivered where it isn't registered, and an application that checks who sends a request refuses the event.
+            if (scope.ServiceProvider.GetService<Deliveries>() is { } deliveries) deliveries.Delivered = delivered;
+            try
+            {
+                return await scope.ServiceProvider.GetRequiredService<ISender>().Send(delivered, cancellationToken).ConfigureAwait(false);
+            }
+            // The next delivery would be refused as well.
+            catch (Exception e) when (e is NotAuthenticatedException or NotAuthorizedException)
+            {
+                return new Reject(RejectReasons.Refused) { Description = e.Message };
+            }
         }
     }
 }

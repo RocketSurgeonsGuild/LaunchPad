@@ -51,10 +51,27 @@ internal sealed class LaunchPadSerilogSystemTextJsonJoint : ISerilogJoint
             JsonValueKind.False => new ScalarValue(false),
             JsonValueKind.True => new ScalarValue(true),
             JsonValueKind.Null or JsonValueKind.Undefined => new ScalarValue(null),
-            JsonValueKind.Number => new ScalarValue(element.GetDecimal()),
+            JsonValueKind.Number => Number(element),
             JsonValueKind.String => new ScalarValue(element.GetString()),
-            JsonValueKind.Object => new StructureValue(element.EnumerateObject().Select(property => new LogEventProperty(property.Name, Destructure(property.Value)))),
+            JsonValueKind.Object => Object(element),
             _ => throw new global::System.ArgumentException($"Unrecognized value kind {element.ValueKind}."),
         };
+
+        // JSON has no largest number: one a decimal can't hold is logged as it was written.
+        private static ScalarValue Number(in JsonElement element) =>
+            element.TryGetDecimal(out var number) ? new ScalarValue(number) : new ScalarValue(element.GetRawText());
+
+        // A property of a structure needs a name, which JSON doesn't ask for; the keys of a dictionary can be anything.
+        private static LogEventPropertyValue Object(in JsonElement element)
+        {
+            var properties = element.EnumerateObject().Select(property => (property.Name, Value: Destructure(property.Value))).ToArray();
+            return properties.All(property => LogEventProperty.IsValidName(property.Name))
+                ? new StructureValue(properties.Select(property => new LogEventProperty(property.Name, property.Value)))
+                : new DictionaryValue(
+                    properties
+                       .GroupBy(property => property.Name)
+                       .Select(group => new global::System.Collections.Generic.KeyValuePair<ScalarValue, LogEventPropertyValue>(new ScalarValue(group.Key), group.Last().Value))
+                );
+        }
     }
 }

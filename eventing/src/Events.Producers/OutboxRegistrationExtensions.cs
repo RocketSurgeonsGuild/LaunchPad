@@ -16,7 +16,7 @@ namespace Rocket.Surgery.LaunchPad.Events;
 public static class OutboxRegistrationExtensions
 {
     /// <summary>
-    ///     Adds an outbox, with an <see cref="IOutboxSender" /> of its own and the background service that sends every outbox of the application.
+    ///     Adds an outbox, with an <see cref="IOutboxSender" /> and an <see cref="IRefusedEvents" /> of its own and the background service that sends every outbox of the application.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="outbox">The outbox's name, which no other outbox of the application may have.</param>
@@ -33,13 +33,16 @@ public static class OutboxRegistrationExtensions
         services.AddLaunchPadEvents();
         services.AddOptions<OutboxOptions>();
         services.AddSingleton(new OutboxName(outbox));
+        services.AddKeyedSingleton(outbox, (provider, _) => store(provider));
+        services.AddSingleton<IRefusedEvents>(provider => new RefusedEvents(outbox, provider.GetRequiredKeyedService<IOutboxStore>(outbox)));
         services.AddSingleton<IOutboxSender>(
             provider => new OutboxSender(
                 outbox,
-                store(provider),
+                provider.GetRequiredKeyedService<IOutboxStore>(outbox),
                 provider,
                 provider.GetServices<OutboxRegistration>(),
                 provider.GetRequiredService<IOptions<OutboxOptions>>().Value,
+                provider.GetRequiredService<TimeProvider>(),
                 provider.GetRequiredService<ILogger<OutboxSender>>()
             )
         );

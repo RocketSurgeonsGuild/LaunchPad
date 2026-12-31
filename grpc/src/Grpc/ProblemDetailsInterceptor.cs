@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Serialization.Metadata;
 
 using Grpc.Core;
 using Grpc.Core.Interceptors;
@@ -24,6 +23,13 @@ namespace Rocket.Surgery.LaunchPad.Grpc;
 public abstract class ProblemDetailsInterceptor<T>(StatusCode statusCode, JsonSerializerOptions options) : Interceptor
     where T : Exception, IProblemDetailsData
 {
+    /// <summary>
+    ///     The trailer that has what the exception says about the problem, as UTF-8 JSON.
+    /// </summary>
+    internal const string DetailsTrailer = "problem-details-bin";
+
+    private const string CaseTrailer = "case";
+
     /// <inheritdoc />
     public override async Task<TResponse> UnaryServerHandler<TRequest, TResponse>(
         TRequest request,
@@ -62,40 +68,6 @@ public abstract class ProblemDetailsInterceptor<T>(StatusCode statusCode, JsonSe
         }
     }
 
-    /// <inheritdoc />
-    public override AsyncUnaryCall<TResponse> AsyncUnaryCall<TRequest, TResponse>(
-        TRequest request,
-        ClientInterceptorContext<TRequest, TResponse> context,
-        AsyncUnaryCallContinuation<TRequest, TResponse> continuation
-    )
-    {
-        try
-        {
-            return continuation(request, context);
-        }
-        catch (T exception)
-        {
-            throw CreateException(exception, _options);
-        }
-    }
-
-    /// <inheritdoc />
-    public override TResponse BlockingUnaryCall<TRequest, TResponse>(
-        TRequest request,
-        ClientInterceptorContext<TRequest, TResponse> context,
-        BlockingUnaryCallContinuation<TRequest, TResponse> continuation
-    )
-    {
-        try
-        {
-            return continuation(request, context);
-        }
-        catch (T exception)
-        {
-            throw CreateException(exception, _options);
-        }
-    }
-
     /// <summary>
     ///     Allows customizing the metadata before it is returned to the rpc system
     /// </summary>
@@ -105,44 +77,74 @@ public abstract class ProblemDetailsInterceptor<T>(StatusCode statusCode, JsonSe
 
     private static Metadata CreateMetadata(T exception, JsonSerializerOptions options)
     {
-        var metadata = new Metadata();
-        if (exception.Title is { })
-            metadata.Add("title", exception.Title);
-        if (exception.Instance is { })
-            metadata.Add("instance", exception.Instance);
-        if (exception.Link is { })
-            metadata.Add("link", exception.Link);
-        metadata.Add("message", exception.Message);
-        foreach (var item in exception.Properties)
-        {
-            metadata.Add(
-                item.Key,
-                item.Value switch { string s => s, { } o => Serialize(o, options), _ => null } ?? ""
-            );
-        }
-
+        var metadata = new Metadata { { DetailsTrailer, Serialize(exception, options) } };
+        // the generated services send the name of a union response's case as text
+        if (exception.Properties.TryGetValue(CaseTrailer, out var value) && value is string { Length: > 0 } name && !name.AsSpan().ContainsAnyExceptInRange(' ', '~'))
+            metadata.Add(CaseTrailer, name);
         return metadata;
     }
 
-    // Written with the metadata the options' resolver chain has for the value's type, so no reflection is needed; a value no resolver knows is
-    // sent as its ToString().
-    private static string? Serialize(object value, JsonSerializerOptions options)
+    private static byte[] Serialize(T exception, JsonSerializerOptions options)
     {
-        JsonTypeInfo? typeInfo;
-        try
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream))
         {
-            typeInfo = options.TryGetTypeInfo(value.GetType(), out var resolved) ? resolved : null;
-        }
-        catch (NotSupportedException)
-        {
-            typeInfo = null;
-        }
-        catch (InvalidOperationException)
-        {
-            typeInfo = null;
+            writer.WriteStartObject();
+            if (exception.Link is { } link) writer.WriteString("type", link);
+            if (exception.Title is { } title) writer.WriteString("title", title);
+            writer.WriteString("detail", exception.Message);
+            if (exception.Instance is { } instance) writer.WriteString("instance", instance);
+            if (exception.Properties.Count > 0)
+            {
+                writer.WriteStartObject("properties");
+                foreach (var (name, value) in exception.Properties)
+                {
+                    writer.WritePropertyName(name);
+                    WriteValue(writer, value, options);
+                }
+
+                writer.WriteEndObject();
+            }
+
+            writer.WriteEndObject();
         }
 
-        return typeInfo is null ? value.ToString() : JsonSerializer.Serialize(value, typeInfo);
+        return stream.ToArray();
+    }
+
+    // Written with the metadata the options' resolver chain has for the value's type, so no reflection is needed. A value that can't be
+    // written, because no resolver knows its type or one inside it, is sent as its ToString(): it must not replace the error. It is
+    // serialized apart first, so that nothing half written stays.
+    private static void WriteValue(Utf8JsonWriter writer, object? value, JsonSerializerOptions options)
+    {
+        switch (value)
+        {
+            case null:
+                writer.WriteNullValue();
+                return;
+            case string text:
+                writer.WriteStringValue(text);
+                return;
+            default:
+                break;
+        }
+
+        if (TrySerialize(value, options) is { } json) writer.WriteRawValue(json);
+        else writer.WriteStringValue(value.ToString());
+    }
+
+    // A NaN has no JSON, and a converter or a member of the value can throw anything.
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever the value throws, the client gets the exception it is a property of")]
+    private static byte[]? TrySerialize(object value, JsonSerializerOptions options)
+    {
+        try
+        {
+            return options.TryGetTypeInfo(value.GetType(), out var typeInfo) ? JsonSerializer.SerializeToUtf8Bytes(value, typeInfo) : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     private RpcException CreateException(T exception, JsonSerializerOptions options) => new(

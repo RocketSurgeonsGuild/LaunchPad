@@ -58,4 +58,17 @@ public sealed class EventHostMetadata(string name, IReadOnlyList<EventListing> e
     ///     something the application decides, such as the protocols of a hub. It is used in place of <see cref="AddressBindings" />.
     /// </summary>
     public Func<IServiceProvider, string>? AddressBindingsFactory { get; init; }
+
+    /// <summary>
+    ///     What a client needs to connect: every scope of one of these sets. Where the only set is empty, the rules name no scope: a client has to be
+    ///     signed in, and may have to meet a policy. Null for a host that states no access rule. The documents publish it, and nothing is decided
+    ///     by it.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<string>>? RequiredScopes { get; init; }
+
+    /// <summary>
+    ///     The authentication schemes the endpoint of a host with <see cref="RequiredScopes" /> takes, or none where it takes the application's
+    ///     default ones. The documents use it too, and nothing is decided by it.
+    /// </summary>
+    public IReadOnlyList<string> AuthenticationSchemes { get; init; } = [];
 }

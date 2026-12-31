@@ -42,6 +42,21 @@ public class ListRocketsTests() : HandleTestHostBase(LogEventLevel.Verbose)
     }
 
     [Test]
+    public async Task Should_Answer_No_Rockets_For_A_Page_Far_Behind_The_Last()
+    {
+        await Seed(3);
+        await using var scope = ServiceProvider.CreateAsyncScope();
+        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+
+        var result = await mediator.Send(new ListRockets.Request(null, Page: int.MaxValue, PageSize: 100), TestContext.CancellationToken);
+
+        var page = await Assert.That(result.Value).IsTypeOf<OffsetPage<RocketModel>>();
+        await page!.Items.Should().BeEmpty();
+        await page.Page.Should().BeEqualTo(int.MaxValue);
+        await page.TotalCount.Should().BeEqualTo(3);
+    }
+
+    [Test]
     public async Task Should_Reject_A_Page_Size_Out_Of_Range()
     {
         await using var scope = ServiceProvider.CreateAsyncScope();

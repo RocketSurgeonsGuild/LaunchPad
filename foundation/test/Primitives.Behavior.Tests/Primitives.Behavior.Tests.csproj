@@ -47,4 +47,8 @@
         />
         <Compile Include="..\..\src\Primitives\build\LaunchPadPrimitivesOpenApiJoint.cs.template" Link="Templates\LaunchPadPrimitivesOpenApiJoint.cs" />
     </ItemGroup>
+    <ItemGroup>
+        <Compile Include="$(SharedTests)JointContext.cs" LinkBase="Shared" />
+        <Using Include="Rocket.Surgery.LaunchPad.Testing" />
+    </ItemGroup>
 </Project>

@@ -6,11 +6,8 @@ using Microsoft.Extensions.Logging;
 
 namespace Rocket.Surgery.LaunchPad.Events;
 
-internal sealed partial class EventPublisher(IServiceProvider services, TimeProvider timeProvider, ILogger<EventPublisher> logger) : IEventPublisher
+internal sealed partial class EventPublisher(IServiceProvider services, EventPushQueue queue, TimeProvider timeProvider, ILogger<EventPublisher> logger) : IEventPublisher
 {
-    // Longer than a client or a backplane that works takes, as a commit waits for it.
-    internal static readonly TimeSpan PushTimeout = TimeSpan.FromSeconds(10);
-
     public async ValueTask PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken)
         where TEvent : notnull
     {
@@ -46,14 +43,21 @@ internal sealed partial class EventPublisher(IServiceProvider services, TimeProv
             return;
         }
 
-        var pushes = pushers is [] ? null : new EventPushes(typeof(TEvent), published.Id, giveUp => PushCommittedAsync(pushers, published, giveUp));
+        var pushes = pushers is [] ? null : new EventPushes(
+            typeof(TEvent),
+            published.Id,
+            () =>
+            {
+                foreach (var pusher in pushers) queue.Enqueue(pusher, published);
+            }
+        );
         // An outbox that fails to keep the event never reports a commit, so the event isn't pushed either: nobody could say whether it happened.
         var failures = await ForEachAsync(outboxes, outbox => outbox.AddAsync(published, pushes?.WaitForCommit(), cancellationToken), cancellationToken)
            .ConfigureAwait(false);
         if (pushes is { })
         {
             if (outboxes is []) JoinTransactions(pushes);
-            if (pushes.Release()) failures.AddRange(await ForEachAsync(pushers, pusher => pusher.PushAsync(published, cancellationToken), cancellationToken).ConfigureAwait(false));
+            if (pushes.Release()) failures.AddRange(await PushAsync(pushers, published, cancellationToken).ConfigureAwait(false));
         }
 
         if (failures is [var only]) ExceptionDispatchInfo.Throw(only);
@@ -69,30 +73,13 @@ internal sealed partial class EventPublisher(IServiceProvider services, TimeProv
         }
     }
 
-    // The request may be over or cancelled by now, and what it did is committed: nothing here may stop it or fail it.
-    private async ValueTask PushCommittedAsync<TEvent>(IEventPusher<TEvent>[] pushers, PublishedEvent<TEvent> published, CancellationToken giveUp)
+    // All at once, as a slow host must not keep the event from the others.
+    private async ValueTask<List<Exception>> PushAsync<TEvent>(IEventPusher<TEvent>[] pushers, PublishedEvent<TEvent> published, CancellationToken cancellationToken)
         where TEvent : notnull
     {
-        foreach (var failure in await ForEachAsync(pushers, pusher => PushInTimeAsync(pusher, published, giveUp), CancellationToken.None).ConfigureAwait(false))
-        {
-            LogNotPushed(failure, typeof(TEvent), published.Id);
-        }
-    }
-
-    private async ValueTask PushInTimeAsync<TEvent>(IEventPusher<TEvent> pusher, PublishedEvent<TEvent> published, CancellationToken giveUp)
-        where TEvent : notnull
-    {
-        using var timeout = new CancellationTokenSource(PushTimeout, timeProvider);
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, giveUp);
-        try
-        {
-            // One that doesn't look at its token is left to itself.
-            await pusher.PushAsync(published, limit.Token).AsTask().WaitAsync(limit.Token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException e) when (limit.IsCancellationRequested)
-        {
-            throw new TimeoutException($"{pusher.GetType()} did not push it in time.", e);
-        }
+        var pushes = pushers.Select(pusher => queue.PushAsync(pusher, published, cancellationToken)).ToArray();
+        await Task.WhenAll(pushes).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        return await ForEachAsync(pushes, push => new(push), cancellationToken).ConfigureAwait(false);
     }
 
     // One host that fails doesn't keep the event from the others.
@@ -116,7 +103,4 @@ internal sealed partial class EventPublisher(IServiceProvider services, TimeProv
 
     [LoggerMessage(LogLevel.Debug, "{EventType} was published, but no event host lists it")]
     private partial void LogNotListed(Type eventType);
-
-    [LoggerMessage(LogLevel.Error, "{EventType} ({CloudEventId}) was committed, but an event host could not push it to its clients")]
-    private partial void LogNotPushed(Exception exception, Type eventType, string cloudEventId);
 }

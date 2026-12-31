@@ -83,6 +83,7 @@
     <Project Path="eventing/test/Events.AsyncApi.Tests/Events.AsyncApi.Tests.csproj" />
     <Project Path="eventing/test/Events.AzureServiceBus.Tests.Broker/Events.AzureServiceBus.Tests.Broker.csproj" />
     <Project Path="eventing/test/Events.AzureServiceBus.Tests.Handlers/Events.AzureServiceBus.Tests.Handlers.csproj" />
+    <Project Path="eventing/test/Events.Authorization.Tests/Events.Authorization.Tests.csproj" />
     <Project Path="eventing/test/Events.AzureFunctions.Tests/Events.AzureFunctions.Tests.csproj" />
     <Project Path="eventing/test/Events.AzureServiceBus.Tests/Events.AzureServiceBus.Tests.csproj" />
     <Project Path="eventing/test/Events.Consumers.AzureServiceBus.AzureFunctions.Tests/Events.Consumers.AzureServiceBus.AzureFunctions.Tests.csproj" />
@@ -118,6 +119,7 @@
     <Project Path="foundation/test/AspNetCore.Mvc.Tests/AspNetCore.Mvc.Tests.csproj" />
     <Project Path="foundation/test/AspNetCore.Tests.Library/AspNetCore.Tests.Library.csproj" />
     <Project Path="foundation/test/AspNetCore.Tests/AspNetCore.Tests.csproj" />
+    <Project Path="foundation/test/Builds.TestSupport/Builds.TestSupport.csproj" />
     <Project Path="foundation/test/Extensions.Tests/Extensions.Tests.csproj" />
     <Project Path="foundation/test/Generators.Authorization.Tests/Generators.Authorization.Tests.csproj" />
     <Project Path="foundation/test/Generators.Core.Tests/Generators.Core.Tests.csproj" />
@@ -242,6 +244,7 @@
     <Project Path="sample/test/Sample.Minimal.Tests/Sample.Minimal.Tests.csproj" />
     <Project Path="sample/test/Sample.Pages.Tests/Sample.Pages.Tests.csproj" />
     <Project Path="sample/test/Sample.Restful.Tests/Sample.Restful.Tests.csproj" />
+    <Project Path="sample/test/Sample.Testing/Sample.Testing.csproj" />
     <Project Path="sample/test/Sample.Worker.Tests/Sample.Worker.Tests.csproj" />
   </Folder>
   <Folder Name="/sdk/" />

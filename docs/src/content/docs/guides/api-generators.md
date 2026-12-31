@@ -648,6 +648,11 @@ answered as the `Unauthorized` and `Forbidden` cases of a union response, so a c
 Over HTTP the exception handler answers an exception as ProblemDetails, so the application calls `UseExceptionHandler()`; over gRPC
 LaunchPad's interceptors answer it.
 
+Over gRPC the exception's message, `Title`, `Link`, `Instance` and `Properties` travel in the binary trailer `problem-details-bin`, as UTF-8 JSON:
+`{"type": ..., "title": ..., "detail": ..., "instance": ..., "properties": {...}}`, with only the members that are set. A property can have any name and
+any text. Its value is written with the metadata the HTTP JSON options have for its type, and as its `ToString()` where they have none.
+Never put a secret in one: over every transport they go to the client.
+
 A GraphQL error has the message of one of these exceptions, and of an exception of your own that implements `IProblemDetailsData`, whose code
 is `UNKNOWN`. For any other exception a field throws it says what HotChocolate says, `Unexpected Execution Error`, without a code. The
 exception's message and stack trace are in its extensions only where HotChocolate's `IncludeExceptionDetails` is on. By default that is while
@@ -664,7 +669,7 @@ exception is a request that breaks its rules and whose response has no case for 
 ### Optimistic concurrency
 
 To keep one caller from overwriting another's change, a response carries an entity tag of what it describes, and a request that changes
-it sends back the entity tag it read. Over HTTP those travel in the `ETag` and `If-Match` headers, and an entity tag that is no longer current answers 412. Mark a member of the response `[ETag]` and a member of the request `[IfMatch]`, of the type the handler makes its entity tag from, and give the response a
+it sends back the entity tag it read. Over HTTP those travel in the `ETag` and `If-Match` headers, and an entity tag that is no longer current answers 412. Mark a member of the response `[ETag]`, of the type the handler makes its entity tag from, and a member of the request `[IfMatch]`, a list of that type, and give the response a
 `PreconditionFailed` case:
 
 ```csharp
@@ -677,7 +682,7 @@ public static partial class EditRocket
 {
     public sealed record Request(Guid Id, string Name) : IRequest<Result>
     {
-        [IfMatch] public int? IfMatch { get; init; }
+        [IfMatch] public IReadOnlyList<int>? IfMatch { get; init; }
     }
 
     public union Result(RocketModel, NotFound, PreconditionFailed);
@@ -687,7 +692,7 @@ public static partial class EditRocket
         private async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
         {
             if (await dbContext.Rockets.FindAsync([request.Id], cancellationToken) is not { } rocket) return new NotFound();
-            if (request.IfMatch is { } version && version != rocket.Version) return new PreconditionFailed("The rocket changed since it was read.");
+            if (request.IfMatch is { } tags && !tags.ContainsEntityTag(rocket.Version)) return new PreconditionFailed("The rocket changed since it was read.");
             // ... change the rocket, add one to its version and save it
         }
     }
@@ -696,7 +701,7 @@ public static partial class EditRocket
 
 An entity tag member is a `string`, a `byte[]` or any type that implements both `ISpanParsable<T>` and `ISpanFormattable`: an `int` or
 `long` counter, a `Guid`, a `DateTimeOffset`, or a domain primitive such as a strong ID of a referenced library. Any other type is
-LPAD1046. The handler decides what the entity tag is made from (a counter, a row version, a timestamp); the caller treats it as opaque
+LPAD1046. An `[IfMatch]` member may also be a list of one of these types. The handler decides what the entity tag is made from (a counter, a row version, a timestamp); the caller treats it as opaque
 whatever its type.
 
 - **`[ETag]`** on a response member: the Minimal API and controller servers send it as the `ETag` header of a successful answer, in
@@ -705,20 +710,30 @@ whatever its type.
   `DateTime` is read back with the kind it was written with, UTC for one, whatever the time zone of the server is). A null
   or empty one sends no header. The member stays part of the response, so gRPC and GraphQL callers, and a list of items, have it too.
 - **`[IfMatch]`** on a request member: the HTTP servers read it from the `If-Match` header, without the quotes and the weak prefix, and
-  parse it as the member's type with the invariant culture (a `byte[]` from base 64). A header that lists several entity tags gives the
-  first. `*` matches any current value, so it reads as no entity tag, and so does an empty header. An entity tag that doesn't parse answers 400 as problem details,
-  and the handler doesn't run. A nullable member makes the header optional: without it, or with `*`, the handler gets null and skips its
+  parse it as the member's type with the invariant culture (a `byte[]` from base 64). `*` matches any current value, so it reads as no
+  entity tag, and so does an empty header. An entity tag that doesn't parse answers 400 as problem details, and the handler doesn't run. A nullable member makes the header optional: without it, or with `*`, the handler gets null and skips its
   check. A member that isn't nullable makes the header required: a request without it, or with `*`, answers 428 Precondition Required as
   problem details, which tells the caller to read the resource and send its entity tag, and the handler doesn't run. That holds for a
   request with a body too. A reference type in code without nullable annotations (`#nullable disable`) may be null, so its
   header is optional. gRPC and GraphQL carry the member as an ordinary member of its type.
+  Protocol Buffers can't tell an empty list from none, so a gRPC caller that sends an empty one is a caller without an entity tag. For a
+  change that must not go ahead without one, leave the null check out: `!request.IfMatch.ContainsEntityTag(rocket.Version)` refuses it.
+- **A list of entity tags**: a caller may send every version it holds (`If-Match: "7", "8"`), and the change goes ahead when one of them is
+  current. An `[IfMatch]` member that is an array, a `List<T>` or an interface a list implements (`IReadOnlyList<T>`, `IEnumerable<T>`)
+  gets all of them, several `If-Match` headers included, and `ContainsEntityTag` (in `Rocket.Surgery.LaunchPad.Foundation`) says whether
+  the current one is among them. A `byte[]` is one entity tag, and `IReadOnlyList<byte[]>` a list of them; a list of
+  `byte` or of nullable items is LPAD1046. When one entity tag of the list doesn't parse or has no closing quote, or `*` is among others, the whole header answers 400: the handler never sees a part of what the caller sent. A
+  member that is a single value answers 400 for a header that lists several, for the same reason.
+- **Weak entity tags** match as strong ones do. A proxy that compresses an answer often turns its `ETag` into a weak one, `W/"7"`, and
+  the caller can only send back what it got. RFC 9110 asks for a strong comparison of `If-Match`, in which a weak entity tag never
+  matches, so every write through such a proxy would answer 412.
 - **`PreconditionFailed`** (in `Rocket.Surgery.LaunchPad.Foundation`, or any case named so) answers 412, gRPC `Aborted`, GraphQL
   `PRECONDITION_FAILED`. It is for a stale entity tag; `Conflict` (409) is for a request that clashes with data the caller couldn't have
   known about, such as a name that is already taken.
 
 The servers compare nothing on a write: only the handler holds the current entity tag in the same transaction as the change. The OpenAPI
 document lists the `If-Match` header, the `ETag` header of the answer and the 412, and describes both headers as strings whatever the
-members' type. For a member that isn't nullable it marks `If-Match` required and lists the 428. A patch operation carries its entity tag to the request it patches ([Entity tags on a patch](#entity-tags-on-a-patch)).
+members' type; the description of `If-Match` says when it may list several entity tags. For a member that isn't nullable it marks `If-Match` required and lists the 428. A patch operation carries its entity tag to the request it patches ([Entity tags on a patch](#entity-tags-on-a-patch)).
 
 #### Conditional GET
 
@@ -1031,15 +1046,22 @@ public static partial class ListRockets
     {
         private async ValueTask<Result> Handle(Request request, CancellationToken cancellationToken)
         {
-            var (page, size) = (request.Page ?? 1, request.PageSize ?? 10);
+            var page = request.Within(defaultPageSize: 10, maxPageSize: 100);
             var query = dbContext.Rockets.Where(r => request.RocketType == null || r.Type == request.RocketType);
             var total = await query.LongCountAsync(cancellationToken);
-            var items = await query.OrderBy(r => r.SerialNumber).Skip((page - 1) * size).Take(size).Select(r => r.ToModel()).ToListAsync(cancellationToken);
-            return new OffsetPage<RocketModel>(items, page, size, total);
+            var items = await query.OrderBy(r => r.SerialNumber).Skip(page.Skip).Take(page.PageSize).Select(r => r.ToModel()).ToListAsync(cancellationToken);
+            return new OffsetPage<RocketModel>(items, page.Page, page.PageSize, total);
         }
     }
 }
 ```
+
+`Within` turns what the request asks for into a page to read, within limits your application chooses: the first page and your default size
+where the request doesn't say, never a page before the first, and a size from 1 to your maximum (a caller that asks for 0 gets 1). `Skip`
+is the number of items before the page. It stops at `int.MaxValue`, where `(page - 1) * size` would overflow and start over. A default
+or maximum below 1, or a default above the maximum, throws when a request is handled. A request for a cursor page has
+`request.LimitWithin(defaultLimit, maxLimit)`, which gives the number of items to read. Neither refuses a value. The validation rules above
+do that before the handler runs, so a caller that asks for 500 items gets a validation failure; without them it would get 100.
 
 The Minimal API and controller servers send an [RFC 8288](https://www.rfc-editor.org/rfc/rfc8288) `Link` header with each page. For
 `GET /v1/rockets?page=2&pageSize=3` of 7 rockets:
@@ -1614,6 +1636,7 @@ the two follow one rule, for value and reference types alike: a full request who
 patch's member must not be nullable either, so PATCH answers 428 without the header as PUT does. A nullable patch member copied to one
 that isn't is LPAD1050. Where both are nullable, a patch sent without `If-Match` sends the full request with a null entity tag, and its
 handler skips the check. A full request whose member is nullable may take the entity tag from a patch whose member isn't.
+Where the full request takes a list of entity tags, declare the patch's member as a list too, or it is LPAD1050.
 The full request's member is set with `with` on a record or a struct, and assigned on a class, which then needs a setter that isn't `init`
 only.
 
@@ -1730,7 +1753,7 @@ filters don't apply. `foundation/test/Api/Aot` publishes such a server with `Pub
 | LPAD1043 | Error    | A mapping a proto-first operation needs isn't declared; the message names the `[Map]` to add.              |
 | LPAD1044 | Error    | A mapping to a proto message has no update-in-place form, so the message would stay empty.                 |
 | LPAD1045 | Error    | The response of a request with rules isn't a union with an `UnprocessableEntity` (or `Problem`) case.      |
-| LPAD1046 | Error    | An `[ETag]` or `[IfMatch]` member is not a string, a `byte[]` or a parsable and formattable type.          |
+| LPAD1046 | Error    | An `[ETag]` or `[IfMatch]` member has a type no entity tag, or list of them for `[IfMatch]`, is read as.   |
 | LPAD1047 | Error    | A response is marked both `[Starts<T>]` and `[Creates]`.                                                   |
 | LPAD1048 | Error    | A `[RetryAfter]` member is neither a whole number of seconds nor a `TimeSpan`.                             |
 | LPAD1049 | Error    | An `[IdempotencyKey]` member isn't a string.                                                               |
