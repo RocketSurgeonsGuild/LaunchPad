@@ -137,7 +137,7 @@
   },
   "Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework": {
     "lines": 96,
-    "branches": 83
+    "branches": 87
   },
   "Rocket.Surgery.LaunchPad.Events.EntityFramework": {
     "lines": 96,

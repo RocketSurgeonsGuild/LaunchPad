@@ -13,6 +13,16 @@ public class InboxOptionsTests
         await Range(value => inbox.CleaningInterval = value, "CleaningInterval", TimeSpan.FromMilliseconds(1), TimeSpan.FromDays(1));
     }
 
+    [Test]
+    public async Task Should_Count_At_Least_One_Event()
+    {
+        var inbox = new InboxOptions { MaxMeasured = 1 };
+
+        await Assert.That(() => inbox.MaxMeasured = 0).Throws<ArgumentOutOfRangeException>();
+
+        await inbox.MaxMeasured.Should().BeEqualTo(1);
+    }
+
     private static async Task Range(Action<TimeSpan> set, string name, TimeSpan minimum, TimeSpan maximum)
     {
         set(minimum);

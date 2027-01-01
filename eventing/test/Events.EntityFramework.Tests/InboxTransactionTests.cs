@@ -119,6 +119,7 @@ public class InboxTransactionTests(TestDatabase database) : InboxTest(database)
     [Test]
     [Arguments("begin", "already in a transaction")]
     [Arguments("commit", "can't commit the inbox's transaction")]
+    [Arguments("commit without waiting", "can't commit the inbox's transaction")]
     [Arguments("rollback", "can't roll back the inbox's transaction")]
     [Arguments("commit elsewhere", "can't commit the inbox's transaction")]
     [Arguments("dispose", "ended the inbox's transaction")]
@@ -139,6 +140,10 @@ public class InboxTransactionTests(TestDatabase database) : InboxTest(database)
                         break;
                     case "commit":
                         await context.Database.CommitTransactionAsync(token);
+                        break;
+                    case "commit without waiting":
+                        // ReSharper disable once MethodHasAsyncOverloadWithCancellation
+                        context.Database.CommitTransaction();
                         break;
                     case "rollback":
                         // ReSharper disable once MethodHasAsyncOverloadWithCancellation
@@ -244,6 +249,8 @@ public class InboxTransactionTests(TestDatabase database) : InboxTest(database)
                     () => Launch("40")(context, token),
                     () => context.Launches.Where(launch => launch.Pad == "39A").ExecuteUpdateAsync(set => set.SetProperty(launch => launch.Pad, "updated"), token),
                     () => context.Database.BeginTransactionAsync(token),
+                    () => Task.FromResult(context.Launches.Count()),
+                    () => Task.FromResult(context.Database.BeginTransaction()),
                     async () =>
                     {
                         await publisher.PublishAsync(new Launched("39A"), cancellationToken: token);
@@ -270,13 +277,38 @@ public class InboxTransactionTests(TestDatabase database) : InboxTest(database)
 
         if (answer == "retry") await ( await receive() ).Value.Should().BeEqualTo(new Retry());
         else await Assert.That(receive).Throws<InvalidOperationException>();
-        await refused.Should().BeGreaterThanOrEqualTo(6);
+        await refused.Should().BeGreaterThanOrEqualTo(8);
         await ( await Pads(host) ).Should().BeEmpty();
         await ( await Handled(host) ).Should().BeEqualTo(0);
         await ( await Waiting(host) ).Should().BeEqualTo(0);
 
         await Receive(host, "1", Launch("again"));
         await ( await Pads(host) ).Should().BeEquivalentTo(["again"]);
+    }
+
+    // The guard is in every DbContext of the application, and only a handler's has an inbox around it.
+    [Test]
+    public async Task Should_Leave_The_Transactions_Of_The_Rest_Of_The_Application_Alone()
+    {
+        using var host = Build();
+
+        await host.WithContext(
+            context =>
+            {
+                foreach (var (pad, keep) in (ReadOnlySpan<(string, bool)>)[("39A", true), ("41", false)])
+                {
+                    using var transaction = context.Database.BeginTransaction();
+                    context.Launches.Add(new() { Pad = pad });
+                    context.SaveChanges();
+                    if (keep) transaction.Commit();
+                    else transaction.Rollback();
+                }
+
+                return Task.FromResult(context.Launches.Count());
+            }
+        );
+
+        await ( await Pads(host) ).Should().BeEquivalentTo(["39A"]);
     }
 
     // It uses the inbox's connection and transaction, so it loses them too.

@@ -134,7 +134,7 @@ await clients.PushAsync(new RocketLaunched(request.Id, "39A"));
 - **Events are pushed in the order of your calls** when you await each one. All event hosts that list an event get it at the same time.
 - **Nothing is kept.** A process that dies between the save and the push leaves clients without the event, and a client that isn't connected
   doesn't get it later. One that needs the current state [reads it after connecting](#what-a-client-can-rely-on).
-- **In the handler of a [received event](#receiving-from-azure-service-bus)** the changes are only committed after the handler, by the
+- **In the handler of a [received event](#receiving-events)** the changes are only committed after the handler, by the
   [inbox](#handled-once). What it pushes goes out before that. When the commit then fails, clients heard of something that didn't happen yet,
   and when the event is delivered again, they hear of it twice. Push only what clients can check or ignore, or publish an event instead and push when it comes back.
 - **The pusher is a singleton**, so a background service can have it as it is.

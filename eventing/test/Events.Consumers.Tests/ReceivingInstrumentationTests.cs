@@ -32,6 +32,21 @@ public class ReceivingInstrumentationTests
         await span.StatusDescription.Should().BeEqualTo("The pad is closed.");
     }
 
+    // Nobody may be listening, and then there is no span.
+    [Test]
+    public async Task Should_Say_Why_It_Failed_On_A_Span_If_There_Is_One()
+    {
+        using var span = new Activity("process launched");
+        var closed = new InvalidOperationException("The pad is closed.");
+
+        EventsInstrumentation.Fail(null, closed);
+        EventsInstrumentation.Fail(span, closed);
+
+        await span.Status.Should().BeEqualTo(ActivityStatusCode.Error);
+        await span.StatusDescription.Should().BeEqualTo("The pad is closed.");
+        await span.GetTagItem("error.type").Should().BeEqualTo("System.InvalidOperationException");
+    }
+
     // A library that starts spans with the old IDs says nothing about the trace the delivery belongs to.
     [Test]
     public async Task Should_Stay_In_The_Trace_Of_The_Event_Inside_A_Span_With_An_Old_Id()

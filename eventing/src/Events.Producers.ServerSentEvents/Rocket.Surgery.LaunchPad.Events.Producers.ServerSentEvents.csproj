@@ -10,7 +10,7 @@
     </ItemGroup>
     <ItemGroup>
         <!-- What both transports do before a client is connected. Each counts its own clients. -->
-        <Compile Include="..\Shared\*.cs" LinkBase="Shared" />
+        <Compile Include="..\Shared\*.cs" Exclude="..\Shared\DocumentBuild.cs" LinkBase="Shared" />
     </ItemGroup>
     <ItemGroup>
         <!-- The HTTP JSON options the events are written with are the ones its joints configure. -->
