@@ -13,7 +13,7 @@ Lets a caller use an endpoint only when they may send a request of this type: th
 
 - Name: `GetRequirements`
 - Returns: `IEnumerable<IAuthorizationRequirement>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.8f6d9dd263a51acbd611c09d713c9e23dd4ea0f2/foundation/src/Authorization.AspNetCore/RequireAccessOfAttribute.cs#L29)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fc9c9d08ee3afc312d343a68b107b1fb302d5837/foundation/src/Authorization.AspNetCore/RequireAccessOfAttribute.cs#L29)
 
 Returns `Authorization.IAuthorizationRequirement` that should be satisfied for authorization.
 
@@ -38,7 +38,7 @@ public sealed class RequireAccessOfAttribute<TRequest>
 - Name: `ToString`
 - Modifiers: `override`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.8f6d9dd263a51acbd611c09d713c9e23dd4ea0f2/foundation/src/Authorization.AspNetCore/RequireAccessOfAttribute.cs#L35)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fc9c9d08ee3afc312d343a68b107b1fb302d5837/foundation/src/Authorization.AspNetCore/RequireAccessOfAttribute.cs#L35)
 
 Returns a string that represents the current object.
 

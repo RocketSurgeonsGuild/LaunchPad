@@ -13,7 +13,7 @@ Only a caller who passes the ASP.NET Core policy of this name may send the reque
 ## RequirePolicyAttribute(string)
 
 - Name: `Constructor(string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.8f6d9dd263a51acbd611c09d713c9e23dd4ea0f2/foundation/src/Authorization/RequirePolicyAttribute.cs#L20-L24)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fc9c9d08ee3afc312d343a68b107b1fb302d5837/foundation/src/Authorization/RequirePolicyAttribute.cs#L20-L24)
 
 Requires a policy.
 

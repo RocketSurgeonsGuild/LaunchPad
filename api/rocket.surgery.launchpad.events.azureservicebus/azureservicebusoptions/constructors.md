@@ -12,7 +12,7 @@ Where the event hosts over Azure Service Bus send and receive their events, and 
 ## AzureServiceBusOptions
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.8f6d9dd263a51acbd611c09d713c9e23dd4ea0f2/eventing/src/Events.AzureServiceBus/AzureServiceBusOptions.cs#L64-L127)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fc9c9d08ee3afc312d343a68b107b1fb302d5837/eventing/src/Events.AzureServiceBus/AzureServiceBusOptions.cs#L64-L127)
 
 ```csharp
 public sealed class AzureServiceBusOptions
