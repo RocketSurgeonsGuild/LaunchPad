@@ -48,9 +48,11 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var requests = context
-                      .SyntaxProvider.CreateSyntaxProvider(
+                      .SyntaxProvider.CreateDeclarationProvider(
                            static (node, _) => node is TypeDeclarationSyntax { BaseList: { } },
-                           static (syntaxContext, _) => Read(syntaxContext)
+                           static (syntaxContext, _) => Read(syntaxContext),
+                           // The key can be a member of a base class in another file.
+                           static model => model?.Diagnostic is null
                        )
                       .Where(static model => model is { })
                       .Select(static (model, _) => model!)
@@ -146,6 +148,7 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
             foreach (var member in type.GetMembers())
             {
                 if (member is IPropertySymbol { IsStatic: false, DeclaredAccessibility: Accessibility.Public, GetMethod: { } } property
+                 && property.MayHave("IdempotencyKey")
                  && property.GetAttributes().Any(a => a.AttributeClass.Is(KnownNames.IdempotencyKeyAttribute)))
                 {
                     return property;

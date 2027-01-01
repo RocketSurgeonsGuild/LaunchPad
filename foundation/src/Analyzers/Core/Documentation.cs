@@ -1,7 +1,9 @@
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Text;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Core;
 
@@ -19,6 +21,9 @@ internal static class Documentation
     /// <summary>The metadata the base package's targets put on the referenced assemblies' XML documentation files.</summary>
     public const string MetadataKey = "build_metadata.AdditionalFiles.LaunchPadApiDocumentation";
 
+    // Each transport has a pipeline of its own, which would parse the same files again.
+    private static readonly ConditionalWeakTable<SourceText, StrongBox<EquatableArray<DocumentationEntry>>> Parsed = new();
+
     private static readonly Regex Whitespace = new(@"\s+", RegexOptions.Compiled);
 
     /// <summary>
@@ -29,7 +34,7 @@ internal static class Documentation
         context.AdditionalTextsProvider
                .Combine(context.AnalyzerConfigOptionsProvider)
                .Where(static pair => pair.Right.GetOptions(pair.Left).TryGetValue(MetadataKey, out var value) && string.Equals(value, "true", StringComparison.OrdinalIgnoreCase))
-               .Select(static (pair, cancellationToken) => Parse(pair.Left.GetText(cancellationToken)?.ToString()))
+               .Select(static (pair, cancellationToken) => pair.Left.GetText(cancellationToken) is { } text ? Parsed.GetValue(text, static z => new(Parse(z.ToString()))).Value : EquatableArray<DocumentationEntry>.Empty)
                .Collect()
                .Select(static (files, _) => files.SelectMany(f => f).OrderBy(e => e.Id, StringComparer.Ordinal).ToEquatableArray())
                .WithTrackingName("Documentation");

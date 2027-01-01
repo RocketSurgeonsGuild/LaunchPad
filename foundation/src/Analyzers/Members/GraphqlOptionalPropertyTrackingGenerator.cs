@@ -249,7 +249,7 @@ public sealed class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGener
     {
         var readings = context
                       .SyntaxProvider
-                      .CreateSyntaxProvider(
+                      .CreateDeclarationProvider(
                            // Any base list: the interface can be written with its namespace, or be behind an alias of any name, in another file too.
                            static (node, _) => IsCandidate(node),
                            static (syntaxContext, cancellationToken) => Read((TypeDeclarationSyntax)syntaxContext.Node, syntaxContext.SemanticModel, cancellationToken)

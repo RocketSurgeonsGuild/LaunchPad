@@ -24,9 +24,10 @@ public sealed class OpenApiDocumentsGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var documents = HostPipeline.Hosts(context, HttpTransport.All)
-                                    .Select(
-                                         static (hosts, _) => hosts.Where(host => host.HasMediator)
+        var documents = HostPipeline.Declared(
+                                         context,
+                                         HttpTransport.All,
+                                         static hosts => hosts.Where(host => host.HasMediator)
                                                                    .SelectMany(host => host.Operations.Select(host.DocumentName))
                                                                    .Distinct(StringComparer.Ordinal)
                                                                    .OrderBy(name => name, StringComparer.Ordinal)

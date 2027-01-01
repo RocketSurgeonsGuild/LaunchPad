@@ -111,7 +111,14 @@ internal static class JsonMetadataCoverage
     ///     Count the types of the JSON context manifests too. An application's own context is written from them, so in an application they are
     ///     declared already, or the project turned that off; a library can't see that context.
     /// </param>
-    internal static EquatableArray<string> Covered(Compilation compilation, CancellationToken cancellationToken, bool withManifests = false)
+    internal static EquatableArray<string> Covered(Compilation compilation, CancellationToken cancellationToken, bool withManifests = false) =>
+        ( withManifests ? WithManifests : WithoutManifests ).Of(compilation, () => Read(compilation, withManifests, cancellationToken));
+
+    // Each transport asks, and each analyzer: it is the same for all of them.
+    private static readonly ReadOfProject<EquatableArray<string>> WithManifests = new();
+    private static readonly ReadOfProject<EquatableArray<string>> WithoutManifests = new();
+
+    private static EquatableArray<string> Read(Compilation compilation, bool withManifests, CancellationToken cancellationToken)
     {
         if (compilation.GetTypeByMetadataName("System.Text.Json.Serialization.JsonSerializerContext") is not { } context
          || compilation.GetTypeByMetadataName("System.Text.Json.Serialization.JsonSerializableAttribute") is not { } serializable)

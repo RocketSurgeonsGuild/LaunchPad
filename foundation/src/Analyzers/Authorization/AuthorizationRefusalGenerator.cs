@@ -29,7 +29,7 @@ public sealed class AuthorizationRefusalGenerator : IIncrementalGenerator
         // A template is the project's own source, so this generator sees it.
         var hasJoint = context.CompilationProvider.Select(static (compilation, _) => compilation.Assembly.GetTypeByMetadataName(Namespace + ".LaunchPadAuthorizationRefusalsJoint") is { });
         var refusals = context
-                      .SyntaxProvider.CreateSyntaxProvider(static (node, _) => node is TypeDeclarationSyntax { BaseList: { } }, static (syntax, cancellationToken) => Read(syntax, cancellationToken))
+                      .SyntaxProvider.CreateDeclarationProvider(static (node, _) => node is TypeDeclarationSyntax { BaseList: { } }, static (syntax, cancellationToken) => Read(syntax, cancellationToken))
                       .Where(static refusal => refusal is { })
                       .Select(static (refusal, _) => refusal!)
                       .WithTrackingName("RefusedResponses")

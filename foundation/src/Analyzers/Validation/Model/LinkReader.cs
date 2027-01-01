@@ -22,7 +22,7 @@ internal static class LinkReader
         var locations = ImmutableArray.CreateBuilder<LocationInfo>();
         MutableLinkModel? mutable = null;
         var inheritFrom = InheritFromMembers.Attributes(type);
-        foreach (var attribute in type.GetAttributes())
+        foreach (var attribute in type.MayHave("InheritFrom", "Mutable") ? type.GetAttributes() : [])
         {
             if (inheritFrom.Contains(attribute) && InheritFromMembers.Source(attribute) is { } source)
             {

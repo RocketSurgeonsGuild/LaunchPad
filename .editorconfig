@@ -6059,3 +6059,8 @@ dotnet_diagnostic.CS8620.severity = none
 dotnet_diagnostic.CS8602.severity = none
 dotnet_diagnostic.CS8604.severity = none
 dotnet_diagnostic.CS8631.severity = none
+
+# Compiled for netstandard2.0 in the analyzers, where a ConditionalWeakTable can't be written as [], and for .NET 11 in the tests, where the
+# formatter would write it that way.
+[foundation/src/Shared/Generation/*.cs]
+dotnet_diagnostic.IDE0028.severity = none

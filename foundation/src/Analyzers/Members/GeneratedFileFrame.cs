@@ -61,7 +61,8 @@ internal sealed record GeneratedFileFrame(string? Namespace, EquatableArray<stri
     ///     a second part.
     /// </summary>
     public static bool HasPartOfAttribute(INamedTypeSymbol type) =>
-        type.GetAttributes().Any(static attribute => InheritFromMembers.IsInheritFrom(attribute) || MutableMembers.IsMutable(attribute));
+        type.MayHave("InheritFrom", "Mutable")
+     && type.GetAttributes().Any(static attribute => InheritFromMembers.IsInheritFrom(attribute) || MutableMembers.IsMutable(attribute));
 }
 
 internal static class GeneratedFileFrames

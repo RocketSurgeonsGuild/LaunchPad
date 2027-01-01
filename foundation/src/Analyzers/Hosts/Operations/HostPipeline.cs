@@ -22,17 +22,11 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations;
 ///     </para>
 ///     <para>
 ///         <see cref="Readings{THost,TOperation}" /> says where things are, for the diagnostics, and so changes when a line is typed above a host.
-///         <see cref="Hosts{THost}(IncrementalValueProvider{EquatableArray{HostReading{THost}}})" /> has no positions, and is what files are written from.
+///         <see cref="Hosts{THost}" /> has no positions, and is what files are written from.
 ///     </para>
 /// </remarks>
 internal static class HostPipeline
 {
-    /// <summary>The models of the hosts of a transport, for a generator that reports nothing about them.</summary>
-    public static IncrementalValueProvider<EquatableArray<THost>> Hosts<THost, TOperation>(IncrementalGeneratorInitializationContext context, Transport<THost, TOperation> transport)
-        where THost : HostModel<TOperation>, IEquatable<THost>
-        where TOperation : OperationModel, IEquatable<TOperation> =>
-        Hosts(Readings(context, transport));
-
     /// <summary>The models of the hosts that were read, which files are written from.</summary>
     public static IncrementalValueProvider<EquatableArray<THost>> Hosts<THost>(IncrementalValueProvider<EquatableArray<HostReading<THost>>> readings)
         where THost : HostModel, IEquatable<THost> =>
@@ -43,33 +37,70 @@ internal static class HostPipeline
         where THost : HostModel<TOperation>, IEquatable<THost>
         where TOperation : OperationModel, IEquatable<TOperation>
     {
-        var names = context.SyntaxProvider.ForAttributeWithMetadataName(KnownNames.OperationAttribute, IsClass, HostName)
-                           .Collect()
-                           .Select(static (hosts, _) => hosts.Distinct().OrderBy(n => n, StringComparer.Ordinal).ToEquatableArray())
-                           .WithTrackingName("HostNames");
-
+        var names = Names(context);
         return names.Combine(context.CompilationProvider)
                     .Combine(Documentation.Provider(context))
-                    .Select(
-                         (pair, cancellationToken) =>
-                         {
-                             var ((hostNames, written), documentation) = pair;
-                             if (hostNames.IsEmpty) return EquatableArray<HostReading<THost>>.Empty;
-                             // A request of the project has the members LaunchPad's other generators write as well.
-                             var compilation = GeneratedParts.Complete(written, cancellationToken);
-                             var hasMediator = Requests.HasMediator(compilation);
-                             var referenced = Documentation.ById(documentation);
-                             var hosts = hostNames
-                                        .Select(name => compilation.GetTypeByMetadataName(name))
-                                        .OfType<INamedTypeSymbol>()
-                                        .Select(host => new HostContext(host, HostInference.Infer(host, compilation).Kind, compilation, referenced))
-                                        .Where(host => transport.Serves(host.Kind))
-                                        .Select(host => HostReader.Read(host, transport, hasMediator, cancellationToken))
-                                        .ToArray();
-                             return transport.Complete(hosts).ToEquatableArray();
-                         }
-                     )
+                    .Select((pair, cancellationToken) => Read(transport, pair.Left.Left, pair.Left.Right, pair.Right, cancellationToken))
                     .WithTrackingName("Hosts");
+    }
+
+    /// <summary>
+    ///     What only the declarations of a project say of its hosts: it is read again when one of them changed, and not after every edit. So it can't be
+    ///     anything with a position, documentation or the code of a member.
+    /// </summary>
+    /// <param name="context">The generator's context.</param>
+    /// <param name="transport">The transport.</param>
+    /// <param name="select">Takes it from the hosts.</param>
+    public static IncrementalValueProvider<T> Declared<THost, TOperation, T>(
+        IncrementalGeneratorInitializationContext context,
+        Transport<THost, TOperation> transport,
+        Func<IEnumerable<THost>, T> select
+    )
+        where THost : HostModel<TOperation>, IEquatable<THost>
+        where TOperation : OperationModel, IEquatable<TOperation>
+    {
+        var read = new ReadOfProject<T>();
+        return Names(context)
+              .Combine(context.CompilationProvider)
+              .Select(
+                   (pair, cancellationToken) => read.Of(
+                       pair.Right,
+                       () => select(Read(transport, pair.Left, pair.Right, EquatableArray<DocumentationEntry>.Empty, cancellationToken).Select(static reading => reading.Host))
+                   )
+               );
+    }
+
+    private static IncrementalValueProvider<EquatableArray<string>> Names(IncrementalGeneratorInitializationContext context) =>
+        context.SyntaxProvider.ForAttributeWithMetadataName(KnownNames.OperationAttribute, IsClass, HostName)
+               .Collect()
+               .Select(static (hosts, _) => hosts.Distinct().OrderBy(n => n, StringComparer.Ordinal).ToEquatableArray())
+               .WithTrackingName("HostNames");
+
+    private static EquatableArray<HostReading<THost>> Read<THost, TOperation>(
+        Transport<THost, TOperation> transport,
+        EquatableArray<string> names,
+        Compilation written,
+        EquatableArray<DocumentationEntry> documentation,
+        CancellationToken cancellationToken
+    )
+        where THost : HostModel<TOperation>, IEquatable<THost>
+        where TOperation : OperationModel, IEquatable<TOperation>
+    {
+        if (names.IsEmpty) return EquatableArray<HostReading<THost>>.Empty;
+        // A request of the project has the members LaunchPad's other generators write as well.
+        var compilation = GeneratedParts.Complete(written, cancellationToken);
+        var served = names
+                    .Select(compilation.GetTypeByMetadataName)
+                    .OfType<INamedTypeSymbol>()
+                    .Select(host => (Type: host, HostInference.Infer(host, compilation).Kind))
+                    .Where(host => transport.Serves(host.Kind))
+                    .ToArray();
+        // Another transport's hosts need nothing of this one.
+        if (served.Length == 0) return transport.Complete([]).ToEquatableArray();
+        var hasMediator = Requests.HasMediator(compilation);
+        var referenced = Documentation.ById(documentation);
+        var hosts = served.Select(host => HostReader.Read(new HostContext(host.Type, host.Kind, compilation, referenced), transport, hasMediator, cancellationToken)).ToArray();
+        return transport.Complete(hosts).ToEquatableArray();
     }
 
     private static bool IsClass(SyntaxNode node, CancellationToken _) => node is ClassDeclarationSyntax;

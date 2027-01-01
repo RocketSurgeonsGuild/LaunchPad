@@ -26,6 +26,9 @@ internal static class GeneratedParts
     // By tree, which an edit elsewhere leaves as it is: only the edited file is searched again.
     private static readonly ConditionalWeakTable<SyntaxTree, TypeDeclarationSyntax[]> Candidates = new();
 
+    // Whether a type gets a part, which only the declarations of the project say. What is in it can be more: [InheritFrom] copies code.
+    private static readonly ReadDeclarations<bool> HasParts = new();
+
     /// <summary>The compilation with those parts, or itself where no type gets one.</summary>
     /// <param name="compilation">The compilation a generator is given.</param>
     /// <param name="cancellationToken">The token of the generator.</param>
@@ -38,7 +41,7 @@ internal static class GeneratedParts
     {
         for (var current = Underlying(type); current is { SpecialType: SpecialType.None }; current = current.BaseType)
         {
-            if (current.GetAttributes().Any(static z => InheritFromMembers.IsInheritFrom(z) || MutableMembers.IsMutable(z))) return true;
+            if (current.MayHave("InheritFrom", "Mutable") && current.GetAttributes().Any(static z => InheritFromMembers.IsInheritFrom(z) || MutableMembers.IsMutable(z))) return true;
             if (current.Interfaces.Any(static z => TrackingInterfaces.IsPropertyTracking(z) || TrackingInterfaces.IsOptionalTracking(z))) return true;
         }
 
@@ -60,6 +63,7 @@ internal static class GeneratedParts
     {
         var parts = new List<SyntaxTree>();
         var seen = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+        var declarations = Declarations.Of(compilation);
         foreach (var tree in compilation.SyntaxTrees)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -68,7 +72,10 @@ internal static class GeneratedParts
             var model = compilation.GetSemanticModel(tree);
             foreach (var candidate in candidates)
             {
-                if (model.GetDeclaredSymbol(candidate, cancellationToken) is not { } type || !seen.Add(type) || !AddTo(type)) continue;
+                var isKnown = HasParts.TryGet(candidate, declarations, out var hasParts);
+                if (isKnown && !hasParts || model.GetDeclaredSymbol(candidate, cancellationToken) is not { } type) continue;
+                if (!isKnown) HasParts.Keep(candidate, declarations, hasParts = AddTo(type));
+                if (!hasParts || !seen.Add(type)) continue;
                 parts.AddRange(PartsOf(type, compilation, cancellationToken).Select(text => CSharpSyntaxTree.ParseText(text, (CSharpParseOptions)tree.Options, cancellationToken: cancellationToken)));
             }
         }

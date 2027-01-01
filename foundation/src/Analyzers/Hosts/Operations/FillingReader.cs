@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Rocket.Surgery.LaunchPad.Analyzers.Core;
@@ -231,7 +232,12 @@ internal static class FillingReader
     }
 
     // The public members of a type. Those another generator writes are among them (GeneratedParts).
-    private static List<Marked> Members(INamedTypeSymbol type) =>
+    private static List<Marked> Members(INamedTypeSymbol type) => MembersOf.GetValue(type, static z => ReadMembers(z));
+
+    // What is read of one type is asked several times: what is marked in it, what is sent with it, and both as another project sees them.
+    private static readonly ConditionalWeakTable<INamedTypeSymbol, List<Marked>> MembersOf = new();
+
+    private static List<Marked> ReadMembers(INamedTypeSymbol type) =>
         [
             .. TypeMember.Of(type).Select(
                 static m =>

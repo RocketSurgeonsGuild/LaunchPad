@@ -17,6 +17,7 @@ internal static class InheritFromMembers
     /// <summary>The attributes of a type, one for each type it copies from: naming one again changes nothing.</summary>
     public static ImmutableArray<AttributeData> Attributes(INamedTypeSymbol target)
     {
+        if (!target.MayHave("InheritFrom")) return [];
         var sources = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
         return [.. target.GetAttributes().Where(attribute => IsInheritFrom(attribute) && ( Source(attribute) is not { } source || sources.Add(source) ))];
     }

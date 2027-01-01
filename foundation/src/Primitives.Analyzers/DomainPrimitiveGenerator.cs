@@ -37,7 +37,7 @@ public sealed class DomainPrimitiveGenerator : IIncrementalGenerator
         // The model is read in the transform, so the pipeline holds no symbol or compilation. It has no position either, so a line typed above a
         // domain primitive doesn't write it again; the diagnostics, which have one, are reported in an output of their own.
         var readings = context.SyntaxProvider
-                              .CreateSyntaxProvider(
+                              .CreateDeclarationProvider(
                                    static (node, _) => node is RecordDeclarationSyntax { AttributeLists.Count: > 0 } or ClassDeclarationSyntax { AttributeLists.Count: > 0 },
                                    static (syntax, cancellationToken) => Read(syntax, cancellationToken)
                                )
@@ -73,7 +73,7 @@ public sealed class DomainPrimitiveGenerator : IIncrementalGenerator
     private static Result? Read(GeneratorSyntaxContext syntax, CancellationToken cancellationToken)
     {
         var declaration = (TypeDeclarationSyntax)syntax.Node;
-        if (syntax.SemanticModel.GetDeclaredSymbol(declaration, cancellationToken) is not INamedTypeSymbol symbol) return null;
+        if (syntax.SemanticModel.GetDeclaredSymbol(declaration, cancellationToken) is not INamedTypeSymbol symbol || !PrimitiveReader.MayBePrimitive(symbol)) return null;
         foreach (var attribute in symbol.GetAttributes())
         {
             if (!PrimitiveReader.IsPrimitiveAttribute(attribute.AttributeClass)) continue;
