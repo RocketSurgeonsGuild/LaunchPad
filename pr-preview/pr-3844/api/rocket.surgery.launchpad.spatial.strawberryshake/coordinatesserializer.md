@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Spatial.StrawberryShake](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.spatial.strawberryshake.md)
-- Version: `2.0.1-pr.1587`
+- Version: `2.0.1-pr.1589`
 - Namespace: `Rocket.Surgery.LaunchPad.Spatial.StrawberryShake`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.45f41ca22bfff6c9e0ba48e6f102f93ef49436c0/hotchocolate/src/Spatial.StrawberryShake/CoordinatesSerializer.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.94a9bb09c6bccdaf062caa1d0e476c78e714ee74/hotchocolate/src/Spatial.StrawberryShake/CoordinatesSerializer.cs)
 - Inherits: `ScalarSerializer<JsonElement, JsonElement>`
 
 Serializes HotChocolate's `Coordinates` scalar, a list of positions of arbitrary depth (the coordinates of a `GeoJSONMultiPolygonType`, for example)

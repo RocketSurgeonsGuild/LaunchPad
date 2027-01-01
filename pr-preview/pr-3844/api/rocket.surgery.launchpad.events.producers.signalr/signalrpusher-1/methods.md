@@ -13,7 +13,7 @@ Pushes the events of one event host to its clients, by calling the client's meth
 
 - Name: `CanPush`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.45f41ca22bfff6c9e0ba48e6f102f93ef49436c0/eventing/src/Events.Producers.SignalR/SignalRPusher.cs#L42)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.94a9bb09c6bccdaf062caa1d0e476c78e714ee74/eventing/src/Events.Producers.SignalR/SignalRPusher.cs#L42)
 
 Whether the event host sends an event. The pusher asks for each event, and only hands over one that the host lists.
 
@@ -38,7 +38,7 @@ public sealed class SignalRPusher<THub>
 
 - Name: `PushAsync(PublishedEvent<TEvent>, CancellationToken)`
 - Returns: `ValueTask`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.45f41ca22bfff6c9e0ba48e6f102f93ef49436c0/eventing/src/Events.Producers.SignalR/SignalRPusher.cs#L48-L60)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.94a9bb09c6bccdaf062caa1d0e476c78e714ee74/eventing/src/Events.Producers.SignalR/SignalRPusher.cs#L48-L60)
 
 Pushes an event to the clients that are connected now.
 

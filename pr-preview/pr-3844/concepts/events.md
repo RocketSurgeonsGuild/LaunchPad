@@ -249,7 +249,7 @@ public sealed class LaunchContextFactory : IDesignTimeDbContextFactory<LaunchCon
 - **Only an application has it.** It is a [template](../templates/#the-foundation-templates) written into a project on the generic host or
   ASP.NET Core that references Entity Framework Core. A class library can't know the Joints of the applications that use it. A factory there needs
   a call in the context's `OnModelCreating` for what its event hosts use: `modelBuilder.AddLaunchPadEvents()` adds the outbox where one sends, and
-  `modelBuilder.AddLaunchPadInbox()` the inbox where one receives. With the event host's registration as well, the tables are still added once. If you have a loop there that changes how every `DateTime` is stored, make the call after it, or the migrations have other
+  `modelBuilder.AddLaunchPadInbox()` the inbox where one receives. With the event host's registration as well, the tables are still added once. If you have a loop there that changes how every `DateTimeOffset` is stored, make the call after it, or the migrations have other
   columns than the application expects.
 
 **LPAD5001** warns about a factory without the Joints when they would change its `DbContext`: the outbox and the inbox of an event host, the domain primitives of
@@ -299,7 +299,8 @@ A few more rules hold on every database:
   be sent, so the application doesn't start. Give one of them another schema or other table names in its `OnModelCreating`. Where the
   connection string decides about the schema, as PostgreSQL's `Search Path` does, the tables have one name and are different ones: set
   `EventsDatabaseOptions.CheckTables` to `false`.
-- **Times are stored as UTC**, in columns that your own conventions for `DateTime` don't change: no converter, column type or precision.
+- **Times are stored as UTC**, in columns that your own conventions for `DateTimeOffset` and `DateTime` don't change: no converter, column type or precision.
+  They are `DateTimeOffset`s in C# and the database's type for a `DateTime` in the table, as SQLite can't compare a `DateTimeOffset`.
 
 ### SQL Server
 
@@ -399,7 +400,7 @@ app.MapGet("/outbox/refused", async (IRefusedEvents refused, CancellationToken c
 app.MapPost("/outbox/refused/{eventId}", async (string eventId, IRefusedEvents refused, CancellationToken cancellationToken) =>
     await refused.ResendAsync(eventId, cancellationToken) ? Results.Accepted() : Results.NotFound());
 
-public sealed record RefusedEvent(string Id, string Name, DateTime? RefusedAt, string? Reason);
+public sealed record RefusedEvent(string Id, string Name, DateTimeOffset? RefusedAt, string? Reason);
 ```
 
 Protect such endpoints like any other that administers the application, and declare `RefusedEvent[]` in its
@@ -459,7 +460,8 @@ database can have one, such as a document database whose documents hold their ow
   `OutboxMessage.Create`, to what the application saves;
 - every `IEventPublisher` is made with all of them, so let their constructors open nothing and ask for what they need when they are called;
 - an `IOutboxStore` reads the committed messages, deletes the sent ones, counts them for the [metrics](#metrics-and-health), and keeps the lease. Its messages can derive from `OutboxMessage`,
-  to say which document they are in;
+  to say which document they are in. Their times are `DateTimeOffset`s: where the database gives back a `DateTime` that doesn't say it is UTC,
+  say so with `new DateTimeOffset(time, TimeSpan.Zero)`, or it is taken for local time;
 - `services.TryAddOutbox(...)` registers the store and `services.TryAddOutboxRoute(...)` who sends each event.
 
 The lease, the retries and the background service are LaunchPad's for all of them. They take the time from the application's `TimeProvider`, so a

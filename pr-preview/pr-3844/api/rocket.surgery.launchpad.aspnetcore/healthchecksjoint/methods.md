@@ -13,7 +13,7 @@ Registers the health check services and the options of LaunchPad's health check 
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.45f41ca22bfff6c9e0ba48e6f102f93ef49436c0/foundation/src/AspNetCore/Joints/HealthChecksJoint.cs#L30-L37)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.94a9bb09c6bccdaf062caa1d0e476c78e714ee74/foundation/src/AspNetCore/Joints/HealthChecksJoint.cs#L30-L37)
 
 Register the Service part.
 

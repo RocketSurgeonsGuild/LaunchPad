@@ -2,10 +2,10 @@
 
 - Kind: `interface`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-pr.1587`
+- Version: `2.0.1-pr.1589`
 - Namespace: `Rocket.Surgery.LaunchPad.Foundation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.45f41ca22bfff6c9e0ba48e6f102f93ef49436c0/foundation/src/Foundation/IIdempotencyStore.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.94a9bb09c6bccdaf062caa1d0e476c78e714ee74/foundation/src/Foundation/IIdempotencyStore.cs)
 
 Where the idempotency behavior keeps the response of each request it has answered, by its key. A Keryx host that references HybridCache gets one that keeps them in HybridCache; an application registers its own to keep them elsewhere, for example in the same transaction as its own data, and it replaces the default.
 

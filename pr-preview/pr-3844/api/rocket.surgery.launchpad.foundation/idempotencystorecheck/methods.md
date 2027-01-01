@@ -15,7 +15,7 @@ Says in the log, when the application starts, that it has requests with an idemp
 - Name: `Register(IServiceCollection)`
 - Modifiers: `static`
 - Returns: `IServiceCollection`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.45f41ca22bfff6c9e0ba48e6f102f93ef49436c0/foundation/src/Foundation/Idempotency/IdempotencyStoreCheck.cs#L22-L23)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.94a9bb09c6bccdaf062caa1d0e476c78e714ee74/foundation/src/Foundation/Idempotency/IdempotencyStoreCheck.cs#L22-L23)
 
 Has the application check it when it starts.
 

@@ -14,7 +14,7 @@ Reports a request LaunchPad's validators rejected as the generated fields report
 - Name: `ErrorCode`
 - Modifiers: `static` `const`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.45f41ca22bfff6c9e0ba48e6f102f93ef49436c0/hotchocolate/src/Validation.HotChocolate/ValidationErrorFilter.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.94a9bb09c6bccdaf062caa1d0e476c78e714ee74/hotchocolate/src/Validation.HotChocolate/ValidationErrorFilter.cs)
 
 The error code of a rejected request.
 

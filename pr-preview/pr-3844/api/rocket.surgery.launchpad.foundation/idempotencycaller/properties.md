@@ -14,7 +14,7 @@ Whose idempotency key it is, as an [IIdempotencyScope](/LaunchPad/pr-preview/pr-
 - Name: `Anonymous`
 - Modifiers: `static` `get`
 - Returns: [IdempotencyCaller](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.foundation/idempotencycaller.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.45f41ca22bfff6c9e0ba48e6f102f93ef49436c0/foundation/src/Foundation/Idempotency/IdempotencyCaller.cs#L21)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.94a9bb09c6bccdaf062caa1d0e476c78e714ee74/foundation/src/Foundation/Idempotency/IdempotencyCaller.cs#L21)
 
 There is no caller, such as in a request nobody signed in for: the key belongs to the operation, and everyone without a name shares it.
 
@@ -29,7 +29,7 @@ public static IdempotencyCaller Anonymous { get; }
 - Name: `IsUnknown`
 - Modifiers: `get`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.45f41ca22bfff6c9e0ba48e6f102f93ef49436c0/foundation/src/Foundation/Idempotency/IdempotencyCaller.cs#L27)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.94a9bb09c6bccdaf062caa1d0e476c78e714ee74/foundation/src/Foundation/Idempotency/IdempotencyCaller.cs#L27)
 
 Whether there is a caller that can't be told from others.
 
@@ -44,7 +44,7 @@ public bool IsUnknown { get; }
 - Name: `Name`
 - Modifiers: `nullable` `get`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.45f41ca22bfff6c9e0ba48e6f102f93ef49436c0/foundation/src/Foundation/Idempotency/IdempotencyCaller.cs#L24)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.94a9bb09c6bccdaf062caa1d0e476c78e714ee74/foundation/src/Foundation/Idempotency/IdempotencyCaller.cs#L24)
 
 What tells the caller from every other one, or null when nothing does or there is none.
 
@@ -59,7 +59,7 @@ public string? Name { get; }
 - Name: `Unknown`
 - Modifiers: `static` `get`
 - Returns: [IdempotencyCaller](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.foundation/idempotencycaller.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.45f41ca22bfff6c9e0ba48e6f102f93ef49436c0/foundation/src/Foundation/Idempotency/IdempotencyCaller.cs#L18)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.94a9bb09c6bccdaf062caa1d0e476c78e714ee74/foundation/src/Foundation/Idempotency/IdempotencyCaller.cs#L18)
 
 There is a caller, and nothing tells it from others, so that it could get the response stored for one of them: a request with a key fails.
 

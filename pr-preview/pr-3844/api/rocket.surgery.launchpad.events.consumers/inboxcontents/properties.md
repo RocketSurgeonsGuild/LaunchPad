@@ -13,13 +13,13 @@ What is in an inbox at one moment.
 
 - Name: `Oldest`
 - Modifiers: `nullable` `get; init`
-- Returns: `DateTime?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.45f41ca22bfff6c9e0ba48e6f102f93ef49436c0/eventing/src/Events.Consumers/InboxContents.cs)
+- Returns: `DateTimeOffset?`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.94a9bb09c6bccdaf062caa1d0e476c78e714ee74/eventing/src/Events.Consumers/InboxContents.cs)
 
 When the one was handled that is remembered the longest, in UTC, or null when there is none.
 
 ```csharp
-public DateTime? Oldest { get; init; }
+public DateTimeOffset? Oldest { get; init; }
 ```
 
 <a id="remembered"></a>
@@ -29,7 +29,7 @@ public DateTime? Oldest { get; init; }
 - Name: `Remembered`
 - Modifiers: `get; init`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.45f41ca22bfff6c9e0ba48e6f102f93ef49436c0/eventing/src/Events.Consumers/InboxContents.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.94a9bb09c6bccdaf062caa1d0e476c78e714ee74/eventing/src/Events.Consumers/InboxContents.cs)
 
 How many events are remembered as handled.
 

@@ -2,10 +2,10 @@
 
 - Kind: `record`
 - Package: [Rocket.Surgery.LaunchPad.Events.Consumers](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.events.consumers.md)
-- Version: `2.0.1-pr.1587`
+- Version: `2.0.1-pr.1589`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.45f41ca22bfff6c9e0ba48e6f102f93ef49436c0/eventing/src/Events.Consumers/InboxContents.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.94a9bb09c6bccdaf062caa1d0e476c78e714ee74/eventing/src/Events.Consumers/InboxContents.cs)
 - Implements: `IEquatable<InboxContents>`
 
 What is in an inbox at one moment.
@@ -24,17 +24,17 @@ public sealed record InboxContents
 
 ## Constructors
 
-- [InboxContents(int, DateTime?)](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.events.consumers/inboxcontents/constructors.md#constructor-int-datetime) -- What is in an inbox at one moment.
+- [InboxContents(int, DateTimeOffset?)](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.events.consumers/inboxcontents/constructors.md#constructor-int-datetimeoffset) -- What is in an inbox at one moment.
 
 ## Properties
 
-- [Oldest](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.events.consumers/inboxcontents/properties.md#oldest) : `DateTime?` `get; init` -- When the one was handled that is remembered the longest, in UTC, or null when there is none.
+- [Oldest](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.events.consumers/inboxcontents/properties.md#oldest) : `DateTimeOffset?` `get; init` -- When the one was handled that is remembered the longest, in UTC, or null when there is none.
 - [Remembered](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.events.consumers/inboxcontents/properties.md#remembered) : `int` `get; init` -- How many events are remembered as handled.
 
 ## Methods
 
 - [<Clone>$](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.events.consumers/inboxcontents/methods.md#clone) : [InboxContents](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.events.consumers/inboxcontents.md)
-- [Deconstruct(int, DateTime?)](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.events.consumers/inboxcontents/methods.md#deconstruct-int-datetime)
+- [Deconstruct(int, DateTimeOffset?)](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.events.consumers/inboxcontents/methods.md#deconstruct-int-datetimeoffset)
 - [Equals(object?)](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.events.consumers/inboxcontents/methods.md#equals-object) : `bool` -- Determines whether the specified object is equal to the current object.
 - [Equals(InboxContents?)](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.events.consumers/inboxcontents/methods.md#equals-inboxcontents) : `bool` -- Indicates whether the current object is equal to another object of the same type.
 - [GetHashCode](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.events.consumers/inboxcontents/methods.md#gethashcode) : `int` -- Serves as the default hash function.

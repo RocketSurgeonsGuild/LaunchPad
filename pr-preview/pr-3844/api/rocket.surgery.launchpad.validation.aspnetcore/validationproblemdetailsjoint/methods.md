@@ -13,7 +13,7 @@ Turns a `Validation.ValidationFailedException` into a 422 with [ValidationFailed
 ## Register(IDovetailContext, IServiceCollection)
 
 - Name: `Register(IDovetailContext, IServiceCollection)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.45f41ca22bfff6c9e0ba48e6f102f93ef49436c0/foundation/src/Validation.AspNetCore/Joints/ValidationProblemDetailsJoint.cs#L34-L54)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.94a9bb09c6bccdaf062caa1d0e476c78e714ee74/foundation/src/Validation.AspNetCore/Joints/ValidationProblemDetailsJoint.cs#L34-L54)
 
 Register the Service part.
 

@@ -25,18 +25,18 @@ public record OutboxBacklog
 ```
 
 <a id="deconstruct"></a>
-<a id="deconstruct-int-datetime-int"></a>
+<a id="deconstruct-int-datetimeoffset-int"></a>
 
-## Deconstruct(int, DateTime?, int)
+## Deconstruct(int, DateTimeOffset?, int)
 
-- Name: `Deconstruct(int, DateTime?, int)`
+- Name: `Deconstruct(int, DateTimeOffset?, int)`
 
 ```csharp
 public record OutboxBacklog
 {
     public void Deconstruct(
         out int Waiting,
-        out DateTime? Oldest,
+        out DateTimeOffset? Oldest,
         out int Refused)
     {
         // ...
@@ -47,7 +47,7 @@ public record OutboxBacklog
 ## Parameters
 
 - `Waiting` (`int`)
-- `Oldest` (`DateTime?`)
+- `Oldest` (`DateTimeOffset?`)
 - `Refused` (`int`)
 
 <a id="equals"></a>
@@ -142,7 +142,7 @@ public record OutboxBacklog
 - Name: `OldestAge(DateTimeOffset)`
 - Modifiers: `nullable`
 - Returns: `TimeSpan?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.45f41ca22bfff6c9e0ba48e6f102f93ef49436c0/eventing/src/Events.Producers/OutboxBacklog.cs#L19-L21)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.94a9bb09c6bccdaf062caa1d0e476c78e714ee74/eventing/src/Events.Producers/OutboxBacklog.cs#L18-L20)
 
 How long the event that is first in line has waited, or null when none waits.
 

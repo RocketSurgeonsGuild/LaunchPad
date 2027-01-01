@@ -25,18 +25,18 @@ public record InboxContents
 ```
 
 <a id="deconstruct"></a>
-<a id="deconstruct-int-datetime"></a>
+<a id="deconstruct-int-datetimeoffset"></a>
 
-## Deconstruct(int, DateTime?)
+## Deconstruct(int, DateTimeOffset?)
 
-- Name: `Deconstruct(int, DateTime?)`
+- Name: `Deconstruct(int, DateTimeOffset?)`
 
 ```csharp
 public record InboxContents
 {
     public void Deconstruct(
         out int Remembered,
-        out DateTime? Oldest)
+        out DateTimeOffset? Oldest)
     {
         // ...
     }
@@ -46,7 +46,7 @@ public record InboxContents
 ## Parameters
 
 - `Remembered` (`int`)
-- `Oldest` (`DateTime?`)
+- `Oldest` (`DateTimeOffset?`)
 
 <a id="equals"></a>
 <a id="equals-object"></a>
@@ -140,7 +140,7 @@ public record InboxContents
 - Name: `OldestAge(DateTimeOffset)`
 - Modifiers: `nullable`
 - Returns: `TimeSpan?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.45f41ca22bfff6c9e0ba48e6f102f93ef49436c0/eventing/src/Events.Consumers/InboxContents.cs#L18-L20)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.94a9bb09c6bccdaf062caa1d0e476c78e714ee74/eventing/src/Events.Consumers/InboxContents.cs#L17-L19)
 
 How long ago the event was handled that is remembered the longest, or null when there is none.
 

@@ -13,7 +13,7 @@ Pushes the events of one event host to its clients, by calling the client's meth
 ## SignalRPusher(IHubContext<THub>, HubLifetimeManager<THub>, IOptions<JsonOptions>, ILogger<SignalRPusher<THub>>, EventHostMetadata)
 
 - Name: `Constructor(IHubContext<THub>, HubLifetimeManager<THub>, IOptions<JsonOptions>, ILogger<SignalRPusher<THub>>, EventHostMetadata)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.45f41ca22bfff6c9e0ba48e6f102f93ef49436c0/eventing/src/Events.Producers.SignalR/SignalRPusher.cs#L28-L38)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.94a9bb09c6bccdaf062caa1d0e476c78e714ee74/eventing/src/Events.Producers.SignalR/SignalRPusher.cs#L28-L38)
 
 Pushes the events of one event host to its clients, by calling the client's method named after the event with the event and its CloudEvents attributes. The code LaunchPad's analyzer writes for the host registers it.
 

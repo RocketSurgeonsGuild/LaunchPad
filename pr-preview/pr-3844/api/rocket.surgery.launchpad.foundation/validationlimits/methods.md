@@ -13,7 +13,7 @@ How much validating one request may cost, and how much an answer says of what is
 
 - Name: `Begin`
 - Returns: [ValidationLimitsScope](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.foundation/validationlimitsscope.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.45f41ca22bfff6c9e0ba48e6f102f93ef49436c0/foundation/src/Foundation/Validation/ValidationLimits.cs#L80-L83)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.94a9bb09c6bccdaf062caa1d0e476c78e714ee74/foundation/src/Foundation/Validation/ValidationLimits.cs#L80-L83)
 
 Applies the limits to everything that is validated until the result is disposed, together: the patterns share one [ValidationLimits.MaxPatternTime](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.foundation/validationlimits/properties.md#maxpatterntime). LaunchPad's mediator behaviors, transports and form component do this; an application that calls an `Validation.IValidator`1` itself can use [ValidationLimits.ValidateAsync(IValidator<T>, T, CancellationToken)](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.foundation/validationlimits/methods.md#validateasync-ivalidator-t-t-cancellationtoken), and has no limit for all patterns together otherwise. Where limits already apply this does nothing: the outer ones count for the whole request.
 
@@ -38,7 +38,7 @@ public sealed class ValidationLimits
 
 - Name: `ValidateAsync(IValidator<T>, T, CancellationToken)`
 - Returns: `ValueTask<ValidationResult>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.45f41ca22bfff6c9e0ba48e6f102f93ef49436c0/foundation/src/Foundation/Validation/ValidationLimits.cs#L96-L97)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.94a9bb09c6bccdaf062caa1d0e476c78e714ee74/foundation/src/Foundation/Validation/ValidationLimits.cs#L96-L97)
 
 Validates a value within the limits.
 
