@@ -3,7 +3,6 @@ using Events.EntityFramework.Tests.Sender;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
@@ -16,7 +15,7 @@ namespace Events.EntityFramework.Tests;
 [ClassDataSource<PostgreSql>(Shared = SharedType.PerTestSession)]
 [ClassDataSource<SqlServer>(Shared = SharedType.PerTestSession)]
 [ClassDataSource<Sqlite>(Shared = SharedType.PerTestSession)]
-public class OutboxPublishTests(TestDatabase database) : OutboxTest(database)
+public partial class OutboxPublishTests(TestDatabase database) : OutboxTest(database)
 {
     [Test]
     public async Task Should_Save_An_Event_With_The_Applications_Changes()
@@ -117,6 +116,50 @@ public class OutboxPublishTests(TestDatabase database) : OutboxTest(database)
         await Logs.Of(LogLevel.Warning).Should().BeEmpty();
     }
 
+    // What a context is made with can have a publisher itself, which then must not need the context. And nobody pays for the context of an event
+    // that another one keeps.
+    [Test]
+    public async Task Should_Make_No_Context_But_The_One_That_Keeps_An_Event()
+    {
+        var made = new List<string>();
+        using var host = Build(
+            new FakeSender(),
+            services: services => services.AddScoped<OwnPublisherInterceptor>()
+                                          .ConfigureDbContext<LaunchContext>((provider, options) => options.AddInterceptors(provider.GetRequiredService<OwnPublisherInterceptor>()))
+                                          .AddDbContext<OtherContext>(
+                                               (_, options) =>
+                                               {
+                                                   made.Add(nameof(OtherContext));
+                                                   options.UseDatabase(Database.Kind, ConnectionString);
+                                               }
+                                           )
+                                          .AddOutboxEvents<OtherContext>(Application.Describe("Tests.OtherEvents", Application.Sends<Unknown>()), (_, _) => new FakeSender())
+        );
+        made.Clear();
+
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var publisher = scope.ServiceProvider.GetRequiredService<IEventPublisher>();
+            await publisher.PublishAsync(new Launched("39A"), cancellationToken: Cancellation);
+            await scope.ServiceProvider.GetRequiredService<LaunchContext>().SaveChangesAsync(Cancellation);
+        }
+
+        await ( await Waiting(host) ).Should().BeEqualTo(1);
+        await made.Should().BeEmpty();
+    }
+
+    // The outbox has the name of its context's type, so what the second one keeps would never be sent.
+    [Test]
+    public async Task Should_Refuse_Two_Contexts_Of_One_Name()
+    {
+        var services = new ServiceCollection();
+        services.AddOutboxEvents<LaunchContext>(Application.Describe(Application.Sends<Launched>()), (_, _) => new FakeSender());
+
+        await Assert.That(() => services.AddOutboxEvents<Other.LaunchContext>(Application.Describe("Tests.OtherEvents", Application.Sends<Launched>()), (_, _) => new FakeSender()))
+                    .Throws<InvalidOperationException>()
+                    .WithMessageContaining($"{typeof(Other.LaunchContext)} can't have an outbox");
+    }
+
     // Nothing threw, so nothing but the warning says that the event is lost.
     [Test]
     public async Task Should_Warn_About_An_Event_Whose_Save_An_Interceptor_Suppressed()
@@ -187,7 +230,7 @@ public class OutboxPublishTests(TestDatabase database) : OutboxTest(database)
     public async Task Should_Say_What_To_Do_When_No_Context_Declares_The_Event()
     {
         var sender = new FakeSender();
-        using var host = Build(sender, services: services => services.AddOutboxEvent<LaunchContext, Unknown>(Application.EventHost, nameof(Unknown), _ => sender));
+        using var host = Build(sender, services: services => services.AddOutboxEvents<LaunchContext>(Application.Describe(Application.Sends<Unknown>()), (_, _) => sender));
         await using var scope = host.Services.CreateAsyncScope();
 
         var thrown = await Assert.That(async () => await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Unknown(), cancellationToken: Cancellation))
@@ -196,18 +239,43 @@ public class OutboxPublishTests(TestDatabase database) : OutboxTest(database)
         await thrown!.Message.Should().Contain("services.AddJsonTypeInfoResolver(...)");
     }
 
+    // Each event would be kept, and sent, once for each registration.
     [Test]
-    public async Task Should_Register_An_Event_Of_A_Host_Once()
+    public async Task Should_Refuse_An_Event_Host_That_Was_Added_Already()
     {
-        var sender = new FakeSender();
-        using var host = Build(sender, services: services => services.AddOutboxEvent<LaunchContext, Launched>(Application.EventHost, nameof(Launched), _ => sender));
+        var services = new ServiceCollection();
+        services.AddOutboxEvents<LaunchContext>(Application.Describe(Application.Sends<Launched>()), (_, _) => new FakeSender());
 
-        await host.Services.GetServices<IHostedService>().OfType<OutboxBackgroundService>().Count().Should().BeEqualTo(1);
-        await host.Launch("39A", Cancellation);
-        await ( await Waiting(host) ).Should().BeEqualTo(1);
+        await Assert.That(() => services.AddOutboxEvents<LaunchContext>(Application.Describe(Application.Sends<Launched>()), (_, _) => new FakeSender()))
+                    .Throws<InvalidOperationException>()
+                    .WithMessageContaining("was added already");
     }
 
-    private sealed record Unknown;
+    [Test]
+    public async Task Should_Have_One_Outbox_For_The_Event_Hosts_Of_A_Context()
+    {
+        var sender = new FakeSender();
+        using var host = Build(sender, services: services => services.AddOutboxEvents<LaunchContext>(Application.Describe("Tests.OtherEvents", Application.Sends<Launched>()), (_, _) => sender));
+
+        await host.Services.GetServices<IOutboxSender>().Should().HaveSingleItem();
+        await host.Launch("39A", Cancellation);
+        await ( await Waiting(host) ).Should().BeEqualTo(2);
+    }
+
+    [Event]
+    private sealed partial record Unknown;
+
+    private sealed class OwnPublisherInterceptor(IEventPublisher publisher) : SaveChangesInterceptor
+    {
+        public IEventPublisher Publisher { get; } = publisher;
+    }
+
+    private sealed class OtherContext(DbContextOptions<OtherContext> options) : DbContext(options);
+
+    private static class Other
+    {
+        public sealed class LaunchContext(DbContextOptions<LaunchContext> options) : DbContext(options);
+    }
 
     private sealed class PublishingInterceptor(IServiceProvider services) : SaveChangesInterceptor
     {

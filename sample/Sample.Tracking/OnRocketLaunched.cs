@@ -17,7 +17,7 @@ public static partial class OnRocketLaunched
     private static async ValueTask<Outcome> Handle(
         Message message,
         TrackingContext context,
-        IEventPublisher events,
+        IEventPusher clients,
         TimeProvider time,
         CancellationToken cancellationToken
     )
@@ -31,9 +31,9 @@ public static partial class OnRocketLaunched
         if (wait > TimeSpan.Zero) return new Retry(wait) { Reason = $"{launch.Rocket} is still below the horizon of {station.Name}." };
 
         context.Tracks.Add(new() { Id = Guid.CreateVersion7(), LaunchId = launch.LaunchId, Rocket = launch.Rocket, Station = station.Name, TrackedAt = now });
-        // Browsers get it once the inbox has committed.
-        await events.PublishAsync(new RocketTracked(launch.LaunchId, launch.Rocket, station.Name, now), cancellationToken: cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
+        // Browsers get it now, just before the inbox commits. Should that fail, the launch is delivered again and they hear of it twice.
+        await clients.PushAsync(new RocketTracked(launch.LaunchId, launch.Rocket, station.Name, now), cancellationToken);
         return new Done();
     }
 }

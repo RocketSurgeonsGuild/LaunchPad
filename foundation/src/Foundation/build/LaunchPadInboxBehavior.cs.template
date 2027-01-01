@@ -19,21 +19,22 @@ namespace Rocket.Surgery.LaunchPad.Foundation.Generated;
 [global::Keryx.RequestBehavior, global::Keryx.GlobalBehavior, global::Keryx.BehaviorOrder(global::Keryx.Phase.Caching)]
 internal static class LaunchPadInboxBehavior
 {
-    public static global::System.Threading.Tasks.ValueTask<TResponse> Handle<TRequest, TResponse, TNext>(
+    // Generic in the request alone: a received event is always answered with an Outcome.
+    public static global::System.Threading.Tasks.ValueTask<global::Rocket.Surgery.LaunchPad.Events.Outcome> Handle<TRequest, TNext>(
         TRequest request,
         TNext next,
-        global::System.Collections.Generic.IEnumerable<global::Rocket.Surgery.LaunchPad.Events.IEventInbox<TRequest, TResponse>> inboxes,
+        global::System.Collections.Generic.IEnumerable<global::Rocket.Surgery.LaunchPad.Events.IEventInbox<TRequest>> inboxes,
         global::System.Threading.CancellationToken cancellationToken
     )
-        where TRequest : global::Keryx.IRequest<TResponse>, global::Rocket.Surgery.LaunchPad.Events.IReceivedEvent
-        where TNext : struct, global::Keryx.INext<TResponse>
+        where TRequest : global::Keryx.IRequest<global::Rocket.Surgery.LaunchPad.Events.Outcome>, global::Rocket.Surgery.LaunchPad.Events.IReceivedEvent
+        where TNext : struct, global::Keryx.INext<global::Rocket.Surgery.LaunchPad.Events.Outcome>
     {
         // A request the application made itself is no delivery.
-        if (request.Subscription is { } subscription && request.Id is { Length: > 0 } id)
+        if (request.Subscription is { } subscription && request.Id is { Length: > 0 })
         {
             foreach (var inbox in inboxes)
             {
-                if (inbox.Subscription == subscription) return inbox.HandleAsync(id, request.Source, next.InvokeAsync, cancellationToken);
+                if (inbox.Subscription == subscription) return inbox.HandleAsync(request, next.InvokeAsync, cancellationToken);
             }
         }
 

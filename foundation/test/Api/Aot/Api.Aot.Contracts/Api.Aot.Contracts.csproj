@@ -4,7 +4,7 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Keryx" />
-        <!-- IEventPublisher, which the handlers publish their events with. -->
+        <!-- IEventPublisher and IEventPusher, which the handlers publish and push their events with. -->
         <ProjectReference Include="$(EventingSource)Events.Producers/Rocket.Surgery.LaunchPad.Events.Producers.csproj" />
     </ItemGroup>
 </Project>

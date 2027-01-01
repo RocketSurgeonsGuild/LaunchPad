@@ -206,15 +206,8 @@ public class InboxTransactionTests(TestDatabase database) : InboxTest(database)
     public async Task Should_Not_Let_The_Handler_Save_Outside_The_Transaction(string how, string answer)
     {
         if (how.StartsWith("lost", StringComparison.Ordinal)) SkipSqlite("is a file, so there is no session to lose");
-        var clients = new Clients();
-        using var host = Build(
-            services =>
-            {
-                clients.Register(services);
-                // Npgsql notices by itself that the connection is gone, and SqlClient when it uses it.
-                services.ConfigureDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, Database.NoticesLostConnections(ConnectionString)));
-            }
-        );
+        // Npgsql notices by itself that the connection is gone, and SqlClient when it uses it.
+        using var host = Build(services => services.ConfigureDbContext<LaunchContext>(options => options.UseDatabase(Database.Kind, Database.NoticesLostConnections(ConnectionString))));
         var refused = 0;
 
         Task<Outcome> receive() => Receive(
@@ -251,7 +244,11 @@ public class InboxTransactionTests(TestDatabase database) : InboxTest(database)
                     () => Launch("40")(context, token),
                     () => context.Launches.Where(launch => launch.Pad == "39A").ExecuteUpdateAsync(set => set.SetProperty(launch => launch.Pad, "updated"), token),
                     () => context.Database.BeginTransactionAsync(token),
-                    () => publisher.PublishAsync(new Counted(), cancellationToken: token).AsTask(),
+                    async () =>
+                    {
+                        await publisher.PublishAsync(new Launched("39A"), cancellationToken: token);
+                        await context.SaveChangesAsync(token);
+                    },
                     () => Launch("41")(context, token),
                 ];
                 foreach (var step in steps)
@@ -276,8 +273,7 @@ public class InboxTransactionTests(TestDatabase database) : InboxTest(database)
         await refused.Should().BeGreaterThanOrEqualTo(6);
         await ( await Pads(host) ).Should().BeEmpty();
         await ( await Handled(host) ).Should().BeEqualTo(0);
-        await Pushes(host);
-        await clients.Pushed.Should().BeEmpty();
+        await ( await Waiting(host) ).Should().BeEqualTo(0);
 
         await Receive(host, "1", Launch("again"));
         await ( await Pads(host) ).Should().BeEquivalentTo(["again"]);
@@ -383,7 +379,7 @@ public class InboxTransactionTests(TestDatabase database) : InboxTest(database)
         using var around = ambient ? new TransactionScope(TransactionScopeAsyncFlowOption.Enabled) : null;
         await using var transaction = ambient ? null : await context.Database.BeginTransactionAsync(Cancellation);
 
-        await Assert.That(async () => await Inbox<Launched>(scope).HandleAsync("1", Source, token => new(Launch("39A")(context, token)), Cancellation))
+        await Assert.That(async () => await Inbox<Launched>(scope).HandleAsync(new Delivery("1", Source), token => new(Launch("39A")(context, token)), Cancellation))
                     .Throws<InvalidOperationException>()
                     .WithMessageContaining("a transaction was begun before the inbox ran");
     }

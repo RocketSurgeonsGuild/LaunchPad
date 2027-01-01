@@ -87,7 +87,7 @@ public sealed class SignalRGenerator : IIncrementalGenerator
                     Registrations(host)
                 )
                .Documented(
-                    $"<summary>\n    Registers what sends a published event to the clients of <see cref=\"{host.Identifier}\" />. Calling it again changes nothing.\n</summary>\n<returns>The services.</returns>"
+                    $"<summary>\n    Registers what pushes an event to the clients of <see cref=\"{host.Identifier}\" />. Calling it again changes nothing.\n</summary>\n<returns>The services.</returns>"
                 ),
             .. map,
             Class(Hub, Modifiers(SyntaxKind.PrivateKeyword, SyntaxKind.SealedKeyword), [], Type("global::Microsoft.AspNetCore.SignalR.Hub"))
@@ -113,7 +113,7 @@ public sealed class SignalRGenerator : IIncrementalGenerator
             static (_, listing) => new()
             {
                 MessageBindings = $$$"""{"x-signalr":{"method":"{{{listing.Name}}}","arguments":["payload","headers"]}}""",
-                Headers = $$$"""{"type":"object","properties":{"id":{"type":"string","description":"The ID of the publish, the same on every event host."},"type":{"type":"string","const":"{{{listing.Name}}}"},"time":{"type":"string","format":"date-time","description":"When the event was published."},"traceparent":{"type":"string","description":"The trace the event was published in, if there was one."}},"required":["id","type","time"]}""",
+                Headers = $$$"""{"type":"object","properties":{"id":{"type":"string","description":"The ID of the push, the same on every event host."},"type":{"type":"string","const":"{{{listing.Name}}}"},"time":{"type":"string","format":"date-time","description":"When the event was published."},"traceparent":{"type":"string","description":"The trace the event was published in, if there was one."}},"required":["id","type","time"]}""",
             }
         )
         {
@@ -121,8 +121,8 @@ public sealed class SignalRGenerator : IIncrementalGenerator
             AddressBindingsFactory = Member(Runtime, "AddressBindings"),
         };
 
-    // One pusher for each event. TryAddEnumerable tells them apart by the type each factory returns, which takes in the host's hub and the
-    // event, so the hosts that list one event each have theirs and a second call adds nothing.
+    // One pusher for the host. TryAddEnumerable tells those of several hosts apart by the type each factory returns, and a second call adds
+    // nothing.
     private static IEnumerable<CodeStatement> Registrations(EventHostModel host)
     {
         var services = Id("services");
@@ -130,22 +130,21 @@ public sealed class SignalRGenerator : IIncrementalGenerator
         yield return Statement(Invoke(Member($"{Events}.EventPublisherServiceCollectionExtensions", "AddLaunchPadEvents"), services));
         yield return EventHostDescriptionEmit.Register(services);
         yield return Statement(Invoke(GenericMember(Name(Runtime), "AddHub", Type(Hub)), services));
-        foreach (var listing in host.Events)
-        {
-            var service = Generic($"{Events}.IEventPusher", Type(listing.Type));
-            var pusher = Generic($"global::{EventNames.SignalRNamespace}.SignalRPusher", Type(Hub), Type(listing.Type));
-            yield return Statement(
+        var service = Type($"{Events}.IEventPushTransport");
+        var pusher = Generic($"global::{EventNames.SignalRNamespace}.SignalRPusher", Type(Hub));
+        yield return Statement(
+            Invoke(
+                Member(ServiceCollectionDescriptors, "TryAddEnumerable"),
+                services,
                 Invoke(
-                    Member(ServiceCollectionDescriptors, "TryAddEnumerable"),
-                    services,
-                    Invoke(
-                        GenericMember(Name("global::Microsoft.Extensions.DependencyInjection.ServiceDescriptor"), "Singleton", service, pusher),
-                        StaticLambda("provider", New(pusher, Id("provider"), Literal(listing.Name)))
+                    GenericMember(Name("global::Microsoft.Extensions.DependencyInjection.ServiceDescriptor"), "Singleton", service, pusher),
+                    StaticLambda(
+                        "provider",
+                        Invoke(GenericMember(Name("global::Microsoft.Extensions.DependencyInjection.ActivatorUtilities"), "CreateInstance", pusher), Id("provider"), Id(EventHostDescriptionEmit.Field))
                     )
                 )
-            );
-        }
-
+            )
+        );
         yield return Return(services);
     }
 

@@ -66,7 +66,7 @@ public class AzureServiceBusHostTests() : EventHostTest()
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
-        await Generated(result).Should().Contain($"AddOutboxEvent<global::{expected}, global::Sample.Contracts.RocketLaunched>(services, \"LaunchEvents\", \"RocketLaunched\"");
+        await Generated(result).Should().Contain($"AddOutboxEvents<global::{expected}>(services, __Metadata, ");
     }
 
     [Test]
@@ -87,9 +87,9 @@ public class AzureServiceBusHostTests() : EventHostTest()
     [Arguments("LPAD4030", "Several", $"{Host} [Sends<RocketLaunched>] {Launch} {Context} public class CrewContext : Microsoft.EntityFrameworkCore.DbContext;")]
     [Arguments("LPAD4031", "NotADbContext", $"[EventHost(EventTransport.AzureServiceBus, DbContext = typeof(RocketLaunched))] [Sends<RocketLaunched>] {Launch} {Context}")]
     [Arguments("LPAD4031", "Abstract", $"[EventHost(EventTransport.AzureServiceBus, DbContext = typeof(Base))] [Sends<RocketLaunched>] {Launch} public abstract class Base : Microsoft.EntityFrameworkCore.DbContext;")]
-    [Arguments("LPAD4032", "Ends", $"[Event(Name = \"-launched\")] public record First; [Event(Name = \"launched.\")] public record Last; {Host} [Sends<First>] [Sends<Last>] [Sends<RocketLaunched>] {Launch} {Context}")]
+    [Arguments("LPAD4032", "Ends", $"[Event(Name = \"-launched\")] public partial record First; [Event(Name = \"launched.\")] public partial record Last; {Host} [Sends<First>] [Sends<Last>] [Sends<RocketLaunched>] {Launch} {Context}")]
     [Arguments("LPAD4033", "TwoHosts", $"{Host} [Sends<RocketLaunched>] {Launch} {Host} [Sends<RocketLaunched>] public static partial class CrewEvents; {Context}")]
-    [Arguments("LPAD4033", "Case", $"public record Rocketlaunched; {Host} [Sends<RocketLaunched>] [Sends<Rocketlaunched>] {Launch} {Context}")]
+    [Arguments("LPAD4033", "Case", $"[Event] public partial record Rocketlaunched; {Host} [Sends<RocketLaunched>] [Sends<Rocketlaunched>] {Launch} {Context}")]
     [Arguments("LPAD4034", "ClientSettings", $"[EventHost(EventTransport.AzureServiceBus, Group = \"launch\", Policy = [\"badge\"], AllowAnonymous = true)] [Sends<RocketLaunched>] {Launch} {Context}")]
     [Arguments("LPAD4034", "DbContext", $"[EventHost(EventTransport.ServerSentEvents, DbContext = typeof(LaunchContext))] [Sends<RocketLaunched>] {Launch} {Context}")]
     public async Task Should_Report(string id, string name, string source)
@@ -113,7 +113,7 @@ public class AzureServiceBusHostTests() : EventHostTest()
            .WithGenerator<EventHostsGenerator>()
            .WithAnalyzer<EventHostAnalyzer>()
            .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.EventHostMetadata).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.IEventPublisher).Assembly, typeof(DbContext).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization).Assembly)
-           .AddReferences(withPackages ? [typeof(TopicServiceCollectionExtensions).Assembly, typeof(OutboxServiceCollectionExtensions).Assembly] : []);
+           .AddReferences(withPackages ? [typeof(SenderServiceCollectionExtensions).Assembly, typeof(OutboxServiceCollectionExtensions).Assembly] : []);
 }
 
 /// <summary>LPAD1030 for event hosts over Azure Service Bus: an event without source generated JSON metadata can't be kept in the outbox.</summary>
@@ -126,7 +126,7 @@ public class AzureServiceBusJsonMetadataTests() : EventHostTest()
     {
         var result = await ( await EventServer() )
                           .WithGenerator<AzureServiceBusGenerator>()
-                          .AddReferences(typeof(DbContext).Assembly, typeof(TopicServiceCollectionExtensions).Assembly, typeof(OutboxServiceCollectionExtensions).Assembly)
+                          .AddReferences(typeof(DbContext).Assembly, typeof(SenderServiceCollectionExtensions).Assembly, typeof(OutboxServiceCollectionExtensions).Assembly)
                           .AddSources(
                                Usings + """
                                [EventHost(EventTransport.AzureServiceBus)]

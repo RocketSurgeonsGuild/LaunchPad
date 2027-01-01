@@ -1,0 +1,48 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4013,
+      Title: Event is not partial,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,26)-(7,31),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4013,
+      MessageFormat: {0} is an event, whose IEvent the generator writes, so {1} must be partial,
+      Message: First is an event, whose IEvent the generator writes, so First must be partial,
+      Category: LaunchPad.Events
+    },
+    {
+      Id: LPAD4013,
+      Title: Event is not partial,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,88)-(7,94),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4013,
+      MessageFormat: {0} is an event, whose IEvent the generator writes, so {1} must be partial,
+      Message: Second is an event, whose IEvent the generator writes, so Second must be partial,
+      Category: LaunchPad.Events
+    },
+    {
+      Id: LPAD4013,
+      Title: Event is not partial,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,121)-(7,126),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4013,
+      MessageFormat: {0} is an event, whose IEvent the generator writes, so {1} must be partial,
+      Message: Third is an event, whose IEvent the generator writes, so Third must be partial,
+      Category: LaunchPad.Events
+    },
+    {
+      Id: LPAD4013,
+      Title: Event is not partial,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,149)-(7,155),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4013,
+      MessageFormat: {0} is an event, whose IEvent the generator writes, so {1} must be partial,
+      Message: Fourth is an event, whose IEvent the generator writes, so Fourth must be partial,
+      Category: LaunchPad.Events
+    }
+  ]
+}

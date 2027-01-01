@@ -4,6 +4,7 @@ using System.Runtime.ExceptionServices;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -35,18 +36,22 @@ internal sealed class EventInbox<TContext, TRequest>(
     string eventName,
     IOptions<InboxOptions> options,
     ILogger<EventInbox<TContext, TRequest>> logger
-) : IEventInbox<TRequest, Outcome>
+) : IEventInbox<TRequest>
     where TContext : DbContext
 {
     private const string Savepoint = "LaunchPadInbox";
 
     public string Subscription => subscription;
 
-    public async ValueTask<Outcome> HandleAsync(string eventId, string? source, Func<CancellationToken, ValueTask<Outcome>> handler, CancellationToken cancellationToken)
+    public async ValueTask<Outcome> HandleAsync(IReceivedEvent received, Func<CancellationToken, ValueTask<Outcome>> handler, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(received);
+
         // Not a parameter: an inbox is made for every subscription of the event, and the others can have another context.
         var context = services.GetRequiredService<TContext>();
-        if (!CommitInterceptor.IsIn(context))
+        // The application can have no background service that checked it when it started.
+        InboxStore<TContext>.ThrowIfNotRelational(context);
+        if (!InboxInterceptor.IsIn(context))
         {
             throw new InvalidOperationException(
                 $"{typeof(TContext)} was not configured by the application's services, so it can't keep the inbox of {subscription}; register it with AddDbContext, under its own type."
@@ -57,20 +62,20 @@ internal sealed class EventInbox<TContext, TRequest>(
         if (scope.HasFailed)
         {
             throw new InvalidOperationException(
-                $"{eventName} ({eventId}) can't be handled in a scope where the handler of an event failed: its {typeof(TContext).Name} still tracks what was rolled back. The broker delivers an event again, in a scope of its own; a behavior that tries again has to leave requests that implement IReceivedEvent alone."
+                $"{eventName} ({received.Id}) can't be handled in a scope where the handler of an event failed: its {typeof(TContext).Name} still tracks what was rolled back. The broker delivers an event again, in a scope of its own; a behavior that tries again has to leave requests that implement IReceivedEvent alone."
             );
         }
 
-        if (CommitInterceptor.CurrentTransaction(context) is { })
+        if (HasTransaction(context))
         {
             throw new InvalidOperationException(
-                $"{eventName} ({eventId}) can't be recorded in the inbox of {typeof(TContext)}: a transaction was begun before the inbox ran, and only the inbox can decide about it. A behavior that begins one has to leave requests that implement IReceivedEvent alone."
+                $"{eventName} ({received.Id}) can't be recorded in the inbox of {typeof(TContext)}: a transaction was begun before the inbox ran, and only the inbox can decide about it. A behavior that begins one has to leave requests that implement IReceivedEvent alone."
             );
         }
 
         await services.GetRequiredService<EventsDatabase<TContext>>().EnsureAsync(cancellationToken).ConfigureAwait(false);
-        var message = InboxMessage.Create(subscription, eventName, source, eventId, services.GetRequiredService<TimeProvider>().GetUtcNow());
-        if (await IsHandledAsync(context, message, cancellationToken).ConfigureAwait(false)) return Repeated(eventId, source);
+        var message = InboxMessage.Create(subscription, eventName, received.Source, received.Id, services.GetRequiredService<TimeProvider>().GetUtcNow());
+        if (await IsHandledAsync(context, message, cancellationToken).ConfigureAwait(false)) return Repeated(received);
 
         // A context that retries on failure takes a transaction only as a whole. It tries again until the handler has begun and never after that:
         // the handler would find its services, and the entities its context tracks, as the failed attempt left them. The broker delivers the
@@ -79,7 +84,7 @@ internal sealed class EventInbox<TContext, TRequest>(
                                    .ExecuteAsync(token => HandleAsync(context, message, handler, token), cancellationToken)
                                    .ConfigureAwait(false);
         attempt.Failure?.Throw();
-        return attempt.IsRepeated ? Repeated(eventId, source) : attempt.Outcome;
+        return attempt.IsRepeated ? Repeated(received) : attempt.Outcome;
     }
 
     private async Task<Attempt> HandleAsync(TContext context, InboxMessage message, Func<CancellationToken, ValueTask<Outcome>> handler, CancellationToken cancellationToken)
@@ -116,12 +121,7 @@ internal sealed class EventInbox<TContext, TRequest>(
             // It is there for as long as this transaction is. MySQL ends a transaction for a deadlock, and its driver doesn't notice: what the handler
             // does then is committed at once, each statement by itself, and without the event's row.
             var hasSavepoint = transaction.SupportsSavepoints;
-            if (hasSavepoint)
-            {
-                await transaction.CreateSavepointAsync(Savepoint, cancellationToken).ConfigureAwait(false);
-                // Nobody goes back to it.
-                WaitingPushes.Of(transaction.GetDbTransaction()).SavepointReleased();
-            }
+            if (hasSavepoint) await transaction.CreateSavepointAsync(Savepoint, cancellationToken).ConfigureAwait(false);
 
             try
             {
@@ -146,18 +146,8 @@ internal sealed class EventInbox<TContext, TRequest>(
     )
     {
         var database = transaction.GetDbTransaction();
-        var waiting = WaitingPushes.Of(database);
         Outcome outcome;
-        waiting.IsInbox = true;
-        try
-        {
-            using var inbox = CommitInterceptor.KeepIn(context.Database.GetDbConnection(), database);
-            outcome = await handler(cancellationToken).ConfigureAwait(false);
-        }
-        finally
-        {
-            waiting.IsInbox = false;
-        }
+        using (InboxInterceptor.KeepIn(context.Database.GetDbConnection(), database)) outcome = await handler(cancellationToken).ConfigureAwait(false);
 
         // These are answers and not exceptions, but the event is delivered again, or was not handled.
         if (outcome.Value is not Done) return outcome;
@@ -190,9 +180,8 @@ internal sealed class EventInbox<TContext, TRequest>(
 
         // The work is done: it is kept even when the caller can't wait any longer. If the connection is lost now, the next delivery finds out
         // whether it was committed.
-        waiting.IsAsked = true;
         await transaction.CommitAsync(CancellationToken.None).ConfigureAwait(false);
-        switch (waiting.Answer)
+        switch (await AbortedTransaction.AfterAsync(context, database).ConfigureAwait(false))
         {
             case CommitAnswer.Kept:
                 return outcome;
@@ -207,6 +196,23 @@ internal sealed class EventInbox<TContext, TRequest>(
                 throw new InvalidOperationException(
                     "The handler answered Done, but the connection was lost when its changes were committed, so nothing says whether they were. The event is delivered again, and skipped if they were."
                 );
+        }
+    }
+
+    /// <summary>Whether a transaction is open, of the context or around it.</summary>
+    private static bool HasTransaction(TContext context)
+    {
+        if (context.Database.CurrentTransaction is { }) return true;
+        // What Entity Framework Core looks at before it begins a transaction for a save.
+        if (context.Database.GetService<IDbContextTransactionManager>() is not ITransactionEnlistmentManager manager) return false;
+        try
+        {
+            return ( manager.EnlistedTransaction ?? manager.CurrentAmbientTransaction ) is { };
+        }
+        // After TransactionScope.Complete() nothing says any more which one it is.
+        catch (InvalidOperationException)
+        {
+            return false;
         }
     }
 
@@ -293,10 +299,11 @@ internal sealed class EventInbox<TContext, TRequest>(
         );
     }
 
-    private Outcome Repeated(string eventId, string? source)
+    private Outcome Repeated(IReceivedEvent received)
     {
         ReceivingInstrumentation.SetRepeated(System.Diagnostics.Activity.Current);
-        logger.LogRepeated(eventName, eventId, source, subscription);
+        ReceivingInstrumentation.RecordRepeat(eventName, subscription);
+        logger.LogRepeated(eventName, received.Id, received.Source, subscription);
         return new Done();
     }
 

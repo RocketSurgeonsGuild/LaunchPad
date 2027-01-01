@@ -228,30 +228,6 @@ public class AzureServiceBusEventSenderTests
     }
 
     [Test]
-    public async Task Should_Create_The_Topics_That_Are_Missing()
-    {
-        using var broker = new FakeServiceBus();
-        for (var i = 0; i < 2; i++)
-        {
-            using var host = Application(broker, options => options.CreateTopics = true).Build();
-            await host.StartAsync(Cancellation);
-        }
-
-        await broker.Created.Should().BeEquivalentTo(["rocket.launched", "rocket.landed"]);
-    }
-
-    [Test]
-    public async Task Should_Not_Create_Topics_Unless_Told_To()
-    {
-        using var broker = new FakeServiceBus();
-        using var host = Application(broker).Build();
-
-        await host.StartAsync(Cancellation);
-
-        await broker.Created.Should().BeEmpty();
-    }
-
-    [Test]
     public async Task Should_Say_What_Is_Not_Configured()
     {
         await using var services = Application(null).Services.BuildServiceProvider();
@@ -268,12 +244,11 @@ public class AzureServiceBusEventSenderTests
     private static HostApplicationBuilder Application(FakeServiceBus? broker, Action<AzureServiceBusOptions>? configure = null)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new() { ApplicationName = "Launch Control" });
-        builder.Services.AddAzureServiceBusTopic("rocket.launched").AddAzureServiceBusTopic("rocket.launched").AddAzureServiceBusTopic("rocket.landed");
+        builder.Services.AddAzureServiceBusSender().AddAzureServiceBusSender();
         builder.Services.Configure<AzureServiceBusOptions>(
             options =>
             {
                 options.ConnectionString = broker?.ConnectionString;
-                options.AdministrationConnectionString = broker?.AdministrationConnectionString;
                 configure?.Invoke(options);
             }
         );

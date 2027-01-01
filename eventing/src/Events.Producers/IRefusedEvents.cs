@@ -3,7 +3,8 @@ namespace Rocket.Surgery.LaunchPad.Events;
 /// <summary>
 ///     The events of one outbox that the broker refused, such as one that is too large for its topic. They stay in the outbox for
 ///     <see cref="OutboxOptions.RefusedRetention" />, and are sent again only when the application asks for it here. An application has one for each
-///     of its outboxes: ask for an <see cref="IEnumerable{T}" /> of it when there are several.
+///     of its outboxes. When there are several, ask for one by its key, the outbox's name: with Entity Framework Core that of the
+///     DbContext's type, without its namespace.
 /// </summary>
 /// <remarks>
 ///     An event that could not be sent for another reason, such as a broker that is away or a topic that is missing, isn't refused: it is tried
@@ -12,11 +13,6 @@ namespace Rocket.Surgery.LaunchPad.Events;
 [PublicAPI]
 public interface IRefusedEvents
 {
-    /// <summary>
-    ///     The outbox's name: with Entity Framework Core, the type of the DbContext.
-    /// </summary>
-    string Outbox { get; }
-
     /// <summary>
     ///     Lists the refused events, the ones first that were refused first. <see cref="OutboxMessage.RefusedReason" /> says why, and
     ///     <see cref="OutboxMessage.RefusedAt" /> when.

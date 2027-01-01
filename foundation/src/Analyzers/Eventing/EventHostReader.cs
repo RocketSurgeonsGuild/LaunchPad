@@ -202,16 +202,20 @@ internal static class EventHostReader
             yield return new UnreadableSetting(host.Name, $"the {setting} of its {attribute}", AttributeSettings.ValueNotReadable, LocationInfo.From(Location(listing, cancellationToken)));
         }
 
-        if (EventAttribute(type) is { } named && Unreadable(named, "Name").Any())
+        if (EventAttribute(type) is { } named && HasUnreadableName(named))
         {
             yield return new UnreadableSetting(type.Name, "the Name of its [Event]", AttributeSettings.ValueNotReadable, LocationInfo.From(Location(named, cancellationToken)));
         }
     }
 
+    /// <summary>Whether the name an <c>[Event]</c> gives its type can't be read, such as a constant that another generator writes.</summary>
+    public static bool HasUnreadableName(AttributeData attribute) => Unreadable(attribute, "Name").Any();
+
     private static IEnumerable<string> Unreadable(AttributeData attribute, params string[] settings) =>
         attribute.NamedArguments.Where(a => a.Value.Kind == TypedConstantKind.Error && settings.Contains(a.Key)).Select(a => a.Key);
 
-    private static AttributeData? EventAttribute(INamedTypeSymbol type) => type.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(EventNames.EventAttribute));
+    /// <summary>The <c>[Event]</c> of a type, or null. A type derived from an event has none.</summary>
+    public static AttributeData? EventAttribute(INamedTypeSymbol type) => type.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(EventNames.EventAttribute));
 
     // Something in front of the application can decide by its path who reaches an endpoint, so a host isn't mapped to another one either.
     private static IEnumerable<(string Setting, string Problem)> Unreadable(AttributeData attribute) =>
@@ -244,23 +248,14 @@ internal static class EventHostReader
 
     private static bool HasInbox(AttributeData attribute) => Argument(attribute, "Inbox") is not false;
 
-    /// <summary>
-    ///     The DbContext a host's events are kept in and what it has for them, as a sentence names it: <c>the outbox</c>, <c>the inbox</c> or
-    ///     both. Null for a host that has neither.
-    /// </summary>
-    public static (INamedTypeSymbol DbContext, string Tables)? EventsContext(INamedTypeSymbol host, Compilation compilation, CancellationToken cancellationToken)
+    /// <summary>The DbContext a host's events are kept in, and what it has for them. Null for a host that has neither an outbox nor an inbox.</summary>
+    public static (INamedTypeSymbol DbContext, EventTables Tables)? EventsContext(INamedTypeSymbol host, Compilation compilation, CancellationToken cancellationToken)
     {
         if (EventNames.EventHost(host) is not { ConstructorArguments: [{ Value: int transport }] } attribute || EventNames.Transport(transport) is not EventTransportKind.AzureServiceBus) return null;
 
         var listings = EventNames.Listings(host).ToArray();
-        var tables = (Sends(listings), HasInbox(attribute) && listings.Any(EventNames.IsReceived)) switch
-        {
-            (true, true) => "the outbox and the inbox",
-            (true, false) => "the outbox",
-            (false, true) => "the inbox",
-            (false, false) => null,
-        };
-        return tables is { } && DbContext(host, attribute, true, compilation, static (_, _, _) => { }, null, cancellationToken) is { } context ? (context, tables) : null;
+        var tables = ( Sends(listings) ? EventTables.Outbox : EventTables.None ) | ( HasInbox(attribute) && listings.Any(EventNames.IsReceived) ? EventTables.Inbox : EventTables.None );
+        return tables is not EventTables.None && DbContext(host, attribute, true, compilation, static (_, _, _) => { }, null, cancellationToken) is { } context ? (context, tables) : null;
     }
 
     // The DbContext a host names, or the only one there is: of the project, or of what it references when it has none itself.
@@ -318,6 +313,9 @@ internal static class EventHostReader
             ? name
             : DefaultName(type);
 
+    /// <summary>Whether an <c>[Event]</c> names its type.</summary>
+    public static bool HasName(AttributeData attribute) => Argument(attribute, "Name") is string;
+
     /// <summary>
     ///     The referenced assemblies that can have an application's DbContext or what makes one: those that reference Entity Framework Core. The
     ///     ones of Microsoft's own packages are to be derived from.
@@ -362,6 +360,13 @@ internal static class EventHostReader
             {
                 // A transport this version doesn't know is the compiler's to report.
                 if (transport is not EventTransportKind.Unknown) report(EventDiagnostics.TransportReceivesNothing, location, [host.Name, display]);
+                continue;
+            }
+
+            // Publishing takes an IEvent, which one derived from an event is too, but under the other's name.
+            if (!isReceived && EventAttribute(type) is null)
+            {
+                report(EventDiagnostics.SentTypeNotMarked, location, [host.Name, display]);
                 continue;
             }
 

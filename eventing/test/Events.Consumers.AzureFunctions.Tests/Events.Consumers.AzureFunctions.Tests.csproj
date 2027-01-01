@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- That Azure Functions finds the function in the package is proven by sdk/test/Sdk.Tests (SdkEventTests), in an application of its own. -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <LaunchPadDovetailHosts>GenericHost</LaunchPadDovetailHosts>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Joinery.Dovetail.Hosting" />
+        <PackageReference Include="Microsoft.Extensions.Hosting" />
+        <ProjectReference Include="..\..\src\Events.Consumers.AzureFunctions\Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions.csproj" />
+    </ItemGroup>
+</Project>

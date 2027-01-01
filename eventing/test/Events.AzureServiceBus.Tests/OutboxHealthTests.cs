@@ -61,7 +61,7 @@ public class OutboxHealthTests(Sqlite server)
         builder.Services.AddDbContext<LaunchContext>(options => server.Use(options, database));
         builder.Services.AddSingleton<Handling>().AddSingleton<Holds>().AddSingleton(time);
         builder.Services.Configure<AzureServiceBusOptions>(
-            options => (options.ConnectionString, options.AdministrationConnectionString, options.CreateTopics) = (broker.ConnectionString, broker.AdministrationConnectionString, true)
+            options => options.ConnectionString = Application.Subscribe(broker).ConnectionString
         );
         builder.Services.Configure<OutboxOptions>(options => (options.SendInBackground, options.MeasuringInterval) = (false, TimeSpan.FromMilliseconds(1)));
         var app = await builder.ConfigureDovetail(Cancellation);

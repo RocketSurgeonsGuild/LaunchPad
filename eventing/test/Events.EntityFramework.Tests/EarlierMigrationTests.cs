@@ -1,7 +1,9 @@
+using Events.EntityFramework.Tests.Sender;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 
-using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
+using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
 
 namespace Events.EntityFramework.Tests;
 
@@ -14,7 +16,7 @@ public class EarlierMigrationTests
     [Test]
     public async Task Should_Not_Change_The_Tables_Of_An_Earlier_Migration()
     {
-        await using var context = new EarlierContext(new DbContextOptionsBuilder<EarlierContext>().UseNpgsql("Host=nowhere").Options);
+        await using var context = new EarlierContext(new DbContextOptionsBuilder<EarlierContext>().UseDatabase(DatabaseKind.PostgreSql, "Host=nowhere").Options);
 
         await context.Database.HasPendingModelChanges().Should().BeFalse();
     }
@@ -23,14 +25,14 @@ public class EarlierMigrationTests
     [Test]
     public async Task Should_See_A_Change_To_The_Tables()
     {
-        await using var context = new EarlierContext(new DbContextOptionsBuilder<EarlierContext>().UseNpgsql("Host=nowhere").ReplaceService<IModelCustomizer, OtherTable>().Options);
+        await using var context = new EarlierContext(new DbContextOptionsBuilder<EarlierContext>().UseDatabase(DatabaseKind.PostgreSql, "Host=nowhere").ReplaceService<IModelCustomizer, OtherTable>().Options);
 
         await context.Database.HasPendingModelChanges().Should().BeTrue();
     }
 
     private sealed class EarlierContext(DbContextOptions<EarlierContext> options) : DbContext(options)
     {
-        protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddLaunchPadEvents();
+        protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddLaunchPadEvents().AddLaunchPadInbox();
     }
 
     private sealed class OtherTable(ModelCustomizerDependencies dependencies) : RelationalModelCustomizer(dependencies)

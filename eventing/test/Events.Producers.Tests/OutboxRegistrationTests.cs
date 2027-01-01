@@ -21,7 +21,7 @@ public class OutboxRegistrationTests
         await using var provider = services.BuildServiceProvider();
         await provider.GetServices<IOutboxSender>().Select(sender => sender.Outbox).Should().BeEquivalentTo(["launches"]);
         await provider.GetServices<IRefusedEvents>().Should().HaveSingleItem();
-        await provider.GetServices<IHostedService>().Select(service => service.GetType()).Should().BeEquivalentTo([typeof(EventPushQueue), typeof(OutboxMonitor), typeof(OutboxBackgroundService)]);
+        await provider.GetServices<IHostedService>().Select(service => service.GetType()).Should().BeEquivalentTo([typeof(OutboxMonitorService), typeof(OutboxBackgroundService)]);
         // An application picks the checks of an endpoint by their tags.
         await provider.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value.Registrations.Single().Tags.Should().BeEquivalentTo(["events", "outbox"]);
     }
@@ -37,8 +37,9 @@ public class OutboxRegistrationTests
 
         await using var provider = services.BuildServiceProvider();
         await provider.GetServices<IOutboxSender>().Select(sender => sender.Outbox).Should().BeEquivalentTo(["launches", "rockets"]);
-        await provider.GetServices<IRefusedEvents>().Count().Should().BeEqualTo(2);
-        await provider.GetServices<IHostedService>().Select(service => service.GetType()).Should().BeEquivalentTo([typeof(EventPushQueue), typeof(OutboxMonitor), typeof(OutboxBackgroundService)]);
+        // Each by its key, and the same ones together.
+        await provider.GetServices<IRefusedEvents>().Should().BeEquivalentTo([provider.GetRequiredKeyedService<IRefusedEvents>("launches"), provider.GetRequiredKeyedService<IRefusedEvents>("rockets")]);
+        await provider.GetServices<IHostedService>().Select(service => service.GetType()).Should().BeEquivalentTo([typeof(OutboxMonitorService), typeof(OutboxBackgroundService)]);
         await provider.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value.Registrations.Select(check => check.Name).Distinct().Count().Should().BeEqualTo(2);
     }
 

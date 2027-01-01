@@ -1,3 +1,5 @@
 #nullable enable
+Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxModelBuilderExtensions
 Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxServiceCollectionExtensions
+static Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxModelBuilderExtensions.AddLaunchPadInbox(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
 static Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework.InboxServiceCollectionExtensions.AddInboxEvent<TContext, TRequest>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! subscription, string! eventName) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

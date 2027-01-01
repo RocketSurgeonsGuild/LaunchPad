@@ -25,7 +25,7 @@ public sealed class AzureServiceBusEventSender : IEventSender
 
     /// <summary>
     ///     Makes the sender of a topic, which
-    ///     <see cref="TopicServiceCollectionExtensions.AddAzureServiceBusTopic" /> registered.
+    ///     <see cref="SenderServiceCollectionExtensions.AddAzureServiceBusSender" /> registered.
     /// </summary>
     /// <param name="services">The application's services.</param>
     /// <param name="topic">The topic's name.</param>

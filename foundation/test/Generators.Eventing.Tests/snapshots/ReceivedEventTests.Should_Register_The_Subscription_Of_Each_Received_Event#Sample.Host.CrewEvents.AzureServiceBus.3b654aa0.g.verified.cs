@@ -15,7 +15,7 @@ namespace Sample.Host
         /// <summary>
         ///     Registers what receives the events of <see cref="CrewEvents" /> from the subscription <c>crew</c> of their Azure
         ///     Service Bus topics, and hands each to its handler, once: the inbox of
-        ///     <see cref="global::Sample.Host.LaunchContext" /> skips one it was handed before. Calling it again changes nothing.
+        ///     <see cref="global::Sample.Host.LaunchContext" /> skips one it was handed before. The joint of this project calls it, so only an application without joints does, once.
         /// </summary>
         /// <returns>The services.</returns>
         public static IServiceCollection AddCrewEvents(this IServiceCollection services)
@@ -31,6 +31,7 @@ namespace Sample.Host
         /// <summary>What <see cref="CrewEvents" /> receives, how, and where.</summary>
         private static readonly global::Rocket.Surgery.LaunchPad.Events.EventHostMetadata __Metadata = new global::Rocket.Surgery.LaunchPad.Events.EventHostMetadata("CrewEvents", new global::Rocket.Surgery.LaunchPad.Events.EventListing[] { new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.Rockets.Retired), Name = "RocketsRetired", DocumentName = "private", Direction = global::Rocket.Surgery.LaunchPad.Events.EventDirection.Receive, Address = "RocketsRetired", AddressBindings = "{\"x-servicebus\":{\"type\":\"topic\"}}", Bindings = "{\"x-servicebus\":{\"subscription\":\"crew\"}}", MessageBindings = "{\"x-servicebus\":{\"subject\":\"RocketsRetired\"}}", Headers = "{\"type\":\"object\",\"properties\":{\"cloudEvents_specversion\":{\"type\":\"string\",\"const\":\"1.0\"},\"cloudEvents_id\":{\"type\":\"string\",\"description\":\"The ID of the publish, the same however often the event is sent. It is the MessageId too.\"},\"cloudEvents_type\":{\"type\":\"string\",\"const\":\"RocketsRetired\"},\"cloudEvents_source\":{\"type\":\"string\",\"format\":\"uri-reference\",\"description\":\"The application that published the event.\"},\"cloudEvents_time\":{\"type\":\"string\",\"format\":\"date-time\",\"description\":\"When the event was published, as an AMQP timestamp.\"},\"cloudEvents_traceparent\":{\"type\":\"string\",\"description\":\"The trace the event was published in, as W3C trace context.\"},\"cloudEvents_tracestate\":{\"type\":\"string\",\"description\":\"The vendors' part of the trace, where there is one.\"},\"traceparent\":{\"type\":\"string\",\"description\":\"The same as cloudEvents_traceparent.\"},\"tracestate\":{\"type\":\"string\",\"description\":\"The same as cloudEvents_tracestate.\"},\"Diagnostic-Id\":{\"type\":\"string\",\"description\":\"The same as cloudEvents_traceparent, under the name the Azure SDKs read.\"}},\"required\":[\"cloudEvents_specversion\",\"cloudEvents_id\",\"cloudEvents_type\",\"cloudEvents_source\",\"cloudEvents_time\"]}" } })
         {
+            FullName = "Sample.Host.CrewEvents",
             Protocol = "amqp",
             Server = "{namespace}.servicebus.windows.net"
         };

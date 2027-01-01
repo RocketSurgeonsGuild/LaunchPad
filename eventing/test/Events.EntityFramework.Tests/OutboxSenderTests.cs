@@ -275,7 +275,7 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         var sender = new FakeSender();
         var builder = Host.CreateEmptyApplicationBuilder(new());
         // Its host's events are registered before the context, as a joint of a library can.
-        builder.Services.AddOutboxEvent<LaunchContext, Launched>(Application.EventHost, nameof(Launched), _ => sender);
+        builder.Services.AddOutboxEvents<LaunchContext>(Application.Describe(Application.Sends<Launched>()), (_, _) => sender);
         builder.Services.AddDbContextPool<LaunchContext>(options => options.UseDatabase(Database.Kind, ConnectionString, retries: true));
         Application.ConfigureJson(builder.Services);
         using var host = builder.Build();
@@ -297,8 +297,7 @@ public class OutboxSenderTests(TestDatabase database) : OutboxTest(database)
         builder.Logging.AddProvider(Logs);
         Application.ConfigureJson(builder.Services);
         builder.Services.AddDbContext<ShortContext>(options => options.UseDatabase(Database.Kind, ConnectionString));
-        builder.Services.AddOutboxEvent<ShortContext, Launched>(Application.EventHost, nameof(Launched), _ => sender);
-        builder.Services.AddOutboxEvent<ShortContext, Held>(Application.EventHost, nameof(Held), _ => sender);
+        builder.Services.AddOutboxEvents<ShortContext>(Application.Describe(Application.Sends<Launched>(), Application.Sends<Held>()), (_, _) => sender);
         builder.Services.Configure<OutboxOptions>(options => (options.PollingInterval, options.MaxRetryDelay) = (TimeSpan.FromMilliseconds(20), TimeSpan.FromMilliseconds(100)));
         using var host = builder.Build();
         await using var scope = host.Services.CreateAsyncScope();

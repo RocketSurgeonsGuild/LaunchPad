@@ -79,7 +79,7 @@ public class OutboxMessage
     public string? RefusedReason { get; init; }
 
     /// <summary>
-    ///     Makes the message of a published event, with the event written as JSON. An <see cref="IEventOutbox{TEvent}" /> calls it.
+    ///     Makes the message of a published event, with the event written as JSON. An <see cref="IEventOutbox" /> calls it.
     /// </summary>
     /// <param name="published">The event, with the ID, time and trace of its publish.</param>
     /// <param name="eventHost">The full name of the event host that lists the event.</param>

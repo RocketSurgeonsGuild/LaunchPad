@@ -87,7 +87,7 @@ public class ReceivedEventTests() : EventHostTest()
     {
         var result = await ( await ReceivingServer() )
                           .WithGenerator<PoliciesGenerator>()
-                          .AddSources(Usings + $"namespace Sample.Host {{ {host} {Launch} [Event(Name = Policies.Crew)] public record Launched; {OnLaunched} {Context} }}")
+                          .AddSources(Usings + $"namespace Sample.Host {{ {host} {Launch} [Event(Name = Policies.Crew)] public partial record Launched; {OnLaunched} {Context} }}")
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
@@ -117,7 +117,7 @@ public class ReceivedEventTests() : EventHostTest()
     [Arguments("LPAD4002", "BothWithoutTransport", $"{Host} [Sends<CountdownHeld>] [Receives<RocketLaunched>] {Launch} {OnLaunched} {Context}")]
     [Arguments("LPAD4003", "ReceivedTwice", $"{Host} [Receives<RocketLaunched>] [Receives<RocketLaunched>] {Launch} {OnLaunched} {Context}")]
     [Arguments("LPAD4033", "ReceivedTwice", $"{Host} [Receives<RocketLaunched>] {Launch} {Host} [Receives<RocketLaunched>] public static partial class CrewEvents; {OnLaunched} {Context}")]
-    [Arguments("LPAD4033", "SentAndReceived", $"[Event(Name = \"rocketlaunched\")] public record Mine; [EventHost(EventTransport.AzureServiceBus)] [Sends<Mine>] {Launch} {Host} [Receives<RocketLaunched>] public static partial class CrewEvents; {OnLaunched} {Context}")]
+    [Arguments("LPAD4033", "SentAndReceived", $"[Event(Name = \"rocketlaunched\")] public partial record Mine; [EventHost(EventTransport.AzureServiceBus)] [Sends<Mine>] {Launch} {Host} [Receives<RocketLaunched>] public static partial class CrewEvents; {OnLaunched} {Context}")]
     [Arguments("LPAD4034", "Receiving", $"[EventHost(EventTransport.AzureServiceBus, Subscription = \"crew\", DbContext = typeof(LaunchContext), Inbox = false)] [Receives<RocketLaunched>] {Launch} {OnLaunched} {Context}")]
     [Arguments("LPAD4034", "Subscription", $"{Host} [Sends<RocketLaunched>] {Launch} [EventHost(EventTransport.ServerSentEvents, Subscription = \"crew\")] [Sends<RocketLaunched>] public static partial class CrewEvents; {Context}")]
     [Arguments("LPAD4034", "Inbox", $"[EventHost(EventTransport.AzureServiceBus, Inbox = false)] [Sends<RocketLaunched>] {Launch} [EventHost(EventTransport.ServerSentEvents, Inbox = false)] [Sends<RocketLaunched>] public static partial class CrewEvents; {Context}")]
@@ -141,7 +141,7 @@ public class ReceivedEventTests() : EventHostTest()
         {
             // Each direction needs its own package of the transport.
             "LPAD4002" => [typeof(EventReceiver), typeof(OutboxServiceCollectionExtensions), typeof(InboxServiceCollectionExtensions)],
-            "LPAD4041" => [typeof(TopicServiceCollectionExtensions), typeof(SubscriptionServiceCollectionExtensions), typeof(EventReceiver), typeof(OutboxServiceCollectionExtensions)],
+            "LPAD4041" => [typeof(SenderServiceCollectionExtensions), typeof(SubscriptionServiceCollectionExtensions), typeof(EventReceiver), typeof(OutboxServiceCollectionExtensions)],
             _ => null,
         };
         var result = await ( await ReceivingServer(packages: packages) )
@@ -177,5 +177,5 @@ public class ReceivedEventTests() : EventHostTest()
            .WithGenerator<EventHostsGenerator>()
            .WithAnalyzer<EventHostAnalyzer>()
            .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(EventHostMetadata).Assembly, typeof(IEventPublisher).Assembly, typeof(DbContext).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization).Assembly)
-           .AddReferences([.. ( packages ?? [typeof(TopicServiceCollectionExtensions), typeof(SubscriptionServiceCollectionExtensions), typeof(OutboxServiceCollectionExtensions), typeof(InboxServiceCollectionExtensions), typeof(EventReceiver)] ).Select(type => type.Assembly)]);
+           .AddReferences([.. ( packages ?? [typeof(SenderServiceCollectionExtensions), typeof(SubscriptionServiceCollectionExtensions), typeof(OutboxServiceCollectionExtensions), typeof(InboxServiceCollectionExtensions), typeof(EventReceiver)] ).Select(type => type.Assembly)]);
 }

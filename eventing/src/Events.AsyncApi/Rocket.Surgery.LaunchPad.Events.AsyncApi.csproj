@@ -16,4 +16,8 @@
         <!-- the joint maps the documents once the WebApplication is built (IHostCreatedJoint) -->
         <PackageReference Include="Joinery.Dovetail.Hosting" />
     </ItemGroup>
+    <ItemGroup>
+        <!-- Whether the build runs the application to write its documents, which every package that starts something then asks. -->
+        <Compile Include="../Shared/DocumentBuild.cs" Link="Shared/DocumentBuild.cs" />
+    </ItemGroup>
 </Project>

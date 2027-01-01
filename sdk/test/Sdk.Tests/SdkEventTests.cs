@@ -134,7 +134,7 @@ public class SdkEventTests(string targetFramework)
         await output.Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
             """
             POST /launch: Server, in the caller's trace
-              publish PadCleaned: Producer, in the caller's trace
+              push PadCleaned: Producer, in the caller's trace
                 send PadCleaned: Client, in the caller's trace
             launchpad.events.clients {client}: 1
             """
@@ -163,7 +163,6 @@ public class SdkEventTests(string targetFramework)
 
         await output.Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
             """
-            LaunchPadInbox
             LaunchPadOutbox
             LaunchPadOutboxLease
             PadEvents PadCleaned {"pad":"39A"}
@@ -183,7 +182,9 @@ public class SdkEventTests(string targetFramework)
         tree.AddProject(
             "cleaning",
             HostModel.None,
-            HostModelShape.Project(HostModel.None, targetFramework).ItemPackageReference("Rocket.Surgery.LaunchPad.Events.Producers", packed.Version)
+            HostModelShape.Project(HostModel.None, targetFramework)
+                     .Property("RootNamespace", "Throwaway.Cleaning")
+                     .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.Producers", packed.Version)
         );
         await File.WriteAllTextAsync(Path.Combine(tree.Directory, "cleaning", "Program.cs"), Cleaning, Cancellation);
 
@@ -270,33 +271,21 @@ public class SdkEventTests(string targetFramework)
     }
 
     // The functions Azure Functions would run are those the worker's own generator finds, here in a package. The host itself (`func`) isn't
-    // run: it needs a storage account. The application has no mediator, as cleaning an inbox needs none. The application references the transport as well, as one does whose event hosts are those of another,
-    // and so gets the AsyncAPI package.
+    // run: it needs a storage account. The application references the transport as well, as one does whose event hosts are those of another,
+    // and so gets the AsyncAPI package. It only sends, and so has no mediator.
     [Test]
     public async Task Should_Send_The_Outbox_From_An_Azure_Functions_Timer()
     {
         var packed = await PackedSdk.Pack();
         using var tree = new SdkTree(packed, targetFramework);
-        const string worker = "Microsoft.Azure.Functions.Worker";
-        var application = ProjectCreator
-                         .Templates.SdkCsproj(sdk: "Azure.Functions.Sdk/1.1.0", targetFramework: targetFramework)
-                         .Property("RootNamespace", HostPrograms.RootNamespace)
-                         .ItemPackageReference(worker, Repository.PackageVersion(worker, targetFramework))
-                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus", packed.Version)
-                         .ItemPackageReference("Rocket.Surgery.LaunchPad.Events.AzureFunctions", packed.Version);
-        tree.AddProject("app", HostModel.None, application);
-        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "Program.cs"), FunctionsApp, Cancellation);
-        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "host.json"), """{ "version": "2.0" }""", Cancellation);
 
-        await tree.Build("app", Cancellation);
-        var output = await tree.Run("app", Cancellation);
+        var output = await RunFunctions(tree, FunctionsApp, "Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus", "Rocket.Surgery.LaunchPad.Events.Producers.AzureFunctions");
 
-        await output.Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
+        await output.Should().BeEqualTo(
             """
             LaunchPadOutbox timerTrigger %LaunchPadOutboxSchedule%
             in the background: False
             sent
-            cleaned
             """
         );
         await Directory.GetFiles(Path.Combine(tree.Directory, "app", "bin"), "*.dll", SearchOption.AllDirectories)
@@ -304,6 +293,42 @@ public class SdkEventTests(string targetFramework)
                        .Where(z => z!.Contains("Consumers", StringComparison.Ordinal) || z.StartsWith("Keryx", StringComparison.Ordinal))
                        .Should()
                        .BeEmpty();
+    }
+
+    // The same for the inbox, beside the function that sends: each is found in its own package.
+    [Test]
+    public async Task Should_Clean_The_Inbox_From_An_Azure_Functions_Timer()
+    {
+        var packed = await PackedSdk.Pack();
+        using var tree = new SdkTree(packed, targetFramework);
+
+        var output = await RunFunctions(tree, CleaningFunctionsApp, "Rocket.Surgery.LaunchPad.Events.Producers.AzureFunctions", "Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions");
+
+        await output.Should().BeEqualTo(
+            """
+            LaunchPadInbox timerTrigger %LaunchPadInboxSchedule%
+            LaunchPadOutbox timerTrigger %LaunchPadOutboxSchedule%
+            in the background: False
+            cleaned
+            """
+        );
+    }
+
+    private async Task<string> RunFunctions(SdkTree tree, string program, params string[] packages)
+    {
+        const string worker = "Microsoft.Azure.Functions.Worker";
+        var packed = await PackedSdk.Pack();
+        var application = ProjectCreator
+                         .Templates.SdkCsproj(sdk: "Azure.Functions.Sdk/1.1.0", targetFramework: targetFramework)
+                         .Property("RootNamespace", HostPrograms.RootNamespace)
+                         .ItemPackageReference(worker, Repository.PackageVersion(worker, targetFramework));
+        foreach (var package in packages) application.ItemPackageReference(package, packed.Version);
+        tree.AddProject("app", HostModel.None, application);
+        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "Program.cs"), program, Cancellation);
+        await File.WriteAllTextAsync(Path.Combine(tree.Directory, "app", "host.json"), """{ "version": "2.0" }""", Cancellation);
+
+        await tree.Build("app", Cancellation);
+        return ( await tree.Run("app", Cancellation) ).Trim().ReplaceLineEndings("\n");
     }
 
     // The library brings the event host, and the SDK the package that describes it; the application says nothing of either but the mapping. The build
@@ -359,7 +384,7 @@ public class SdkEventTests(string targetFramework)
 
         // Has it in the JSON context the application gets.
         [Event]
-        public record PadCleaned(string Pad);
+        public partial record PadCleaned(string Pad);
 
         public sealed class Cleaner(IEventPublisher events)
         {
@@ -367,7 +392,7 @@ public class SdkEventTests(string targetFramework)
         }
         """;
 
-    // The outbox is not sent, so that the event is still in it. The client gets it once the application has saved.
+    // The outbox is not sent, so that the event is still in it. The client gets what the application pushes after it has saved.
     private const string CleaningApp = """
         #nullable enable
         using System;
@@ -403,6 +428,7 @@ public class SdkEventTests(string targetFramework)
             await scope.ServiceProvider.GetRequiredService<Cleaner>().Clean("39A");
             var context = scope.ServiceProvider.GetRequiredService<PadContext>();
             await context.SaveChangesAsync();
+            await app.Services.GetRequiredService<IEventPusher>().PushAsync(new PadCleaned("39A"));
             foreach (var row in await context.Set<OutboxMessage>().AsNoTracking().ToListAsync())
             {
                 Console.WriteLine($"waits: {row.EventHost} {row.EventName} {Encoding.UTF8.GetString(row.Content)}");
@@ -459,7 +485,8 @@ public class SdkEventTests(string targetFramework)
 
         public sealed class PadContext(DbContextOptions<PadContext> options) : DbContext(options);
 
-        public record PadCleaned(string Pad);
+        [Event]
+        public partial record PadCleaned(string Pad);
 
         [JsonSerializable(typeof(PadCleaned))]
         internal sealed partial class AppJson : JsonSerializerContext;
@@ -506,7 +533,8 @@ public class SdkEventTests(string targetFramework)
                 public DbSet<Pad> Pads => Set<Pad>();
             }
 
-            public record PadCleaned(string Pad);
+            [Event]
+            public partial record PadCleaned(string Pad);
 
             [EventHost(EventTransport.AzureServiceBus)]
             [Sends<PadCleaned>]
@@ -549,17 +577,17 @@ public class SdkEventTests(string targetFramework)
         using Microsoft.Azure.Functions.Worker.Builder;
         using Microsoft.Azure.Functions.Worker.Core.FunctionMetadata;
         using Microsoft.Extensions.DependencyInjection;
+        using Microsoft.Extensions.DependencyInjection.Extensions;
         using Microsoft.Extensions.Hosting;
         using Microsoft.Extensions.Logging;
-        using Microsoft.Extensions.Options;
-        using Rocket.Surgery.LaunchPad.Events.AzureFunctions;
+        using Rocket.Surgery.LaunchPad.Events.Producers.AzureFunctions;
         using Rocket.Surgery.LaunchPad.Events;
         using Throwaway;
 
         var builder = FunctionsApplication.CreateBuilder(args);
         builder.Logging.ClearProviders();
-        builder.Services.AddSingleton<IOutboxSender, Outbox>();
-        builder.Services.AddSingleton<IInboxCleaner, Inbox>();
+        builder.Services.TryAddOutbox("launches", _ => throw new InvalidOperationException("It is never asked for"));
+        builder.Services.RemoveAll<IOutboxSender>().AddSingleton<IOutboxSender, Outbox>();
         using var host = await builder.ConfigureDovetail();
         foreach (var function in await host.Services.GetRequiredService<IFunctionMetadataProvider>().GetFunctionMetadataAsync(AppContext.BaseDirectory))
         {
@@ -567,7 +595,7 @@ public class SdkEventTests(string targetFramework)
             Console.WriteLine($"{function.Name} {trigger.GetProperty("type")} {trigger.GetProperty("schedule")}");
         }
 
-        Console.WriteLine($"in the background: {host.Services.GetRequiredService<IOptions<OutboxOptions>>().Value.SendInBackground}");
+        Console.WriteLine($"in the background: {builder.Services.Any(z => !z.IsKeyedService && z.ImplementationType?.Name.StartsWith("Outbox") == true && z.ServiceType == typeof(IHostedService))}");
         await ActivatorUtilities.CreateInstance<OutboxTimer>(host.Services).RunAsync(new TimerInfo(), CancellationToken.None);
 
         internal sealed class Outbox : IOutboxSender
@@ -586,18 +614,49 @@ public class SdkEventTests(string targetFramework)
 
             public Task ReleaseAsync() => Task.CompletedTask;
         }
+        """;
 
-        internal sealed class Inbox : IInboxCleaner
+    private const string CleaningFunctionsApp = """
+        #nullable enable
+        using System;
+        using System.Linq;
+        using System.Text.Json;
+        using System.Threading;
+        using System.Threading.Tasks;
+        using Microsoft.Azure.Functions.Worker;
+        using Microsoft.Azure.Functions.Worker.Builder;
+        using Microsoft.Azure.Functions.Worker.Core.FunctionMetadata;
+        using Microsoft.Extensions.DependencyInjection;
+        using Microsoft.Extensions.Hosting;
+        using Microsoft.Extensions.Logging;
+        using Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions;
+        using Rocket.Surgery.LaunchPad.Events;
+        using Throwaway;
+
+        var builder = FunctionsApplication.CreateBuilder(args);
+        builder.Logging.ClearProviders();
+        builder.Services.TryAddInbox("test", _ => new Inbox());
+        using var host = await builder.ConfigureDovetail();
+        foreach (var function in (await host.Services.GetRequiredService<IFunctionMetadataProvider>().GetFunctionMetadataAsync(AppContext.BaseDirectory)).OrderBy(z => z.Name, StringComparer.Ordinal))
         {
-            string IInboxCleaner.Inbox => "test";
+            var trigger = JsonDocument.Parse(function.RawBindings!.Single()).RootElement;
+            Console.WriteLine($"{function.Name} {trigger.GetProperty("type")} {trigger.GetProperty("schedule")}");
+        }
 
+        Console.WriteLine($"in the background: {builder.Services.Any(z => !z.IsKeyedService && z.ImplementationType?.Name.StartsWith("Inbox") == true && z.ServiceType == typeof(IHostedService))}");
+        await ActivatorUtilities.CreateInstance<InboxTimer>(host.Services).RunAsync(new TimerInfo(), CancellationToken.None);
+
+        internal sealed class Inbox : IInboxStore
+        {
             public Task VerifyAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-            public Task CleanAsync(CancellationToken cancellationToken)
+            public Task<int> DeleteAsync(TimeSpan retention, int count, CancellationToken cancellationToken)
             {
                 Console.WriteLine("cleaned");
-                return Task.CompletedTask;
+                return Task.FromResult(0);
             }
+
+            public Task<InboxContents> MeasureAsync(int most, CancellationToken cancellationToken) => throw new InvalidOperationException("Nothing listens to the metrics");
         }
         """;
 
@@ -673,7 +732,7 @@ public class SdkEventTests(string targetFramework)
         app.MapPadEvents();
         app.MapPost("/launch", async (HttpContext context) =>
         {
-            await context.RequestServices.GetRequiredService<IEventPublisher>().PublishAsync(new PadCleaned("39A"));
+            await context.RequestServices.GetRequiredService<IEventPusher>().PushAsync(new PadCleaned("39A"));
         });
         await app.StartAsync();
 
@@ -730,7 +789,8 @@ public class SdkEventTests(string targetFramework)
             }
         }
 
-        public record PadCleaned(string Pad);
+        [Event]
+        public partial record PadCleaned(string Pad);
 
         [JsonSerializable(typeof(PadCleaned))]
         internal sealed partial class AppJson : JsonSerializerContext;
@@ -771,8 +831,7 @@ public class SdkEventTests(string targetFramework)
             // The hub has the client only after it answers the handshake, and before it answers a call, here with the error that there is no such method.
             try { await client.InvokeAsync("None"); }
             catch (HubException) { }
-            await using var scope = app.Services.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync({{Launched}});
+            await app.Services.GetRequiredService<IEventPusher>().PushAsync({{Launched}});
             var (launched, sent) = await received.Task.WaitAsync(TimeSpan.FromSeconds(30));
             Console.WriteLine(launched.GetRawText());
             // Whether there is a trace depends on what listens.
@@ -800,7 +859,8 @@ public class SdkEventTests(string targetFramework)
 
         namespace Throwaway.Pads;
 
-        public record PadCleaned(string Pad);
+        [Event]
+        public partial record PadCleaned(string Pad);
 
         [EventHost(EventTransport.ServerSentEvents, AllowAnonymous = true)]
         [Sends<PadCleaned>]
@@ -814,7 +874,7 @@ public class SdkEventTests(string targetFramework)
         namespace Throwaway.Contracts;
 
         [Event(Name = "rocket.launched")]
-        public record RocketLaunched(Guid RocketId, LaunchWindow Window);
+        public partial record RocketLaunched(Guid RocketId, LaunchWindow Window);
 
         public enum LaunchWindow { Primary, Backup }
         """;
@@ -843,8 +903,7 @@ public class SdkEventTests(string targetFramework)
         using (var client = new HttpClient { BaseAddress = new Uri(app.Urls.First()), Timeout = TimeSpan.FromSeconds(30) })
         using (var reader = new StreamReader(await client.GetStreamAsync("{{route}}")))
         {
-            await using var scope = app.Services.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync({{@event}});
+            await app.Services.GetRequiredService<IEventPusher>().PushAsync({{@event}});
             while (await reader.ReadLineAsync() is { } line)
             {
                 Console.WriteLine(line.StartsWith("id: ") ? "id: set" : line);

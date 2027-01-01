@@ -16,6 +16,7 @@ Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.LaunchPadJson
 Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.LaunchPadJsonSerializerContext(System.Text.Json.JsonSerializerOptions! options) -> void
 Rocket.Surgery.LaunchPad.Foundation.OffsetPageWindow.OffsetPageWindow(int page, int pageSize) -> void
 Rocket.Surgery.LaunchPad.Foundation.PageItems
+Rocket.Surgery.LaunchPad.Json.JsonTypeInfoPropertyName
 Rocket.Surgery.LaunchPad.Validation.LimitedText
 Rocket.Surgery.LaunchPad.Validation.ValidatedField.ValidatedField(string! path, string! member, Rocket.Surgery.LaunchPad.Validation.ValidatedMembers! members, string! prefix) -> void
 Rocket.Surgery.LaunchPad.Validation.ValidatedFields.ValidatedFields(Rocket.Surgery.LaunchPad.Validation.ObjectValidator! validator, System.IServiceProvider! services, object! value) -> void
@@ -44,6 +45,7 @@ static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.ResponseNotStored(Micr
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.TookTooLong(Microsoft.Extensions.Logging.ILogger! logger, string! operation, System.TimeSpan elapsed, System.TimeSpan inUseExpiration) -> void
 static Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.Default.get -> Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext!
 static Rocket.Surgery.LaunchPad.Foundation.PageItems.Writable<T>(System.Collections.Generic.IReadOnlyList<T>! items) -> System.Collections.Generic.IReadOnlyList<T>!
+static Rocket.Surgery.LaunchPad.Json.JsonTypeInfoPropertyName.Compose(System.Collections.Generic.IEnumerable<string!>! nesting, System.Collections.Generic.IEnumerable<string!>! typeArguments, int arrays) -> string!
 static Rocket.Surgery.LaunchPad.Validation.LimitedText.Json<T>(System.Collections.Generic.IEnumerable<(T Item, bool IsMore)>! items, System.Action<System.Text.Json.Utf8JsonWriter!, T>! write, T more, int maxSize) -> byte[]!
 static Rocket.Surgery.LaunchPad.Validation.LimitedText.Lines(string? text, System.Collections.Generic.IReadOnlyList<(string! Line, bool IsMore)>! lines, string! more, int maxSize) -> string?
 static Rocket.Surgery.LaunchPad.Validation.ValidationJson.BeforeBase64(int size) -> int

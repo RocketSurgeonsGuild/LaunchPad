@@ -3,21 +3,21 @@ using System.ComponentModel;
 namespace Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents;
 
 /// <summary>
-///     Pushes one event to the clients of one event host. The code LaunchPad's analyzer writes for the host registers it.
+///     Pushes the events of one event host to its clients. The code LaunchPad's analyzer writes for the host registers it.
 /// </summary>
 /// <typeparam name="TClients">The clients of the event host.</typeparam>
-/// <typeparam name="TEvent">The event's type.</typeparam>
 /// <param name="clients">The clients of the event host.</param>
-/// <param name="name">The event's name on the wire.</param>
+/// <param name="host">The event host.</param>
 [PublicAPI]
 [EditorBrowsable(EditorBrowsableState.Never)]
-public sealed class ServerSentEventsPusher<TClients, TEvent>(TClients clients, string name) : IEventPusher<TEvent>
+public sealed class ServerSentEventsPusher<TClients>(TClients clients, EventHostMetadata host) : IEventPushTransport
     where TClients : ServerSentEventsClients
-    where TEvent : notnull
 {
     /// <inheritdoc />
-    public object EventHost => clients;
+    public bool CanPush<TEvent>()
+        where TEvent : IEvent => host.Sends<TEvent>();
 
     /// <inheritdoc />
-    public ValueTask PushAsync(PublishedEvent<TEvent> published, CancellationToken cancellationToken) => clients.PushAsync(name, published, cancellationToken);
+    public ValueTask PushAsync<TEvent>(PublishedEvent<TEvent> published, CancellationToken cancellationToken)
+        where TEvent : IEvent => clients.PushAsync(TEvent.EventName, published, cancellationToken);
 }

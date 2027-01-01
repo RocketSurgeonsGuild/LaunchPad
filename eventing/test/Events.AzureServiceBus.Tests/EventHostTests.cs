@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 using Events.AzureServiceBus.Tests.Broker;
 
 using Events.Producers.ServerSentEvents.Tests.Contracts;
@@ -22,7 +24,7 @@ public class EventHostTests(DatabaseServer server)
         using var broker = new FakeServiceBus();
         using var received = new SemaphoreSlim(0);
         broker.Taken += _ => received.Release();
-        using var host = await Application.Start(server, broker.ConnectionString, broker.AdministrationConnectionString);
+        using var host = await Application.Start(server, Application.Subscribe(broker).ConnectionString);
         var rocket = Guid.NewGuid();
 
         var rolledBack = await host.Launch(new(Guid.NewGuid(), "rolled back", LaunchWindow.Primary), rollBack: true);
@@ -31,9 +33,6 @@ public class EventHostTests(DatabaseServer server)
         for (var i = 0; i < 2; i++) await ( await received.WaitAsync(TimeSpan.FromSeconds(30)) ).Should().BeTrue();
         await host.StopAsync();
 
-        await broker.Created.Should().BeEquivalentTo(
-            ["RocketLaunched", "countdown.held", "RocketsRetired", "MissionOutcome", "CrewAssigned", "RocketLaunched/Subscriptions/launch-control", "countdown.held/Subscriptions/launch-control"]
-        );
         await broker.Messages.Count.Should().BeEqualTo(2);
         var launched = broker.Messages.Single(message => message.Topic == "RocketLaunched");
         await launched.Body.Should().BeEqualTo($$"""{"rocketId":"{{rocket}}","pad":"39A","window":"primary"}""");
@@ -44,12 +43,15 @@ public class EventHostTests(DatabaseServer server)
 
         // The request was over before its event was sent.
         var publish = spans.All.Single(span => span.OperationName == "publish RocketLaunched" && span.TraceId == trace);
-        // LaunchStream and LaunchUpdates push it to the application's own clients too.
         var send = spans.All.Single(span => span.OperationName == "send RocketLaunched" && span.GetTagItem("messaging.system") is "servicebus");
         await send.TraceId.Should().BeEqualTo(trace);
         await send.ParentSpanId.Should().BeEqualTo(publish.SpanId);
         await launched.Properties["traceparent"].Should().BeEqualTo(publish.Id);
-        await spans.All.Count(span => span.OperationName == "send RocketLaunched" && span.ParentSpanId == publish.SpanId).Should().BeEqualTo(3);
+        await Sends(publish).Should().BeEquivalentTo(["servicebus"]);
+        // LaunchStream and LaunchUpdates got it from the pusher, which is no part of that.
+        await Sends(spans.All.Single(span => span.OperationName == "push RocketLaunched" && span.TraceId == trace)).Should().BeEquivalentTo(["server_sent_events", "signalr"]);
         await spans.All.Any(span => span.TraceId == rolledBack && span.OperationName.StartsWith("send", StringComparison.Ordinal)).Should().BeFalse();
+
+        List<string?> Sends(Activity parent) => [.. spans.All.Where(span => span.OperationName == "send RocketLaunched" && span.ParentSpanId == parent.SpanId).Select(span => (string?)span.GetTagItem("messaging.system"))];
     }
 }

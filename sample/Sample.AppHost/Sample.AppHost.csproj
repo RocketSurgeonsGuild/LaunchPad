@@ -15,7 +15,7 @@
         <PackageReference Include="Aspire.Hosting.AppHost" />
         <PackageReference Include="Aspire.Hosting.Blazor" />
         <PackageReference Include="Aspire.Hosting.Dotnet" />
-        <!-- For the events (EventsSample.cs): PostgreSQL and Floci's emulator of Azure, in containers, and a sender of its own -->
+        <!-- For the events (EventsSample.cs): PostgreSQL and Floci's emulator of Azure, in containers, whose topics it creates, and a sender of its own -->
         <PackageReference Include="Aspire.Hosting.PostgreSQL" />
         <PackageReference Include="CommunityToolkit.Aspire.Hosting.Floci" />
         <PackageReference Include="Azure.Messaging.ServiceBus" />

@@ -36,6 +36,21 @@ public class InboxCleaningTests(TestDatabase database) : InboxTest(database)
         await ( await Handled(host) ).Should().BeEqualTo(10);
     }
 
+    [Test]
+    public async Task Should_Count_What_Is_Remembered()
+    {
+        using var host = Build();
+        var store = host.Services.GetRequiredKeyedService<IInboxStore>(typeof(LaunchContext).ToString());
+        await ( await store.MeasureAsync(100, Cancellation) ).Should().BeEqualTo(new InboxContents(0, null));
+        await Insert(host, 4, TimeSpan.FromDays(1), "new");
+        await Insert(host, 1, TimeSpan.FromDays(3), "old");
+        var oldest = await host.WithContext(context => context.Set<InboxMessage>().MinAsync(message => message.HandledAt, Cancellation));
+
+        await ( await store.MeasureAsync(100, Cancellation) ).Should().BeEqualTo(new InboxContents(5, oldest));
+        // No further than it may.
+        await ( await store.MeasureAsync(2, Cancellation) ).Should().BeEqualTo(new InboxContents(2, oldest));
+    }
+
     // A handler can run for as long as it likes, and its event's row is not committed until then.
     [Test]
     [Arguments(1)]

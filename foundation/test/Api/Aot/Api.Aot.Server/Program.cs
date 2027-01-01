@@ -30,8 +30,8 @@ builder.Services.AddAuthorizationBuilder().AddPolicy("crew", policy => policy.Re
 // Where there is a namespace to send to: verify.sh starts something that looks like one.
 if (builder.Configuration["ServiceBus:ConnectionString"] is { } connectionString)
 {
-    builder.Services.AddAzureServiceBusTopic("rocket.added");
-    builder.Services.AddSingleton<IEventOutbox<RocketAdded>, NoOutbox>();
+    builder.Services.AddAzureServiceBusSender();
+    builder.Services.AddSingleton<IEventOutbox, NoOutbox>();
     builder.Services.AddWorkshopEvents();
     // An event that is received is read with these options, and not with those of HTTP.
     builder.Services.Configure<JsonSerializerOptions>(
@@ -41,14 +41,7 @@ if (builder.Configuration["ServiceBus:ConnectionString"] is { } connectionString
             options.TypeInfoResolverChain.Insert(0, RocketsJsonContext.Default);
         }
     );
-    builder.Services.Configure<AzureServiceBusOptions>(
-        options =>
-        {
-            options.ConnectionString = connectionString;
-            options.AdministrationConnectionString = builder.Configuration["ServiceBus:AdministrationConnectionString"];
-            options.CreateTopics = true;
-        }
-    );
+    builder.Services.Configure<AzureServiceBusOptions>(options => options.ConnectionString = connectionString);
 }
 
 var app = builder.Build();
@@ -97,28 +90,30 @@ namespace Api.Aot.Server
 
     // Entity Framework Core has no native AOT support to build an outbox on, so this server sends at once, as an application that can lose an
     // event may. It is what an event host over Azure Service Bus does, but for the row in between.
-    internal sealed class NoOutbox(IServiceProvider services) : IEventOutbox<RocketAdded>
+    internal sealed class NoOutbox(IServiceProvider services) : IEventOutbox
     {
         private readonly AzureServiceBusEventSender _sender = AzureServiceBusEventSender.Create(services, "rocket.added");
 
-        public async ValueTask AddAsync(PublishedEvent<RocketAdded> published, EventCommit? commit, CancellationToken cancellationToken)
+        public bool CanSend<TEvent>()
+            where TEvent : IEvent => typeof(TEvent) == typeof(RocketAdded);
+
+        public async ValueTask AddAsync<TEvent>(PublishedEvent<TEvent> published, CancellationToken cancellationToken)
+            where TEvent : IEvent
         {
             await _sender.SendAsync(
                 [
                     new()
                     {
                         Id = published.Id,
-                        Name = "rocket.added",
+                        Name = TEvent.EventName,
                         Time = published.Time,
                         TraceParent = published.TraceParent,
                         TraceState = published.TraceState,
-                        Content = JsonSerializer.SerializeToUtf8Bytes(published.Event, RocketsJsonContext.Default.RocketAdded),
+                        Content = JsonSerializer.SerializeToUtf8Bytes(published.Event, typeof(TEvent), RocketsJsonContext.Default),
                     },
                 ],
                 cancellationToken
             );
-            // Nothing is saved that could be rolled back, so the clients of the other hosts get it now.
-            commit?.Committed();
         }
     }
 

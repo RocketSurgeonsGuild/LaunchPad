@@ -1,40 +1,40 @@
 namespace Rocket.Surgery.LaunchPad.Events;
 
 /// <summary>
-///     Pushes an event to the clients that are connected to one event host. LaunchPad's analyzer registers one for each event an event host over
-///     a client transport lists; an application publishes with <see cref="IEventPublisher" /> instead.
+///     Pushes events to the clients that are connected now: types marked <c>[Event]</c>, over every event host for server-sent events or SignalR
+///     that lists the event with <c>[Sends&lt;T&gt;]</c>.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         It is called when nothing can be rolled back any more: at once when the event is published outside any transaction, and in the
-///         background after the commit otherwise. The scope that published the event can have ended by then, so a pusher is best a singleton.
+///         An event goes out at once, whatever transaction is open, and can't be taken back: push it after the changes it is about are saved. It
+///         is kept nowhere, so a client that isn't connected doesn't get it.
 ///     </para>
 ///     <para>
-///         It must not wait for a client, and a push can be lost: a client that is not connected, or that can't keep up, does not get the event,
-///         and neither does anyone when the process dies right after the commit. When too many events wait for a slow host, the next are not pushed (<see cref="EventPushOptions.QueueSize" />).
+///         It has nothing to do with <see cref="IEventPublisher" />, which keeps an event with the application's changes for the event hosts over a
+///         broker. An event for both is published and pushed.
 ///     </para>
-///     <para>
-///         It must not publish an event of its own event host and wait for that: such an event waits for the push that publishes it.
-///     </para>
+///     <para>The pusher is a singleton, so a background service can have it too.</para>
 /// </remarks>
-/// <typeparam name="TEvent">The event's type.</typeparam>
 [PublicAPI]
-public interface IEventPusher<TEvent>
-    where TEvent : notnull
+public interface IEventPusher
 {
     /// <summary>
-    ///     What the pushers of one event host have in common, such as the object that knows its clients. After a commit the events of one host are
-    ///     pushed one after the other, in the order they were published, and those of different hosts at the same time. By default it is the
-    ///     pusher itself, which is right for a singleton that pushes every event of its host. Each other object is an event host of its own, so
-    ///     pushers that are made anew for each scope have to name one that isn't.
+    ///     Pushes an event to the clients of every event host that lists <typeparamref name="TEvent" />. An event no such host lists goes nowhere.
     /// </summary>
-    object EventHost => this;
-
-    /// <summary>
-    ///     Pushes an event to the clients that are connected now.
-    /// </summary>
-    /// <param name="published">The event, with the ID and time of its publish.</param>
-    /// <param name="cancellationToken">Cancelled when the push takes too long, and with the publisher's token when the event is pushed at once. After a commit the request's token has no say.</param>
-    /// <returns>A task that completes when the event is on its way to every client.</returns>
-    ValueTask PushAsync(PublishedEvent<TEvent> published, CancellationToken cancellationToken);
+    /// <remarks>
+    ///     The type argument decides which hosts get the event, not the type of the value: the <c>Landed</c> case of a listed union <c>Outcome</c>
+    ///     is pushed with <c>PushAsync&lt;Outcome&gt;(new Landed(…))</c>.
+    /// </remarks>
+    /// <typeparam name="TEvent">The event's type, as the event hosts list it.</typeparam>
+    /// <param name="event">The event.</param>
+    /// <param name="cancellationToken">
+    ///     Stops the push. A request's token is cancelled when its caller disconnects, and the event would then be lost to every client, so leave it
+    ///     out for what has happened already.
+    /// </param>
+    /// <returns>A task that completes when the event is on its way to the clients, not when they have received it.</returns>
+    /// <exception cref="AggregateException">
+    ///     Several hosts could not push the event. One host's exception is thrown as it is. The clients of the other hosts still got it.
+    /// </exception>
+    ValueTask PushAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default)
+        where TEvent : IEvent;
 }

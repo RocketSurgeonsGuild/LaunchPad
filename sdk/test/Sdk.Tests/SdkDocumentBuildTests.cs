@@ -147,20 +147,14 @@ public class SdkDocumentBuildTests(string targetFramework)
         await RunningConnects(tree);
     }
 
-    // As it runs anywhere, with what the build's tool passes to an application. The creator of topics goes first, and the host doesn't start
-    // without its topics, so the receiver and the outbox have a run of their own.
+    // As it runs anywhere, with what the build's tool passes to an application: the receiver and the outbox connect.
     private static async Task RunningConnects(SdkTree tree)
     {
-        await Runs("true", Broker);
-        await Runs("false", Broker, Database);
-
-        async Task Runs(string createTopics, params string[] hosts)
-        {
-            var application = Path.Combine(tree.Directory, "app", "bin", "Debug", tree.TargetFramework, "app.dll");
-            var settings = new Dictionary<string, string?>(_settings) { ["CreateTopics"] = createTopics, ["Expected"] = string.Join(' ', hosts) };
-            var output = await DotnetCli.RunApplication(application, "--applicationName=app", tree.Directory, settings, Cancellation);
-            foreach (var host in hosts) await output.Should().Contain($"{Connects} to {host}");
-        }
+        string[] hosts = [Broker, Database];
+        var application = Path.Combine(tree.Directory, "app", "bin", "Debug", tree.TargetFramework, "app.dll");
+        var settings = new Dictionary<string, string?>(_settings) { ["Expected"] = string.Join(' ', hosts) };
+        var output = await DotnetCli.RunApplication(application, "--applicationName=app", tree.Directory, settings, Cancellation);
+        foreach (var host in hosts) await output.Should().Contain($"{Connects} to {host}");
     }
 
     private static Task<string> Build(SdkTree tree, IReadOnlyDictionary<string, string?>? environment = null) =>
@@ -273,9 +267,11 @@ public class SdkDocumentBuildTests(string targetFramework)
 
         namespace Throwaway;
 
-        public record PadBuilt(string Pad);
+        [Rocket.Surgery.LaunchPad.Events.Event]
+        public partial record PadBuilt(string Pad);
 
-        public record PadCleaned(string Pad);
+        [Rocket.Surgery.LaunchPad.Events.Event]
+        public partial record PadCleaned(string Pad);
 
         [JsonSerializable(typeof(PadBuilt))]
         [JsonSerializable(typeof(PadCleaned))]
@@ -313,13 +309,7 @@ public class SdkDocumentBuildTests(string targetFramework)
                 services
                    .AddJsonTypeInfoResolver(AppJson.Default)
                    .AddDbContext<PadContext>(options => options.UseNpgsql(configuration["Database"]))
-                   .Configure<AzureServiceBusOptions>(
-                        options =>
-                        {
-                            options.ConnectionString = configuration["ServiceBus"];
-                            options.CreateTopics = configuration["CreateTopics"] != "false";
-                        }
-                    )
+                   .Configure<AzureServiceBusOptions>(options => options.ConnectionString = configuration["ServiceBus"])
                    .AddHostedService<OwnService>();
         }
 
@@ -338,7 +328,7 @@ public class SdkDocumentBuildTests(string targetFramework)
                 var run = host.RunAsync();
                 await Task.WhenAny(_tried.Task, run, Task.Delay(TimeSpan.FromSeconds(30)));
                 // The build's tool ends the process.
-                if (DocumentBuild.IsRunning) await run;
+                if (System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider") await run;
                 Console.Out.Flush();
                 Environment.Exit(0);
             }

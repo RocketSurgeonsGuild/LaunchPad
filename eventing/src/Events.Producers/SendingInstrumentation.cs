@@ -72,16 +72,16 @@ public static class SendingInstrumentation
         );
     }
 
-    internal static Activity? StartPublish(Type eventType, string id) =>
+    internal static Activity? StartPublish(string operation, Type eventType, string id) =>
         EventsInstrumentation.ActivitySource.StartActivity(
             ActivityKind.Producer,
             tags:
             [
-                new("messaging.operation.name", "publish"),
+                new("messaging.operation.name", operation),
                 new("messaging.operation.type", "create"),
                 new("messaging.message.id", id),
                 new("launchpad.event.type", eventType.FullName),
             ],
-            name: $"publish {eventType.Name}"
+            name: $"{operation} {eventType.Name}"
         );
 }

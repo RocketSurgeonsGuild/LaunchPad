@@ -65,7 +65,7 @@ public class ReceivedEventTests
     public async Task Should_Let_The_Inbox_Roll_Back_Before_It_Rejects()
     {
         var inbox = new Inbox();
-        await using var app = await Application.Start(builder => builder.Services.AddSingleton<IEventInbox<OnPaymentSettled.Message, Outcome>>(inbox));
+        await using var app = await Application.Start(builder => builder.Services.AddSingleton<IEventInbox<OnPaymentSettled.Message>>(inbox));
 
         await ( ( await Receive(app, "refund") ).Value as Reject )!.Reason.Should().BeEqualTo(RejectReasons.Refused);
         await inbox.Thrown.Should().BeOfType(typeof(NotAuthorizedException));
@@ -77,12 +77,12 @@ public class ReceivedEventTests
         return await receiver.ReceiveAsync(new() { Id = "1", Name = "payment.settled", Content = Encoding.UTF8.GetBytes($$"""{"order":"{{order}}"}""") }, Application.Cancellation);
     }
 
-    private sealed class Inbox : IEventInbox<OnPaymentSettled.Message, Outcome>
+    private sealed class Inbox : IEventInbox<OnPaymentSettled.Message>
     {
         public string Subscription => "shop";
         public Exception? Thrown { get; private set; }
 
-        public async ValueTask<Outcome> HandleAsync(string eventId, string? source, Func<CancellationToken, ValueTask<Outcome>> handler, CancellationToken cancellationToken)
+        public async ValueTask<Outcome> HandleAsync(IReceivedEvent received, Func<CancellationToken, ValueTask<Outcome>> handler, CancellationToken cancellationToken)
         {
             try
             {

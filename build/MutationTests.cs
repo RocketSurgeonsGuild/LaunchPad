@@ -99,8 +99,6 @@ public static class MutationTests
             "inbox",
             [
                 new("Rocket.Surgery.LaunchPad.Events.Consumers", ["**/*.cs", "!**/ReceivingInstrumentation.cs"], "Events.Consumers.Tests"),
-                // What makes two deliveries the same event.
-                new("Rocket.Surgery.LaunchPad.Events", ["**/Inbox*.cs"], "Events.EntityFramework.Tests", "Sqlite", Killed),
                 new("Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework", ["**/*.cs"], "Events.EntityFramework.Tests", "Sqlite", Killed),
             ],
             ["LaunchPadInboxBehavior", "LaunchPadEventHostsJoint", "LaunchPadEventsInstrumentationJoint"],

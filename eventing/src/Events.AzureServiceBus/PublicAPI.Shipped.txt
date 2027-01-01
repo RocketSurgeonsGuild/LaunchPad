@@ -1,7 +1,5 @@
 #nullable enable
 Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions
-Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.AdministrationConnectionString.get -> string?
-Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.AdministrationConnectionString.set -> void
 Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.AzureServiceBusOptions() -> void
 Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.ConfigureClient.get -> System.Action<Azure.Messaging.ServiceBus.ServiceBusClientOptions!>?
 Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.ConfigureClient.set -> void
@@ -9,8 +7,6 @@ Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.Connectio
 Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.ConnectionString.set -> void
 Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.CountWaitingEvents.get -> bool
 Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.CountWaitingEvents.set -> void
-Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.CreateTopics.get -> bool
-Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.CreateTopics.set -> void
 Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.Credential.get -> Azure.Core.TokenCredential?
 Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.Credential.set -> void
 Rocket.Surgery.LaunchPad.Events.AzureServiceBus.AzureServiceBusOptions.FullyQualifiedNamespace.get -> string?

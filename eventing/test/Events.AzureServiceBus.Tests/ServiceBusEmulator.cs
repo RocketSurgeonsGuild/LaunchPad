@@ -1,3 +1,5 @@
+using Azure.Messaging.ServiceBus.Administration;
+
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Configurations;
 using DotNet.Testcontainers.Containers;
@@ -53,6 +55,15 @@ public sealed class ServiceBusEmulator : IAsyncInitializer, IAsyncDisposable
         await _container.StartAsync();
         ConnectionString = await _container.GetServiceBusConnectionStringAsync("default");
         AdministrationConnectionString = $"Endpoint=sb://{new Uri(_container.GetEndpoint()).Authority};SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=devkey;UseDevelopmentEmulator=true;";
+    }
+
+    /// <summary>Creates a topic, and a subscription of it, unless they are there, as whatever deploys a namespace does.</summary>
+    public async Task CreateAsync(string topic, string? subscription, CancellationToken cancellationToken)
+    {
+        var administration = new ServiceBusAdministrationClient(AdministrationConnectionString);
+        if (!await administration.TopicExistsAsync(topic, cancellationToken)) await administration.CreateTopicAsync(topic, cancellationToken);
+        if (subscription is null || await administration.SubscriptionExistsAsync(topic, subscription, cancellationToken)) return;
+        await administration.CreateSubscriptionAsync(topic, subscription, cancellationToken);
     }
 
     public async ValueTask DisposeAsync()

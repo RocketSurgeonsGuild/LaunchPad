@@ -109,7 +109,7 @@ public class GeneratedFileNameTests
         {
             [DataContract] public sealed record Model([property: DataMember(Order = 1)] string Id);
             [DataContract] public sealed record GetModel([property: DataMember(Order = 1)] string Id) : IRequest<Model>;
-            [Event(Name = "held")] public sealed record Held(string Reason);
+            [Event(Name = "held")] public sealed partial record Held(string Reason);
             public record Ship { public string? Name { get; init; } }
             public class ShipState { public string? Name { get; set; } }
             public partial record PatchShip : IPropertyTracking<Ship>, IRequest<Ship>;
@@ -160,10 +160,11 @@ public class GeneratedFileNameTests
                 Others =
                     [
                         $"namespace Contracts {{ {string.Concat(Enumerable.Range(0, Places.Length).Select(z => $"[JsonSerializable(typeof(Held{z}))]"))} public abstract partial class EventsJsonContext : JsonSerializerContext {{ protected EventsJsonContext() : base(null) {{ }} }} }}",
-                        .. Enumerable.Range(0, Places.Length).Select(z => $"namespace Contracts {{ [Event(Name = \"held{z}\")] public sealed record Held{z}(string Reason); }}"),
+                        .. Enumerable.Range(0, Places.Length).Select(z => $"namespace Contracts {{ [Event(Name = \"held{z}\")] public sealed partial record Held{z}(string Reason); }}"),
                     ],
                 Shared = static _ => "namespace Contracts { public class LaunchContext(Microsoft.EntityFrameworkCore.DbContextOptions<LaunchContext> options) : Microsoft.EntityFrameworkCore.DbContext(options); }",
             },
+            new(typeof(EventGenerator), static (name, _) => $"[Event] public partial record {name}(string Reason);"),
             new(typeof(EventHostsGenerator), static (name, index) => EventHost("ServerSentEvents", name, index)) { IsTopLevel = true, FilesForAll = 1, Shared = static _ => Joints },
             new(typeof(AuthorizationRefusalGenerator), Response) { FilesForAll = 1, Shared = static _ => Joints },
             new(typeof(IdempotentRequestGenerator), Response) { FilesForAll = 1, Shared = static _ => Joints },

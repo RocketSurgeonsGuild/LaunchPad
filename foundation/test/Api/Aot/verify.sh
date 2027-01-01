@@ -54,11 +54,11 @@ broker="$(git ls-files --full-name ':(top,glob)**/Events.AzureServiceBus.Tests.B
 [[ -n "$broker" ]] || { echo "::error::no project is named Events.AzureServiceBus.Tests.Broker"; exit 1; }
 broker="$(git rev-parse --show-toplevel)/$broker"
 dotnet build "$broker" -c Release -o "$out/broker" > "$broker_log" 2>&1 || { cat "$broker_log"; exit 1; }
-dotnet "$out/broker/Events.AzureServiceBus.Tests.Broker.dll" > "$broker_log" 2>&1 &
+dotnet "$out/broker/Events.AzureServiceBus.Tests.Broker.dll" rocket.added/workshop > "$broker_log" 2>&1 &
 broker_pid=$!
-# Its first two lines are where it listens.
-for _ in $(seq 1 40); do [[ "$(wc -l < "$broker_log")" -ge 2 ]] && break; sleep 0.25; done
-export ServiceBus__ConnectionString="$(sed -n 1p "$broker_log")" ServiceBus__AdministrationConnectionString="$(sed -n 2p "$broker_log")"
+# It has the subscription the server receives from, and its first line is where it listens.
+for _ in $(seq 1 40); do [[ "$(wc -l < "$broker_log")" -ge 1 ]] && break; sleep 0.25; done
+export ServiceBus__ConnectionString="$(sed -n 1p "$broker_log")"
 "$out/server/Api.Aot.Server" --urls "$base" > "$out/server.log" 2>&1 &
 server_pid=$!
 for _ in $(seq 1 40); do curl -s -o /dev/null "$base/api/rockets" && break; sleep 0.25; done
@@ -131,7 +131,7 @@ logged() { for _ in $(seq 1 40); do grep -qxF -- "$2" "$1" && return; sleep 0.25
 # The server receives it too, and its handler runs in the trace of the request.
 logged "$broker_log" "rocket.added/Subscriptions/workshop completed 1"
 logged "$out/server.log" "Building Falcon in $trace"
-# The event and its CloudEvents attributes, with the trace of the request that published it.
+# The event and its CloudEvents attributes, with the trace of the request that pushed it.
 called "\"target\":\"rocket.added\",\"arguments\":\[\{\"id\":\"$id\",\"name\":\"Falcon\"\},\{\"id\":\"[0-9a-f-]+\",\"type\":\"rocket.added\",\"time\":\"[^\"]+\",\"traceparent\":\"00-$trace-[0-9a-f]{16}-01\"\}\]"
 expect "$(call -X PUT "$base/api/rockets/$id" -d '{"name":"Falcon 9"}')" 200 '"name":"Falcon 9"'
 expect "$(call "$base/api/rockets?name=Falcon%209")" 200 "\"id\":\"$id\""

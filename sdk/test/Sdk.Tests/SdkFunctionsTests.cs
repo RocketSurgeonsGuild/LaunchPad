@@ -38,11 +38,7 @@ public class SdkFunctionsTests(string targetFramework)
         var tree = await Application(targetFramework);
         using var broker = new FakeServiceBus();
         var written = Path.Combine(tree.Directory, $"{Guid.NewGuid():n}.txt");
-        var administration = new ServiceBusAdministrationClient(broker.AdministrationConnectionString);
-        await administration.CreateTopicAsync("by.hand", Cancellation);
-        await administration.CreateSubscriptionAsync("by.hand", "hand", Cancellation);
         await using var host = Start(tree, broker, written);
-        await host.Until(() => broker.Created.Count == 6, Cancellation);
         await using var client = new ServiceBusClient(broker.ConnectionString);
 
         await Send(client, "payment.settled", "done", "retry", "throw", "reject", "invalid", "unreadable");
@@ -96,7 +92,6 @@ public class SdkFunctionsTests(string targetFramework)
         await using var client = new ServiceBusClient(broker.ConnectionString);
         await using (var host = Start(tree, broker, written, ("HANG", "true")))
         {
-            await host.Until(() => broker.Created.Count == 4, Cancellation);
             await Send(client, "payment.settled", "hang");
             await host.Until(() => Read(written).Contains("handled PaymentSettled hang"), Cancellation);
 
@@ -125,7 +120,6 @@ public class SdkFunctionsTests(string targetFramework)
         using var broker = new FakeServiceBus();
         var written = Path.Combine(tree.Directory, "written.txt");
         await using var host = Start(tree, broker, written);
-        await host.Until(() => broker.Created.Count == 2, Cancellation);
         await using var client = new ServiceBusClient(broker.ConnectionString);
 
         await Send(client, "payment.refused", "done");
@@ -144,8 +138,7 @@ public class SdkFunctionsTests(string targetFramework)
     {
         var tree = await Application(targetFramework);
         using var broker = new FakeServiceBus();
-        await new ServiceBusAdministrationClient(broker.AdministrationConnectionString).CreateTopicAsync("payment.settled", Cancellation);
-        await new ServiceBusAdministrationClient(broker.AdministrationConnectionString).CreateSubscriptionAsync("payment.settled", "billing", Cancellation);
+        Subscribe(broker);
         await using var client = new ServiceBusClient(broker.ConnectionString);
         await Send(client, "payment.settled", "done");
         var written = Path.Combine(tree.Directory, $"{Guid.NewGuid():n}.txt");
@@ -165,16 +158,26 @@ public class SdkFunctionsTests(string targetFramework)
         await Read(written).Should().Contain("handled PaymentSettled done");
     }
 
-    private static FunctionsHost Start(SdkTree tree, FakeServiceBus broker, string written, params (string Name, string Value)[] settings) =>
-        Start(tree, broker.ConnectionString, broker.AdministrationConnectionString, written, settings);
+    private static FunctionsHost Start(SdkTree tree, FakeServiceBus broker, string written, params (string Name, string Value)[] settings)
+    {
+        Subscribe(broker);
+        return Start(tree, broker.ConnectionString, written, settings);
+    }
 
-    internal static FunctionsHost Start(SdkTree tree, string connection, string administration, string written, params (string Name, string Value)[] settings) =>
+    // The subscriptions of the event hosts, and that of the application's own function.
+    private static void Subscribe(FakeServiceBus broker)
+    {
+        broker.Subscribe("payment.settled", "billing");
+        broker.Subscribe("payment.refused", "ledger");
+        broker.Subscribe("by.hand", "hand");
+    }
+
+    internal static FunctionsHost Start(SdkTree tree, string connection, string written, params (string Name, string Value)[] settings) =>
         FunctionsHost.Start(
             Path.Combine(tree.Directory, "app", "bin", "Debug", tree.TargetFramework),
             new Dictionary<string, string>(settings.Select(setting => KeyValuePair.Create(setting.Name, setting.Value)))
             {
                 ["ServiceBus"] = connection,
-                ["ServiceBusAdministration"] = administration,
                 ["WRITTEN"] = written,
                 // As the application is told to when it starts without it.
                 ["FUNCTIONS_ENABLE_DRAIN_ON_APP_STOPPING"] = "true",
@@ -262,12 +265,7 @@ public class SdkFunctionsTests(string targetFramework)
 
         var builder = FunctionsApplication.CreateBuilder(args);
         builder.Services.AddJsonTypeInfoResolver(BillingJson.Default);
-        builder.Services.Configure<AzureServiceBusOptions>(options =>
-        {
-            options.ConnectionString = Environment.GetEnvironmentVariable("ServiceBus");
-            options.AdministrationConnectionString = Environment.GetEnvironmentVariable("ServiceBusAdministration");
-            options.CreateTopics = true;
-        });
+        builder.Services.Configure<AzureServiceBusOptions>(options => options.ConnectionString = Environment.GetEnvironmentVariable("ServiceBus"));
         if (Environment.GetEnvironmentVariable("RETRY_DELAY") is { } delay) builder.Services.Configure<AzureServiceBusOptions>(options => options.RetryDelay = TimeSpan.Parse(delay));
         if (Environment.GetEnvironmentVariable("SLOW_START") is not null) builder.Services.AddHostedService<SlowStart>();
         if (Environment.GetEnvironmentVariable("OTHER_EXECUTOR") is not null)
@@ -315,7 +313,7 @@ public class SdkFunctionsTests(string targetFramework)
         namespace Throwaway;
 
         [Event(Name = "payment.settled")]
-        public record PaymentSettled(string What);
+        public partial record PaymentSettled(string What);
 
         // The context the build writes has the types of the referenced assemblies only.
         [JsonSerializable(typeof(PaymentSettled))]
@@ -377,7 +375,7 @@ public class SdkFunctionsTests(string targetFramework)
         namespace Throwaway.Ledger;
 
         [Event(Name = "payment.refused")]
-        public record PaymentRefused(string What);
+        public partial record PaymentRefused(string What);
 
         [EventHost(EventTransport.AzureServiceBus, Subscription = "ledger", Inbox = false)]
         [Receives<PaymentRefused>]
@@ -430,16 +428,15 @@ public class SdkFunctionsLockTests(string targetFramework)
         var administration = new ServiceBusAdministrationClient(Emulator.AdministrationConnectionString);
         // The application's own function has a trigger too. The host asks for a topic that doesn't exist again at once, hundreds of times a
         // second, which leaves too little time to renew a lock this short.
-        await administration.CreateTopicAsync("by.hand", Cancellation);
-        await administration.CreateSubscriptionAsync("by.hand", "hand", Cancellation);
-        await administration.CreateTopicAsync("payment.settled", Cancellation);
+        await Emulator.CreateAsync("by.hand", "hand", Cancellation);
+        await Emulator.CreateAsync("payment.refused", "ledger", Cancellation);
+        await Emulator.CreateAsync("payment.settled", null, Cancellation);
         await administration.CreateSubscriptionAsync(new CreateSubscriptionOptions("payment.settled", "billing") { LockDuration = TimeSpan.FromSeconds(10) }, Cancellation);
         var tree = await SdkFunctionsTests.Application(targetFramework);
         var written = Path.Combine(tree.Directory, $"{Guid.NewGuid():n}.txt");
         await using var host = SdkFunctionsTests.Start(
             tree,
             Emulator.ConnectionString,
-            Emulator.AdministrationConnectionString,
             written,
             ("RETRY_DELAY", "00:00:12"),
             ("AzureFunctionsJobHost__extensions__serviceBus__maxAutoLockRenewalDuration", "00:00:00")

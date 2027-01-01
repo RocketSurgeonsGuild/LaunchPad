@@ -16,7 +16,12 @@ namespace Rocket.Surgery.LaunchPad.Events.EntityFramework;
 ///     It is checked when the application starts, which doesn't fail because the database can't be reached or has no tables yet. Then it is checked
 ///     before the outbox or the inbox is used.
 /// </remarks>
-internal sealed class EventsDatabase<TContext>(IServiceScopeFactory scopes, IOptions<EventsDatabaseOptions> options, ILogger<EventsDatabase<TContext>> logger)
+internal sealed class EventsDatabase<TContext>(
+    IServiceScopeFactory scopes,
+    IOptions<EventsDatabaseOptions> options,
+    ILogger<EventsDatabase<TContext>> logger,
+    Func<CheckRow> createRow
+)
     where TContext : DbContext
 {
     // A client that retries on failure would have the application wait for minutes.
@@ -119,8 +124,7 @@ internal sealed class EventsDatabase<TContext>(IServiceScopeFactory scopes, IOpt
         if (ReferenceEquals(writer.Database.GetDbConnection(), reader.Database.GetDbConnection())) return Answer.Shared;
 
         _provider = writer.Database.ProviderName;
-        // No sender reads it. Two instances that check at the same moment have different ones.
-        var id = -Random.Shared.Next(2, int.MaxValue);
+        var row = createRow();
         var limit = reader.Database.GetCommandTimeout();
         return await reader.ReadCommittedAsync(
                                 async (_, token) =>
@@ -131,7 +135,7 @@ internal sealed class EventsDatabase<TContext>(IServiceScopeFactory scopes, IOpt
                                     var transaction = await writer.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, token).ConfigureAwait(false);
                                     await using (transaction.ConfigureAwait(false))
                                     {
-                                        writer.Add(new OutboxLease { Id = id, Holder = Guid.Empty, ExpiresAt = DateTime.UnixEpoch });
+                                        writer.Add(row.Entity);
                                         await writer.SaveChangesAsync(token).ConfigureAwait(false);
                                         reader.Database.SetCommandTimeout(LongestRead);
                                         try
@@ -153,7 +157,7 @@ internal sealed class EventsDatabase<TContext>(IServiceScopeFactory scopes, IOpt
                             )
                            .ConfigureAwait(false);
 
-        Task<bool> IsThereAsync(CancellationToken token) => reader.Set<OutboxLease>().IgnoreQueryFilters().AnyAsync(lease => lease.Id == id, token);
+        async Task<bool> IsThereAsync(CancellationToken token) => await row.IsThereAsync(reader, token).ConfigureAwait(false);
 
         // A strategy that retries wraps what it gave up on.
         static bool IsFailure(Exception? exception)

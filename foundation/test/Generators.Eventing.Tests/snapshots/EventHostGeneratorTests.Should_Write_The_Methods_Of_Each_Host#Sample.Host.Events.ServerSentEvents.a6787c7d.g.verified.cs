@@ -22,7 +22,7 @@ namespace Sample.Host
     public static partial class Events
     {
         /// <summary>
-        ///     Registers what sends a published event to the clients of <see cref="Events" />. Calling it again changes nothing.
+        ///     Registers what pushes an event to the clients of <see cref="Events" />. Calling it again changes nothing.
         /// </summary>
         /// <returns>The services.</returns>
         public static IServiceCollection AddEvents(this IServiceCollection services)
@@ -31,7 +31,7 @@ namespace Sample.Host
             global::Rocket.Surgery.LaunchPad.Events.EventPublisherServiceCollectionExtensions.AddLaunchPadEvents(services);
             global::Rocket.Surgery.LaunchPad.Events.EventHostServiceCollectionExtensions.AddEventHost(services, __Metadata);
             global::Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsEventHost.AddClients<__Clients>(services);
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.CountdownHeld>, global::Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.CountdownHeld>>(static provider => new global::Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.CountdownHeld>(provider.GetRequiredService<__Clients>(), "countdown.held")));
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPushTransport, global::Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsPusher<__Clients>>(static provider => new global::Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsPusher<__Clients>(provider.GetRequiredService<__Clients>(), __Metadata)));
             return services;
         }
 
@@ -65,6 +65,7 @@ namespace Sample.Host
         /// <summary>What <see cref="Events" /> sends, how, and where.</summary>
         private static readonly global::Rocket.Surgery.LaunchPad.Events.EventHostMetadata __Metadata = new global::Rocket.Surgery.LaunchPad.Events.EventHostMetadata("Events", new global::Rocket.Surgery.LaunchPad.Events.EventListing[] { new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.CountdownHeld), Name = "countdown.held", DocumentName = "internal", MessageBindings = "{\"x-sse\":{\"event\":\"countdown.held\"}}" } })
         {
+            FullName = "Sample.Host.Events",
             Protocol = "sse",
             Route = "/live/v1/events",
             AddressBindings = "{\"x-sse\":{\"method\":\"GET\",\"contentType\":\"text/event-stream\"}}"

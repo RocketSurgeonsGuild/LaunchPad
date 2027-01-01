@@ -33,6 +33,7 @@ public class SdkFunctionsInboxTests(string targetFramework)
     {
         using var tree = await Tree();
         using var broker = new FakeServiceBus();
+        broker.Subscribe("payment.settled", "billing");
         var database = $"test_{Guid.NewGuid():n}";
         var written = Path.Combine(tree.Directory, "written.txt");
         await using var client = new ServiceBusClient(broker.ConnectionString);
@@ -40,7 +41,6 @@ public class SdkFunctionsInboxTests(string targetFramework)
 
         await using (var host = Start())
         {
-            await host.Until(() => broker.Created.Count >= 3, Cancellation);
             // Two copies at once, and one when the event was handled.
             await SdkFunctionsTests.Send(client, "payment.settled", "done", "done", "retry", "throw", "reject");
             await host.Until(() => broker.AllSettled.Count >= 7 && Receipts().Length >= 3, Cancellation);
@@ -81,7 +81,7 @@ public class SdkFunctionsInboxTests(string targetFramework)
         await inbox.Should().BeEquivalentTo(["retry", "throw", "next"]);
 
         FunctionsHost Start() =>
-            SdkFunctionsTests.Start(tree, broker.ConnectionString, broker.AdministrationConnectionString, written, ("DATABASE", Database.ConnectionString(database)));
+            SdkFunctionsTests.Start(tree, broker.ConnectionString, written, ("DATABASE", Database.ConnectionString(database)));
 
         Task<string[]> Query(string sql) => Database.Query(database, sql, Cancellation);
 
@@ -145,12 +145,7 @@ public class SdkFunctionsInboxTests(string targetFramework)
         var builder = FunctionsApplication.CreateBuilder(args);
         builder.Services.AddJsonTypeInfoResolver(BillingJson.Default);
         builder.Services.AddDbContext<BillingContext>(options => options.UseNpgsql(Environment.GetEnvironmentVariable("DATABASE")));
-        builder.Services.Configure<AzureServiceBusOptions>(options =>
-        {
-            options.ConnectionString = Environment.GetEnvironmentVariable("ServiceBus");
-            options.AdministrationConnectionString = Environment.GetEnvironmentVariable("ServiceBusAdministration");
-            options.CreateTopics = true;
-        });
+        builder.Services.Configure<AzureServiceBusOptions>(options => options.ConnectionString = Environment.GetEnvironmentVariable("ServiceBus"));
         using var host = await builder.ConfigureDovetail();
         await using (var scope = host.Services.CreateAsyncScope()) await scope.ServiceProvider.GetRequiredService<BillingContext>().Database.EnsureCreatedAsync();
         await host.RunAsync();
@@ -158,10 +153,10 @@ public class SdkFunctionsInboxTests(string targetFramework)
         namespace Throwaway
         {
             [Event(Name = "payment.settled")]
-            public record PaymentSettled(string What);
+            public partial record PaymentSettled(string What);
 
             [Event(Name = "receipt.made")]
-            public record ReceiptMade(string What);
+            public partial record ReceiptMade(string What);
 
             [JsonSerializable(typeof(PaymentSettled))]
             [JsonSerializable(typeof(ReceiptMade))]

@@ -21,7 +21,7 @@ namespace Events.Producers.SignalR.Tests;
 
 /// <summary>
 ///     What an event host over SignalR writes and waits for: the event's JSON as the application's HTTP JSON options have it, no reflection, and
-///     no client. Only a backplane is waited for, and its failure is the publish's.
+///     no client. Only a backplane is waited for, and its failure is the push's.
 /// </summary>
 public class SignalRPusherTests
 {
@@ -36,7 +36,7 @@ public class SignalRPusherTests
         );
         await using var client = await app.Connect("/events/launch", "director", "RocketLaunched");
 
-        await app.Publish(new RocketLaunched(default, "39A", LaunchWindow.Primary));
+        await app.Push(new RocketLaunched(default, "39A", LaunchWindow.Primary));
 
         var received = await client.Next();
         await received.Event.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(["ROCKET_ID", "PAD", "WINDOW"]);
@@ -55,9 +55,9 @@ public class SignalRPusherTests
             },
             app => app.MapHub<TestHub>("/test")
         );
-        await using var client = await app.Connect("/test", null, "held");
+        await using var client = await app.Connect("/test", null, "countdown.held");
 
-        await Pusher<CountdownHeld>(app, "held").PushAsync(Publish<CountdownHeld>(new HeldWithSecret("weather", "secret")), Cancellation);
+        await Pusher<CountdownHeld>(app).PushAsync(Publish<CountdownHeld>(new HeldWithSecret("weather", "secret")), Cancellation);
 
         await ( await client.Next() ).Event.GetRawText().Should().BeEqualTo("""{"reason":"weather"}""");
     }
@@ -66,11 +66,11 @@ public class SignalRPusherTests
     public async Task Should_Leave_Out_A_Trace_There_Is_Not()
     {
         await using var app = await Application.Start(AddTestHub, app => app.MapHub<TestHub>("/test"));
-        await using var client = await app.Connect("/test", null, "held");
+        await using var client = await app.Connect("/test", null, "countdown.held");
 
-        await Pusher<CountdownHeld>(app, "held").PushAsync(Publish(new CountdownHeld("weather")), Cancellation);
+        await Pusher<CountdownHeld>(app).PushAsync(Publish(new CountdownHeld("weather")), Cancellation);
 
-        await ( await client.Next() ).Attributes.GetRawText().Should().BeEqualTo("""{"id":"1","type":"held","time":"2026-12-28T09:30:00+00:00"}""");
+        await ( await client.Next() ).Attributes.GetRawText().Should().BeEqualTo("""{"id":"1","type":"countdown.held","time":"2026-12-28T09:30:00+00:00"}""");
     }
 
     // SignalR's own options, which an application's other hubs write with, have its contexts and nothing that reflects.
@@ -99,11 +99,11 @@ public class SignalRPusherTests
             },
             app => app.MapHub<TestHub>("/test")
         );
-        await using var client = await app.Connect("/test", null, "own", "held");
+        await using var client = await app.Connect("/test", null, "own", "countdown.held");
         var hub = app.Services.GetRequiredService<IHubContext<TestHub>>();
 
         await hub.Clients.All.SendAsync("own", new Undeclared("x"), new Undeclared("y"), Cancellation);
-        await Pusher<CountdownHeld>(app, "held").PushAsync(Publish(new CountdownHeld("weather")), Cancellation);
+        await Pusher<CountdownHeld>(app).PushAsync(Publish(new CountdownHeld("weather")), Cancellation);
 
         await ( await client.Next() ).Event.GetRawText().Should().BeEqualTo("""{"some-value":"x"}""");
         await ( await client.Next() ).Event.GetRawText().Should().BeEqualTo("""{"reason":"weather"}""");
@@ -115,7 +115,7 @@ public class SignalRPusherTests
         await using var app = await Application.Start(AddTestHub);
 
         // Whether or not a client is connected, so it is found before the first one is.
-        await Assert.That(async () => await Pusher<Undeclared>(app, "Undeclared").PushAsync(Publish(new Undeclared("x")), Cancellation)).Throws<NotSupportedException>();
+        await Assert.That(async () => await Pusher<Undeclared>(app).PushAsync(Publish(new Undeclared("x")), Cancellation)).Throws<NotSupportedException>();
     }
 
     // A client whose connection takes nothing more holds up neither the publisher nor another client.
@@ -123,14 +123,14 @@ public class SignalRPusherTests
     public async Task Should_Not_Wait_For_A_Client_That_Does_Not_Read()
     {
         await using var app = await Application.Start(AddTestHub, app => app.MapHub<TestHub>("/test"));
-        await using var fast = await app.Connect("/test", null, "held");
+        await using var fast = await app.Connect("/test", null, "countdown.held");
         await using var slow = await SlowClient.Connect(app.Services);
-        var pusher = Pusher<CountdownHeld>(app, "held");
+        var pusher = Pusher<CountdownHeld>(app);
 
         for (var i = 0; i < 20; i++)
         {
             await pusher.PushAsync(Publish(new CountdownHeld(new('x', 1000))), Cancellation).AsTask().WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
-            await ( await fast.Next() ).Method.Should().BeEqualTo("held");
+            await ( await fast.Next() ).Method.Should().BeEqualTo("countdown.held");
         }
 
         // What is written to it waits for what was written before, and nobody waits for that, so it may be full only now.
@@ -139,7 +139,7 @@ public class SignalRPusherTests
         await ( await fast.Next() ).Event.GetProperty("reason").GetString().Should().BeEqualTo("weather");
     }
 
-    // What a backplane does is waited for: it can fail to take the event, and then the publish fails.
+    // What a backplane does is waited for: it can fail to take the event, and then the push fails.
     [Test]
     public async Task Should_Fail_When_The_Backplane_Does()
     {
@@ -151,44 +151,35 @@ public class SignalRPusherTests
             }
         );
 
-        await Assert.That(async () => await app.Publish(new Rockets.Retired(default))).Throws<TimeoutException>();
+        await Assert.That(async () => await app.Push(new Rockets.Retired(default))).Throws<TimeoutException>();
     }
 
-    // Nobody waits for it then: the log says so, and the span of the host in the trace of the publish.
     [Test]
-    public async Task Should_Mark_The_Span_Of_The_Host_When_The_Backplane_Fails_After_A_Commit()
+    public async Task Should_Mark_The_Span_Of_The_Host_When_The_Backplane_Fails()
     {
         using var request = new Activity("request") { ActivityTraceFlags = ActivityTraceFlags.Recorded }.SetIdFormat(ActivityIdFormat.W3C).Start();
         using var spans = new Spans();
-        var transaction = new OpenTransaction();
         await using var app = await Application.Start(
             builder =>
             {
                 builder.Services.AddSingleton(typeof(HubLifetimeManager<>), typeof(BrokenBackplane<>));
-                builder.Services.AddSingleton<IEventTransaction>(transaction);
                 AddTestHub(builder);
             }
         );
 
-        await app.Publish(new Rockets.Retired(default));
-        var committed = DateTime.UtcNow;
-        transaction.Commit!.Committed();
+        await Assert.That(async () => await app.Push(new Rockets.Retired(default))).Throws<TimeoutException>();
 
-        await Wait.Until(() => Pushes().Any(), Cancellation);
-        var push = Pushes().Single();
-        await push.StartTimeUtc.Should().BeGreaterThanOrEqualTo(committed);
+        var push = spans.Of(request.TraceId).Single(span => span.Kind == ActivityKind.Client);
         await push.Status.Should().BeEqualTo(ActivityStatusCode.Error);
         await push.GetTagItem("error.type").Should().BeEqualTo("System.TimeoutException");
-
-        IEnumerable<Activity> Pushes() => spans.Of(request.TraceId).Where(span => span.Kind == ActivityKind.Client);
     }
 
     [Test]
-    public async Task Should_Not_Send_An_Event_Whose_Publish_Is_Cancelled()
+    public async Task Should_Not_Send_An_Event_Whose_Push_Is_Cancelled()
     {
         await using var app = await Application.Start(AddTestHub);
 
-        await Assert.That(async () => await Pusher<CountdownHeld>(app, "held").PushAsync(Publish(new CountdownHeld("weather")), new(true))).Throws<OperationCanceledException>();
+        await Assert.That(async () => await Pusher<CountdownHeld>(app).PushAsync(Publish(new CountdownHeld("weather")), new(true))).Throws<OperationCanceledException>();
     }
 
     // An event can be written as JSON and as MessagePack, whatever other protocols the application adds for its own hubs.
@@ -205,8 +196,17 @@ public class SignalRPusherTests
 
     private static void AddTestHub(WebApplicationBuilder builder) => SignalREventHost.AddHub<TestHub>(builder.Services);
 
-    private static SignalRPusher<TestHub, TEvent> Pusher<TEvent>(WebApplication app, string name)
-        where TEvent : notnull => new(app.Services, name);
+    private static SignalRPusher<TestHub> Pusher<TEvent>(WebApplication app)
+        where TEvent : IEvent => Pusher<TestHub, TEvent>(app);
+
+    /// <summary>The pusher of a hub, as the generator registers it.</summary>
+    internal static SignalRPusher<THub> Pusher<THub, TEvent>(WebApplication app)
+        where THub : Hub
+        where TEvent : IEvent => ActivatorUtilities.CreateInstance<SignalRPusher<THub>>(app.Services, Host<TEvent>());
+
+    /// <summary>What the generator writes of an event host, for the hub of a test.</summary>
+    internal static EventHostMetadata Host<TEvent>()
+        where TEvent : IEvent => new("TestEvents", [new() { EventType = typeof(TEvent), Name = TEvent.EventName, DocumentName = "internal" }]);
 
     private static PublishedEvent<TEvent> Publish<TEvent>(TEvent @event)
         where TEvent : notnull => new() { Id = "1", Time = new(2026, 12, 28, 9, 30, 0, TimeSpan.Zero), Event = @event };
@@ -264,17 +264,6 @@ public class SignalRPusherTests
         private sealed record Duplex(PipeReader Input, PipeWriter Output) : IDuplexPipe;
     }
 
-    private sealed class OpenTransaction : IEventTransaction
-    {
-        public EventCommit? Commit { get; private set; }
-
-        public bool TryJoin(EventCommit commit)
-        {
-            Commit = commit;
-            return true;
-        }
-    }
-
     [SuppressMessage("Performance", "CA1812", Justification = "The service provider makes it.")]
     private sealed class BrokenBackplane<THub> : HubLifetimeManager<THub>
         where THub : Hub
@@ -316,7 +305,8 @@ public class SignalRPusherTests
 }
 
 /// <summary>A type no JSON context the application's HTTP JSON options have declares.</summary>
-public sealed record Undeclared(string SomeValue);
+[Event]
+public sealed partial record Undeclared(string SomeValue);
 
 /// <summary>An event with more to it than the type a host lists.</summary>
 public sealed record HeldWithSecret(string Reason, string Secret) : CountdownHeld(Reason);

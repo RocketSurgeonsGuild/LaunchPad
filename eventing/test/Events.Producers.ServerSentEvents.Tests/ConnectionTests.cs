@@ -30,7 +30,7 @@ public class ConnectionTests
         using var client = await app.Connect(Crew, "tourist", expires: In(10));
 
         _time.Advance(TimeSpan.FromMinutes(9));
-        await app.Publish(new RocketLaunched(Guid.NewGuid(), "39A", LaunchWindow.Primary));
+        await app.Push(new RocketLaunched(Guid.NewGuid(), "39A", LaunchWindow.Primary));
         await ( await client.Next() )!.Value.EventType.Should().BeEqualTo("RocketLaunched");
         _time.Advance(TimeSpan.FromMinutes(1));
 
@@ -62,7 +62,7 @@ public class ConnectionTests
         using var client = await app.Connect(Crew, "tourist", expires: In(10));
 
         _time.AdjustTime(In(60));
-        await app.Publish(new RocketLaunched(Guid.NewGuid(), "39A", LaunchWindow.Primary));
+        await app.Push(new RocketLaunched(Guid.NewGuid(), "39A", LaunchWindow.Primary));
 
         await ( await client.Next() ).HasValue.Should().BeFalse();
     }
@@ -84,7 +84,7 @@ public class ConnectionTests
 
         await refused.StatusCode.Should().BeEqualTo(HttpStatusCode.Unauthorized);
         await refusedStaff.StatusCode.Should().BeEqualTo(HttpStatusCode.Unauthorized);
-        await app.Publish(new RocketLaunched(Guid.NewGuid(), "39A", LaunchWindow.Primary));
+        await app.Push(new RocketLaunched(Guid.NewGuid(), "39A", LaunchWindow.Primary));
         await ( await again.Next() )!.Value.EventType.Should().BeEqualTo("RocketLaunched");
     }
 
@@ -108,8 +108,8 @@ public class ConnectionTests
 
         _time.Advance(TimeSpan.FromDays(2));
 
-        await app.Publish(new RocketLaunched(Guid.NewGuid(), "39A", LaunchWindow.Primary));
-        await app.Publish(new CountdownHeld("weather"));
+        await app.Push(new RocketLaunched(Guid.NewGuid(), "39A", LaunchWindow.Primary));
+        await app.Push(new CountdownHeld("weather"));
         string next;
         do
         {

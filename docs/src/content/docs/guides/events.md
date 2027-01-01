@@ -28,7 +28,7 @@ AppHost/                runs both
 
 ## Declare the event
 
-An event is a plain type in a library both services reference. It references no transport, database or mediator:
+An event is a type in a library both services reference. It references no transport, database or mediator:
 
 ```xml title="Sample.Events.csproj"
 <Project Sdk="Rocket.Surgery.LaunchPad.Sdk/1.0.0">
@@ -51,15 +51,16 @@ namespace Sample.Events;
 
 /// <summary>A rocket has left its pad.</summary>
 [Event(Name = "rocket.launched")]
-public record RocketLaunched(Guid LaunchId, string Rocket, string Pad, DateTimeOffset LaunchedAt);
+public partial record RocketLaunched(Guid LaunchId, string Rocket, string Pad, DateTimeOffset LaunchedAt);
 
 /// <summary>A ground station has the signal of a rocket.</summary>
 [Event(Name = "rocket.tracked")]
-public record RocketTracked(Guid LaunchId, string Rocket, string Station, DateTimeOffset TrackedAt);
+public partial record RocketTracked(Guid LaunchId, string Rocket, string Station, DateTimeOffset TrackedAt);
 ```
 
 `Name` is what other services know the event by, so renaming the type later breaks nobody. `[Event]` also has each service's build write the
-[JSON metadata](../json-and-native-aot/#the-generated-json-context) of the type. It sends nothing.
+[JSON metadata](../json-and-native-aot/#the-generated-json-context) of the type, and makes the type an `IEvent`, which is what can be published and pushed. LaunchPad
+writes that into another part of the type, so it has to be `partial`. `[Event]` sends nothing.
 
 ## Publish it
 
@@ -214,8 +215,8 @@ await app.RunAsync();
 ```
 
 The settings come from the configuration, so a deployment names its namespace and the AppHost [below](#run-both) the emulator. In Azure, set
-`FullyQualifiedNamespace` there and a `Credential` in code, and leave [`CreateTopics`](../../concepts/events/#topics) off: what deploys the namespace creates the
-topic `rocket.launched` and the subscription `tracking`.
+`FullyQualifiedNamespace` there and a `Credential` in code. LaunchPad [creates no topics](../../concepts/events/#topics): what deploys the namespace, such as Bicep,
+Terraform or Pulumi, creates the topic `rocket.launched` and its subscription `tracking`, and the AppHost does for the emulator.
 
 ## Handle it once
 
@@ -318,7 +319,7 @@ public static partial class OnRocketLaunched
     private static async ValueTask<Outcome> Handle(
         Message message,
         TrackingContext context,
-        IEventPublisher events,
+        IEventPusher clients,
         TimeProvider time,
         CancellationToken cancellationToken
     )
@@ -332,9 +333,9 @@ public static partial class OnRocketLaunched
         if (wait > TimeSpan.Zero) return new Retry(wait) { Reason = $"{launch.Rocket} is still below the horizon of {station.Name}." };
 
         context.Tracks.Add(new() { Id = Guid.CreateVersion7(), LaunchId = launch.LaunchId, Rocket = launch.Rocket, Station = station.Name, TrackedAt = now });
-        // Browsers get it once the inbox has committed.
-        await events.PublishAsync(new RocketTracked(launch.LaunchId, launch.Rocket, station.Name, now), cancellationToken: cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
+        // Browsers get it now, just before the inbox commits. Should that fail, the launch is delivered again and they hear of it twice.
+        await clients.PushAsync(new RocketTracked(launch.LaunchId, launch.Rocket, station.Name, now), cancellationToken);
         return new Done();
     }
 }
@@ -352,6 +353,8 @@ dropped without a trace. [Retries](../../concepts/events/#retries) has the delay
 
 ## Push it to a browser
 
+The handler calls `IEventPusher`, which gives an event to whoever is connected, at once. It has nothing to do with `IEventPublisher` and its outbox.
+
 A second event host lists what browsers get. A host over server-sent events asks for an authenticated user, unless it says otherwise:
 
 ```csharp title="TrackingEvents.cs"
@@ -368,7 +371,7 @@ namespace Sample.Tracking;
 public static partial class TrackingEvents;
 ```
 
-A browser gets only the events published while it is connected, so the page needs an operation that says what there is already:
+A browser gets only the events pushed while it is connected, so the page needs an operation that says what there is already:
 
 ```csharp title="ListTracks.cs"
 using System.Text.Json.Serialization;
@@ -464,7 +467,7 @@ The handler stays as it is.
 
 ## Migrations
 
-The outbox and the inbox are three tables in the application's own `DbContext`, so they are in its migrations. `dotnet ef` needs no
+The outbox is two tables in the `DbContext` of an application that sends, and the inbox one in that of an application that receives, so they are in its migrations. `dotnet ef` needs no
 `IDesignTimeDbContextFactory`: it takes the `DbContext` from the application, with the tables. Run this in the folder of each service:
 
 ```bash
@@ -475,13 +478,14 @@ dotnet tool install --global dotnet-ef
 dotnet ef migrations add Initial
 ```
 
-The migration creates `LaunchPadOutbox`, `LaunchPadOutboxLease` and `LaunchPadInbox` beside your own table. Add one again after an update of LaunchPad that
+The migration creates `LaunchPadOutbox` and `LaunchPadOutboxLease` beside your own table, and `LaunchPadInbox` in the service that receives. Add one again after an update of LaunchPad that
 changes them; `dotnet ef migrations has-pending-model-changes` tells.
 
 In production, apply migrations when you deploy, before the new version starts, and not from each instance. For development, do it in each service's `Program.cs`, before `RunAsync()`:
 
 ```csharp title="Program.cs"
-if (app.Environment.IsDevelopment() && !DocumentBuild.IsRunning)
+// using System.Reflection;
+if (app.Environment.IsDevelopment() && Assembly.GetEntryAssembly()?.GetName().Name != "GetDocument.Insider")
 {
     await using var scope = app.Services.CreateAsyncScope();
     var database = scope.ServiceProvider.GetRequiredService<LaunchContext>().Database; // TrackingContext in tracking
@@ -489,7 +493,7 @@ if (app.Environment.IsDevelopment() && !DocumentBuild.IsRunning)
 }
 ```
 
-`DocumentBuild.IsRunning` is true while a build runs the application only to [write its documents](../../concepts/events/#files-written-by-the-build),
+`GetDocument.Insider` is the program while a build runs the application only to [write its documents](../../concepts/events/#files-written-by-the-build),
 where there is no database.
 
 ## Run both
@@ -510,6 +514,7 @@ Docker socket because it starts the broker in a container of its own:
     <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="17.0.2" />
     <PackageReference Include="CommunityToolkit.Aspire.Hosting.Floci" Version="17.0.0" />
+    <PackageReference Include="Azure.Messaging.ServiceBus" Version="7.21.0" /> <!-- creates the topic -->
     <PackageReference Include="YamlDotNet" Version="18.1.2" /> <!-- Aspire's own version has a known vulnerability -->
   </ItemGroup>
 </Project>
@@ -518,35 +523,45 @@ Docker socket because it starts the broker in a container of its own:
 ```csharp title="AppHost.cs"
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Dotnet;
+using Azure.Messaging.ServiceBus.Administration;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
 var postgres = builder.AddPostgres("postgres");
 var azure = builder.AddFlociAzure("azure").WithImageTag("0.20.0").WithDockerSocket();
 var serviceBus = azure.WithServiceBus("service-bus");
+// Both services wait until this is done: a topic drops what it gets before it has a subscription.
+serviceBus.OnResourceReady((_, _, cancellationToken) => CreateTopics(cancellationToken));
 
-var tracking = AddService("tracking", "../Sample.Tracking/Sample.Tracking.csproj", "tracking");
-// Tracking creates its subscription when it starts, and a topic drops what it gets before that.
-AddService("launch-control", "../Sample.LaunchControl/Sample.LaunchControl.csproj", "launches").WaitFor(tracking);
+AddService("tracking", "../Sample.Tracking/Sample.Tracking.csproj", "tracking");
+AddService("launch-control", "../Sample.LaunchControl/Sample.LaunchControl.csproj", "launches");
 
 builder.Build().Run();
+
+// What Bicep, Terraform or Pulumi does for a real namespace.
+async Task CreateTopics(CancellationToken cancellationToken)
+{
+    // The emulator manages its topics on another port than its broker.
+    var address = await azure.Resource.PrimaryEndpoint.Property(EndpointProperty.HostAndPort).GetValueAsync(cancellationToken);
+    var administration = new ServiceBusAdministrationClient(
+        $"Endpoint=sb://{address};SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=devkey;UseDevelopmentEmulator=true;"
+    );
+    // They are there already when the emulator was only started again.
+    if (!await administration.TopicExistsAsync("rocket.launched", cancellationToken))
+        await administration.CreateTopicAsync("rocket.launched", cancellationToken);
+    if (!await administration.SubscriptionExistsAsync("rocket.launched", "tracking", cancellationToken))
+        await administration.CreateSubscriptionAsync("rocket.launched", "tracking", cancellationToken);
+}
 
 IResourceBuilder<DotnetProjectResource> AddService(string name, string project, string database)
 {
     var data = postgres.AddDatabase($"{database}-db", database);
-    var administration = azure.Resource.PrimaryEndpoint.Property(EndpointProperty.HostAndPort);
     return builder.AddDotnetProject(name, project, options => options.ExcludeLaunchProfile = true)
                   .WithHttpEndpoint()
                   .WithHttpHealthCheck("/health")
                   .WithEnvironment("ASPNETCORE_ENVIRONMENT", builder.Environment.EnvironmentName)
                   .WithReference(data, database) // ConnectionStrings__launches, ConnectionStrings__tracking
                   .WithEnvironment("AzureServiceBus__ConnectionString", serviceBus)
-                  // The emulator manages its topics on another port than its broker.
-                  .WithEnvironment(
-                       "AzureServiceBus__AdministrationConnectionString",
-                       $"Endpoint=sb://{administration};SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=devkey;UseDevelopmentEmulator=true;"
-                   )
-                  .WithEnvironment("AzureServiceBus__CreateTopics", "true") // for development only
                   .WaitFor(data)
                   .WaitFor(serviceBus);
 }
@@ -604,7 +619,7 @@ POST /api/launches              launch-control
   publish RocketLaunched        launch-control
     send rocket.launched        launch-control, from the outbox
     process rocket.launched     tracking, one for each delivery
-      publish RocketTracked     tracking
+      push RocketTracked        tracking
         send rocket.tracked     tracking, to the browsers
 ```
 
@@ -656,13 +671,14 @@ var outcome = await receiver.ReceiveAsync(
 - **For seven days**, or as long as `InboxOptions.Retention` says.
 - **Events are told apart by their `Source` and `Id`.** A sender without LaunchPad has to give a repeat the same ones.
 
-**A push to clients** promises less, on purpose: it happens after the commit, once, and to who is connected.
+**A push to clients** promises less, on purpose: it happens when `PushAsync` is called, to who is connected then.
 
-- A process that dies right after the commit pushes nothing, and nothing is replayed. That is why the page reads the list.
-- Only clients connected to the **instance** that published get the event. Between several, SignalR can use a
+- It waits for no transaction and can't be taken back, so push after the save.
+- A process that dies before the push pushes nothing, and nothing is replayed. That is why the page reads the list.
+- Only clients connected to the **instance** that pushed get the event. Between several, SignalR can use a
   [backplane](../../concepts/events/#several-instances); server-sent events have none.
-- An event that only push hosts list, published **outside** a transaction, goes out at once. Publish it after the save there. In a handler of a received event the inbox's transaction is
-  open, so it waits for the commit.
+- In a handler of a received event the inbox commits after the handler, so a push is ahead of it. A browser can hear of a launch twice, or of one whose commit
+  failed and that is tracked only at the next delivery.
 
 ## Changing an event
 
@@ -681,7 +697,7 @@ The services are deployed one at a time, and events wait in outboxes, subscripti
   [SQLite](../../concepts/events/#sqlite) has one writer at a time, so every other write waits while a handler runs. For another database, also reference
   `Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework` to send and `Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework` to receive, and try it out first: the [check at startup](../../concepts/events/#the-database) finds only part of what can go wrong.
 - **Azure Functions.** An application there receives through Service Bus triggers with `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions`, and the event hosts and handlers
-  stay as they are here. `Rocket.Surgery.LaunchPad.Events.AzureFunctions` sends an outbox on a timer. Read
+  stay as they are here. `Rocket.Surgery.LaunchPad.Events.Producers.AzureFunctions` sends an outbox on a timer. Read
   [Receiving in Azure Functions](../../concepts/events/#receiving-in-azure-functions) first: one setting there keeps events out of the dead-letter queue.
 - **Native AOT.** Event hosts over server-sent events and SignalR, and the AsyncAPI documents, work. The outbox and the inbox don't, as Entity Framework Core doesn't, so neither do the two
   services of this guide. A service that only receives does with `Inbox = false` on its event host; its handlers then have to be safe to run twice.

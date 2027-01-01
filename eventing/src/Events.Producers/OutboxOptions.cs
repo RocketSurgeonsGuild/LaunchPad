@@ -11,7 +11,8 @@ public sealed class OutboxOptions
     /// <summary>
     ///     Whether a background service of this application sends the outboxes, as it does by default. Without it they are only sent when
     ///     something else calls <see cref="IOutboxSender.SendAllAsync" />, such as the timer of an Azure Functions application, or by another
-    ///     application on the same database.
+    ///     application on the same database. An Azure Functions application with LaunchPad's timer for the outbox has no such service, whatever
+    ///     this says.
     /// </summary>
     public bool SendInBackground { get; set; } = true;
 

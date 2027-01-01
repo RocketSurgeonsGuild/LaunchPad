@@ -16,4 +16,12 @@
     <ItemGroup>
         <ProjectReference Include="..\Events\Rocket.Surgery.LaunchPad.Events.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <!-- Whether the build runs the application to write its documents, which every package that starts something then asks. -->
+        <Compile Include="../Shared/DocumentBuild.cs" Link="Shared/DocumentBuild.cs" />
+        <!-- What the monitors of the outbox and the inbox count, and for how long it is an answer. -->
+        <Compile Include="../Shared/Stores/*.cs" LinkBase="Shared" />
+        <!-- The range of a duration in the options, which every package of the events that has such an option compiles. -->
+        <Compile Include="$(FoundationSource)Shared/DurationRange.cs" Link="Shared/DurationRange.cs" />
+    </ItemGroup>
 </Project>

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 
 using Azure.Messaging.ServiceBus;
+using Azure.Messaging.ServiceBus.Administration;
 
 /// <summary>
 ///     The events sample: Sample.LaunchControl publishes an event through its outbox, Sample.Tracking receives it through its inbox and pushes
@@ -23,19 +24,19 @@ public static class EventsSample
         // Floci (https://floci.io/floci-az/) is the emulator, and starts the broker, Apache Artemis, in a container of its own: hence the socket.
         var azure = builder.AddFlociAzure("azure").WithImageTag("0.20.0").WithDockerSocket();
         var serviceBus = azure.WithServiceBus("service-bus");
+        // The two services wait until this is done: a topic drops what it gets before it has a subscription.
+        serviceBus.OnResourceReady((_, _, cancellationToken) => CreateTopics(azure.Resource, cancellationToken));
 
         // The page, the AsyncAPI documents and the database of the ground stations.
         var tracking = builder.AddSample("tracking", "Sample.Tracking")
-                              .WithEventsSettings(postgres.AddDatabase("tracking-db", "tracking"), "tracking", azure, serviceBus)
+                              .WithEventsSettings(postgres.AddDatabase("tracking-db", "tracking"), "tracking", serviceBus)
                               .WithHttpHealthCheck("/health", endpointName: "http");
         tracking.WithUrl($"{tracking.GetEndpoint("https")}/", "Rockets in sight")
                 .WithUrl($"{tracking.GetEndpoint("https")}/scalar", "Scalar");
 
-        // It waits for the ground stations, as they create their subscription when they start: a topic drops what it gets before that.
         var launchControl = builder.AddSample("launch-control", "Sample.LaunchControl")
-                                   .WithEventsSettings(postgres.AddDatabase("launches-db", "launches"), "launches", azure, serviceBus)
-                                   .WithHttpHealthCheck("/health", endpointName: "http")
-                                   .WaitFor(tracking);
+                                   .WithEventsSettings(postgres.AddDatabase("launches-db", "launches"), "launches", serviceBus)
+                                   .WithHttpHealthCheck("/health", endpointName: "http");
         launchControl.WithUrl($"{launchControl.GetEndpoint("https")}/scalar", "Scalar")
                      .WithLaunchCommand("launch", "Launch a rocket", "Saturn V", "39A", "It is in sight at once.")
                      .WithLaunchCommand("launch-late", "Launch from pad 4E", "Europa", "4E", "It is in sight after five seconds: until then the handler answers Retry.")
@@ -52,21 +53,25 @@ public static class EventsSample
         this IResourceBuilder<T> service,
         IResourceBuilder<PostgresDatabaseResource> database,
         string connectionName,
-        IResourceBuilder<FlociAzureContainerResource> azure,
         IResourceBuilder<FlociAzureServiceBusResource> serviceBus
-    ) where T : IResourceWithEnvironment, IResourceWithWaitSupport
+    ) where T : IResourceWithEnvironment, IResourceWithWaitSupport =>
+        service.WithReference(database, connectionName)
+               .WithEnvironment("AzureServiceBus__ConnectionString", serviceBus)
+               .WaitFor(database)
+               .WaitFor(serviceBus);
+
+    /// <summary>
+    ///     Creates the topic of the event and the subscription of the ground stations, which is what Bicep, Terraform or Pulumi does for a real
+    ///     namespace. LaunchPad creates neither.
+    /// </summary>
+    private static async Task CreateTopics(FlociAzureContainerResource azure, CancellationToken cancellationToken)
     {
-        var administration = azure.Resource.PrimaryEndpoint;
-        return service.WithReference(database, connectionName)
-                      .WithEnvironment("AzureServiceBus__ConnectionString", serviceBus)
-                      // The emulator has its administration API on another port than its broker; a real namespace has one address for both.
-                      .WithEnvironment(
-                           "AzureServiceBus__AdministrationConnectionString",
-                           $"Endpoint=sb://{administration.Property(EndpointProperty.HostAndPort)};SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=devkey;UseDevelopmentEmulator=true;"
-                       )
-                      .WithEnvironment("AzureServiceBus__CreateTopics", "true")
-                      .WaitFor(database)
-                      .WaitFor(serviceBus);
+        // The emulator has its administration API on another port than its broker; a real namespace has one address for both.
+        var address = await azure.PrimaryEndpoint.Property(EndpointProperty.HostAndPort).GetValueAsync(cancellationToken);
+        var administration = new ServiceBusAdministrationClient($"Endpoint=sb://{address};SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=devkey;UseDevelopmentEmulator=true;");
+        // They are there already when the emulator was only started again.
+        if (!await administration.TopicExistsAsync("rocket.launched", cancellationToken)) await administration.CreateTopicAsync("rocket.launched", cancellationToken);
+        if (!await administration.SubscriptionExistsAsync("rocket.launched", "tracking", cancellationToken)) await administration.CreateSubscriptionAsync("rocket.launched", "tracking", cancellationToken);
     }
 
     private static IResourceBuilder<T> WithLaunchCommand<T>(

@@ -6,7 +6,7 @@ using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 namespace Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
 
 /// <summary>
-///     The inbox in the table of a DbContext, as the one that cleans it sees it. <see cref="EventInbox{TContext,TRequest}" /> fills it.
+///     The inbox in the table of a DbContext, as the one that cleans and counts it sees it. <see cref="EventInbox{TContext,TRequest}" /> fills it.
 /// </summary>
 internal sealed class InboxStore<TContext>(IServiceScopeFactory scopes, EventsDatabase<TContext> database, TimeProvider timeProvider) : IInboxStore
     where TContext : DbContext
@@ -17,15 +17,19 @@ internal sealed class InboxStore<TContext>(IServiceScopeFactory scopes, EventsDa
         await using (scope.ConfigureAwait(false))
         {
             var context = scope.ServiceProvider.GetRequiredService<TContext>();
-            context.ThrowIfNotRelational(
-                "inbox",
-                "; set Inbox = false on the event hosts that receive events with it, whose handlers then have to be safe to run twice for one event"
-            );
+            ThrowIfNotRelational(context);
             InboxScope<TContext>.ThrowIfTransient(context, scope.ServiceProvider);
         }
 
         await database.VerifyAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>Checks that the context can have an inbox at all.</summary>
+    public static void ThrowIfNotRelational(TContext context) =>
+        context.ThrowIfNotRelational(
+            "inbox",
+            "; set Inbox = false on the event hosts that receive events with it, whose handlers then have to be safe to run twice for one event"
+        );
 
     // A delete that looks for its rows can wait for those of every handler that is running, whose transactions have written theirs. Reading doesn't,
     // and neither does a delete by key. By this instance's clock, as the rows are written by an instance's too.
@@ -72,6 +76,25 @@ internal sealed class InboxStore<TContext>(IServiceScopeFactory scopes, EventsDa
             cancellationToken
         );
     }
+
+    public Task<InboxContents> MeasureAsync(int most, CancellationToken cancellationToken) =>
+        scopes.WithContextAsync<TContext, InboxContents>(
+            async (context, token) =>
+            {
+                await database.EnsureAsync(token).ConfigureAwait(false);
+                return await context.ReadCommittedAsync(
+                                         async (_, retryToken) =>
+                                         {
+                                             var messages = Messages(context).AsNoTracking().OrderBy(message => message.HandledAt);
+                                             var oldest = await messages.Select(message => (DateTime?)message.HandledAt).FirstOrDefaultAsync(retryToken).ConfigureAwait(false);
+                                             return new InboxContents(oldest is null ? 0 : await messages.Take(most).CountAsync(retryToken).ConfigureAwait(false), oldest);
+                                         },
+                                         token
+                                     )
+                                    .ConfigureAwait(false);
+            },
+            cancellationToken
+        );
 
     private static IQueryable<InboxMessage> Messages(TContext context) => context.Set<InboxMessage>().IgnoreQueryFilters();
 }

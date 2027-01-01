@@ -10,7 +10,6 @@ using Microsoft.Extensions.Hosting;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Design.Internal;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
-using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
 
 namespace Events.EntityFramework.Tests;
@@ -24,7 +23,7 @@ public class OutboxMigrationTests
     [Test]
     public async Task Should_Be_In_The_Applications_First_Migration()
     {
-        using var host = Application.CreateBuilder(DatabaseKind.PostgreSql, "Host=nowhere", _ => new FakeSender()).Build();
+        using var host = EveryTable.CreateBuilder(DatabaseKind.PostgreSql, "Host=nowhere").Build();
         await using var scope = host.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
 
@@ -34,7 +33,7 @@ public class OutboxMigrationTests
     [Test]
     public async Task Should_Be_In_The_First_Migration_On_SqlServer()
     {
-        using var host = Application.CreateBuilder(DatabaseKind.SqlServer, "Server=nowhere", _ => new FakeSender()).Build();
+        using var host = EveryTable.CreateBuilder(DatabaseKind.SqlServer, "Server=nowhere").Build();
         await using var scope = host.Services.CreateAsyncScope();
 
         await Verify(Migration(scope.ServiceProvider.GetRequiredService<LaunchContext>()), "cs");
@@ -43,7 +42,7 @@ public class OutboxMigrationTests
     [Test]
     public async Task Should_Be_In_The_First_Migration_On_Sqlite()
     {
-        using var host = Application.CreateBuilder(DatabaseKind.Sqlite, "Data Source=nowhere", _ => new FakeSender()).Build();
+        using var host = EveryTable.CreateBuilder(DatabaseKind.Sqlite, "Data Source=nowhere").Build();
         await using var scope = host.Services.CreateAsyncScope();
 
         await Verify(Migration(scope.ServiceProvider.GetRequiredService<LaunchContext>()), "cs");
@@ -54,8 +53,9 @@ public class OutboxMigrationTests
     public async Task Should_Let_OnModelCreating_Decide()
     {
         var builder = Host.CreateEmptyApplicationBuilder(new());
-        builder.Services.AddDbContext<ConfiguredContext>(options => options.UseNpgsql("Host=nowhere"));
-        builder.Services.AddOutboxEvent<ConfiguredContext, Launched>(Application.EventHost, nameof(Launched), _ => new FakeSender());
+        builder.Services.AddDbContext<ConfiguredContext>(options => options.UseDatabase(DatabaseKind.PostgreSql, "Host=nowhere"));
+        builder.Services.AddOutboxEvents<ConfiguredContext>(Application.Describe(Application.Sends<Launched>()), (_, _) => new FakeSender());
+        builder.Services.AddInboxEvent<ConfiguredContext, Launched>("crew", nameof(Launched));
         using var host = builder.Build();
         await using var scope = host.Services.CreateAsyncScope();
 
@@ -64,41 +64,38 @@ public class OutboxMigrationTests
         await model.GetEntityTypes().Select(entity => entity.GetSchemaQualifiedTableName()!).Should().BeEquivalentTo(["events.outbox", "events.LaunchPadOutboxLease", "events.LaunchPadInbox"]);
     }
 
-    // One table or all: an application that only receives has the same migrations as one that only sends, whichever of the two adds them.
+    // An application that sends has the outbox and its lease, and one that receives the inbox. The tables are the same whether the event hosts
+    // put them in the model or the application itself.
     [Test]
-    public async Task Should_Be_The_Same_For_An_Application_That_Only_Receives()
+    public async Task Should_Have_Only_The_Tables_An_Application_Uses()
     {
-        var builder = Host.CreateEmptyApplicationBuilder(new());
-        builder.Services.AddDbContext<ConfiguredContext>(options => options.UseNpgsql("Host=nowhere"));
-        builder.Services.AddInboxEvent<ConfiguredContext, Launched>("crew", nameof(Launched));
-        using var host = builder.Build();
-        await using var scope = host.Services.CreateAsyncScope();
-        await using var made = new ConfiguredContextFactory().CreateDbContext([]);
-
-        await Migration(scope.ServiceProvider.GetRequiredService<ConfiguredContext>()).Should().BeEqualTo(Migration(made));
-    }
-
-    // The tables are the same whichever of the packages puts them in the model, or both, or the application itself.
-    [Test]
-    public async Task Should_Be_The_Same_Whichever_Package_Adds_Them()
-    {
-        var sends = await Added(services => services.AddOutboxEvent<BareContext, Launched>(Application.EventHost, nameof(Launched), _ => new FakeSender()));
+        var sends = await Added(services => services.AddOutboxEvents<BareContext>(Application.Describe(Application.Sends<Launched>()), (_, _) => new FakeSender()));
         var receives = await Added(services => services.AddInboxEvent<BareContext, Launched>("crew", nameof(Launched)));
         var both = await Added(
-            services => services.AddOutboxEvent<BareContext, Launched>(Application.EventHost, nameof(Launched), _ => new FakeSender())
+            services => services.AddOutboxEvents<BareContext>(Application.Describe(Application.Sends<Launched>()), (_, _) => new FakeSender())
                                 .AddInboxEvent<BareContext, Launched>("crew", nameof(Launched))
         );
-        await using var byHand = new BareContext(new DbContextOptionsBuilder<BareContext>().UseNpgsql("Host=nowhere").Options, model => model.AddLaunchPadEvents());
 
-        await sends.Split("CreateTable(").Length.Should().BeEqualTo(4);
-        await receives.Should().BeEqualTo(sends);
-        await both.Should().BeEqualTo(sends);
-        await Migration(byHand).Should().BeEqualTo(sends);
+        await sends.Split("CreateTable(").Length.Should().BeEqualTo(3);
+        await sends.Should().NotContain("LaunchPadInbox");
+        await receives.Split("CreateTable(").Length.Should().BeEqualTo(2);
+        await receives.Should().Contain("LaunchPadInbox");
+        await both.Split("CreateTable(").Length.Should().BeEqualTo(4);
+        await ByHand(model => model.AddLaunchPadEvents()).Should().BeEqualTo(sends);
+        await ByHand(model => model.AddLaunchPadInbox()).Should().BeEqualTo(receives);
+        await ByHand(model => model.AddLaunchPadEvents().AddLaunchPadInbox().AddLaunchPadEvents()).Should().BeEqualTo(both);
+
+        // A model is kept for the type of its context, so each of these needs one that Entity Framework Core hasn't seen.
+        static string ByHand(Action<ModelBuilder> configure)
+        {
+            using var context = new BareContext(new DbContextOptionsBuilder<BareContext>().UseDatabase(DatabaseKind.PostgreSql, "Host=nowhere").EnableServiceProviderCaching(false).Options, configure);
+            return Migration(context);
+        }
 
         static async Task<string> Added(Action<IServiceCollection> add)
         {
             var builder = Host.CreateEmptyApplicationBuilder(new());
-            builder.Services.AddDbContext<BareContext>(options => options.UseNpgsql("Host=nowhere"));
+            builder.Services.AddDbContext<BareContext>(options => options.UseDatabase(DatabaseKind.PostgreSql, "Host=nowhere"));
             add(builder.Services);
             using var host = builder.Build();
             await using var scope = host.Services.CreateAsyncScope();
@@ -110,7 +107,7 @@ public class OutboxMigrationTests
     [Test]
     public async Task Should_Be_In_The_Model_Without_The_Joint()
     {
-        await using var context = new ConfiguredContext(new DbContextOptionsBuilder<ConfiguredContext>().UseNpgsql("Host=nowhere").Options);
+        await using var context = new ConfiguredContext(new DbContextOptionsBuilder<ConfiguredContext>().UseDatabase(DatabaseKind.PostgreSql, "Host=nowhere").Options);
 
         await context.Model.GetEntityTypes().Select(entity => entity.ClrType).Should().BeEquivalentTo([typeof(OutboxMessage), typeof(OutboxLease), typeof(InboxMessage)]);
     }
@@ -122,8 +119,9 @@ public class OutboxMigrationTests
     {
         await using var made = new ConfiguredContextFactory().CreateDbContext([]);
         var builder = Host.CreateEmptyApplicationBuilder(new());
-        builder.Services.AddDbContext<ConfiguredContext>(options => options.UseNpgsql("Host=nowhere"));
-        builder.Services.AddOutboxEvent<ConfiguredContext, Launched>(Application.EventHost, nameof(Launched), _ => new FakeSender());
+        builder.Services.AddDbContext<ConfiguredContext>(options => options.UseDatabase(DatabaseKind.PostgreSql, "Host=nowhere"));
+        builder.Services.AddOutboxEvents<ConfiguredContext>(Application.Describe(Application.Sends<Launched>()), (_, _) => new FakeSender());
+        builder.Services.AddInboxEvent<ConfiguredContext, Launched>("crew", nameof(Launched));
         using var host = builder.Build();
         await using var scope = host.Services.CreateAsyncScope();
 
@@ -155,7 +153,7 @@ public class OutboxMigrationTests
 
     private sealed class ConfiguredContextFactory : IDesignTimeDbContextFactory<ConfiguredContext>
     {
-        public ConfiguredContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<ConfiguredContext>().UseNpgsql("Host=nowhere").Options);
+        public ConfiguredContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<ConfiguredContext>().UseDatabase(DatabaseKind.PostgreSql, "Host=nowhere").Options);
     }
 
     private sealed class BareContext(DbContextOptions<BareContext> options, Action<ModelBuilder>? configure = null) : DbContext(options)
@@ -167,7 +165,7 @@ public class OutboxMigrationTests
     {
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            modelBuilder.HasDefaultSchema("events").AddLaunchPadEvents();
+            modelBuilder.HasDefaultSchema("events").AddLaunchPadEvents().AddLaunchPadInbox();
             modelBuilder.Entity<OutboxMessage>().ToTable("outbox");
         }
     }

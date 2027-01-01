@@ -111,10 +111,11 @@ public class WaitingEventsTests
 
     private static async Task<IHost> Start(FakeServiceBus broker, Handler handler, Action<AzureServiceBusOptions> configure, TimeProvider? time = null)
     {
+        broker.Subscribe("RocketLaunched", "launch-control");
         var builder = Host.CreateEmptyApplicationBuilder(new());
         builder.Services.AddSingleton(time ?? TimeProvider.System);
         builder.Services.AddLogging();
-        builder.Services.Configure<AzureServiceBusOptions>(options => (options.ConnectionString, options.AdministrationConnectionString, options.CreateTopics, options.RetryDelay) = (broker.ConnectionString, broker.AdministrationConnectionString, true, TimeSpan.FromMinutes(4))).Configure(configure);
+        builder.Services.Configure<AzureServiceBusOptions>(options => (options.ConnectionString, options.RetryDelay) = (broker.ConnectionString, TimeSpan.FromMinutes(4))).Configure(configure);
         builder.Services.AddAzureServiceBusSubscription("RocketLaunched", "launch-control", "Tests.LaunchEvents", _ => handler);
         var host = builder.Build();
         await host.StartAsync(Cancellation);

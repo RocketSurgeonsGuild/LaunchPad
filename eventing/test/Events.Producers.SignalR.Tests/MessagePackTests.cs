@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Events.Producers.ServerSentEvents.Tests.Contracts;
 using MessagePack;
 using MessagePack.Formatters;
@@ -9,6 +10,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
+using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Producers.SignalR;
 
 namespace Events.Producers.SignalR.Tests;
@@ -39,7 +41,7 @@ public class MessagePackTests
         await using var json = await app.Connect("/events/launch", "director", "RocketLaunched");
         await using var messagePack = await Connect(app, "/events/launch", "director", "RocketLaunched");
 
-        await app.Publish(_launched);
+        await app.Push(_launched);
 
         var received = await messagePack.Next();
         await received.Event.GetRawText().Should().BeEqualTo("""{"rocketId":"0198f3a0-0000-7000-8000-000000000001","pad":"39A","window":"backup"}""");
@@ -59,7 +61,7 @@ public class MessagePackTests
         connection.On<LaunchedMessage, AttributesMessage>("RocketLaunched", (@event, attributes) => called.TrySetResult((@event, attributes)));
         await connection.Connect();
 
-        await app.Publish(_launched);
+        await app.Push(_launched);
 
         var (launched, sent) = await called.Task.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
         await launched.RocketId.Should().BeEqualTo(_launched.RocketId);
@@ -128,7 +130,7 @@ public class MessagePackTests
         );
         await using var client = await Connect(app, "/live/countdown", null, "countdown.held");
 
-        await app.Publish(new CountdownHeld("weather"));
+        await app.Push(new CountdownHeld("weather"));
 
         await ( await client.Next() ).Event.GetRawText().Should().BeEqualTo("""{"reason":"weather"}""");
     }
@@ -182,6 +184,7 @@ public class MessagePackTests
             {
                 AddMessagePack(builder);
                 SignalREventHost.AddHub<TestHub>(builder.Services);
+                builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Add(AnyJsonContext.Default));
             },
             app => app.MapHub<TestHub>("/test")
         );
@@ -193,7 +196,7 @@ public class MessagePackTests
         connection.On<RawBytes, JsonElement>("raw", (raw, _) => called.TrySetResult(raw.Bytes));
         await connection.Connect();
         using var document = JsonDocument.Parse(json);
-        await new SignalRPusher<TestHub, JsonElement>(app.Services, "raw").PushAsync(new() { Id = "1", Time = default, Event = document.RootElement }, Cancellation);
+        await SignalRPusherTests.Pusher<TestHub, AnyJson>(app).PushAsync(new PublishedEvent<AnyJson> { Id = "1", Time = default, Event = new(document.RootElement) }, Cancellation);
         return await called.Task.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
     }
 
@@ -257,3 +260,18 @@ public sealed class AttributesMessage
     [Key("traceparent")]
     public string? TraceParent { get; set; }
 }
+
+/// <summary>An event that is whatever JSON a test has.</summary>
+[Event(Name = "raw")]
+[JsonConverter(typeof(AnyJsonConverter))]
+public sealed partial record AnyJson(JsonElement Json);
+
+internal sealed class AnyJsonConverter : JsonConverter<AnyJson>
+{
+    public override AnyJson Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => new(JsonElement.ParseValue(ref reader));
+
+    public override void Write(Utf8JsonWriter writer, AnyJson value, JsonSerializerOptions options) => value.Json.WriteTo(writer);
+}
+
+[JsonSerializable(typeof(AnyJson))]
+internal sealed partial class AnyJsonContext : JsonSerializerContext;

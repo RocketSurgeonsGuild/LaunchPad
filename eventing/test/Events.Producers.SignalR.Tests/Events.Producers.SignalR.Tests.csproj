@@ -16,7 +16,7 @@
         <ProjectReference Include="..\..\src\Events.Producers.SignalR\Rocket.Surgery.LaunchPad.Events.Producers.SignalR.csproj" IncludeAssets="all" />
         <!-- One publish goes to the hosts of both transports. -->
         <ProjectReference Include="..\..\src\Events.Producers.ServerSentEvents\Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.csproj" IncludeAssets="all" />
-        <!-- The events are the same for every transport: plain types of a contracts assembly. -->
+        <!-- The events are the same for every transport: those of a contracts assembly. -->
         <ProjectReference Include="..\Events.Producers.ServerSentEvents.Tests.Contracts\Events.Producers.ServerSentEvents.Tests.Contracts.csproj" />
     </ItemGroup>
     <ItemGroup>

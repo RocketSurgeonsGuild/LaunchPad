@@ -9,7 +9,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
-using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
 
 namespace Events.EntityFramework.Tests;
@@ -50,7 +49,7 @@ public class FirstMigrationTests(TestDatabase database) : OutboxTest(database)
     public async Task Should_Make_Each_Table_Once_In_A_Script(bool isIdempotent)
     {
         if (isIdempotent) SkipSqlite("has no idempotent scripts");
-        using var host = Build();
+        using var host = Build(services => services.AddInboxEvent<MigratedContext, Launched>("crew", nameof(Launched)));
         await using var scope = host.Services.CreateAsyncScope();
         var context = Declare(scope);
 
@@ -84,23 +83,24 @@ public class FirstMigrationTests(TestDatabase database) : OutboxTest(database)
         void Add<TContext>(IServiceCollection services)
             where TContext : DbContext =>
             services.AddDbContext<TContext>(options => options.UseDatabase(Database.Kind, ConnectionString))
-                    .AddOutboxEvent<TContext, Launched>(Application.EventHost, nameof(Launched), _ => new FakeSender());
+                    .AddOutboxEvents<TContext>(Application.Describe(Application.Sends<Launched>()), (_, _) => new FakeSender())
+                    .AddInboxEvent<TContext, Launched>("crew", nameof(Launched));
     }
 
-    private IHost Build(Action<IServiceCollection>? configure = null)
+    private IHost Build(Action<IServiceCollection> configure)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new());
         builder.Services.AddDbContext<MigratedContext>(options => options.UseDatabase(Database.Kind, ConnectionString));
         Application.ConfigureJson(builder.Services);
-        builder.Services.AddOutboxEvent<MigratedContext, Launched>(Application.EventHost, nameof(Launched), _ => new FakeSender());
-        configure?.Invoke(builder.Services);
+        builder.Services.AddOutboxEvents<MigratedContext>(Application.Describe(Application.Sends<Launched>()), (_, _) => new FakeSender());
+        configure(builder.Services);
         return builder.Build();
     }
 
     /// <summary>Drops what a test's database has.</summary>
     private async Task Empty()
     {
-        using var host = Build(new FakeSender());
+        using var host = Build(new FakeSender(), services: services => services.AddInboxEvent<LaunchContext, Launched>("crew", nameof(Launched)));
         await host.WithContext(
             async context =>
             {

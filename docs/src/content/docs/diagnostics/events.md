@@ -80,6 +80,18 @@ LPAD4033) are both generated, and clash when the application runs.
 
 **To fix it:** write a literal, or a constant declared in your own code.
 
+## LPAD4013
+
+**Error.** A type marked `[Event]`, or a type it is nested in, is not `partial`. LaunchPad writes the type's `IEvent` into a part of its own.
+
+**To fix it:** make the types the message names `partial`. The code fix does.
+
+## LPAD4014
+
+**Error.** An event host lists a type with `[Sends<T>]` that isn't marked `[Event]`, so it has no `IEvent` and can't be published. The host is generated without it. An event the host only receives needs no `[Event]`.
+
+**To fix it:** mark the type `[Event]` and make it `partial`. For a type of a library you can't change, publish an event of your own that holds what it says.
+
 ## LPAD4020
 
 **Error.** Two events of a SignalR host have names that differ only in case, which SignalR's clients ignore.

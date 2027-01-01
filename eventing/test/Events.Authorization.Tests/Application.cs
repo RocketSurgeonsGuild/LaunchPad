@@ -100,12 +100,8 @@ internal static class Application
               .Build();
     }
 
-    public static async Task Publish<TEvent>(this WebApplication app, TEvent @event)
-        where TEvent : notnull
-    {
-        await using var scope = app.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(@event, cancellationToken: Cancellation);
-    }
+    public static Task Push<TEvent>(this WebApplication app, TEvent @event)
+        where TEvent : IEvent => app.Services.GetRequiredService<IEventPusher>().PushAsync(@event, Cancellation).AsTask();
 
     private sealed class HeaderAuthenticationHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
         : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)

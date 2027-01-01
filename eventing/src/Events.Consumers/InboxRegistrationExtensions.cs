@@ -15,7 +15,8 @@ namespace Rocket.Surgery.LaunchPad.Events;
 public static class InboxRegistrationExtensions
 {
     /// <summary>
-    ///     Adds an inbox, with an <see cref="IInboxCleaner" /> of its own and the background service that cleans every inbox of the application.
+    ///     Adds an inbox, with an <see cref="IInboxCleaner" /> of its own and the background services that clean and measure every inbox of the
+    ///     application, unless <see cref="RemoveInboxBackgroundServices" /> was called.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="inbox">The inbox's name, which no other inbox of the application may have.</param>
@@ -33,11 +34,37 @@ public static class InboxRegistrationExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.AddOptions<InboxOptions>();
         services.AddSingleton(new InboxName(inbox));
-        services.AddSingleton<IInboxCleaner>(provider => new InboxCleaner(inbox, store(provider), provider.GetRequiredService<IOptions<InboxOptions>>().Value));
+        services.AddKeyedSingleton(inbox, (provider, _) => store(provider));
+        services.AddSingleton<IInboxCleaner>(provider => new InboxCleaner(inbox, provider.GetRequiredKeyedService<IInboxStore>(inbox), provider.GetRequiredService<IOptions<InboxOptions>>().Value));
+        services.TryAddSingleton<InboxMonitor>();
+        services.TryAddSingleton<IInboxMonitor>(static provider => provider.GetRequiredService<InboxMonitor>());
+        if (services.Any(service => service.ServiceType == typeof(NoInboxBackgroundServices))) return true;
+
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, InboxMonitorService>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, InboxBackgroundService>());
         return true;
     }
+
+    /// <summary>
+    ///     Leaves the background services that clean and measure the inboxes out of the application, also for an inbox that is added later: for a
+    ///     place to run that stops an application while it has nothing to do, such as Azure Functions. Something else has to call
+    ///     <see cref="IInboxCleaner.CleanAsync" /> there, or the inboxes grow, and <see cref="IInboxMonitor.MeasureAsync" />, or they have no metrics.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection RemoveInboxBackgroundServices(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        // The event hosts of the application can be registered before this or after it.
+        services.TryAddSingleton<NoInboxBackgroundServices>();
+        foreach (var service in services.Where(static service => !service.IsKeyedService && ( service.ImplementationType == typeof(InboxBackgroundService) || service.ImplementationType == typeof(InboxMonitorService) )).ToArray()) services.Remove(service);
+        return services;
+    }
 }
+
+/// <summary>Says that the application has no background services for its inboxes.</summary>
+internal sealed class NoInboxBackgroundServices;
 
 /// <summary>An inbox of the application.</summary>
 internal sealed record InboxName(string Name);

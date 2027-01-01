@@ -1,3 +1,13 @@
 #nullable enable
+Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxLease
+Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxLease.ExpiresAt.get -> System.DateTime
+Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxLease.ExpiresAt.init -> void
+Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxLease.Holder.get -> System.Guid
+Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxLease.Holder.init -> void
+Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxLease.Id.get -> int
+Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxLease.Id.init -> void
+Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxLease.OutboxLease() -> void
+Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxModelBuilderExtensions
 Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxServiceCollectionExtensions
-static Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxServiceCollectionExtensions.AddOutboxEvent<TContext, TEvent>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! eventHost, string! eventName, System.Func<System.IServiceProvider!, Rocket.Surgery.LaunchPad.Events.IEventSender!>! sender) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxModelBuilderExtensions.AddLaunchPadEvents(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+static Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxServiceCollectionExtensions.AddOutboxEvents<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Rocket.Surgery.LaunchPad.Events.EventHostMetadata! host, System.Func<System.IServiceProvider!, Rocket.Surgery.LaunchPad.Events.EventListing!, Rocket.Surgery.LaunchPad.Events.IEventSender!>! sender) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

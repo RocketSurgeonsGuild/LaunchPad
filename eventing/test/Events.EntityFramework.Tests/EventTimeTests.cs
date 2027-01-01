@@ -123,7 +123,7 @@ public class EventTimeTests(TestDatabase database) : OutboxTest(database)
 
         await using (var scope = host.Services.CreateAsyncScope())
         {
-            await scope.ServiceProvider.GetServices<IEventInbox<Launched, Outcome>>().Single().HandleAsync("1", "/", _ => new(new Done()), Cancellation);
+            await scope.ServiceProvider.GetServices<IEventInbox<Launched>>().Single().HandleAsync(new Delivery("1", "/"), _ => new(new Done()), Cancellation);
         }
 
         await host.StartAsync(Cancellation);
@@ -171,8 +171,7 @@ public class EventTimeTests(TestDatabase database) : OutboxTest(database)
         Application.ConfigureJson(builder.Services);
         builder.Services.AddDbContext<TimedContext<TRule>>(options => options.UseDatabase(Database.Kind, ConnectionString));
         Unchecked(builder.Services);
-        builder.Services.AddOutboxEvent<TimedContext<TRule>, Launched>(Application.EventHost, nameof(Launched), _ => sender);
-        builder.Services.AddOutboxEvent<TimedContext<TRule>, Held>(Application.EventHost, nameof(Held), _ => sender);
+        builder.Services.AddOutboxEvents<TimedContext<TRule>>(Application.Describe(Application.Sends<Launched>(), Application.Sends<Held>()), (_, _) => sender);
         builder.Services.AddInboxEvent<TimedContext<TRule>, Launched>("crew", nameof(Launched));
         builder.Services.Configure<OutboxOptions>(options => (options.PollingInterval, options.MaxRetryDelay) = (TimeSpan.FromMilliseconds(20), TimeSpan.FromMilliseconds(100)));
         return builder.Build();

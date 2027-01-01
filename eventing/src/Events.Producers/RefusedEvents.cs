@@ -1,9 +1,7 @@
 namespace Rocket.Surgery.LaunchPad.Events;
 
-internal sealed class RefusedEvents(string outbox, IOutboxStore store) : IRefusedEvents
+internal sealed class RefusedEvents(IOutboxStore store) : IRefusedEvents
 {
-    public string Outbox => outbox;
-
     public Task<IReadOnlyList<OutboxMessage>> ListAsync(int count, OutboxMessage? after, CancellationToken cancellationToken)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
