@@ -2,10 +2,10 @@
 
 - Kind: `interface`
 - Package: [Rocket.Surgery.LaunchPad.Events.Producers](/LaunchPad/pr-preview/pr-3848/api/rocket.surgery.launchpad.events.producers.md)
-- Version: `2.0.1-pr.1597`
+- Version: `2.0.1-pr.1598`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3848-merge.Sha.9ef8805f3337694dd119f98ea81f1e8623f93558/eventing/src/Events.Producers/IRefusedEvents.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3848-merge.Sha.9d65dfa4cd0f794b289c42e0c5d0d8641e2d7525/eventing/src/Events.Producers/IRefusedEvents.cs)
 
 The events of one outbox that the broker refused, such as one that is too large for its topic. They stay in the outbox for [OutboxOptions.RefusedRetention](/LaunchPad/pr-preview/pr-3848/api/rocket.surgery.launchpad.events.producers/outboxoptions/properties.md#refusedretention), and are sent again only when the application asks for it here. An application has one for each of its outboxes. When there are several, ask for one by its key, the outbox's name: with Entity Framework Core that of the DbContext's type, without its namespace.
 

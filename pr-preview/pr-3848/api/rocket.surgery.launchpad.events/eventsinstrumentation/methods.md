@@ -14,7 +14,7 @@ The traces and metrics of events. Publishing one is a span of the trace it is pu
 - Name: `CreateMeter`
 - Modifiers: `static`
 - Returns: `Meter`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3848-merge.Sha.9ef8805f3337694dd119f98ea81f1e8623f93558/eventing/src/Events/EventsInstrumentation.cs#L51)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3848-merge.Sha.9d65dfa4cd0f794b289c42e0c5d0d8641e2d7525/eventing/src/Events/EventsInstrumentation.cs#L51)
 
 Makes a meter for what is measured when somebody asks, such as the events that wait in an outbox. It belongs to one application of the process, whose services dispose it.
 
@@ -39,7 +39,7 @@ public static class EventsInstrumentation
 
 - Name: `Fail(Activity?, Exception)`
 - Modifiers: `static`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3848-merge.Sha.9ef8805f3337694dd119f98ea81f1e8623f93558/eventing/src/Events/EventsInstrumentation.cs#L61-L67)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3848-merge.Sha.9d65dfa4cd0f794b289c42e0c5d0d8641e2d7525/eventing/src/Events/EventsInstrumentation.cs#L61-L67)
 
 Records on a span that what it describes failed.
 

@@ -15,7 +15,7 @@ A shared interceptor for handling problem details exceptions
 - Name: `ServerStreamingServerHandler(TRequest, IServerStreamWriter<TResponse>, ServerCallContext, ServerStreamingServerMethod<TRequest, TResponse>)`
 - Modifiers: `override`
 - Returns: `Task`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3848-merge.Sha.9ef8805f3337694dd119f98ea81f1e8623f93558/grpc/src/Grpc/ProblemDetailsInterceptor.cs#L63-L69)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3848-merge.Sha.9d65dfa4cd0f794b289c42e0c5d0d8641e2d7525/grpc/src/Grpc/ProblemDetailsInterceptor.cs#L63-L69)
 
 Server-side handler for intercepting server streaming call.
 
@@ -56,7 +56,7 @@ A stream has no response to answer with, so a stream request reports a failure b
 - Name: `UnaryServerHandler(TRequest, ServerCallContext, UnaryServerMethod<TRequest, TResponse>)`
 - Modifiers: `override`
 - Returns: `Task<TResponse>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3848-merge.Sha.9ef8805f3337694dd119f98ea81f1e8623f93558/grpc/src/Grpc/ProblemDetailsInterceptor.cs#L42-L48)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3848-merge.Sha.9d65dfa4cd0f794b289c42e0c5d0d8641e2d7525/grpc/src/Grpc/ProblemDetailsInterceptor.cs#L42-L48)
 
 Server-side handler for intercepting an incoming unary call.
 

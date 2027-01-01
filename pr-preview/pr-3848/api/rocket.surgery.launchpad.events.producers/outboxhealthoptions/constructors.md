@@ -12,7 +12,7 @@ When the health check of an outbox reports that it falls behind.
 ## OutboxHealthOptions
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3848-merge.Sha.9ef8805f3337694dd119f98ea81f1e8623f93558/eventing/src/Events.Producers/OutboxHealthOptions.cs#L17-L37)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3848-merge.Sha.9d65dfa4cd0f794b289c42e0c5d0d8641e2d7525/eventing/src/Events.Producers/OutboxHealthOptions.cs#L17-L37)
 
 ```csharp
 public sealed class OutboxHealthOptions

@@ -13,7 +13,7 @@ Pushes the events of one event host to its clients. The code LaunchPad's analyze
 ## ServerSentEventsPusher(TClients, EventHostMetadata)
 
 - Name: `Constructor(TClients, EventHostMetadata)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3848-merge.Sha.9ef8805f3337694dd119f98ea81f1e8623f93558/eventing/src/Events.Producers.ServerSentEvents/ServerSentEventsPusher.cs#L13)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3848-merge.Sha.9d65dfa4cd0f794b289c42e0c5d0d8641e2d7525/eventing/src/Events.Producers.ServerSentEvents/ServerSentEventsPusher.cs#L13)
 
 Pushes the events of one event host to its clients. The code LaunchPad's analyzer writes for the host registers it.
 

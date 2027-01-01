@@ -14,7 +14,7 @@ What is in an inbox at one moment.
 - Name: `Oldest`
 - Modifiers: `nullable` `get; init`
 - Returns: `DateTimeOffset?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3848-merge.Sha.9ef8805f3337694dd119f98ea81f1e8623f93558/eventing/src/Events.Consumers/InboxContents.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3848-merge.Sha.9d65dfa4cd0f794b289c42e0c5d0d8641e2d7525/eventing/src/Events.Consumers/InboxContents.cs)
 
 When the one was handled that is remembered the longest, in UTC, or null when there is none.
 
@@ -29,7 +29,7 @@ public DateTimeOffset? Oldest { get; init; }
 - Name: `Remembered`
 - Modifiers: `get; init`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3848-merge.Sha.9ef8805f3337694dd119f98ea81f1e8623f93558/eventing/src/Events.Consumers/InboxContents.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3848-merge.Sha.9d65dfa4cd0f794b289c42e0c5d0d8641e2d7525/eventing/src/Events.Consumers/InboxContents.cs)
 
 How many events are remembered as handled.
 
