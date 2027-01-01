@@ -5,7 +5,7 @@
 - Kind: `Methods`
 - Members: `1`
 
-Publishes events: plain types that say something happened. One publish sends the event over every event host that lists it with `[Sends<T>]`.
+Publishes events to other services: types marked `[Event]` that say something happened. One publish sends the event over every event host over a broker (Azure Service Bus) that lists it with `[Sends<T>]`.
 
 <a id="publishasync"></a>
 <a id="publishasync-tevent-eventpublishoptions-cancellationtoken"></a>
@@ -16,7 +16,7 @@ Publishes events: plain types that say something happened. One publish sends the
 - Modifiers: `abstract`
 - Returns: `ValueTask`
 
-Publishes an event to every event host that lists `TEvent`. An event no host lists goes nowhere.
+Publishes an event to every event host over a broker that lists `TEvent`. An event no such host lists goes nowhere.
 
 ```csharp
 public interface IEventPublisher
@@ -42,15 +42,12 @@ public interface IEventPublisher
 
 ## Returns
 
-`ValueTask` -- A task that completes when every host has taken the event or waits for the commit, not when its clients have received it.
+`ValueTask` -- A task that completes when every host has taken the event, which is sent once the changes are committed.
 
 ## Exceptions
 
-- `AggregateException` -- Several hosts could not take the event. One host's exception is thrown as it is. The other hosts still got it, but nothing is pushed to clients when the outbox could not keep it. A push that fails after a commit is logged instead.
-- `TimeoutException` -- An event host did not push the event to its clients in time, outside of a transaction.
+- `AggregateException` -- Several hosts could not take the event. One host's exception is thrown as it is. The other hosts still got it.
 
 ## Remarks
 
 The type argument decides which hosts get the event, not the type of the value: the `Landed` case of a listed union `Outcome` is published with `PublishAsync<Outcome>(new Landed(...))`.
-
-Once what happened is saved, publish it without a cancellation token: a request's is cancelled when its caller disconnects, and the event would then be lost to every client.

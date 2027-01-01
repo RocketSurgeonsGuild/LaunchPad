@@ -7,26 +7,25 @@
 
 Registers the outbox of event hosts.
 
-<a id="addoutboxevent"></a>
-<a id="addoutboxevent-iservicecollection-string-string-func-iserviceprovider-ieventsender"></a>
+<a id="addoutboxevents"></a>
+<a id="addoutboxevents-iservicecollection-eventhostmetadata-func-iserviceprovider-eventlisting-ieventsender"></a>
 
-## AddOutboxEvent(IServiceCollection, string, string, Func<IServiceProvider, IEventSender>)
+## AddOutboxEvents(IServiceCollection, EventHostMetadata, Func<IServiceProvider, EventListing, IEventSender>)
 
-- Name: `AddOutboxEvent(IServiceCollection, string, string, Func<IServiceProvider, IEventSender>)`
+- Name: `AddOutboxEvents(IServiceCollection, EventHostMetadata, Func<IServiceProvider, EventListing, IEventSender>)`
 - Modifiers: `extension`
 - Returns: `IServiceCollection`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.10cd3e0e076174cf1247b11c0ac1b1ffbe417653/eventing/src/Events.Producers.EntityFramework/OutboxServiceCollectionExtensions.cs#L35-L58)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Producers.EntityFramework/OutboxServiceCollectionExtensions.cs#L35-L55)
 
-Keeps an event an event host lists in the outbox of `TContext`, adds the outbox to that context's model, pushes the events that go to connected clients once that context's changes are committed, and registers what sends it ( `Events.IOutboxSender`). The `Add{Host}` LaunchPad's analyzer writes for an event host over a broker calls it for each event the host lists. Adding an event of a host again changes nothing.
+Keeps the events an event host sends in the outbox of `TContext`, adds the outbox to that context's model, and registers what sends each event ( `Events.IOutboxSender`). The `Add{Host}` LaunchPad's analyzer writes for an event host over a broker calls it, once for each host.
 
 ```csharp
 public static class OutboxServiceCollectionExtensions
 {
-    public static IServiceCollection AddOutboxEvent<TContext, TEvent>(
+    public static IServiceCollection AddOutboxEvents<TContext>(
         this IServiceCollection services,
-        string eventHost,
-        string eventName,
-        Func<IServiceProvider, IEventSender> sender)
+        EventHostMetadata host,
+        Func<IServiceProvider, EventListing, IEventSender> sender)
     {
         // ...
     }
@@ -37,13 +36,19 @@ public static class OutboxServiceCollectionExtensions
 
 - `services` (`IServiceCollection`)
   The service collection.
-- `eventHost` (`string`)
-  The full name of the event host. It is stored with the event, so what is in the outbox needs it to be sent.
-- `eventName` (`string`)
-  The event's name on the wire, which is stored too.
-- `sender` (`Func<IServiceProvider, IEventSender>`)
-  Makes what sends the event. It is called once.
+- `host` (`EventHostMetadata`)
+  The event host. Its full name is stored with each event, and so is the event's name, so what is in the outbox needs them to be sent.
+- `sender` (`Func<IServiceProvider, EventListing, IEventSender>`)
+  Makes what sends one of the host's events. It is called once for each.
 
 ## Returns
 
 `IServiceCollection` -- The service collection.
+
+## Exceptions
+
+- `InvalidOperationException` -- The host was added already, or another context of the same name has an outbox.
+
+## Remarks
+
+The outbox has the name of the context's type, without its namespace: `Events.IRefusedEvents`, the health check and the metrics know it by that.

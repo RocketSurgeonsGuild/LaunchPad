@@ -66,8 +66,8 @@ the project, or a library it uses, declares an event host.
 - **Reference `Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents` and `Rocket.Surgery.LaunchPad.Events.Producers.SignalR` yourself.** Every ASP.NET Core application has
   server-sent events and SignalR from the shared framework, so no reference tells an application with event hosts from any other. LPAD4002
   says which package is missing.
-- **Reference `Rocket.Surgery.LaunchPad.Events.AzureFunctions` yourself too.** It adds a function to the application and turns the background
-  service of the outbox and the inbox off there, so the SDK never adds it.
+- **Reference `Rocket.Surgery.LaunchPad.Events.Producers.AzureFunctions` and `Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions` yourself too.** Each adds a function to the
+  application and turns a background service off there, that of the outbox or that of the inbox, so the SDK never adds them.
 - **Reference `Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions` yourself too**, in an Azure Functions application that
   [receives events](../events/#receiving-in-azure-functions). It adds a function for each of them. With the provider of
   Entity Framework Core for PostgreSQL, SQL Server or SQLite beside it the SDK adds the inbox,

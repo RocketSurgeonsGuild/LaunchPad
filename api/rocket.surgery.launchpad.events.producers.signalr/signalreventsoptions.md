@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Events.Producers.SignalR](/LaunchPad/api/rocket.surgery.launchpad.events.producers.signalr.md)
-- Version: `2.0.1-beta.750`
+- Version: `2.0.1-beta.751`
 - Namespace: `Rocket.Surgery.LaunchPad.Events.Producers.SignalR`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.10cd3e0e076174cf1247b11c0ac1b1ffbe417653/eventing/src/Events.Producers.SignalR/SignalREventsOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Producers.SignalR/SignalREventsOptions.cs)
 
 How the event hosts over SignalR treat the clients connected to them. An application's own hubs are left alone.
 

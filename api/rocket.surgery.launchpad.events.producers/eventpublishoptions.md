@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Events.Producers](/LaunchPad/api/rocket.surgery.launchpad.events.producers.md)
-- Version: `2.0.1-beta.750`
+- Version: `2.0.1-beta.751`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.10cd3e0e076174cf1247b11c0ac1b1ffbe417653/eventing/src/Events.Producers/EventPublishOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Producers/EventPublishOptions.cs)
 
 How one event is published. There are no settings yet: the parameter is there so that a later version can add some, such as a session or a delay, without changing [IEventPublisher](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ieventpublisher.md), which applications implement and mock.
 
@@ -22,7 +22,7 @@ public sealed class EventPublishOptions
 
 ## Remarks
 
-Every outbox, and every transport that pushes to connected clients, gets the object the application passed, as `PublishedEvent`1.Options`. A push can still read it after the publish, so don't change it then. One object can be used for many events.
+Every outbox gets the object the application passed, as `PublishedEvent`1.Options`. One object can be used for many events.
 
 ## Constructors
 

@@ -8,12 +8,12 @@
 What is in an outbox at one moment.
 
 <a id="constructor"></a>
-<a id="constructor-int-datetime-int"></a>
+<a id="constructor-int-datetimeoffset-int"></a>
 
-## OutboxBacklog(int, DateTime?, int)
+## OutboxBacklog(int, DateTimeOffset?, int)
 
-- Name: `Constructor(int, DateTime?, int)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.10cd3e0e076174cf1247b11c0ac1b1ffbe417653/eventing/src/Events.Producers/OutboxBacklog.cs#L10)
+- Name: `Constructor(int, DateTimeOffset?, int)`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Producers/OutboxBacklog.cs#L10)
 
 What is in an outbox at one moment.
 
@@ -22,7 +22,7 @@ public record OutboxBacklog
 {
     public OutboxBacklog(
         int Waiting,
-        DateTime? Oldest,
+        DateTimeOffset? Oldest,
         int Refused)
     {
         // ...
@@ -34,7 +34,7 @@ public record OutboxBacklog
 
 - `Waiting` (`int`)
   How many messages wait to be sent.
-- `Oldest` (`DateTime?`)
+- `Oldest` (`DateTimeOffset?`)
   When the event was published that is first in line, in UTC, or null when none waits.
 - `Refused` (`int`)
   How many messages the broker refused. They are not among those that wait.

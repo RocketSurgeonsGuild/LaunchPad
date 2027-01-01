@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus](/LaunchPad/api/rocket.surgery.launchpad.events.producers.azureservicebus.md)
-- Version: `2.0.1-beta.750`
+- Version: `2.0.1-beta.751`
 - Namespace: `Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.10cd3e0e076174cf1247b11c0ac1b1ffbe417653/eventing/src/Events.Producers.AzureServiceBus/AzureServiceBusEventSender.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Producers.AzureServiceBus/AzureServiceBusEventSender.cs)
 - Implements: `IEventSender`
 
 Sends one event of an event host to its topic. The code LaunchPad's analyzer writes for the host makes one for each event.
@@ -28,5 +28,5 @@ public sealed class AzureServiceBusEventSender
 
 ## Methods
 
-- [Create(IServiceProvider, string)](/LaunchPad/api/rocket.surgery.launchpad.events.producers.azureservicebus/azureservicebuseventsender/methods.md#create-iserviceprovider-string) : [AzureServiceBusEventSender](/LaunchPad/api/rocket.surgery.launchpad.events.producers.azureservicebus/azureservicebuseventsender.md) `static` -- Makes the sender of a topic, which [TopicServiceCollectionExtensions.AddAzureServiceBusTopic(IServiceCollection, string)](/LaunchPad/api/rocket.surgery.launchpad.events.producers.azureservicebus/topicservicecollectionextensions/methods.md#addazureservicebustopic-iservicecollection-string) registered.
+- [Create(IServiceProvider, string)](/LaunchPad/api/rocket.surgery.launchpad.events.producers.azureservicebus/azureservicebuseventsender/methods.md#create-iserviceprovider-string) : [AzureServiceBusEventSender](/LaunchPad/api/rocket.surgery.launchpad.events.producers.azureservicebus/azureservicebuseventsender.md) `static` -- Makes the sender of a topic, which [SenderServiceCollectionExtensions.AddAzureServiceBusSender(IServiceCollection)](/LaunchPad/api/rocket.surgery.launchpad.events.producers.azureservicebus/senderservicecollectionextensions/methods.md#addazureservicebussender-iservicecollection) registered.
 - [SendAsync(IReadOnlyList<OutgoingEvent>, CancellationToken)](/LaunchPad/api/rocket.surgery.launchpad.events.producers.azureservicebus/azureservicebuseventsender/methods.md#sendasync-ireadonlylist-outgoingevent-cancellationtoken) : `ValueTask<int>` -- Sends as many of the events as one request to the broker can hold, from the first one on.

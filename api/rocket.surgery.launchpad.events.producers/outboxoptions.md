@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Events.Producers](/LaunchPad/api/rocket.surgery.launchpad.events.producers.md)
-- Version: `2.0.1-beta.750`
+- Version: `2.0.1-beta.751`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.10cd3e0e076174cf1247b11c0ac1b1ffbe417653/eventing/src/Events.Producers/OutboxOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Producers/OutboxOptions.cs)
 
 How the outboxes of an application are sent.
 
@@ -35,4 +35,4 @@ public sealed class OutboxOptions
 - [RefusedRetention](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxoptions/properties.md#refusedretention) : `TimeSpan?` `get; set` -- How long an event that the broker refused stays in the outbox, 30 days by default. Until then [IRefusedEvents](/LaunchPad/api/rocket.surgery.launchpad.events.producers/irefusedevents.md) can send it again. Null keeps refused events until the application deletes them.
 - [ReportAge](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxoptions/properties.md#reportage) : `TimeSpan` `get; set` -- How long after its publish an event that can't be sent is logged as an error, even before it has failed [OutboxOptions.ReportAttempts](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxoptions/properties.md#reportattempts) times. An hour by default. It counts from the publish for a refused event that is sent again too.
 - [ReportAttempts](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxoptions/properties.md#reportattempts) : `int` `get; set` -- After how many failed attempts to send it an event is logged as an error, 20 by default, which takes about eight minutes when the broker can't be reached. It is logged once and stays in the outbox, and is tried again as before.
-- [SendInBackground](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxoptions/properties.md#sendinbackground) : `bool` `get; set` -- Whether a background service of this application sends the outboxes, as it does by default. Without it they are only sent when something else calls [IOutboxSender.SendAllAsync(CancellationToken)](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ioutboxsender/methods.md#sendallasync-cancellationtoken), such as the timer of an Azure Functions application, or by another application on the same database.
+- [SendInBackground](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxoptions/properties.md#sendinbackground) : `bool` `get; set` -- Whether a background service of this application sends the outboxes, as it does by default. Without it they are only sent when something else calls [IOutboxSender.SendAllAsync(CancellationToken)](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ioutboxsender/methods.md#sendallasync-cancellationtoken), such as the timer of an Azure Functions application, or by another application on the same database. An Azure Functions application with LaunchPad's timer for the outbox has no such service, whatever this says.

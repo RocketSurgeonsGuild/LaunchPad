@@ -1,12 +1,17 @@
 # Rocket.Surgery.LaunchPad.Foundation
 
 - Package: `Rocket.Surgery.LaunchPad.Foundation`
-- Version: `2.0.1-beta.750`
+- Version: `2.0.1-beta.751`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.10cd3e0e076174cf1247b11c0ac1b1ffbe417653/foundation/src/Foundation)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/foundation/src/Foundation)
 - NuGet: [Rocket.Surgery.LaunchPad.Foundation](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Foundation)
 
 ## Namespaces
+
+### Rocket.Surgery.LaunchPad.Events
+
+- [EventTypeNames](/LaunchPad/api/rocket.surgery.launchpad.foundation/eventtypenames.md) -- `class` `static` -- Names the closed types of a generic event, which LaunchPad's analyzer doesn't know where the event is declared. The code it writes calls it.
+- [IEvent](/LaunchPad/api/rocket.surgery.launchpad.foundation/ievent.md) -- `interface` -- Something that happened, which an application publishes and its event hosts send.
 
 ### Rocket.Surgery.LaunchPad.Foundation
 

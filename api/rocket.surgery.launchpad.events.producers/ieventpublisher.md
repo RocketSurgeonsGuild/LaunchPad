@@ -2,12 +2,12 @@
 
 - Kind: `interface`
 - Package: [Rocket.Surgery.LaunchPad.Events.Producers](/LaunchPad/api/rocket.surgery.launchpad.events.producers.md)
-- Version: `2.0.1-beta.750`
+- Version: `2.0.1-beta.751`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.10cd3e0e076174cf1247b11c0ac1b1ffbe417653/eventing/src/Events.Producers/IEventPublisher.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Producers/IEventPublisher.cs)
 
-Publishes events: plain types that say something happened. One publish sends the event over every event host that lists it with `[Sends<T>]`.
+Publishes events to other services: types marked `[Event]` that say something happened. One publish sends the event over every event host over a broker (Azure Service Bus) that lists it with `[Sends<T>]`.
 
 ## Definition
 
@@ -24,10 +24,10 @@ public interface IEventPublisher
 
 The publisher is a scoped service. A singleton, such as a background service, creates a scope to publish.
 
-An event host over a broker (Azure Service Bus) keeps the event with the changes of its `DbContext`: publish before `SaveChangesAsync`, which saves both. The event is sent once they are committed, and never when they are rolled back.
+The event is kept with the changes of the event host's `DbContext`: publish before `SaveChangesAsync`, which saves both. The event is sent once they are committed, and never when they are rolled back.
 
-An event host over a client transport (server-sent events, SignalR) pushes the event to the clients that are connected. When a broker's host lists the event too, that is once those changes are committed, and never when they are rolled back. Otherwise it is after the commit of the transaction that is open on a `DbContext` with an outbox, and at once when there is none. A push is not kept anywhere: it is lost if the process dies right after the commit.
+Clients connected over server-sent events or SignalR get what is pushed with [IEventPusher](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ieventpusher.md), and not what is published.
 
 ## Methods
 
-- [PublishAsync(TEvent, EventPublishOptions?, CancellationToken)](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ieventpublisher/methods.md#publishasync-tevent-eventpublishoptions-cancellationtoken) : `ValueTask` `abstract` -- Publishes an event to every event host that lists `TEvent`. An event no host lists goes nowhere.
+- [PublishAsync(TEvent, EventPublishOptions?, CancellationToken)](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ieventpublisher/methods.md#publishasync-tevent-eventpublishoptions-cancellationtoken) : `ValueTask` `abstract` -- Publishes an event to every event host over a broker that lists `TEvent`. An event no such host lists goes nowhere.

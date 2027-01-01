@@ -5,14 +5,14 @@
 - Kind: `Constructors`
 - Members: `1`
 
-One publish of an event, as every transport gets it.
+One publish or push of an event, as every event host gets it.
 
 <a id="constructor"></a>
 
 ## PublishedEvent
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.10cd3e0e076174cf1247b11c0ac1b1ffbe417653/eventing/src/Events.Producers/PublishedEvent.cs#L8)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Producers/PublishedEvent.cs#L8)
 
 ```csharp
 public record PublishedEvent<TEvent>

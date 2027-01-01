@@ -14,7 +14,7 @@ The metrics of access rules. The counter `launchpad.authorization.refusals` coun
 - Name: `Meter`
 - Modifiers: `static` `get`
 - Returns: `Meter`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.10cd3e0e076174cf1247b11c0ac1b1ffbe417653/foundation/src/Authorization/AuthorizationInstrumentation.cs#L27)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/foundation/src/Authorization/AuthorizationInstrumentation.cs#L27)
 
 The meter.
 

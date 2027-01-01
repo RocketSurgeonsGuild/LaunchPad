@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Events.Producers](/LaunchPad/api/rocket.surgery.launchpad.events.producers.md)
-- Version: `2.0.1-beta.750`
+- Version: `2.0.1-beta.751`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.10cd3e0e076174cf1247b11c0ac1b1ffbe417653/eventing/src/Events.Producers/OutboxMessage.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Producers/OutboxMessage.cs)
 
 An event in an outbox: it is saved with the application's changes, and deleted once the event is sent.
 
@@ -35,14 +35,14 @@ It says nothing about where it is saved. An [IOutboxStore](/LaunchPad/api/rocket
 - [EventHost](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage/properties.md#eventhost) : `string` `get; init` -- The full name of the event host that lists the event.
 - [EventId](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage/properties.md#eventid) : `string` `get; init` -- The ID of the publish, which every receiver of the event gets. Two event hosts that list the same event have a message each, with the same ID.
 - [EventName](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage/properties.md#eventname) : `string` `get; init` -- The event's name on the wire.
-- [RefusedAt](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage/properties.md#refusedat) : `DateTime?` `get; init` -- When the broker refused the event itself, by the store's clock, or null. A refused event stays in the outbox and is only sent again when the application says so ( [IRefusedEvents](/LaunchPad/api/rocket.surgery.launchpad.events.producers/irefusedevents.md)). In UTC.
+- [RefusedAt](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage/properties.md#refusedat) : `DateTimeOffset?` `get; init` -- When the broker refused the event itself, by the store's clock, or null. A refused event stays in the outbox and is only sent again when the application says so ( [IRefusedEvents](/LaunchPad/api/rocket.surgery.launchpad.events.producers/irefusedevents.md)). In UTC.
 - [RefusedReason](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage/properties.md#refusedreason) : `string?` `get; init` -- Why the broker refused the event, or null.
-- [ReportedAt](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage/properties.md#reportedat) : `DateTime?` `get; init` -- When it was logged as an error that the event can't be sent, by the store's clock, or null. It is logged once. In UTC.
+- [ReportedAt](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage/properties.md#reportedat) : `DateTimeOffset?` `get; init` -- When it was logged as an error that the event can't be sent, by the store's clock, or null. It is logged once. In UTC.
 - [Sequence](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage/properties.md#sequence) : `long` `get; init` -- The message's place in its outbox, where the store gives it one. Events are sent in this order, which is not a promise: a transaction that commits late has a lower number than one that was sent already.
-- [Time](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage/properties.md#time) : `DateTime` `get; init` -- When the event was published, in UTC, by the clock of the instance that published it. It decides only when an event that can't be sent is reported ( [OutboxOptions.ReportAge](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxoptions/properties.md#reportage)).
+- [Time](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage/properties.md#time) : `DateTimeOffset` `get; init` -- When the event was published, in UTC, by the clock of the instance that published it. It decides only when an event that can't be sent is reported ( [OutboxOptions.ReportAge](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxoptions/properties.md#reportage)).
 - [TraceParent](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage/properties.md#traceparent) : `string?` `get; init` -- The W3C `traceparent` of the publish, or null when it was part of no trace.
 - [TraceState](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage/properties.md#tracestate) : `string?` `get; init` -- The W3C `tracestate` that goes with [OutboxMessage.TraceParent](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage/properties.md#traceparent), or null.
 
 ## Methods
 
-- [Create(PublishedEvent<TEvent>, string, string, JsonSerializerOptions)](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage/methods.md#create-publishedevent-tevent-string-string-jsonserializeroptions) : [OutboxMessage](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage.md) `static` -- Makes the message of a published event, with the event written as JSON. An `Events.IEventOutbox`1` calls it.
+- [Create(PublishedEvent<TEvent>, string, string, JsonSerializerOptions)](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage/methods.md#create-publishedevent-tevent-string-string-jsonserializeroptions) : [OutboxMessage](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxmessage.md) `static` -- Makes the message of a published event, with the event written as JSON. An [IEventOutbox](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ieventoutbox.md) calls it.

@@ -3,9 +3,41 @@
 - Package: [Rocket.Surgery.LaunchPad.Events.Producers](/LaunchPad/api/rocket.surgery.launchpad.events.producers.md)
 - Type: [OutboxRegistrationExtensions](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxregistrationextensions.md)
 - Kind: `Methods`
-- Members: `2`
+- Members: `3`
 
 Registers an outbox and what sends it. A package that keeps outboxes in a database calls it; an application calls that package.
+
+<a id="removeoutboxbackgroundservices"></a>
+<a id="removeoutboxbackgroundservices-iservicecollection"></a>
+
+## RemoveOutboxBackgroundServices(IServiceCollection)
+
+- Name: `RemoveOutboxBackgroundServices(IServiceCollection)`
+- Modifiers: `extension`
+- Returns: `IServiceCollection`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Producers/OutboxRegistrationExtensions.cs#L107-L112)
+
+Leaves the background services that send and measure the outboxes out of the application, also for an outbox that is added later: for a place to run that stops an application while it has nothing to do, such as Azure Functions. Something else has to call [IOutboxSender.SendAllAsync(CancellationToken)](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ioutboxsender/methods.md#sendallasync-cancellationtoken) there, or nothing is sent, and [IOutboxMonitor.MeasureAsync(TimeSpan, CancellationToken)](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ioutboxmonitor/methods.md#measureasync-timespan-cancellationtoken), or the outboxes have no metrics. The settings of an outbox are then checked when it is sent for the first time.
+
+```csharp
+public static class OutboxRegistrationExtensions
+{
+    public static IServiceCollection RemoveOutboxBackgroundServices(
+        this IServiceCollection services)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `services` (`IServiceCollection`)
+  The service collection.
+
+## Returns
+
+`IServiceCollection` -- The service collection.
 
 <a id="tryaddoutbox"></a>
 <a id="tryaddoutbox-iservicecollection-string-func-iserviceprovider-ioutboxstore"></a>
@@ -15,9 +47,9 @@ Registers an outbox and what sends it. A package that keeps outboxes in a databa
 - Name: `TryAddOutbox(IServiceCollection, string, Func<IServiceProvider, IOutboxStore>)`
 - Modifiers: `extension`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.10cd3e0e076174cf1247b11c0ac1b1ffbe417653/eventing/src/Events.Producers/OutboxRegistrationExtensions.cs#L28-L66)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Producers/OutboxRegistrationExtensions.cs#L29-L74)
 
-Adds an outbox, with an [IOutboxSender](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ioutboxsender.md), an [IRefusedEvents](/LaunchPad/api/rocket.surgery.launchpad.events.producers/irefusedevents.md) and a health check of its own, and the background services that send and measure every outbox of the application.
+Adds an outbox, with an [IOutboxSender](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ioutboxsender.md), an [IRefusedEvents](/LaunchPad/api/rocket.surgery.launchpad.events.producers/irefusedevents.md) and a health check of its own, and the background services that send and measure every outbox of the application, unless [OutboxRegistrationExtensions.RemoveOutboxBackgroundServices(IServiceCollection)](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxregistrationextensions/methods.md#removeoutboxbackgroundservices-iservicecollection) was called.
 
 ```csharp
 public static class OutboxRegistrationExtensions
@@ -53,7 +85,7 @@ public static class OutboxRegistrationExtensions
 - Name: `TryAddOutboxRoute(IServiceCollection, string, OutboxRoute, Func<IServiceProvider, IEventSender>)`
 - Modifiers: `extension`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.10cd3e0e076174cf1247b11c0ac1b1ffbe417653/eventing/src/Events.Producers/OutboxRegistrationExtensions.cs#L79-L86)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Producers/OutboxRegistrationExtensions.cs#L87-L94)
 
 Says what sends an event that is kept in an outbox.
 

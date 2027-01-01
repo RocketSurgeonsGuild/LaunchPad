@@ -5,7 +5,7 @@
 - Kind: `Methods`
 - Members: `7`
 
-One publish of an event, as every transport gets it.
+One publish or push of an event, as every event host gets it.
 
 <a id="clone"></a>
 

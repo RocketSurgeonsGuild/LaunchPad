@@ -2,10 +2,10 @@
 
 - Kind: `interface`
 - Package: [Rocket.Surgery.LaunchPad.Events.Producers](/LaunchPad/api/rocket.surgery.launchpad.events.producers.md)
-- Version: `2.0.1-beta.750`
+- Version: `2.0.1-beta.751`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.10cd3e0e076174cf1247b11c0ac1b1ffbe417653/eventing/src/Events.Producers/IOutboxStore.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Producers/IOutboxStore.cs)
 
 Where an outbox is kept, as the one that sends it sees it: the committed messages, and the lease that says which instance of the application sends them. A package for a database implements it, and registers it with [OutboxRegistrationExtensions.TryAddOutbox(IServiceCollection, string, Func<IServiceProvider, IOutboxStore>)](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxregistrationextensions/methods.md#tryaddoutbox-iservicecollection-string-func-iserviceprovider-ioutboxstore).
 
@@ -22,7 +22,7 @@ public interface IOutboxStore
 
 ## Remarks
 
-Putting messages in is not part of it, as each database has its own way to save them with the application's changes: that is an `Events.IEventOutbox`1`.
+Putting messages in is not part of it, as each database has its own way to save them with the application's changes: that is an [IEventOutbox](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ieventoutbox.md).
 
 Every time it compares or stores has to come from one clock, the database's: the clocks of two instances can disagree by more than the lease. It is called by one caller at a time, except for [IOutboxStore.ReadRefusedAsync(int, OutboxMessage?, CancellationToken)](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ioutboxstore/methods.md#readrefusedasync-int-outboxmessage-cancellationtoken) and [IOutboxStore.ResendRefusedAsync(string?, CancellationToken)](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ioutboxstore/methods.md#resendrefusedasync-string-cancellationtoken), which the application can call whenever it wants to, and [IOutboxStore.MeasureAsync(int, CancellationToken)](/LaunchPad/api/rocket.surgery.launchpad.events.producers/ioutboxstore/methods.md#measureasync-int-cancellationtoken).
 

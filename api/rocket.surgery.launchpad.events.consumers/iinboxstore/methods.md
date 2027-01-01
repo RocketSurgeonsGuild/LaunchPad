@@ -3,9 +3,9 @@
 - Package: [Rocket.Surgery.LaunchPad.Events.Consumers](/LaunchPad/api/rocket.surgery.launchpad.events.consumers.md)
 - Type: [IInboxStore](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/iinboxstore.md)
 - Kind: `Methods`
-- Members: `2`
+- Members: `3`
 
-Where an inbox is kept, as the one that cleans it sees it. A package for a database implements it, and registers it with [InboxRegistrationExtensions.TryAddInbox(IServiceCollection, string, Func<IServiceProvider, IInboxStore>)](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/inboxregistrationextensions/methods.md#tryaddinbox-iservicecollection-string-func-iserviceprovider-iinboxstore).
+Where an inbox is kept, as the one that cleans and counts it sees it. A package for a database implements it, and registers it with [InboxRegistrationExtensions.TryAddInbox(IServiceCollection, string, Func<IServiceProvider, IInboxStore>)](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/inboxregistrationextensions/methods.md#tryaddinbox-iservicecollection-string-func-iserviceprovider-iinboxstore).
 
 <a id="deleteasync"></a>
 <a id="deleteasync-timespan-int-cancellationtoken"></a>
@@ -43,6 +43,40 @@ public interface IInboxStore
 ## Returns
 
 `Task<int>` -- How many were deleted. Fewer than `count` means there are no others, or that another instance is deleting them.
+
+<a id="measureasync"></a>
+<a id="measureasync-int-cancellationtoken"></a>
+
+## MeasureAsync(int, CancellationToken)
+
+- Name: `MeasureAsync(int, CancellationToken)`
+- Modifiers: `abstract`
+- Returns: [Task<InboxContents>](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/inboxcontents.md)
+
+Counts the events, for the metrics of the inbox. It is called again and again by every instance, so it must not read more than it needs for its answer.
+
+```csharp
+public interface IInboxStore
+{
+    public abstract Task<InboxContents> MeasureAsync(
+        int most,
+        CancellationToken cancellationToken)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `most` (`int`)
+  Where to stop counting. An inbox that has more says this many.
+- `cancellationToken` (`CancellationToken`)
+  The cancellation token.
+
+## Returns
+
+[Task<InboxContents>](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/inboxcontents.md) -- What is in the inbox.
 
 <a id="verifyasync"></a>
 <a id="verifyasync-cancellationtoken"></a>

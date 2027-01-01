@@ -3,9 +3,41 @@
 - Package: [Rocket.Surgery.LaunchPad.Events.Consumers](/LaunchPad/api/rocket.surgery.launchpad.events.consumers.md)
 - Type: [InboxRegistrationExtensions](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/inboxregistrationextensions.md)
 - Kind: `Methods`
-- Members: `1`
+- Members: `2`
 
 Registers an inbox and what cleans it. A package that keeps inboxes in a database calls it; an application calls that package.
+
+<a id="removeinboxbackgroundservices"></a>
+<a id="removeinboxbackgroundservices-iservicecollection"></a>
+
+## RemoveInboxBackgroundServices(IServiceCollection)
+
+- Name: `RemoveInboxBackgroundServices(IServiceCollection)`
+- Modifiers: `extension`
+- Returns: `IServiceCollection`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Consumers/InboxRegistrationExtensions.cs#L57-L62)
+
+Leaves the background services that clean and measure the inboxes out of the application, also for an inbox that is added later: for a place to run that stops an application while it has nothing to do, such as Azure Functions. Something else has to call [IInboxCleaner.CleanAsync(CancellationToken)](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/iinboxcleaner/methods.md#cleanasync-cancellationtoken) there, or the inboxes grow, and [IInboxMonitor.MeasureAsync(TimeSpan, CancellationToken)](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/iinboxmonitor/methods.md#measureasync-timespan-cancellationtoken), or they have no metrics.
+
+```csharp
+public static class InboxRegistrationExtensions
+{
+    public static IServiceCollection RemoveInboxBackgroundServices(
+        this IServiceCollection services)
+    {
+        // ...
+    }
+}
+```
+
+## Parameters
+
+- `services` (`IServiceCollection`)
+  The service collection.
+
+## Returns
+
+`IServiceCollection` -- The service collection.
 
 <a id="tryaddinbox"></a>
 <a id="tryaddinbox-iservicecollection-string-func-iserviceprovider-iinboxstore"></a>
@@ -15,9 +47,9 @@ Registers an inbox and what cleans it. A package that keeps inboxes in a databas
 - Name: `TryAddInbox(IServiceCollection, string, Func<IServiceProvider, IInboxStore>)`
 - Modifiers: `extension`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.10cd3e0e076174cf1247b11c0ac1b1ffbe417653/eventing/src/Events.Consumers/InboxRegistrationExtensions.cs#L26-L38)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Consumers/InboxRegistrationExtensions.cs#L27-L45)
 
-Adds an inbox, with an `Events.IInboxCleaner` of its own and the background service that cleans every inbox of the application.
+Adds an inbox, with an [IInboxCleaner](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/iinboxcleaner.md) of its own and the background services that clean and measure every inbox of the application, unless [InboxRegistrationExtensions.RemoveInboxBackgroundServices(IServiceCollection)](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/inboxregistrationextensions/methods.md#removeinboxbackgroundservices-iservicecollection) was called.
 
 ```csharp
 public static class InboxRegistrationExtensions
