@@ -1,0 +1,14 @@
+# Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework
+
+- Package: `Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework`
+- Version: `2.0.1-pr.1597`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.pull-3848-merge.Sha.9ef8805f3337694dd119f98ea81f1e8623f93558/eventing/src/Events.Consumers.EntityFramework)
+- NuGet: [Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework)
+
+## Namespaces
+
+### Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework
+
+- [InboxModelBuilderExtensions](/LaunchPad/pr-preview/pr-3848/api/rocket.surgery.launchpad.events.consumers.entityframework/inboxmodelbuilderextensions.md) -- `class` `static` -- Adds the inbox to a model.
+- [InboxServiceCollectionExtensions](/LaunchPad/pr-preview/pr-3848/api/rocket.surgery.launchpad.events.consumers.entityframework/inboxservicecollectionextensions.md) -- `class` `static` -- Registers the inbox of event hosts.

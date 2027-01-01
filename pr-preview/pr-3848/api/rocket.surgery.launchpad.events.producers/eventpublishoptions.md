@@ -1,0 +1,29 @@
+# EventPublishOptions
+
+- Kind: `class`
+- Package: [Rocket.Surgery.LaunchPad.Events.Producers](/LaunchPad/pr-preview/pr-3848/api/rocket.surgery.launchpad.events.producers.md)
+- Version: `2.0.1-pr.1597`
+- Namespace: `Rocket.Surgery.LaunchPad.Events`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3848-merge.Sha.9ef8805f3337694dd119f98ea81f1e8623f93558/eventing/src/Events.Producers/EventPublishOptions.cs)
+
+How one event is published. There are no settings yet: the parameter is there so that a later version can add some, such as a session or a delay, without changing [IEventPublisher](/LaunchPad/pr-preview/pr-3848/api/rocket.surgery.launchpad.events.producers/ieventpublisher.md), which applications implement and mock.
+
+## Definition
+
+```csharp
+namespace Rocket.Surgery.LaunchPad.Events;
+
+public sealed class EventPublishOptions
+{
+    // ...
+}
+```
+
+## Remarks
+
+Every outbox gets the object the application passed, as `PublishedEvent`1.Options`. One object can be used for many events.
+
+## Constructors
+
+- [EventPublishOptions](/LaunchPad/pr-preview/pr-3848/api/rocket.surgery.launchpad.events.producers/eventpublishoptions/constructors.md#constructor)
