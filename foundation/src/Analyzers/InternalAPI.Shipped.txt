@@ -3532,10 +3532,10 @@ static Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.operator !=(Rocket.
 static Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.operator ==(Rocket.Surgery.LaunchPad.Generation.EquatableArray<T> left, Rocket.Surgery.LaunchPad.Generation.EquatableArray<T> right) -> bool
 static Rocket.Surgery.LaunchPad.Generation.Features.Has(this Microsoft.CodeAnalysis.Compilation! compilation, Rocket.Surgery.LaunchPad.Generation.Feature feature) -> bool
 static Rocket.Surgery.LaunchPad.Generation.Features.Has(this Microsoft.CodeAnalysis.SyntaxNode! node, Rocket.Surgery.LaunchPad.Generation.Feature feature) -> bool
-static Rocket.Surgery.LaunchPad.Generation.Features.Off(this Microsoft.CodeAnalysis.Compilation! compilation) -> Rocket.Surgery.LaunchPad.Generation.Feature
-static Rocket.Surgery.LaunchPad.Generation.Features.Off(this Microsoft.CodeAnalysis.SyntaxTree? tree) -> Rocket.Surgery.LaunchPad.Generation.Feature
 static Rocket.Surgery.LaunchPad.Generation.Features.PropertyOf(Rocket.Surgery.LaunchPad.Generation.Feature feature) -> string!
 static Rocket.Surgery.LaunchPad.Generation.Features.SymbolOf(Rocket.Surgery.LaunchPad.Generation.Feature feature) -> string!
+static Rocket.Surgery.LaunchPad.Generation.Features.TurnedOff(this Microsoft.CodeAnalysis.Compilation! compilation) -> Rocket.Surgery.LaunchPad.Generation.Feature
+static Rocket.Surgery.LaunchPad.Generation.Features.WithoutSymbolOf(Rocket.Surgery.LaunchPad.Generation.Feature feature) -> string!
 static Rocket.Surgery.LaunchPad.Generation.HelpLinks.Of(string! id) -> string!
 static Rocket.Surgery.LaunchPad.Generation.HintNames.Of(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.SyntaxNode? declaration, string! content) -> string!
 static Rocket.Surgery.LaunchPad.Generation.HintNames.Of(string! fullyQualifiedName, string! content, int part = 1, string! about = "") -> string!

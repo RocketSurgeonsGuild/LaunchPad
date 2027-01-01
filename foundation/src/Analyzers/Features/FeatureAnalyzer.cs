@@ -29,7 +29,7 @@ public sealed class FeatureAnalyzer : DiagnosticAnalyzer
 
     private static void Start(CompilationStartAnalysisContext context)
     {
-        var off = context.Compilation.Off();
+        var off = context.Compilation.TurnedOff();
         if (off == Feature.None) return;
         context.RegisterSymbolAction(symbol => ReportUse(symbol, off), SymbolKind.NamedType);
 

@@ -1,3 +1,4 @@
+using Microsoft.Build.Utilities.ProjectCreation;
 using Sdk.Tests.Scaffolding;
 
 namespace Sdk.Tests;
@@ -60,6 +61,34 @@ public class SdkFeatureTests(string targetFramework)
         var symbols = await DotnetCli.Run("msbuild app -nologo -restore -nodeReuse:false -t:ResolveAssemblyReferences -getProperty:DefineConstants", tree.Directory, cancellationToken: Cancellation);
 
         await symbols.Contains("LAUNCHPAD_NO_ASPNETCOREMVC", StringComparison.Ordinal).Should().BeEqualTo(isOff);
+    }
+
+    /// <summary>
+    ///     The generators of a feature for another library are on where that library is among the references, whoever brought it: here another project,
+    ///     the ASP.NET Core application itself, and the package the SDK adds to it.
+    /// </summary>
+    [Test]
+    public async Task Should_Turn_Generators_On_Where_Their_Library_Is_Referenced()
+    {
+        var packed = await PackedSdk.Pack();
+        using var tree = new SdkTree(packed, targetFramework);
+        tree.AddProject("library", HostModel.None, HostModelShape.Project(HostModel.None, targetFramework).ItemPackageReference("HotChocolate.AspNetCore", Repository.PackageVersion("HotChocolate.AspNetCore", targetFramework)))
+            .AddProject("worker", HostModel.GenericHost, Worker())
+            .AddProject("graphql", HostModel.GenericHost, Worker().ItemProjectReference("../library/library.csproj"))
+            .AddProject("web", HostModel.AspNetCore);
+
+        await ( await Without("worker") ).Should().BeEquivalentTo(["ASPNETCORE", "ASPNETCOREMVC", "GRPC", "HOTCHOCOLATE", "OPENAPI", "AUTHORIZATION", "IDEMPOTENCY"]);
+        await ( await Without("graphql") ).Should().NotContain("HOTCHOCOLATE").And.Contain("GRPC");
+        await ( await Without("web") ).Should().BeEquivalentTo(["GRPC", "HOTCHOCOLATE", "AUTHORIZATION", "IDEMPOTENCY"]);
+
+        ProjectCreator Worker() => HostModelShape.Project(HostModel.GenericHost, targetFramework).ItemPackageReference("Rocket.Surgery.LaunchPad.Foundation", packed.Version);
+
+        async Task<string[]> Without(string project)
+        {
+            const string prefix = "LAUNCHPAD_WITHOUT_";
+            var symbols = await DotnetCli.Run($"msbuild {project} -nologo -restore -nodeReuse:false -t:ResolveAssemblyReferences -getProperty:DefineConstants", tree.Directory, cancellationToken: Cancellation);
+            return [.. symbols.Trim().Split(';').Where(static z => z.StartsWith(prefix, StringComparison.Ordinal)).Select(static z => z[prefix.Length..])];
+        }
     }
 
     private async Task<SdkTree> Tree()

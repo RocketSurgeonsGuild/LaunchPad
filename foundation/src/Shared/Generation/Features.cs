@@ -23,37 +23,48 @@ internal enum Feature
     Primitives = 1 << 12,
 }
 
-/// <summary>Which features a project turned off.</summary>
+/// <summary>Which features a project has: those it didn't turn off and, where a feature is for another library, references that library for.</summary>
 /// <remarks>
 ///     The build says so with a preprocessor symbol for each (<c>LAUNCHPAD_NO_VALIDATION</c>) and not with a property the compiler can see: a generator
 ///     gets the properties only after it read the types of the project, and a syntax tree has the symbols it was parsed with. So a generator of a
-///     feature that is off reads nothing.
+///     feature that is off reads nothing. A feature whose library the project doesn't reference has another symbol (<c>LAUNCHPAD_WITHOUT_GRPC</c>),
+///     as that is no mistake of a project that uses it: what it declares is reported as it is without the library.
 /// </remarks>
 internal static class Features
 {
-    private const string Prefix = "LAUNCHPAD_NO_";
+    private const string OffPrefix = "LAUNCHPAD_NO_";
+    private const string WithoutPrefix = "LAUNCHPAD_WITHOUT_";
 
-    private static readonly ConditionalWeakTable<ParseOptions, StrongBox<Feature>> OffIn = new();
+    private static readonly ConditionalWeakTable<ParseOptions, StrongBox<(Feature TurnedOff, Feature Without)>> ReadOf = new();
 
     /// <summary>The symbol that turns a feature off.</summary>
-    public static string SymbolOf(Feature feature) => Prefix + feature.ToString().ToUpperInvariant();
+    public static string SymbolOf(Feature feature) => OffPrefix + feature.ToString().ToUpperInvariant();
+
+    /// <summary>The symbol of a feature whose library the project doesn't reference.</summary>
+    public static string WithoutSymbolOf(Feature feature) => WithoutPrefix + feature.ToString().ToUpperInvariant();
 
     /// <summary>The MSBuild property that does.</summary>
     public static string PropertyOf(Feature feature) => "LaunchPadEnable" + feature;
 
-    /// <summary>The features that are off in the project of a syntax tree.</summary>
-    public static Feature Off(this SyntaxTree? tree) => tree is { } ? OffIn.GetValue(tree.Options, static z => new(Read(z))).Value : Feature.None;
-
-    /// <summary>The features that are off in a project.</summary>
-    public static Feature Off(this Compilation compilation) => compilation.SyntaxTrees.FirstOrDefault().Off();
+    /// <summary>The features a project turned off itself. What it uses of one is an error.</summary>
+    public static Feature TurnedOff(this Compilation compilation) => Of(compilation.SyntaxTrees.FirstOrDefault()).TurnedOff;
 
     /// <summary>Whether the project of a declaration has a feature, for the predicate of a generator: ask it last, as it is asked about every node.</summary>
-    public static bool Has(this SyntaxNode node, Feature feature) => ( node.SyntaxTree.Off() & feature ) == 0;
+    public static bool Has(this SyntaxNode node, Feature feature) => Has(node.SyntaxTree, feature);
 
     /// <summary>Whether a project has a feature.</summary>
-    public static bool Has(this Compilation compilation, Feature feature) => ( compilation.Off() & feature ) == 0;
+    public static bool Has(this Compilation compilation, Feature feature) => Has(compilation.SyntaxTrees.FirstOrDefault(), feature);
 
-    private static Feature Read(ParseOptions options) =>
-        options.PreprocessorSymbolNames.Where(static z => z.StartsWith(Prefix, StringComparison.Ordinal))
-               .Aggregate(Feature.None, static (off, symbol) => Enum.TryParse<Feature>(symbol[Prefix.Length..], true, out var feature) ? off | feature : off);
+    private static bool Has(SyntaxTree? tree, Feature feature)
+    {
+        var (turnedOff, without) = Of(tree);
+        return ( ( turnedOff | without ) & feature ) == 0;
+    }
+
+    private static (Feature TurnedOff, Feature Without) Of(SyntaxTree? tree) =>
+        tree is { } ? ReadOf.GetValue(tree.Options, static z => new((Read(z, OffPrefix), Read(z, WithoutPrefix)))).Value : default;
+
+    private static Feature Read(ParseOptions options, string prefix) =>
+        options.PreprocessorSymbolNames.Where(z => z.StartsWith(prefix, StringComparison.Ordinal))
+               .Aggregate(Feature.None, (features, symbol) => Enum.TryParse<Feature>(symbol[prefix.Length..], true, out var feature) ? features | feature : features);
 }

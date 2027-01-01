@@ -97,8 +97,27 @@ public class FeatureTests
         string Written(Feature off)
         {
             var (driver, _) = Generate(Project([test.Source, .. test.Others], off), test.Generator);
-            return string.Join("\n", driver.GetRunResult().Results.Where(z => z.Generator.GetGeneratorType() == test.Generator).SelectMany(z => z.GeneratedSources).Select(z => z.SourceText.ToString()));
+            return FeatureTests.Written(driver, test.Generator);
         }
+    }
+
+    // The build says so where the project doesn't reference what the feature is for. That is no mistake, so nothing is reported for it.
+    [Test]
+    [Arguments(typeof(MinimalApiGenerator), Feature.AspNetCore)]
+    [Arguments(typeof(ControllerGenerator), Feature.AspNetCoreMvc)]
+    [Arguments(typeof(GrpcServiceGenerator), Feature.Grpc)]
+    [Arguments(typeof(GraphQLMutationGenerator), Feature.HotChocolate)]
+    [Arguments(typeof(GraphqlOptionalPropertyTrackingGenerator), Feature.HotChocolate)]
+    [Arguments(typeof(AuthorizationRefusalGenerator), Feature.Authorization)]
+    [Arguments(typeof(IdempotentRequestGenerator), Feature.Idempotency)]
+    internal async Task Should_Write_And_Report_Nothing_Where_The_Library_Of_A_Feature_Is_Not_Referenced(Type generator, Feature feature)
+    {
+        var test = GeneratorCachingTests.Table.Single(z => z.Generator == generator);
+        var project = Project([test.Source, .. test.Others], Feature.None, without: feature);
+
+        var (driver, _) = Generate(project, generator);
+        await Written(driver, generator).Should().NotContain(test.Shows);
+        await ( await Analyze(project) ).Should().BeEmpty();
     }
 
     // The joints' templates call these wherever they are written, whether or not the generator found anything.
@@ -209,12 +228,25 @@ public class FeatureTests
             await targets.Should().Contain($";{Features.SymbolOf(feature)}</DefineConstants>");
         }
 
+        // And those that follow a reference. The others need nothing but LaunchPad.
+        foreach (var feature in new[] { Feature.AspNetCore, Feature.AspNetCoreMvc, Feature.Grpc, Feature.HotChocolate, Feature.OpenApi, Feature.Authorization, Feature.Idempotency })
+        {
+            await targets.Should().Contain($"Feature=\"{feature.ToString().ToUpperInvariant()}\"");
+            await Features.WithoutSymbolOf(feature).Should().BeEqualTo($"LAUNCHPAD_WITHOUT_{feature.ToString().ToUpperInvariant()}");
+        }
+
+        await targets.Should().Contain("->'LAUNCHPAD_WITHOUT_%(Identity)')");
+
         static string Targets(string file) => File.ReadAllText(Path.Combine(Repository.Root, "foundation", "src", file));
     }
 
-    private static CSharpCompilation Project(string[] sources, Feature off, OutputKind kind = OutputKind.DynamicallyLinkedLibrary, string name = "Sample")
+    private static string Written(GeneratorDriver driver, Type generator) =>
+        string.Join("\n", driver.GetRunResult().Results.Where(z => z.Generator.GetGeneratorType() == generator).SelectMany(static z => z.GeneratedSources).Select(static z => z.SourceText.ToString()));
+
+    private static CSharpCompilation Project(string[] sources, Feature off, OutputKind kind = OutputKind.DynamicallyLinkedLibrary, string name = "Sample", Feature without = Feature.None)
     {
-        var symbols = Enum.GetValues<Feature>().Where(z => z != Feature.None && off.HasFlag(z)).Select(Features.SymbolOf);
+        var symbols = Enum.GetValues<Feature>().Where(z => z != Feature.None && off.HasFlag(z)).Select(Features.SymbolOf)
+                          .Concat(Enum.GetValues<Feature>().Where(z => z != Feature.None && without.HasFlag(z)).Select(Features.WithoutSymbolOf));
         var options = new CSharpParseOptions(LanguageVersion.Preview, preprocessorSymbols: ["NET7_0_OR_GREATER", .. symbols]);
         return CSharpCompilation.Create(name, sources.Select((z, i) => CSharpSyntaxTree.ParseText(z, options, $"Source{i}.cs")), GeneratorCachingTests.References, new(kind, nullableContextOptions: NullableContextOptions.Enable));
     }

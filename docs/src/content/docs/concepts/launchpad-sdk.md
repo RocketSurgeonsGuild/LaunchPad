@@ -120,7 +120,7 @@ on. [JSON and native AOT](../../guides/json-and-native-aot/#package-compatibilit
 
 ## Turning features off
 
-Every feature is on. A project turns one off by setting its property to `false`, in its own file or in a `Directory.Build.props`:
+Every feature is on where a project can use it. A project turns one off by setting its property to `false`, in its own file or in a `Directory.Build.props`:
 
 ```xml
 <PropertyGroup>
@@ -148,6 +148,12 @@ That leaves out the packages the SDK adds for it, and the code LaunchPad generat
 
 They work without the SDK too, in every project that references `Rocket.Surgery.LaunchPad.Foundation`, or `Rocket.Surgery.LaunchPad.Primitives` for the last one.
 [Integration packages](../integration-packages/#the-packages-the-sdk-chooses) lists those that are about packages only.
+
+You don't turn these on or off for the libraries you use. The features for ASP.NET Core, MVC, gRPC, HotChocolate, OpenAPI, access rules and idempotency
+keys (which need Keryx) generate code only where the project references that library, in its own file, through the SDK, or through another package or
+project. Add a project that uses HotChocolate to your application, and its GraphQL generators are on. Setting a property to `false` still turns the
+feature off there, and setting it to `true` changes nothing where the library is missing. The packages the SDK adds still follow the project's own
+package references only.
 
 Using a feature that is off is an error ([LPAD7001](../../diagnostics/features/#lpad7001), or [LPAD2027](../../diagnostics/domain-primitives/#lpad2027) for domain
 primitives), as what you declare for it would do nothing. In an application that counts for its libraries too: one whose requests have rules
