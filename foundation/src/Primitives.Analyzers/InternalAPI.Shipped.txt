@@ -82,6 +82,8 @@ override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.ValueTypeInfo.GetHa
 override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.ValueTypeInfo.ToString() -> string!
 Rocket.Surgery.LaunchPad.Generation.AssemblyTypes
 Rocket.Surgery.LaunchPad.Generation.ContainingTypes
+Rocket.Surgery.LaunchPad.Generation.DeclarationCache
+Rocket.Surgery.LaunchPad.Generation.Declarations
 Rocket.Surgery.LaunchPad.Generation.DiagnosticInfo
 Rocket.Surgery.LaunchPad.Generation.DiagnosticInfo.<Clone>$() -> Rocket.Surgery.LaunchPad.Generation.DiagnosticInfo!
 Rocket.Surgery.LaunchPad.Generation.DiagnosticInfo.Arguments.get -> Rocket.Surgery.LaunchPad.Generation.EquatableArray<string!>
@@ -120,6 +122,13 @@ Rocket.Surgery.LaunchPad.Generation.LocationInfo.LocationInfo(string! FilePath, 
 Rocket.Surgery.LaunchPad.Generation.LocationInfo.TextSpan.get -> Microsoft.CodeAnalysis.Text.TextSpan
 Rocket.Surgery.LaunchPad.Generation.LocationInfo.TextSpan.init -> void
 Rocket.Surgery.LaunchPad.Generation.LocationInfo.ToLocation() -> Microsoft.CodeAnalysis.Location!
+Rocket.Surgery.LaunchPad.Generation.ReadDeclarations<T>
+Rocket.Surgery.LaunchPad.Generation.ReadDeclarations<T>.Keep(Microsoft.CodeAnalysis.SyntaxNode! node, Rocket.Surgery.LaunchPad.Generation.Declarations! declarations, T value) -> void
+Rocket.Surgery.LaunchPad.Generation.ReadDeclarations<T>.ReadDeclarations() -> void
+Rocket.Surgery.LaunchPad.Generation.ReadDeclarations<T>.TryGet(Microsoft.CodeAnalysis.SyntaxNode! node, Rocket.Surgery.LaunchPad.Generation.Declarations! declarations, out T value) -> bool
+Rocket.Surgery.LaunchPad.Generation.ReadOfProject<T>
+Rocket.Surgery.LaunchPad.Generation.ReadOfProject<T>.Of(Microsoft.CodeAnalysis.Compilation! compilation, System.Func<T>! read) -> T
+Rocket.Surgery.LaunchPad.Generation.ReadOfProject<T>.ReadOfProject() -> void
 Rocket.Surgery.LaunchPad.Generation.SourceWriter
 Rocket.Surgery.LaunchPad.Generation.SourceWriter.Close(string! suffix = "") -> Rocket.Surgery.LaunchPad.Generation.SourceWriter!
 Rocket.Surgery.LaunchPad.Generation.SourceWriter.Indent() -> Rocket.Surgery.LaunchPad.Generation.SourceWriter!
@@ -130,6 +139,7 @@ Rocket.Surgery.LaunchPad.Generation.SourceWriter.Open(string? header = null) -> 
 Rocket.Surgery.LaunchPad.Generation.SourceWriter.Outdent() -> Rocket.Surgery.LaunchPad.Generation.SourceWriter!
 Rocket.Surgery.LaunchPad.Generation.SourceWriter.Raw(string! text) -> Rocket.Surgery.LaunchPad.Generation.SourceWriter!
 Rocket.Surgery.LaunchPad.Generation.SourceWriter.SourceWriter(string? endOfLine = null) -> void
+Rocket.Surgery.LaunchPad.Generation.WrittenAttributes
 Rocket.Surgery.LaunchPad.Patterns.AlternationNode
 Rocket.Surgery.LaunchPad.Patterns.AlternationNode.AlternationNode(System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Patterns.PatternNode!>! branches) -> void
 Rocket.Surgery.LaunchPad.Patterns.CharacterItem
@@ -619,6 +629,8 @@ static Rocket.Surgery.LaunchPad.Generation.ContainingTypes.IsPartial(Microsoft.C
 static Rocket.Surgery.LaunchPad.Generation.ContainingTypes.NotPartial(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.INamedTypeSymbol!>!
 static Rocket.Surgery.LaunchPad.Generation.ContainingTypes.SelfAndAround(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.INamedTypeSymbol!>!
 static Rocket.Surgery.LaunchPad.Generation.ContainingTypes.SelfReference(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> string!
+static Rocket.Surgery.LaunchPad.Generation.DeclarationCache.CreateDeclarationProvider<T>(this Microsoft.CodeAnalysis.SyntaxValueProvider syntax, System.Func<Microsoft.CodeAnalysis.SyntaxNode!, System.Threading.CancellationToken, bool>! predicate, System.Func<Microsoft.CodeAnalysis.GeneratorSyntaxContext, System.Threading.CancellationToken, T>! transform, System.Func<T, bool>? isKept = null) -> Microsoft.CodeAnalysis.IncrementalValuesProvider<T>
+static Rocket.Surgery.LaunchPad.Generation.Declarations.Of(Microsoft.CodeAnalysis.Compilation! compilation) -> Rocket.Surgery.LaunchPad.Generation.Declarations!
 static Rocket.Surgery.LaunchPad.Generation.DiagnosticInfo.Create(Microsoft.CodeAnalysis.DiagnosticDescriptor! descriptor, Microsoft.CodeAnalysis.Location? location, params string![]! arguments) -> Rocket.Surgery.LaunchPad.Generation.DiagnosticInfo!
 static Rocket.Surgery.LaunchPad.Generation.DiagnosticInfo.Create(Microsoft.CodeAnalysis.DiagnosticDescriptor! descriptor, Rocket.Surgery.LaunchPad.Generation.LocationInfo? location, params string![]! arguments) -> Rocket.Surgery.LaunchPad.Generation.DiagnosticInfo!
 static Rocket.Surgery.LaunchPad.Generation.DiagnosticInfo.operator !=(Rocket.Surgery.LaunchPad.Generation.DiagnosticInfo? left, Rocket.Surgery.LaunchPad.Generation.DiagnosticInfo? right) -> bool
@@ -645,6 +657,9 @@ static Rocket.Surgery.LaunchPad.Generation.LocationInfo.None.get -> Rocket.Surge
 static Rocket.Surgery.LaunchPad.Generation.LocationInfo.operator !=(Rocket.Surgery.LaunchPad.Generation.LocationInfo? left, Rocket.Surgery.LaunchPad.Generation.LocationInfo? right) -> bool
 static Rocket.Surgery.LaunchPad.Generation.LocationInfo.operator ==(Rocket.Surgery.LaunchPad.Generation.LocationInfo? left, Rocket.Surgery.LaunchPad.Generation.LocationInfo? right) -> bool
 static Rocket.Surgery.LaunchPad.Generation.LocationInfo.OrNone(Microsoft.CodeAnalysis.Location? location) -> Rocket.Surgery.LaunchPad.Generation.LocationInfo!
+static Rocket.Surgery.LaunchPad.Generation.WrittenAttributes.MayHave(this Microsoft.CodeAnalysis.ISymbol! symbol, string! name) -> bool
+static Rocket.Surgery.LaunchPad.Generation.WrittenAttributes.MayHave(this Microsoft.CodeAnalysis.ISymbol! symbol, string! name, string! other) -> bool
+static Rocket.Surgery.LaunchPad.Generation.WrittenAttributes.MayHave(this Microsoft.CodeAnalysis.ISymbol! symbol, System.Func<string!, bool>! isName) -> bool
 static Rocket.Surgery.LaunchPad.Patterns.CharacterItem.OfCategory(string! name, bool isNegated) -> Rocket.Surgery.LaunchPad.Patterns.CharacterItem!
 static Rocket.Surgery.LaunchPad.Patterns.CharacterItem.OfShorthand(char letter) -> Rocket.Surgery.LaunchPad.Patterns.CharacterItem!
 static Rocket.Surgery.LaunchPad.Patterns.CharacterItem.Range(int low, int high, string! published, string! checked, bool isHyphen = false) -> Rocket.Surgery.LaunchPad.Patterns.CharacterItem!
@@ -736,6 +751,7 @@ static Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveReader.IsRul
 static Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveReader.IsSmartEnum(Microsoft.CodeAnalysis.ITypeSymbol! type, Microsoft.CodeAnalysis.Compilation! compilation) -> bool
 static Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveReader.KindOf(Microsoft.CodeAnalysis.INamedTypeSymbol! attribute) -> string!
 static Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveReader.Literal(string! value) -> string!
+static Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveReader.MayBePrimitive(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> bool
 static Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveReader.PrimitiveValueOf(Microsoft.CodeAnalysis.ITypeSymbol! type, Microsoft.CodeAnalysis.Compilation! compilation) -> Microsoft.CodeAnalysis.ITypeSymbol?
 static Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveReader.Read(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax! declaration, Microsoft.CodeAnalysis.AttributeData! primitive, Microsoft.CodeAnalysis.Compilation! compilation, System.Threading.CancellationToken cancellationToken) -> (Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveModel? Model, Rocket.Surgery.LaunchPad.Generation.EquatableArray<Rocket.Surgery.LaunchPad.Generation.DiagnosticInfo!> Diagnostics)
 static Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveSettings.operator !=(Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveSettings? left, Rocket.Surgery.LaunchPad.Primitives.Analyzers.Model.PrimitiveSettings? right) -> bool
