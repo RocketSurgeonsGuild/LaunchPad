@@ -14,7 +14,7 @@ Validates one member of a `T` at a time: what a form does when a field changes. 
 
 - Name: `FindNested(T, ValidatedFields)`
 - Modifiers: `virtual`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.920067257ee03ea23d62e7319e0ebbb3a8538da1/foundation/src/Foundation/Validation/IValidateMembers.cs#L39)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.10cd3e0e076174cf1247b11c0ac1b1ffbe417653/foundation/src/Foundation/Validation/IValidateMembers.cs#L39)
 
 Adds the objects in a value that are validated with it, so that a form can tell which input a failure is about. A validator that validates none adds nothing.
 

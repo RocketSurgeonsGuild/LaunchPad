@@ -15,7 +15,7 @@ Registers an inbox and what cleans it. A package that keeps inboxes in a databas
 - Name: `TryAddInbox(IServiceCollection, string, Func<IServiceProvider, IInboxStore>)`
 - Modifiers: `extension`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.920067257ee03ea23d62e7319e0ebbb3a8538da1/eventing/src/Events.Consumers/InboxRegistrationExtensions.cs#L26-L38)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.10cd3e0e076174cf1247b11c0ac1b1ffbe417653/eventing/src/Events.Consumers/InboxRegistrationExtensions.cs#L26-L38)
 
 Adds an inbox, with an `Events.IInboxCleaner` of its own and the background service that cleans every inbox of the application.
 

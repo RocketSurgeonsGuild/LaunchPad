@@ -14,7 +14,7 @@ Guards the endpoint of an event host with the access rules on its class. The cod
 
 - Name: `RequireAccess(IEndpointConventionBuilder, Type)`
 - Modifiers: `static`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.920067257ee03ea23d62e7319e0ebbb3a8538da1/foundation/src/Authorization.AspNetCore/EventHostAccess.cs#L26-L48)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.10cd3e0e076174cf1247b11c0ac1b1ffbe417653/foundation/src/Authorization.AspNetCore/EventHostAccess.cs#L26-L48)
 
 Lets a client connect only when it meets the access rules of the event host, beside whatever else guards the endpoint. It does nothing for a host without a rule.
 
