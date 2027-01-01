@@ -143,6 +143,8 @@ public class FeatureTests
     [Arguments("AspNetCoreMvc", "[Operation<GetRocket>] public static partial class RocketsEndpoints;", null)]
     [Arguments("Grpc", "[Operation<GetRocket>] public partial class RocketsService;", "RocketsService uses gRPC")]
     [Arguments("HotChocolate", "[Operation<GetRocket>] public partial class RocketMutations;", "RocketMutations uses HotChocolate")]
+    [Arguments("HotChocolate", "[Operation<GetRocket>] public partial class RocketQueries;", "RocketQueries uses HotChocolate")]
+    [Arguments("AspNetCore, AspNetCoreMvc, Grpc, HotChocolate", "[Operation<GetRocket>] public partial class Rockets;", null)]
     [Arguments("HotChocolate", "public partial record PatchRocket : IPropertyTracking<Rocket>; public partial record GraphRocket : IOptionalTracking<PatchRocket>;", "GraphRocket uses HotChocolate")]
     [Arguments("Validation", "[Validate] public partial record Pad([property: NotEmpty] string Site);", "Pad uses validation")]
     [Arguments("Validation", "public static partial class Rules { private static void Validate(IValidationBuilder<Rocket> v) => v.Ensure(x => x.Id).NotEmpty(); }", "Rules uses validation")]
@@ -173,6 +175,37 @@ public class FeatureTests
         }
 
         await ( await Analyze(Project([Usings + source], Feature.None)) ).Should().BeEmpty();
+    }
+
+    // The compiler reports these, as it says what an attribute can be on.
+    [Test]
+    [Arguments(typeof(InheritFromGenerator), "[InheritFrom(typeof(Rocket))] public partial interface IEditRocket;")]
+    [Arguments(typeof(InheritFromGenerator), "[InheritFrom<Rocket>] public partial interface IEditRocket;")]
+    [Arguments(typeof(MutableGenerator), "[Mutable(typeof(Rocket))] public partial struct RocketViewModel;")]
+    [Arguments(typeof(MutableGenerator), "[Mutable<Rocket>] public partial struct RocketViewModel;")]
+    [Arguments(typeof(EventGenerator), "[Event] public enum Launched { Now }")]
+    [Arguments(typeof(ServerSentEventsGenerator), "[EventHost(EventTransport.ServerSentEvents)] public partial struct LaunchEvents;")]
+    [Arguments(typeof(JsonEnumConverterGenerator), "public enum Stage { First } [System.Text.Json.Serialization.JsonSerializable(typeof(Stage))] public partial struct SampleJsonContext;")]
+    public async Task Should_Write_Nothing_For_An_Attribute_On_Another_Kind_Of_Type(Type generator, string source)
+    {
+        var (driver, compilation) = Generate(Project([Usings + source], Feature.None), generator);
+
+        await Written(driver, generator).Should().BeEmpty();
+        await compilation.GetDiagnostics(Cancellation).Select(static z => z.Id).Should().Contain("CS0592");
+    }
+
+    [Test]
+    public async Task Should_Report_No_Rules_Where_Validation_Is_Off()
+    {
+        const string source = Usings + "[Validate] public partial record Crew([property: NotEmpty] string Name); [Validate] public partial record Pad([property: NotEmpty] string Site, Crew Crew); public record Tower([property: NotEmpty] string Name);";
+
+        await ( await Rules(Feature.None) ).Should().BeEquivalentTo(["LPAD3001", "LPAD3002"]);
+        await ( await Rules(Feature.Validation) ).Should().BeEmpty();
+
+        static async Task<string[]> Rules(Feature off) =>
+        [
+            .. ( await Generate(Project([source], off)).Compilation.WithAnalyzers([new NestedValidationAnalyzer(), new ValidateAnalyzer()]).GetAnalyzerDiagnosticsAsync(Cancellation) ).Select(static z => z.Id),
+        ];
     }
 
     [Test]
