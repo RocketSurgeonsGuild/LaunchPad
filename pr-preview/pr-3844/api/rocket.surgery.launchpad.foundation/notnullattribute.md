@@ -1,0 +1,27 @@
+# NotNullAttribute
+
+- Kind: `class`
+- Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.foundation.md)
+- Version: `2.0.1-pr.1587`
+- Namespace: `Rocket.Surgery.LaunchPad.Validation.Rules`
+- Target framework: `net11.0`
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.pull-3844-merge.Sha.45f41ca22bfff6c9e0ba48e6f102f93ef49436c0/foundation/src/Foundation/Validation/Rules/NotNullAttribute.cs)
+- Inherits: [RuleAttribute](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.foundation/ruleattribute.md)
+
+The member must not be `null`.
+
+## Definition
+
+```csharp
+namespace Rocket.Surgery.LaunchPad.Validation.Rules;
+
+public sealed class NotNullAttribute
+    : Rocket.Surgery.LaunchPad.Validation.Rules.RuleAttribute
+{
+    // ...
+}
+```
+
+## Constructors
+
+- [NotNullAttribute](/LaunchPad/pr-preview/pr-3844/api/rocket.surgery.launchpad.foundation/notnullattribute/constructors.md#constructor)
