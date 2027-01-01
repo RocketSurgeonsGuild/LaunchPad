@@ -31,6 +31,8 @@ override Rocket.Surgery.LaunchPad.Analyzers.Eventing.MakeEventPartialCodeFix.Reg
 override Rocket.Surgery.LaunchPad.Analyzers.Eventing.ReceivedRequestCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
 override Rocket.Surgery.LaunchPad.Analyzers.Eventing.ReceivedRequestCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider!
 override Rocket.Surgery.LaunchPad.Analyzers.Eventing.ReceivedRequestCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
+override Rocket.Surgery.LaunchPad.Analyzers.Features.FeatureAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override Rocket.Surgery.LaunchPad.Analyzers.Features.FeatureAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
 override Rocket.Surgery.LaunchPad.Analyzers.Hosts.Controllers.ControllerJsonMetadataAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
 override Rocket.Surgery.LaunchPad.Analyzers.Hosts.Controllers.ControllerJsonMetadataAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
 override Rocket.Surgery.LaunchPad.Analyzers.Hosts.DeprecatedAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
@@ -102,6 +104,8 @@ Rocket.Surgery.LaunchPad.Analyzers.Eventing.ServerSentEventsGenerator.ServerSent
 Rocket.Surgery.LaunchPad.Analyzers.Eventing.SignalRGenerator
 Rocket.Surgery.LaunchPad.Analyzers.Eventing.SignalRGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Eventing.SignalRGenerator.SignalRGenerator() -> void
+Rocket.Surgery.LaunchPad.Analyzers.Features.FeatureAnalyzer
+Rocket.Surgery.LaunchPad.Analyzers.Features.FeatureAnalyzer.FeatureAnalyzer() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcProtoServiceGenerator
 Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcProtoServiceGenerator.GrpcProtoServiceGenerator() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcProtoServiceGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void

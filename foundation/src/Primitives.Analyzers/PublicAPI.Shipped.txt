@@ -7,6 +7,8 @@ override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.DuplicatePrimit
 override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.DuplicatePrimitiveAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
 override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.ExceptionTypeAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
 override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.ExceptionTypeAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.FeatureAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.FeatureAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
 override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.RulesAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
 override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.RulesAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
 override Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.SmartEnumLayoutSuppressor.ReportSuppressions(Microsoft.CodeAnalysis.Diagnostics.SuppressionAnalysisContext context) -> void
@@ -50,6 +52,8 @@ Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.DuplicatePrimitiveAnalyz
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.DuplicatePrimitiveAnalyzer.DuplicatePrimitiveAnalyzer() -> void
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.ExceptionTypeAnalyzer
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.ExceptionTypeAnalyzer.ExceptionTypeAnalyzer() -> void
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.FeatureAnalyzer
+Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.FeatureAnalyzer.FeatureAnalyzer() -> void
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.RulesAnalyzer
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.RulesAnalyzer.RulesAnalyzer() -> void
 Rocket.Surgery.LaunchPad.Primitives.Analyzers.Analyzers.SmartEnumLayoutSuppressor

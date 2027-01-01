@@ -55,5 +55,5 @@ internal static class Features
 
     private static Feature Read(ParseOptions options) =>
         options.PreprocessorSymbolNames.Where(static z => z.StartsWith(Prefix, StringComparison.Ordinal))
-               .Aggregate(Feature.None, static (off, symbol) => Enum.TryParse<Feature>(symbol.Substring(Prefix.Length), true, out var feature) ? off | feature : off);
+               .Aggregate(Feature.None, static (off, symbol) => Enum.TryParse<Feature>(symbol[Prefix.Length..], true, out var feature) ? off | feature : off);
 }

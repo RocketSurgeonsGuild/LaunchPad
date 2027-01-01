@@ -32,6 +32,7 @@ LPAD2022 | LaunchPad.Primitives.Declaration | Warning | RulesAnalyzer, rule does
 LPAD2023 | LaunchPad.Primitives.Design | Info | RulesAnalyzer, use a [GeneratedRegex] for the pattern
 LPAD2025 | LaunchPad.Primitives.Design | Warning | RulesAnalyzer, a pattern ECMA-262 can't express is left out of the published documents
 LPAD2026 | LaunchPad.Primitives.Design | Warning | RulesAnalyzer, a [GeneratedRegex] pattern means something else in the published documents
+LPAD2027 | LaunchPad.Primitives.Design | Error | FeatureAnalyzer, domain primitives that are used and turned off
 LPAD2101 | LaunchPad.Primitives | Error | GeneratorDiagnostics, the value type a domain primitive can't hold
 LPAD2102 | LaunchPad.Primitives | Error | GeneratorDiagnostics, more than one primitive attribute on a type
 LPAD2103 | LaunchPad.Primitives | Error | GeneratorDiagnostics, an invalid attribute argument
