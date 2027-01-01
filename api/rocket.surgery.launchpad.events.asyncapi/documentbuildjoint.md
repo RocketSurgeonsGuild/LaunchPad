@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Events.AsyncApi](/LaunchPad/api/rocket.surgery.launchpad.events.asyncapi.md)
-- Version: `2.0.1-beta.745`
+- Version: `2.0.1-beta.747`
 - Namespace: `Rocket.Surgery.LaunchPad.Events.AsyncApi.Joints`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b43e1339c104307cd1917a7a4e2d3c05a652d7fc/eventing/src/Events.AsyncApi/Joints/DocumentBuildJoint.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.8f6d9dd263a51acbd611c09d713c9e23dd4ea0f2/eventing/src/Events.AsyncApi/Joints/DocumentBuildJoint.cs)
 - Implements: `IDovetailJoint`, `IHostCreatedJoint<IHost>`
 
 Ends a worker service at the moment its host is built while the build writes its documents ( `Events.DocumentBuild`), so nothing of it runs then: none of its hosted services, whoever they are of, and nothing its program does after `ConfigureDovetail()`. Its documents need the services of the host only. Implements the `Joints.IHostCreatedJoint`1`

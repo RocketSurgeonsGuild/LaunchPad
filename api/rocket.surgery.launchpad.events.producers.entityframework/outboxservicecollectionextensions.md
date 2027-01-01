@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework](/LaunchPad/api/rocket.surgery.launchpad.events.producers.entityframework.md)
-- Version: `2.0.1-beta.745`
+- Version: `2.0.1-beta.747`
 - Namespace: `Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b43e1339c104307cd1917a7a4e2d3c05a652d7fc/eventing/src/Events.Producers.EntityFramework/OutboxServiceCollectionExtensions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.8f6d9dd263a51acbd611c09d713c9e23dd4ea0f2/eventing/src/Events.Producers.EntityFramework/OutboxServiceCollectionExtensions.cs)
 
 Registers the outbox of event hosts.
 

@@ -14,7 +14,7 @@ The event could not be handled now, and is delivered again later. The broker cou
 - Name: `Delay`
 - Modifiers: `nullable` `get; init`
 - Returns: `TimeSpan?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b43e1339c104307cd1917a7a4e2d3c05a652d7fc/eventing/src/Events.Consumers/Outcome.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.8f6d9dd263a51acbd611c09d713c9e23dd4ea0f2/eventing/src/Events.Consumers/Outcome.cs)
 
 How long to wait before that. Without one the wait grows with each delivery. A transport has a longest delay, and waits no longer than that.
 
@@ -29,7 +29,7 @@ public TimeSpan? Delay { get; init; }
 - Name: `Reason`
 - Modifiers: `nullable` `get; init`
 - Returns: `string?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b43e1339c104307cd1917a7a4e2d3c05a652d7fc/eventing/src/Events.Consumers/Outcome.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.8f6d9dd263a51acbd611c09d713c9e23dd4ea0f2/eventing/src/Events.Consumers/Outcome.cs)
 
 Why the event could not be handled, which is logged and kept with the message.
 

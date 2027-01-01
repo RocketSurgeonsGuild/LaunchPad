@@ -15,7 +15,7 @@ Turns what a request for a page asks for into a page a list operation can read: 
 - Name: `LimitWithin(ICursorPageRequest, int, int)`
 - Modifiers: `extension`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b43e1339c104307cd1917a7a4e2d3c05a652d7fc/foundation/src/Foundation/Pages.cs#L187-L190)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.8f6d9dd263a51acbd611c09d713c9e23dd4ea0f2/foundation/src/Foundation/Pages.cs#L187-L190)
 
 How many items to read for `request`.
 
@@ -57,7 +57,7 @@ public static class PageRequests
 - Name: `Within(IOffsetPageRequest, int, int)`
 - Modifiers: `extension`
 - Returns: [OffsetPageWindow](/LaunchPad/api/rocket.surgery.launchpad.foundation/offsetpagewindow.md)
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.b43e1339c104307cd1917a7a4e2d3c05a652d7fc/foundation/src/Foundation/Pages.cs#L171-L174)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.8f6d9dd263a51acbd611c09d713c9e23dd4ea0f2/foundation/src/Foundation/Pages.cs#L171-L174)
 
 The page and page size to read for `request`.
 

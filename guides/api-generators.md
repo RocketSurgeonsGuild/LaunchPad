@@ -189,6 +189,9 @@ public static partial class FleetEndpoints
 | `Version`                                                    | The API version of the operation, overriding the host's (see below).                        |
 | `Audience`                                                   | Who the operation is for, which decides its OpenAPI document (see [audiences](#audiences)). |
 
+gRPC and GraphQL have no place for some of these, such as `Route` and `Tags`, and a code-first gRPC host names its methods after the requests,
+whatever `Name` says. A setting without effect on its host is a warning, [LPAD1021](../../diagnostics/operations/#lpad1021).
+
 `[Creates(typeof(TRequest))]` (or `[Creates<TRequest>]` where generic attributes are available) on a response type makes every operation that
 returns it answer `201 Created`, with a `Location` header for `TRequest`'s GET operation, filled from the response's members
 (`CreateRocket.Response.Id` → `{id}`). The target is looked for on the same host first, then on any other host of the same transport. When no

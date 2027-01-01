@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-afeyvcpd><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Operations | LaunchPad</title><link rel="canonical" href="https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/"/><link rel="sitemap" href="/LaunchPad/sitemap-index.xml"/><link rel="shortcut icon" href="/LaunchPad/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.5.7"/><meta name="generator" content="Starlight v0.43.4"/><meta property="og:title" content="Operations"/><meta property="og:type" content="article"/><meta property="og:url" content="https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/"/><meta property="og:locale" content="en"/><meta property="og:description" content="What LPAD1001 to LPAD1065 mean, which are about operation hosts, requests, responses and the JSON they are read and written as."/><meta property="og:site_name" content="LaunchPad"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="What LPAD1001 to LPAD1065 mean, which are about operation hosts, requests, responses and the JSON they are read and written as."/><script>
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-afeyvcpd><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Operations | LaunchPad</title><link rel="canonical" href="https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/"/><link rel="sitemap" href="/LaunchPad/sitemap-index.xml"/><link rel="shortcut icon" href="/LaunchPad/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.5.8"/><meta name="generator" content="Starlight v0.43.4"/><meta property="og:title" content="Operations"/><meta property="og:type" content="article"/><meta property="og:url" content="https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/"/><meta property="og:locale" content="en"/><meta property="og:description" content="What LPAD1001 to LPAD1065 mean, which are about operation hosts, requests, responses and the JSON they are read and written as."/><meta property="og:site_name" content="LaunchPad"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="What LPAD1001 to LPAD1065 mean, which are about operation hosts, requests, responses and the JSON they are read and written as."/><script>
 	(() => {
 		const storedTheme =
 			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
@@ -108,8 +108,35 @@ other mediators. Their IDs aren’t used again.</p>
 <p><strong>Error.</strong> The type an operation names as its <code dir="auto">Input</code> can’t be turned into the request.</p>
 <p><strong>To fix it:</strong> give it a public instance method <code dir="auto">Create()</code> without parameters that returns the request.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="lpad1021">LPAD1021</h2><a class="sl-anchor-link" href="#lpad1021"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “LPAD1021”</span></a></div>
-<p><strong>Warning.</strong> A setting of <code dir="auto">[OperationHost]</code> does nothing on the transport of the host, such as <code dir="auto">Group</code> where a <code dir="auto">.proto</code> names the service.</p>
-<p><strong>To fix it:</strong> remove the setting.</p>
+<p><strong>Warning.</strong> A setting of <code dir="auto">[OperationHost]</code> or <code dir="auto">[Operation&#x3C;T>]</code> does nothing on the transport of the host, which has no place for it. The message says why. These are the settings each transport leaves out:</p>
+<table>
+<thead>
+<tr>
+<th>Host</th>
+<th><code dir="auto">[Operation&#x3C;T>]</code></th>
+<th><code dir="auto">[OperationHost]</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Code-first gRPC</td>
+<td><code dir="auto">Name</code>, <code dir="auto">Route</code>, <code dir="auto">Verb</code>, <code dir="auto">Version</code>, <code dir="auto">Audience</code>, <code dir="auto">Tags</code>, <code dir="auto">Summary</code>, <code dir="auto">Description</code></td>
+<td><code dir="auto">RoutePrefix</code>, <code dir="auto">Version</code>, <code dir="auto">VersionInQueryString</code></td>
+</tr>
+<tr>
+<td>Proto-first gRPC</td>
+<td><code dir="auto">Route</code>, <code dir="auto">Verb</code>, <code dir="auto">Version</code>, <code dir="auto">Audience</code>, <code dir="auto">Tags</code>, <code dir="auto">Summary</code>, <code dir="auto">Description</code></td>
+<td><code dir="auto">Group</code>, <code dir="auto">RoutePrefix</code>, <code dir="auto">Version</code>, <code dir="auto">VersionInQueryString</code></td>
+</tr>
+<tr>
+<td>GraphQL mutations</td>
+<td><code dir="auto">Route</code>, <code dir="auto">Version</code>, <code dir="auto">Audience</code>, <code dir="auto">Tags</code></td>
+<td><code dir="auto">Group</code>, <code dir="auto">RoutePrefix</code>, <code dir="auto">Version</code>, <code dir="auto">VersionInQueryString</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>To fix it:</strong> remove the setting. To name a method of a code-first gRPC service, rename the request. LPAD1021 is never about the <code dir="auto">[ApiOperation]</code> on a request, as hosts of several transports can serve the request and each takes what it has a place for.</p>
+<p>A <code dir="auto">Verb</code> counts on a GraphQL host too, where it says whether the operation is a query or a mutation, so it is not in the table.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="lpad1023">LPAD1023</h2><a class="sl-anchor-link" href="#lpad1023"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “LPAD1023”</span></a></div>
 <p><strong>Warning.</strong> A response marked <code dir="auto">[Creates]</code> or <code dir="auto">[Starts&#x3C;T>]</code> is answered without a <code dir="auto">Location</code>, as no operation the message names can be found for it, or one of its route values is missing.</p>
 <p><strong>To fix it:</strong> list the operation that reads the resource on a host of the same transport, and give the response the members its route needs.</p>

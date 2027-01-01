@@ -99,9 +99,17 @@ other mediators. Their IDs aren't used again.
 
 ## LPAD1021
 
-**Warning.** A setting of `[OperationHost]` does nothing on the transport of the host, such as `Group` where a `.proto` names the service.
+**Warning.** A setting of `[OperationHost]` or `[Operation<T>]` does nothing on the transport of the host, which has no place for it. The message says why. These are the settings each transport leaves out:
 
-**To fix it:** remove the setting.
+| Host              | `[Operation<T>]`                                                                 | `[OperationHost]`                                         |
+| ----------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Code-first gRPC   | `Name`, `Route`, `Verb`, `Version`, `Audience`, `Tags`, `Summary`, `Description` | `RoutePrefix`, `Version`, `VersionInQueryString`          |
+| Proto-first gRPC  | `Route`, `Verb`, `Version`, `Audience`, `Tags`, `Summary`, `Description`         | `Group`, `RoutePrefix`, `Version`, `VersionInQueryString` |
+| GraphQL mutations | `Route`, `Version`, `Audience`, `Tags`                                           | `Group`, `RoutePrefix`, `Version`, `VersionInQueryString` |
+
+**To fix it:** remove the setting. To name a method of a code-first gRPC service, rename the request. LPAD1021 is never about the `[ApiOperation]` on a request, as hosts of several transports can serve the request and each takes what it has a place for.
+
+A `Verb` counts on a GraphQL host too, where it says whether the operation is a query or a mutation, so it is not in the table.
 
 ## LPAD1023
 

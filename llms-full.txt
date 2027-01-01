@@ -3764,9 +3764,17 @@ LPAD1011, LPAD1012, LPAD1013, LPAD1018 and LPAD1022 belonged to the generated cl
 
 [Section titled “LPAD1021”](#lpad1021)
 
-**Warning.** A setting of `[OperationHost]` does nothing on the transport of the host, such as `Group` where a `.proto` names the service.
+**Warning.** A setting of `[OperationHost]` or `[Operation<T>]` does nothing on the transport of the host, which has no place for it. The message says why. These are the settings each transport leaves out:
 
-**To fix it:** remove the setting.
+| Host              | `[Operation<T>]`                                                                 | `[OperationHost]`                                         |
+| ----------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Code-first gRPC   | `Name`, `Route`, `Verb`, `Version`, `Audience`, `Tags`, `Summary`, `Description` | `RoutePrefix`, `Version`, `VersionInQueryString`          |
+| Proto-first gRPC  | `Route`, `Verb`, `Version`, `Audience`, `Tags`, `Summary`, `Description`         | `Group`, `RoutePrefix`, `Version`, `VersionInQueryString` |
+| GraphQL mutations | `Route`, `Version`, `Audience`, `Tags`                                           | `Group`, `RoutePrefix`, `Version`, `VersionInQueryString` |
+
+**To fix it:** remove the setting. To name a method of a code-first gRPC service, rename the request. LPAD1021 is never about the `[ApiOperation]` on a request, as hosts of several transports can serve the request and each takes what it has a place for.
+
+A `Verb` counts on a GraphQL host too, where it says whether the operation is a query or a mutation, so it is not in the table.
 
 ## LPAD1023
 
@@ -4538,6 +4546,8 @@ public static partial class FleetEndpoints
 | `Input`                                                      | Bind a transport-specific input type and convert it with its `Create()` (LPAD1020).         |
 | `Version`                                                    | The API version of the operation, overriding the host’s (see below).                        |
 | `Audience`                                                   | Who the operation is for, which decides its OpenAPI document (see [audiences](#audiences)). |
+
+gRPC and GraphQL have no place for some of these, such as `Route` and `Tags`, and a code-first gRPC host names its methods after the requests, whatever `Name` says. A setting without effect on its host is a warning, [LPAD1021](../../diagnostics/operations/#lpad1021).
 
 `[Creates(typeof(TRequest))]` (or `[Creates<TRequest>]` where generic attributes are available) on a response type makes every operation that returns it answer `201 Created`, with a `Location` header for `TRequest`’s GET operation, filled from the response’s members (`CreateRocket.Response.Id` → `{id}`). The target is looked for on the same host first, then on any other host of the same transport. When no host exposes it, or a route value has no matching member, the operation still answers 201, without a `Location`, and LPAD1023 says why. `[Starts<TRequest>]` does the same for work that finishes later, with 202 (see [long-running work](#long-running-work)).
 
@@ -7771,6 +7781,8 @@ public partial class RocketController;
 ```
 
 The same host shape serves Minimal APIs, MVC controllers, gRPC services and GraphQL mutations, so an application that exposed its operations over gRPC or GraphQL by hand can let the generator write those too. See [API generators](../api-generators/) and [Operations and operation hosts](../../concepts/operations/).
+
+A setting of `[Operation<T>]` or `[OperationHost]` that the transport of the host has no place for is [LPAD1021](../../diagnostics/operations/#lpad1021), a warning, such as `Route` on a gRPC or GraphQL host. `Name` on a code-first gRPC host is one of them, as its methods are named after the requests. Remove the setting.
 
 On ASP.NET Core:
 
