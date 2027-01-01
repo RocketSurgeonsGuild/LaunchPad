@@ -14,7 +14,7 @@ Reports a request LaunchPad's validators rejected as the generated fields report
 
 - Name: `OnError(IError)`
 - Returns: `IError`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/hotchocolate/src/Validation.HotChocolate/ValidationErrorFilter.cs#L22-L33)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/hotchocolate/src/Validation.HotChocolate/ValidationErrorFilter.cs#L22-L33)
 
 OnError is called whenever an error occurred during execution of a query.
 

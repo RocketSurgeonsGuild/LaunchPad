@@ -13,7 +13,7 @@ Handles one delivery of an event and settles its message as the handler's outcom
 ## EventDeliveryHandler(IOptions<AzureServiceBusOptions>, TimeProvider, ILogger<EventDeliveryHandler>)
 
 - Name: `Constructor(IOptions<AzureServiceBusOptions>, TimeProvider, ILogger<EventDeliveryHandler>)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Consumers.AzureServiceBus/EventDeliveryHandler.cs#L24)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/eventing/src/Events.Consumers.AzureServiceBus/EventDeliveryHandler.cs#L24)
 
 Handles one delivery of an event and settles its message as the handler's outcome says, whoever received it.
 

@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Events.Producers.SignalR](/LaunchPad/api/rocket.surgery.launchpad.events.producers.signalr.md)
-- Version: `2.0.1-beta.751`
+- Version: `2.0.1-beta.753`
 - Namespace: `Rocket.Surgery.LaunchPad.Events.Producers.SignalR`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Producers.SignalR/SignalREventHost.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/eventing/src/Events.Producers.SignalR/SignalREventHost.cs)
 
 Registers and maps the hub of an event host over SignalR. The code LaunchPad's analyzer writes for the host calls it.
 

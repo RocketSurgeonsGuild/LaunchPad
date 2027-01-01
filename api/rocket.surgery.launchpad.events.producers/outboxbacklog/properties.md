@@ -14,7 +14,7 @@ What is in an outbox at one moment.
 - Name: `Oldest`
 - Modifiers: `nullable` `get; init`
 - Returns: `DateTimeOffset?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Producers/OutboxBacklog.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/eventing/src/Events.Producers/OutboxBacklog.cs)
 
 When the event was published that is first in line, in UTC, or null when none waits.
 
@@ -29,7 +29,7 @@ public DateTimeOffset? Oldest { get; init; }
 - Name: `Refused`
 - Modifiers: `get; init`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Producers/OutboxBacklog.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/eventing/src/Events.Producers/OutboxBacklog.cs)
 
 How many messages the broker refused. They are not among those that wait.
 
@@ -44,7 +44,7 @@ public int Refused { get; init; }
 - Name: `Waiting`
 - Modifiers: `get; init`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Producers/OutboxBacklog.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/eventing/src/Events.Producers/OutboxBacklog.cs)
 
 How many messages wait to be sent.
 

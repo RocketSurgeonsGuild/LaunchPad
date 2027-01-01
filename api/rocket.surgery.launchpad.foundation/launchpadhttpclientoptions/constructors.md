@@ -12,7 +12,7 @@ What the resilience handler LaunchPad adds to every `Http.HttpClient` of the cli
 ## LaunchPadHttpClientOptions
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/foundation/src/Foundation/LaunchPadHttpClientOptions.cs#L23)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/foundation/src/Foundation/LaunchPadHttpClientOptions.cs#L23)
 
 ```csharp
 public sealed class LaunchPadHttpClientOptions

@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.OpenApi
 
 - Package: `Rocket.Surgery.LaunchPad.OpenApi`
-- Version: `2.0.1-beta.751`
+- Version: `2.0.1-beta.753`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/openapi/src/OpenApi)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/openapi/src/OpenApi)
 - NuGet: [Rocket.Surgery.LaunchPad.OpenApi](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.OpenApi)
 
 ## Namespaces

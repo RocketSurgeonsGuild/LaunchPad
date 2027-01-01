@@ -15,7 +15,7 @@ A shared interceptor for handling problem details exceptions
 - Name: `ServerStreamingServerHandler(TRequest, IServerStreamWriter<TResponse>, ServerCallContext, ServerStreamingServerMethod<TRequest, TResponse>)`
 - Modifiers: `override`
 - Returns: `Task`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/grpc/src/Grpc/ProblemDetailsInterceptor.cs#L63-L69)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/grpc/src/Grpc/ProblemDetailsInterceptor.cs#L63-L69)
 
 Server-side handler for intercepting server streaming call.
 
@@ -56,7 +56,7 @@ A stream has no response to answer with, so a stream request reports a failure b
 - Name: `UnaryServerHandler(TRequest, ServerCallContext, UnaryServerMethod<TRequest, TResponse>)`
 - Modifiers: `override`
 - Returns: `Task<TResponse>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/grpc/src/Grpc/ProblemDetailsInterceptor.cs#L42-L48)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/grpc/src/Grpc/ProblemDetailsInterceptor.cs#L42-L48)
 
 Server-side handler for intercepting an incoming unary call.
 

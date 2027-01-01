@@ -13,7 +13,7 @@ What is in an inbox at one moment.
 ## InboxContents(int, DateTimeOffset?)
 
 - Name: `Constructor(int, DateTimeOffset?)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Consumers/InboxContents.cs#L9)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/eventing/src/Events.Consumers/InboxContents.cs#L9)
 
 What is in an inbox at one moment.
 

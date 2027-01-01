@@ -15,7 +15,7 @@ Registers an inbox and what cleans it. A package that keeps inboxes in a databas
 - Name: `RemoveInboxBackgroundServices(IServiceCollection)`
 - Modifiers: `extension`
 - Returns: `IServiceCollection`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Consumers/InboxRegistrationExtensions.cs#L57-L62)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/eventing/src/Events.Consumers/InboxRegistrationExtensions.cs#L57-L62)
 
 Leaves the background services that clean and measure the inboxes out of the application, also for an inbox that is added later: for a place to run that stops an application while it has nothing to do, such as Azure Functions. Something else has to call [IInboxCleaner.CleanAsync(CancellationToken)](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/iinboxcleaner/methods.md#cleanasync-cancellationtoken) there, or the inboxes grow, and [IInboxMonitor.MeasureAsync(TimeSpan, CancellationToken)](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/iinboxmonitor/methods.md#measureasync-timespan-cancellationtoken), or they have no metrics.
 
@@ -47,7 +47,7 @@ public static class InboxRegistrationExtensions
 - Name: `TryAddInbox(IServiceCollection, string, Func<IServiceProvider, IInboxStore>)`
 - Modifiers: `extension`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.322d59be141926fe010369c13d6d6163747c6c2f/eventing/src/Events.Consumers/InboxRegistrationExtensions.cs#L27-L45)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/eventing/src/Events.Consumers/InboxRegistrationExtensions.cs#L27-L45)
 
 Adds an inbox, with an [IInboxCleaner](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/iinboxcleaner.md) of its own and the background services that clean and measure every inbox of the application, unless [InboxRegistrationExtensions.RemoveInboxBackgroundServices(IServiceCollection)](/LaunchPad/api/rocket.surgery.launchpad.events.consumers/inboxregistrationextensions/methods.md#removeinboxbackgroundservices-iservicecollection) was called.
 
