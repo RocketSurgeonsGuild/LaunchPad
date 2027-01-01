@@ -406,6 +406,52 @@ public class GeneratorCachingTests
         await Text(driver, test).Should().NotBeEqualTo(before);
     }
 
+    // What a generator keeps from one edit to the next (DeclarationCache) may never make a file differ from what a build writes.
+    [Test]
+    [MethodDataSource(nameof(Cases))]
+    public async Task Should_Write_What_A_Build_Writes_After_Each_Edit(Case test)
+    {
+        var (driver, compilation) = await Run(test);
+        var changed = test.Source.Replace(test.From, test.To, StringComparison.Ordinal);
+        (string File, string Source)[] edits =
+        [
+            ("Unrelated.cs", "public static class Unrelated { public static int Value() => 1; }"),
+            ("Unrelated.cs", "public static class Unrelated { public static int Value() => 2; }"),
+            ("Declaration.cs", changed),
+            ("Unrelated.cs", "public static class Unrelated { public static int Value() => 3; }"),
+            ("Declaration.cs", LineAbove(changed)),
+            ("Declaration.cs", test.Source),
+        ];
+        foreach (var (file, source) in edits)
+        {
+            compilation = Edit(compilation, file, source);
+            driver = driver.RunGenerators(compilation, TestContext.Current!.Execution.CancellationToken);
+            var (built, _) = Run(test.Generator, compilation);
+
+            await Text(driver, test).Should().BeEqualTo(Text(built, test));
+            await Result(driver, test).Diagnostics.Select(z => z.ToString()).Should().BeEquivalentTo(Result(built, test).Diagnostics.Select(z => z.ToString()));
+        }
+    }
+
+    // The declaration that is read isn't the one that is edited, and the edit is one that says something else about it.
+    [Test]
+    [Arguments(typeof(JsonContextManifestGenerator), "public record GetRocket(string Id) : Query;", "public abstract record Query : Keryx.IRequest<Before>; public class Before; public class After;", "IRequest<Before>", "IRequest<After>")]
+    [Arguments(typeof(ValidatorGenerator), "[Rocket.Surgery.LaunchPad.Validation.Rules.Validate] public partial class Ship { [Rocket.Surgery.LaunchPad.Validation.Rules.NotEmpty] public string Name { get; set; } [Rocket.Surgery.LaunchPad.Validation.Rules.ValidateNested] public Pad Pad { get; set; } }", "[Rocket.Surgery.LaunchPad.Validation.Rules.Validate] public partial class Pad { [Rocket.Surgery.LaunchPad.Validation.Rules.NotEmpty] public string Site { get; set; } }", "[Rocket.Surgery.LaunchPad.Validation.Rules.NotEmpty] ", "")]
+    [Arguments(typeof(DomainPrimitiveGenerator), "[Rocket.Surgery.LaunchPad.Primitives.StringPrimitive, Rocket.Surgery.LaunchPad.Primitives.MaxLength(Limits.Max)] public sealed partial record Code;", "public static class Limits { public const int Max = 10; }", "Max = 10", "Max = 20")]
+    public async Task Should_Write_Again_When_What_A_Declaration_Names_Changes_In_Another_File(Type generator, string source, string other, string from, string to)
+    {
+        var (driver, compilation) = Run(generator, source, [other]);
+        var before = Files(driver);
+
+        compilation = Edit(compilation, "Other0.cs", other.Replace(from, to, StringComparison.Ordinal));
+        driver = driver.RunGenerators(compilation, TestContext.Current!.Execution.CancellationToken);
+
+        await Files(driver).Should().NotBeEqualTo(before);
+        await Files(driver).Should().BeEqualTo(Files(Run(generator, compilation).Driver));
+
+        string Files(GeneratorDriver ran) => string.Join("\n", Result(ran, generator).GeneratedSources.Select(z => z.SourceText.ToString()));
+    }
+
     [Test]
     [MethodDataSource(nameof(Reports))]
     public async Task Should_Report_At_The_New_Position_When_A_Line_Is_Typed_Above_The_Declaration(Reported test)
@@ -632,6 +678,11 @@ public class GeneratorCachingTests
             References.Where(z => without is null || !Path.GetFileName(z.Display ?? "").StartsWith(without, StringComparison.Ordinal)),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
         );
+        return Run(generator, compilation);
+    }
+
+    private static (GeneratorDriver Driver, CSharpCompilation Compilation) Run(Type generator, CSharpCompilation compilation)
+    {
         // The attributes come from these generators; all others see them, as in a build.
         var generators = new[] { typeof(AttributesGenerator), typeof(EventAttributesGenerator), typeof(DomainPrimitiveGenerator), generator }
                         .Distinct()

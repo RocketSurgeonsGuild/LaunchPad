@@ -35,6 +35,9 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
     private const string RegistryName = RegistryNamespace + ".LaunchPadPrimitives";
     private const string Library = "Rocket.Surgery.LaunchPad.Primitives";
 
+    // It goes through every type of the referenced assemblies that use the library.
+    private static readonly ReadOfProject<RegistryModel> References = new();
+
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -49,7 +52,7 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
         // list) instead of every type of the project; what the compilation decides (the flags, the registry's partial methods, the referenced
         // assemblies' types, whose symbols outlive an edit) is read from it.
         var local = context.SyntaxProvider
-                           .CreateSyntaxProvider(
+                           .CreateDeclarationProvider(
                                 static (node, _) => node is TypeDeclarationSyntax { AttributeLists.Count: > 0 } or TypeDeclarationSyntax { BaseList: { } },
                                 static (syntax, cancellationToken) => ReadLocal(syntax, cancellationToken)
                             )
@@ -58,7 +61,7 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
                            .Collect()
                            .WithTrackingName("PrimitiveRegistryLocalTypes");
         var model = context
-                   .CompilationProvider.Select(static (compilation, cancellationToken) => Read(compilation, cancellationToken))
+                   .CompilationProvider.Select(static (compilation, cancellationToken) => References.Of(compilation, () => Read(compilation, cancellationToken)))
                    .WithTrackingName("PrimitiveRegistryReferences")
                    .Combine(local)
                    .Select(static (pair, _) => Merge(pair.Left, pair.Right))
@@ -248,6 +251,7 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
     // The kind of a domain primitive of this compilation, from its primitive attribute.
     private static string? PrimitiveKind(INamedTypeSymbol type)
     {
+        if (!PrimitiveReader.MayBePrimitive(type)) return null;
         foreach (var attribute in type.GetAttributes())
         {
             if (PrimitiveReader.IsPrimitiveAttribute(attribute.AttributeClass)) return PrimitiveReader.KindOf(attribute.AttributeClass!);

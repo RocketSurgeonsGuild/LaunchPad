@@ -33,7 +33,7 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var types = context.SyntaxProvider
-                           .CreateSyntaxProvider(
+                           .CreateDeclarationProvider(
                                 static (node, _) => node is TypeDeclarationSyntax declaration
                                  && ( declaration.BaseList is { } || declaration.AttributeLists.Count > 0 ),
                                 static (ctx, ct) => Listed(ctx, ct)
@@ -79,7 +79,7 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
         }
 
         foreach (var listing in events) Add(listing);
-        if (type.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() is IncludeAttribute or EventNames.EventAttribute)) Add(type);
+        if (type.MayHave("IncludeInJsonContext", "Event") && type.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() is IncludeAttribute or EventNames.EventAttribute)) Add(type);
 
         foreach (var tracking in type.AllInterfaces.Where(implemented => implemented.Is(PropertyTracking)))
         {

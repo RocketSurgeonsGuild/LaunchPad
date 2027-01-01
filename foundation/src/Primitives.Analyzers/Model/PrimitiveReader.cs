@@ -64,6 +64,9 @@ internal static class PrimitiveReader
     /// </summary>
     public static bool IsPrimitiveAttribute(INamedTypeSymbol? attribute) => DerivesFrom(attribute, PrimitiveAttribute);
 
+    /// <summary>Whether a type may have a primitive attribute, by the names of the attributes that are written on it.</summary>
+    public static bool MayBePrimitive(INamedTypeSymbol type) => type.MayHave(static name => PrimitiveKinds.ShapeOf(name) is { });
+
     /// <summary>
     ///     Whether the attribute is a rule (derives from PrimitiveRuleAttribute).
     /// </summary>
@@ -216,7 +219,7 @@ internal static class PrimitiveReader
                 return SymbolEqualityComparer.Default.Equals(candidate.TypeArguments[0], named) ? candidate.TypeArguments[1] : null;
         }
 
-        if (named.GetAttributes().FirstOrDefault(z => IsPrimitiveAttribute(z.AttributeClass)) is not { AttributeClass: { } attribute } primitive) return null;
+        if (!MayBePrimitive(named) || named.GetAttributes().FirstOrDefault(z => IsPrimitiveAttribute(z.AttributeClass)) is not { AttributeClass: { } attribute } primitive) return null;
         var kind = KindOf(attribute);
         return PrimitiveKinds.ShapeOf(kind) switch
         {

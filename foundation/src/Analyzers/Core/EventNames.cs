@@ -68,7 +68,7 @@ internal static class EventNames
     public static bool IsReceived(AttributeData listing) => listing.AttributeClass.Is(ReceivesAttribute);
 
     /// <summary>The <c>[EventHost]</c> of a type, or null when it isn't an event host.</summary>
-    public static AttributeData? EventHost(ITypeSymbol type) => type.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(EventHostAttribute));
+    public static AttributeData? EventHost(ITypeSymbol type) => type.MayHave("EventHost") ? type.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(EventHostAttribute)) : null;
 
     /// <summary>What carries the events of a host.</summary>
     public static EventTransportKind TransportOf(INamedTypeSymbol host) =>

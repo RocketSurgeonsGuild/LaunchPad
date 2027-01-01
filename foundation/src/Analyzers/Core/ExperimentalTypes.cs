@@ -41,7 +41,7 @@ internal static class ExperimentalTypes
 
     private static IEnumerable<string> Ids(ISymbol symbol) =>
         symbol.GetAttributes()
-              .Where(static a => a.AttributeClass?.ToDisplayString() == "System.Diagnostics.CodeAnalysis.ExperimentalAttribute")
+              .Where(static a => a.AttributeClass is { Name: "ExperimentalAttribute" } attribute && attribute.ToDisplayString() == "System.Diagnostics.CodeAnalysis.ExperimentalAttribute")
               .Select(static a => a.ConstructorArguments.FirstOrDefault().Value)
               .OfType<string>()
               .Where(SyntaxFacts.IsValidIdentifier);

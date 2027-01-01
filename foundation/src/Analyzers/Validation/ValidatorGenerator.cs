@@ -27,7 +27,12 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
                      .Select(static (pair, _) => pair.Left && pair.Right);
 
         var types = context
-                   .SyntaxProvider.CreateSyntaxProvider(static (node, _) => IsCandidate(node), static (syntax, _) => Read(syntax))
+                   .SyntaxProvider.CreateDeclarationProvider(
+                        static (node, _) => IsCandidate(node),
+                        static (syntax, _) => Read(syntax),
+                        // A member of a base class can be in another file.
+                        static z => z is null or { Diagnostics.IsEmpty: true }
+                    )
                    .Where(static z => z is not null)
                    .Select(static (z, _) => z!)
                    .Combine(enabled)
@@ -76,7 +81,7 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
 
         // LPAD1045: a request that has a validator, wherever its rules are declared, and whose response can't carry the failures.
         var unanswered = context
-                        .SyntaxProvider.CreateSyntaxProvider(static (node, _) => node is TypeDeclarationSyntax { BaseList: not null }, static (syntax, _) => ValidatedResponses.Unanswered(syntax))
+                        .SyntaxProvider.CreateDeclarationProvider(static (node, _) => node is TypeDeclarationSyntax { BaseList: not null }, static (syntax, _) => ValidatedResponses.Unanswered(syntax))
                         .Where(static z => z is not null)
                         .Select(static (z, _) => z!)
                         .Combine(enabled)

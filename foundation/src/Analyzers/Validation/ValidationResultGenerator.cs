@@ -42,7 +42,7 @@ public sealed class ValidationResultGenerator : IIncrementalGenerator
                      .Combine(context.CompilationProvider.Select(static (compilation, _) => Model.ValidationSymbols.HasRuntime(compilation)))
                      .Select(static (pair, _) => pair.Left && pair.Right);
         var requests = context
-                      .SyntaxProvider.CreateSyntaxProvider(
+                      .SyntaxProvider.CreateDeclarationProvider(
                            static (node, _) => node is TypeDeclarationSyntax { BaseList: { } },
                            static (syntaxContext, _) => Read(syntaxContext)
                        )

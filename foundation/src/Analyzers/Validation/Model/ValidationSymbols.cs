@@ -133,6 +133,7 @@ internal static class ValidationSymbols
     {
         for (var current = type; current is { SpecialType: not SpecialType.System_Object }; current = current.BaseType)
         {
+            if (!current.MayHave("Validate")) continue;
             foreach (var attribute in current.GetAttributes())
             {
                 if (IsValidate(attribute.AttributeClass)) return true;

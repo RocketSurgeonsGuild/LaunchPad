@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Rocket.Surgery.LaunchPad.Analyzers.Authorization;
+using Rocket.Surgery.LaunchPad.Analyzers.Core;
 using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations;
@@ -24,7 +25,9 @@ internal sealed class UnseenMembers
     public UnseenMembers(IAssemblySymbol assembly)
     {
         _assembly = assembly;
-        _hasMarked = new(() => FillingReader.MarkedInside(new(Types().SelectMany(static t => FillingReader.SelfAndBases(t).SelectMany(FillingReader.Arguments).Prepend(t)))).Any());
+        _hasMarked = new(
+            () => ServerFilled.IsUsedIn(assembly) && FillingReader.MarkedInside(new(Types().SelectMany(static t => FillingReader.SelfAndBases(t).SelectMany(FillingReader.Arguments).Prepend(t)))).Any()
+        );
         _sent = new(
             () =>
             [
