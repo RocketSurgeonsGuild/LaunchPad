@@ -60,7 +60,7 @@ internal static class FeatureUses
             Feature.Idempotency => "idempotency keys",
             Feature.Members => "copied and tracked members",
             Feature.JsonContexts => "JSON context manifests",
-            _ => throw new ArgumentOutOfRangeException(nameof(feature), feature, null),
+            Feature.None or Feature.OpenApi or Feature.Primitives or _ => throw new ArgumentOutOfRangeException(nameof(feature), feature, null),
         };
 
     private static IEnumerable<Feature> Hosts(INamedTypeSymbol type, Compilation compilation)

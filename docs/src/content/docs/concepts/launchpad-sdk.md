@@ -130,21 +130,21 @@ Every feature is on. A project turns one off by setting its property to `false`,
 
 That leaves out the packages the SDK adds for it, and the code LaunchPad generates for it. These generate code:
 
-| Property                               | What it turns off                                                                                                     |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `LaunchPadEnableAspNetCore`            | Minimal API and controller hosts                                                                                      |
-| `LaunchPadEnableAspNetCoreMvc`         | Controller hosts only                                                                                                 |
-| `LaunchPadEnableGrpc`                  | gRPC services                                                                                                         |
-| `LaunchPadEnableHotChocolate`          | GraphQL mutations and `IOptionalTracking<T>`                                                                          |
-| `LaunchPadEnableOpenApi`               | The OpenAPI documents of operation hosts                                                                              |
-| `LaunchPadEnableValidation`            | Validators, and the check of each request before its handler runs                                                     |
-| `LaunchPadEnableAuthorization`         | The `Unauthorized` and `Forbidden` answers to requests with access rules, and the packages that say who is calling    |
-| `LaunchPadEnableEvents`                | Event hosts and `[Event]`, and every package of events the SDK adds                                                   |
-| `LaunchPadEnableEventsAzureServiceBus` | Event hosts over Azure Service Bus only                                                                               |
-| `LaunchPadEnableIdempotency`           | Idempotency keys                                                                                                      |
-| `LaunchPadEnableMembers`               | `[InheritFrom]`, `[Mutable]`, `IPropertyTracking<T>`, and the `HandlePatch` of patch handlers                         |
+| Property                               | What it turns off                                                                                                      |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `LaunchPadEnableAspNetCore`            | Minimal API and controller hosts                                                                                       |
+| `LaunchPadEnableAspNetCoreMvc`         | Controller hosts only                                                                                                  |
+| `LaunchPadEnableGrpc`                  | gRPC services                                                                                                          |
+| `LaunchPadEnableHotChocolate`          | GraphQL mutations and `IOptionalTracking<T>`                                                                           |
+| `LaunchPadEnableOpenApi`               | The OpenAPI documents of operation hosts                                                                               |
+| `LaunchPadEnableValidation`            | Validators, and the check of each request before its handler runs                                                      |
+| `LaunchPadEnableAuthorization`         | The `Unauthorized` and `Forbidden` answers to requests with access rules, and the packages that say who is calling     |
+| `LaunchPadEnableEvents`                | Event hosts and `[Event]`, and every package of events the SDK adds                                                    |
+| `LaunchPadEnableEventsAzureServiceBus` | Event hosts over Azure Service Bus only                                                                                |
+| `LaunchPadEnableIdempotency`           | Idempotency keys                                                                                                       |
+| `LaunchPadEnableMembers`               | `[InheritFrom]`, `[Mutable]`, `IPropertyTracking<T>`, and the `HandlePatch` of patch handlers                          |
 | `LaunchPadEnableJsonContexts`          | The JSON context manifest, the application's JSON context and the enum converters, so enums may look different in JSON |
-| `LaunchPadEnablePrimitives`            | Domain primitives                                                                                                     |
+| `LaunchPadEnablePrimitives`            | Domain primitives                                                                                                      |
 
 They work without the SDK too, in every project that references `Rocket.Surgery.LaunchPad.Foundation`, or `Rocket.Surgery.LaunchPad.Primitives` for the last one.
 [Integration packages](../integration-packages/#the-packages-the-sdk-chooses) lists those that are about packages only.

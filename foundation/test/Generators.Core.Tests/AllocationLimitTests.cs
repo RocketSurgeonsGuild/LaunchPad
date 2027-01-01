@@ -179,7 +179,7 @@ public class AllocationLimitTests
     private static (double First, double Body, double Declaration) Generate(GeneratorCachingTests.Case test, params string[] symbols)
     {
         var options = ParseOptions.WithPreprocessorSymbols((IEnumerable<string>)[.. ParseOptions.PreprocessorSymbolNames, .. symbols]);
-        SyntaxTree[] plain = symbols.Length == 0 ? PlainFiles : [.. PlainFiles.Select(z => z.WithRootAndOptions(z.GetRoot(), options))];
+        var plain = symbols.Length == 0 ? PlainFiles : [.. PlainFiles.Select(z => z.WithRootAndOptions(z.GetRoot(), options))];
         (double First, double Body, double Declaration) least = (double.MaxValue, double.MaxValue, double.MaxValue);
         for (var round = 0; round < Rounds; round++)
         {

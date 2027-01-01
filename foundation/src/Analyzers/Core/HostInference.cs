@@ -132,8 +132,8 @@ internal static class HostInference
         HostKind.MinimalApi => Feature.AspNetCore,
         HostKind.Controller => Feature.AspNetCore | Feature.AspNetCoreMvc,
         HostKind.GrpcService or HostKind.GrpcProtoService => Feature.Grpc,
-        HostKind.GraphQLMutation => Feature.HotChocolate,
-        _ => Feature.None,
+        HostKind.GraphQLMutation or HostKind.GraphQLQuery => Feature.HotChocolate,
+        HostKind.Unknown or _ => Feature.None,
     };
 
     public static string Describe(this HostKind kind) => kind switch

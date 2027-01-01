@@ -1,5 +1,3 @@
-using Microsoft.Build.Utilities.ProjectCreation;
-
 using Sdk.Tests.Scaffolding;
 
 namespace Sdk.Tests;
