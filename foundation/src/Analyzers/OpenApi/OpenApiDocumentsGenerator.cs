@@ -36,8 +36,9 @@ public sealed class OpenApiDocumentsGenerator : IIncrementalGenerator
                                     .WithTrackingName("OpenApiDocuments");
         // A template is the project's own source, so this generator sees the joint.
         var hasJoint = context.CompilationProvider.Select(static (compilation, _) => compilation.Assembly.GetTypeByMetadataName(JointName) is { });
+        var isOn = context.CompilationProvider.Select(static (compilation, _) => compilation.Has(Feature.OpenApi));
         context.RegisterSourceOutput(
-            documents.Combine(hasJoint),
+            documents.Combine(isOn).Select(static (pair, _) => pair.Right ? pair.Left : EquatableArray<string>.Empty).Combine(hasJoint),
             static (output, pair) =>
             {
                 if (pair.Right) output.AddSource("LaunchPadOpenApiDocuments.g.cs", Write(pair.Left));

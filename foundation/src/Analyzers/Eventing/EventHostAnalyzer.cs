@@ -30,7 +30,13 @@ public sealed class EventHostAnalyzer : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterSymbolAction(Analyze, SymbolKind.NamedType);
+        // LPAD7001 says that what is declared for events does nothing where they are off.
+        context.RegisterCompilationStartAction(
+            static start =>
+            {
+                if (start.Compilation.Has(Feature.Events)) start.RegisterSymbolAction(Analyze, SymbolKind.NamedType);
+            }
+        );
     }
 
     private static void Analyze(SymbolAnalysisContext context)

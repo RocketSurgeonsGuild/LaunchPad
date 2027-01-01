@@ -186,7 +186,7 @@ public class ValidatedResponseTests() : GeneratorTest()
     public async Task Should_Report_Nothing_Where_Validation_Is_Off()
     {
         var result = await Application
-                          .AddGlobalOption("build_property.LaunchPadEnableValidation", "false")
+                          .AddPreprocessorSymbol("LAUNCHPAD_NO_VALIDATION")
                           .AddSources(Operation(Attributes, "Rocket"))
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);

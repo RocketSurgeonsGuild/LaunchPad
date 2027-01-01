@@ -33,7 +33,7 @@ public sealed class JsonEnumConverterGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var enums = context.SyntaxProvider
-                           .ForAttributeWithMetadataName(Serializable, static (node, _) => node is ClassDeclarationSyntax, static (ctx, ct) => Enums(ctx, ct))
+                           .ForAttributeWithMetadataName(Serializable, static (node, _) => node is ClassDeclarationSyntax && node.Has(Feature.JsonContexts), static (ctx, ct) => Enums(ctx, ct))
                            .Collect()
                            .Select(static (all, _) => string.Join("\n", all.SelectMany(e => e.Split('\n')).Where(e => e.Length > 0).Distinct().OrderBy(e => e, StringComparer.Ordinal)))
                            .WithTrackingName("JsonEnums");

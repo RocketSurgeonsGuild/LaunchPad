@@ -3,7 +3,7 @@ title: Domain primitives
 description: What LPAD2001 to LPAD2105 mean, which are about how a domain primitive is declared and used.
 ---
 
-These are about [domain primitives](../../concepts/domain-primitives/). The analyzers of `Rocket.Surgery.LaunchPad.Primitives` report LPAD2001 to LPAD2026, apart from
+These are about [domain primitives](../../concepts/domain-primitives/). The analyzers of `Rocket.Surgery.LaunchPad.Primitives` report LPAD2001 to LPAD2027, apart from
 LPAD2024, which LaunchPad's own analyzer reports, as those of Primitives don't run in an application that only gets it through a library. The
 generator reports LPAD2101 to LPAD2105: it can't complete such a type as it is written.
 
@@ -164,6 +164,12 @@ LPADSPR2001 is no diagnostic. It suppresses the compiler's CS0282 on a [record s
 **Warning.** A `[GeneratedRegex]` takes or rejects a value that its published pattern doesn't. The message names a value, if it finds one.
 
 **To fix it:** write the pattern as the message suggests. See [patterns](../../concepts/domain-primitives/#patterns-and-the-published-documents).
+
+## LPAD2027
+
+**Error.** The project sets `LaunchPadEnablePrimitives` to `false` and declares a domain primitive, which gets no value, no rules and no converters. Or an application sets it and one of its libraries has domain primitives, which the application would then not describe to OpenAPI, Entity Framework Core and the others.
+
+**To fix it:** remove the setting, or the domain primitive. See [turning features off](../../concepts/launchpad-sdk/#turning-features-off).
 
 ## LPAD2101
 

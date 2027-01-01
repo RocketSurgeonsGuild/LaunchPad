@@ -38,6 +38,9 @@ public class AllocationLimitTests
     private const int AnalyzerLimit = 2_500;
     private const int AllAnalyzersLimit = 7_500;
 
+    // What the generator of validators may allocate after an edit of a declaration where validation is off, in KB.
+    private const int OffLimit = 800;
+
     // The least of them counts, as the first has what is made once for all projects.
     private const int Rounds = 3;
 
@@ -90,6 +93,18 @@ public class AllocationLimitTests
         await first.Should().BeLessThan(limit.First);
         await body.Should().BeLessThan(limit.Body);
         await declaration.Should().BeLessThan(limit.Declaration);
+    }
+
+    // A generator of a feature that is off has nothing to read, and costs what Roslyn takes to ask it about each declaration.
+    [Test]
+    public async Task Should_Read_Nothing_Where_Validation_Is_Off()
+    {
+        var test = GeneratorCachingTests.Table.Single(static z => z.Generator == typeof(ValidatorGenerator));
+
+        var (first, _, declaration) = Generate(test, "LAUNCHPAD_NO_VALIDATION");
+
+        Console.WriteLine($"Validation is off: {first:0} KB, {declaration:0} KB after an edit of a declaration");
+        await declaration.Should().BeLessThan(OffLimit);
     }
 
     [Test]
@@ -147,8 +162,8 @@ public class AllocationLimitTests
 
     private static SyntaxTree Parse(string file, string source) => CSharpSyntaxTree.ParseText(source, ParseOptions, file);
 
-    private static CSharpCompilation Project(params SyntaxTree[] others) =>
-        CSharpCompilation.Create("Sample", [.. others, .. PlainFiles], GeneratorCachingTests.References, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+    private static CSharpCompilation Project(SyntaxTree[] plain, params SyntaxTree[] others) =>
+        CSharpCompilation.Create("Sample", [.. others, .. plain], GeneratorCachingTests.References, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
     private static IEnumerable<Type> Analyzers() =>
         new[] { typeof(MinimalApiGenerator).Assembly, typeof(DomainPrimitiveGenerator).Assembly }
@@ -161,22 +176,26 @@ public class AllocationLimitTests
            .Concat(generator == typeof(PrimitiveRegistryGenerator) ? [typeof(DomainPrimitiveGenerator)] : [])
            .Distinct();
 
-    private static (double First, double Body, double Declaration) Generate(GeneratorCachingTests.Case test)
+    private static (double First, double Body, double Declaration) Generate(GeneratorCachingTests.Case test, params string[] symbols)
     {
+        var options = ParseOptions.WithPreprocessorSymbols((IEnumerable<string>)[.. ParseOptions.PreprocessorSymbolNames, .. symbols]);
+        SyntaxTree[] plain = symbols.Length == 0 ? PlainFiles : [.. PlainFiles.Select(z => z.WithRootAndOptions(z.GetRoot(), options))];
         (double First, double Body, double Declaration) least = (double.MaxValue, double.MaxValue, double.MaxValue);
         for (var round = 0; round < Rounds; round++)
         {
-            var compilation = Project([Parse("Declaration.cs", test.Source), .. test.Others.Select((z, i) => Parse($"Other{i}.cs", z))]);
-            GeneratorDriver driver = CSharpGeneratorDriver.Create(Generators(test.Generator).Select(static z => ( (IIncrementalGenerator)Activator.CreateInstance(z)! ).AsSourceGenerator()), parseOptions: ParseOptions);
+            var compilation = Project(plain, [Read("Declaration.cs", test.Source), .. test.Others.Select((z, i) => Read($"Other{i}.cs", z))]);
+            GeneratorDriver driver = CSharpGeneratorDriver.Create(Generators(test.Generator).Select(static z => ( (IIncrementalGenerator)Activator.CreateInstance(z)! ).AsSourceGenerator()), parseOptions: options);
             var first = Allocated(() => driver = driver.RunGenerators(compilation));
-            var bodyTree = Parse("Plain0.cs", Plain(0, statement: "times++;"));
-            var body = compilation.ReplaceSyntaxTree(PlainFiles[0], bodyTree);
+            var bodyTree = Read("Plain0.cs", Plain(0, statement: "times++;"));
+            var body = compilation.ReplaceSyntaxTree(plain[0], bodyTree);
             var second = Allocated(() => driver = driver.RunGenerators(body));
-            var declaration = body.ReplaceSyntaxTree(bodyTree, Parse("Plain0.cs", Plain(0, member: "public int Added { get; set; }")));
+            var declaration = body.ReplaceSyntaxTree(bodyTree, Read("Plain0.cs", Plain(0, member: "public int Added { get; set; }")));
             var third = Allocated(() => driver = driver.RunGenerators(declaration));
             least = (Math.Min(least.First, first), Math.Min(least.Body, second), Math.Min(least.Declaration, third));
         }
         return least;
+
+        SyntaxTree Read(string file, string source) => CSharpSyntaxTree.ParseText(source, options, file);
     }
 
     private static double Analyze(ImmutableArray<DiagnosticAnalyzer> analyzers)
@@ -184,7 +203,7 @@ public class AllocationLimitTests
         var least = double.MaxValue;
         for (var round = 0; round < Rounds; round++)
         {
-            var run = Project().WithAnalyzers(analyzers, new CompilationWithAnalyzersOptions(new AnalyzerOptions([]), null, concurrentAnalysis: false, logAnalyzerExecutionTime: false));
+            var run = Project(PlainFiles).WithAnalyzers(analyzers, new CompilationWithAnalyzersOptions(new AnalyzerOptions([]), null, concurrentAnalysis: false, logAnalyzerExecutionTime: false));
             least = Math.Min(least, Allocated(() => run.GetAnalysisResultAsync(CancellationToken.None).GetAwaiter().GetResult()));
         }
         return least;

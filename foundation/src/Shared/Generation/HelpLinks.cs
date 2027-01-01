@@ -17,6 +17,7 @@ internal static class HelpLinks
         '4' => "events",
         '5' => "entity-framework",
         '6' => "authorization",
+        '7' => "features",
         _ => throw new ArgumentException($"{id} is in no block of diagnostics that has a page.", nameof(id)),
     };
 }

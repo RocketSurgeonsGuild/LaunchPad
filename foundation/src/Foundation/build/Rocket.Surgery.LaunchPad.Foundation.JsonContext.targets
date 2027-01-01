@@ -6,9 +6,11 @@
         JSON options. Written as source rather than by a generator, the System.Text.Json source generator sees it; and the types come from
         compiled assemblies, so the members other generators added to them are there too.
 
-        LaunchPadGenerateJsonContext=false turns it off; test projects get it only when they set it to true.
+        LaunchPadGenerateJsonContext=false turns it off; test projects get it only when they set it to true. LaunchPadEnableJsonContexts=false
+        turns off the manifests and the enum converters too.
     -->
     <PropertyGroup>
+        <LaunchPadGenerateJsonContext Condition="'$(LaunchPadEnableJsonContexts)' == 'false'">false</LaunchPadGenerateJsonContext>
         <LaunchPadGenerateJsonContext
             Condition="'$(LaunchPadGenerateJsonContext)' == '' and '$(IsTestProject)' != 'true' and ('$(OutputType)' == 'Exe' or '$(OutputType)' == 'WinExe' or '$(UsingMicrosoftNETSdkWeb)' == 'true')"
         >true</LaunchPadGenerateJsonContext>

@@ -1,1 +1,5 @@
 #nullable enable
+override Rocket.Surgery.LaunchPad.Analyzers.Features.FeatureAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext! context) -> void
+override Rocket.Surgery.LaunchPad.Analyzers.Features.FeatureAnalyzer.SupportedDiagnostics.get -> System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.DiagnosticDescriptor!>
+Rocket.Surgery.LaunchPad.Analyzers.Features.FeatureAnalyzer
+Rocket.Surgery.LaunchPad.Analyzers.Features.FeatureAnalyzer.FeatureAnalyzer() -> void

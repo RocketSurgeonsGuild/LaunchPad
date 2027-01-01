@@ -68,10 +68,11 @@
         Project="$(EventingSource)Events.AsyncApi/build/Rocket.Surgery.LaunchPad.Events.AsyncApi.targets"
         Condition="'$(_LaunchPadEventsAsyncApiTargetsImported)' != 'true'"
     />
-    <!-- The switch of LaunchPad's validation, which Foundation's targets make visible to its generator (LaunchPadEnableValidation). -->
-    <ItemGroup>
-        <CompilerVisibleProperty Include="LaunchPadEnableValidation" />
-    </ItemGroup>
+    <!-- The switches of LaunchPad's features (LaunchPadEnableValidation and the others), which Foundation's targets tell its generators of. -->
+    <Import
+        Project="$(FoundationSource)Foundation/build/Rocket.Surgery.LaunchPad.Features.targets"
+        Condition="'$(_LaunchPadFeaturesImported)' != 'true'"
+    />
     <!--
         The same for LaunchPad.Foundation, whose targets write an executable's JSON context with the task of foundation/src/Foundation.Tasks. Here the task
         comes from that project's output instead of the package's tasks folder; every project that writes a context builds it first.

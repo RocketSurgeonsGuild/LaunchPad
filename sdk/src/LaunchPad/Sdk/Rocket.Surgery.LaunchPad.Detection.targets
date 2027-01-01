@@ -57,7 +57,9 @@
                    and '$(UsingMicrosoftNETSdkWebAssembly)' != 'true'"
         >true</_LaunchPadNotAnApplication>
         <LaunchPadEnableHosting Condition="'$(LaunchPadEnableHosting)' == '' and '$(_LaunchPadNotAnApplication)' == 'true'">false</LaunchPadEnableHosting>
-        <LaunchPadEnableAspNetCore Condition="'$(LaunchPadEnableAspNetCore)' == '' and '$(_LaunchPadNotAnApplication)' == 'true'">false</LaunchPadEnableAspNetCore>
+        <!-- Foundation's targets turn the generators of a feature off only where the project said so (Rocket.Surgery.LaunchPad.Features.targets). -->
+        <_LaunchPadDefaultedAspNetCore Condition="'$(LaunchPadEnableAspNetCore)' == '' and '$(_LaunchPadNotAnApplication)' == 'true'">true</_LaunchPadDefaultedAspNetCore>
+        <LaunchPadEnableAspNetCore Condition="'$(_LaunchPadDefaultedAspNetCore)' == 'true'">false</LaunchPadEnableAspNetCore>
     </PropertyGroup>
     <!--
         Native AOT: every package LaunchPad adds is native AOT compatible, except the ones it splits out for what isn't. A project that
@@ -66,9 +68,10 @@
         to true or false overrides that either way.
     -->
     <PropertyGroup>
-        <LaunchPadEnableAspNetCoreMvc
+        <_LaunchPadDefaultedAspNetCoreMvc
             Condition="'$(LaunchPadEnableAspNetCoreMvc)' == '' and ('$(PublishAot)' == 'true' or '$(IsAotCompatible)' == 'true')"
-        >false</LaunchPadEnableAspNetCoreMvc>
+        >true</_LaunchPadDefaultedAspNetCoreMvc>
+        <LaunchPadEnableAspNetCoreMvc Condition="'$(_LaunchPadDefaultedAspNetCoreMvc)' == 'true'">false</LaunchPadEnableAspNetCoreMvc>
         <LaunchPadEnableAspNetCoreMvc Condition="'$(LaunchPadEnableAspNetCoreMvc)' == ''">true</LaunchPadEnableAspNetCoreMvc>
     </PropertyGroup>
     <PropertyGroup>

@@ -1,0 +1,33 @@
+<Project>
+    <!--
+        The switches of LaunchPad's features (docs/adr/0028-every-feature-has-an-off-switch.md). Each is on unless the project sets
+        LaunchPadEnable<Feature> to false, which leaves out the package of the feature (Rocket.Surgery.LaunchPad.Sdk), what its generators write
+        and its templates. A project that uses a feature that is off doesn't build (LPAD7001).
+
+        The generators and analyzers get each as a preprocessor symbol, as a generator sees MSBuild properties only after it read the project's
+        types. It is set in a target, when the project, the SDK and Directory.Build.targets have all said what they say. LaunchPadEnablePrimitives
+        is in Rocket.Surgery.LaunchPad.Primitives.targets, as a project can have that package without this one.
+
+        A switch the SDK turned off by itself isn't the project's word: there is no MVC in a native AOT application, and no ASP.NET Core package in
+        a Razor class library, which may still declare what an application hosts.
+    -->
+    <PropertyGroup>
+        <_LaunchPadFeaturesImported>true</_LaunchPadFeaturesImported>
+    </PropertyGroup>
+    <Target Name="_LaunchPadFeaturesOff" AfterTargets="ResolveAssemblyReferences" BeforeTargets="CoreCompile">
+        <PropertyGroup>
+            <DefineConstants Condition="'$(LaunchPadEnableAspNetCore)' == 'false' and '$(_LaunchPadDefaultedAspNetCore)' != 'true'">$(DefineConstants);LAUNCHPAD_NO_ASPNETCORE</DefineConstants>
+            <DefineConstants Condition="'$(LaunchPadEnableAspNetCoreMvc)' == 'false' and '$(_LaunchPadDefaultedAspNetCoreMvc)' != 'true'">$(DefineConstants);LAUNCHPAD_NO_ASPNETCOREMVC</DefineConstants>
+            <DefineConstants Condition="'$(LaunchPadEnableGrpc)' == 'false'">$(DefineConstants);LAUNCHPAD_NO_GRPC</DefineConstants>
+            <DefineConstants Condition="'$(LaunchPadEnableHotChocolate)' == 'false'">$(DefineConstants);LAUNCHPAD_NO_HOTCHOCOLATE</DefineConstants>
+            <DefineConstants Condition="'$(LaunchPadEnableOpenApi)' == 'false'">$(DefineConstants);LAUNCHPAD_NO_OPENAPI</DefineConstants>
+            <DefineConstants Condition="'$(LaunchPadEnableValidation)' == 'false'">$(DefineConstants);LAUNCHPAD_NO_VALIDATION</DefineConstants>
+            <DefineConstants Condition="'$(LaunchPadEnableAuthorization)' == 'false'">$(DefineConstants);LAUNCHPAD_NO_AUTHORIZATION</DefineConstants>
+            <DefineConstants Condition="'$(LaunchPadEnableEvents)' == 'false'">$(DefineConstants);LAUNCHPAD_NO_EVENTS</DefineConstants>
+            <DefineConstants Condition="'$(LaunchPadEnableEventsAzureServiceBus)' == 'false'">$(DefineConstants);LAUNCHPAD_NO_EVENTSAZURESERVICEBUS</DefineConstants>
+            <DefineConstants Condition="'$(LaunchPadEnableIdempotency)' == 'false'">$(DefineConstants);LAUNCHPAD_NO_IDEMPOTENCY</DefineConstants>
+            <DefineConstants Condition="'$(LaunchPadEnableMembers)' == 'false'">$(DefineConstants);LAUNCHPAD_NO_MEMBERS</DefineConstants>
+            <DefineConstants Condition="'$(LaunchPadEnableJsonContexts)' == 'false'">$(DefineConstants);LAUNCHPAD_NO_JSONCONTEXTS</DefineConstants>
+        </PropertyGroup>
+    </Target>
+</Project>

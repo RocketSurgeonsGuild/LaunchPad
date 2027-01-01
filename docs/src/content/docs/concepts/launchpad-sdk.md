@@ -118,6 +118,46 @@ are added either way: the project chose that library. `Rocket.Surgery.LaunchPad.
 [event transport](../integration-packages/#events) the project chose, and publishing with it prints warnings of the libraries it is built
 on. [JSON and native AOT](../../guides/json-and-native-aot/#package-compatibility) lists which packages are compatible.
 
+## Turning features off
+
+Every feature is on. A project turns one off by setting its property to `false`, in its own file or in a `Directory.Build.props`:
+
+```xml
+<PropertyGroup>
+  <LaunchPadEnableValidation>false</LaunchPadEnableValidation>
+</PropertyGroup>
+```
+
+That leaves out the packages the SDK adds for it, and the code LaunchPad generates for it. These generate code:
+
+| Property                               | What it turns off                                                                                                     |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `LaunchPadEnableAspNetCore`            | Minimal API and controller hosts                                                                                      |
+| `LaunchPadEnableAspNetCoreMvc`         | Controller hosts only                                                                                                 |
+| `LaunchPadEnableGrpc`                  | gRPC services                                                                                                         |
+| `LaunchPadEnableHotChocolate`          | GraphQL mutations and `IOptionalTracking<T>`                                                                          |
+| `LaunchPadEnableOpenApi`               | The OpenAPI documents of operation hosts                                                                              |
+| `LaunchPadEnableValidation`            | Validators, and the check of each request before its handler runs                                                     |
+| `LaunchPadEnableAuthorization`         | The `Unauthorized` and `Forbidden` answers to requests with access rules, and the packages that say who is calling    |
+| `LaunchPadEnableEvents`                | Event hosts and `[Event]`, and every package of events the SDK adds                                                   |
+| `LaunchPadEnableEventsAzureServiceBus` | Event hosts over Azure Service Bus only                                                                               |
+| `LaunchPadEnableIdempotency`           | Idempotency keys                                                                                                      |
+| `LaunchPadEnableMembers`               | `[InheritFrom]`, `[Mutable]`, `IPropertyTracking<T>`, and the `HandlePatch` of patch handlers                         |
+| `LaunchPadEnableJsonContexts`          | The JSON context manifest, the application's JSON context and the enum converters, so enums may look different in JSON |
+| `LaunchPadEnablePrimitives`            | Domain primitives                                                                                                     |
+
+They work without the SDK too, in every project that references `Rocket.Surgery.LaunchPad.Foundation`, or `Rocket.Surgery.LaunchPad.Primitives` for the last one.
+[Integration packages](../integration-packages/#the-packages-the-sdk-chooses) lists those that are about packages only.
+
+Using a feature that is off is an error ([LPAD7001](../../diagnostics/features/#lpad7001), or [LPAD2027](../../diagnostics/domain-primitives/#lpad2027) for domain
+primitives), as what you declare for it would do nothing. In an application that counts for its libraries too: one whose requests have rules
+needs the application to validate them.
+
+Most projects have no reason to turn anything off. Validation is the one worth it for speed: in a project of 600 files that uses none of
+LaunchPad, leaving it out took about a third off what the generators do after an edit in an editor.
+
+Turning authorization off opens nothing: a request with access rules is still checked, and refused where nothing says who is calling.
+
 ## Opting in
 
 Make a LaunchPad SDK the project's only SDK, as above, or name `Rocket.Surgery.LaunchPad.Sdk` next to the one the project

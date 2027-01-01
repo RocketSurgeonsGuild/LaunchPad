@@ -126,6 +126,16 @@ internal static class HostInference
         return (HostKind.Unknown, "neither its base type, its attributes nor its name match a transport");
     }
 
+    /// <summary>The features a host of a kind needs, all of them.</summary>
+    public static Feature Needs(this HostKind kind) => kind switch
+    {
+        HostKind.MinimalApi => Feature.AspNetCore,
+        HostKind.Controller => Feature.AspNetCore | Feature.AspNetCoreMvc,
+        HostKind.GrpcService or HostKind.GrpcProtoService => Feature.Grpc,
+        HostKind.GraphQLMutation => Feature.HotChocolate,
+        _ => Feature.None,
+    };
+
     public static string Describe(this HostKind kind) => kind switch
     {
         HostKind.MinimalApi => "Minimal API",

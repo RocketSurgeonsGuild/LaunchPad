@@ -15,6 +15,7 @@ what is wrong, how to fix it and its severity. The link on an ID in your editor 
 | LPAD4001 to LPAD4041      | [Events](events/)                                                    |
 | LPAD5001                  | [Entity Framework Core](entity-framework/)                           |
 | LPAD6001 to LPAD6014      | [Authorization](authorization/)                                      |
+| LPAD7001                  | [Features](features/) that are used and turned off                   |
 | LPADSDK0001, LPADAUTH0001 | [Build errors](build/) of LaunchPad's packages                       |
 
 LPAD0003, LPAD0004, LPAD0006, LPAD0007, LPAD0008, LPAD1011, LPAD1012, LPAD1013, LPAD1016, LPAD1018 and LPAD1022 are retired. Nothing reports
