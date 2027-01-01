@@ -25,5 +25,5 @@ public sealed class OutboxLease
     /// <summary>
     ///     When the lease ends unless its holder renews it, in UTC, by the database's clock.
     /// </summary>
-    public DateTime ExpiresAt { get; init; }
+    public DateTimeOffset ExpiresAt { get; init; }
 }

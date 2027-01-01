@@ -237,7 +237,7 @@ internal sealed partial class OutboxSender(
     private async Task FailAsync(OutboxMessage message, Exception? exception)
     {
         var attempts = message.Attempts + 1;
-        var age = timeProvider.GetUtcNow() - Published(message);
+        var age = timeProvider.GetUtcNow() - message.Time;
         var isReported = message.ReportedAt is null && ( attempts >= options.ReportAttempts || age >= options.ReportAge );
         // Before the outbox knows of it, as one entry too many is better than none.
         if (isReported) LogStuck(exception, message.EventName, message.EventId, message.EventHost, attempts, age);
@@ -259,15 +259,12 @@ internal sealed partial class OutboxSender(
         return wait;
     }
 
-    // A store can leave out that it is UTC, and then it would be taken for local time.
-    private static DateTimeOffset Published(OutboxMessage message) => new(DateTime.SpecifyKind(message.Time, DateTimeKind.Utc));
-
     private static OutgoingEvent Outgoing(OutboxMessage message) =>
         new()
         {
             Id = message.EventId,
             Name = message.EventName,
-            Time = Published(message),
+            Time = message.Time,
             TraceParent = message.TraceParent,
             TraceState = message.TraceState,
             Content = message.Content,

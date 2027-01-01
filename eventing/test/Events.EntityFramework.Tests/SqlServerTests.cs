@@ -239,7 +239,7 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
 
         for (var i = 0; i < 100; i++)
         {
-            var asked = await host.WithContext(context => context.Database.SqlQueryRaw<DateTime>("SELECT SYSUTCDATETIME() AS [Value]").SingleAsync(Cancellation));
+            var asked = await host.WithContext(context => context.Database.SqlQueryRaw<DateTimeOffset>("SELECT CAST(SYSUTCDATETIME() AS datetimeoffset) AS [Value]").SingleAsync(Cancellation));
             await store.TakeLeaseAsync(holder, duration, Cancellation);
             var ends = await host.WithContext(context => context.Set<OutboxLease>().Select(lease => lease.ExpiresAt).SingleAsync(Cancellation));
 

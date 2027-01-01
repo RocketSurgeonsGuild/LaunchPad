@@ -34,7 +34,7 @@ public class InboxMetricsTests
         await metrics.Now(Remembered).Should().BeEquivalentTo(["launches: 0"]);
         await metrics.Now(OldestAge).Should().BeEquivalentTo(["launches: 0"]);
 
-        _inbox.Contents = new(3, _start.UtcDateTime);
+        _inbox.Contents = new(3, _start);
         _time.Advance(_interval);
         await Measured(2);
 

@@ -1,6 +1,6 @@
 #nullable enable
 Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxLease
-Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxLease.ExpiresAt.get -> System.DateTime
+Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxLease.ExpiresAt.get -> System.DateTimeOffset
 Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxLease.ExpiresAt.init -> void
 Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxLease.Holder.get -> System.Guid
 Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxLease.Holder.init -> void

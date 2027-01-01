@@ -39,7 +39,7 @@ public class OutboxMessage
     ///     When the event was published, in UTC, by the clock of the instance that published it. It decides only when an event that can't be sent is
     ///     reported (<see cref="OutboxOptions.ReportAge" />).
     /// </summary>
-    public required DateTime Time { get; init; }
+    public required DateTimeOffset Time { get; init; }
 
     /// <summary>
     ///     The W3C <c>traceparent</c> of the publish, or null when it was part of no trace.
@@ -65,13 +65,13 @@ public class OutboxMessage
     /// <summary>
     ///     When it was logged as an error that the event can't be sent, by the store's clock, or null. It is logged once. In UTC.
     /// </summary>
-    public DateTime? ReportedAt { get; init; }
+    public DateTimeOffset? ReportedAt { get; init; }
 
     /// <summary>
     ///     When the broker refused the event itself, by the store's clock, or null. A refused event stays in the outbox and is only sent again when
     ///     the application says so (<see cref="IRefusedEvents" />). In UTC.
     /// </summary>
-    public DateTime? RefusedAt { get; init; }
+    public DateTimeOffset? RefusedAt { get; init; }
 
     /// <summary>
     ///     Why the broker refused the event, or null.
@@ -106,7 +106,7 @@ public class OutboxMessage
                 EventId = published.Id,
                 EventHost = eventHost,
                 EventName = eventName,
-                Time = published.Time.UtcDateTime,
+                Time = published.Time.ToUniversalTime(),
                 TraceParent = published.TraceParent,
                 TraceState = published.TraceState,
                 Content = JsonSerializer.SerializeToUtf8Bytes(published.Event, (JsonTypeInfo<TEvent>)typeInfo),

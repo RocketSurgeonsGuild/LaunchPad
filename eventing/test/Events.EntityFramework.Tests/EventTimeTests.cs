@@ -54,7 +54,7 @@ public class EventTimeTests(TestDatabase database) : OutboxTest(database)
             // Or a machine whose zone is UTC would show nothing.
             Environment.SetEnvironmentVariable("TZ", "Pacific/Kiritimati");
             TimeZoneInfo.ClearCachedData();
-            var utc = new DateTime(2026, 7, 4, 12, 30, 0, DateTimeKind.Utc);
+            var utc = new DateTimeOffset(2026, 7, 4, 12, 30, 0, TimeSpan.Zero);
             var local = utc.ToLocalTime();
             if (!OperatingSystem.IsWindows()) await local.Hour.Should().BeEqualTo(2);
             await using var scope = host.Services.CreateAsyncScope();
@@ -66,11 +66,8 @@ public class EventTimeTests(TestDatabase database) : OutboxTest(database)
             var read = ( await handled.SingleAsync(Cancellation) ).HandledAt;
 
             await read.Should().BeEqualTo(utc);
-            await read.Kind.Should().BeEqualTo(DateTimeKind.Utc);
+            await read.Offset.Should().BeEqualTo(TimeSpan.Zero);
             await ( await handled.CountAsync(message => message.HandledAt == local, Cancellation) ).Should().BeEqualTo(1);
-            // One that doesn't say what it is comes from a database, where all of them are UTC.
-            var unspecified = DateTime.SpecifyKind(utc, DateTimeKind.Unspecified);
-            await ( await handled.CountAsync(message => message.HandledAt == unspecified, Cancellation) ).Should().BeEqualTo(1);
         }
         finally
         {
@@ -92,7 +89,8 @@ public class EventTimeTests(TestDatabase database) : OutboxTest(database)
 
         for (var round = 0; round < 8; round++)
         {
-            var before = await leases.Select(_ => DateTime.UtcNow).SingleAsync(Cancellation);
+            // Not every database says that it is UTC, and a DateTime that doesn't is taken for local time.
+            var before = new DateTimeOffset(await leases.Select(_ => DateTime.UtcNow).SingleAsync(Cancellation), TimeSpan.Zero);
             await ( await store.TakeLeaseAsync(first, TimeSpan.FromSeconds(90), Cancellation) ).Should().BeTrue();
 
             var ends = await leases.Select(lease => lease.ExpiresAt).SingleAsync(Cancellation);
@@ -143,15 +141,15 @@ public class EventTimeTests(TestDatabase database) : OutboxTest(database)
         var handled = await With(context => context.Set<InboxMessage>().AsNoTracking().SingleAsync(Cancellation));
         foreach (var time in new[] { refused.Time, refused.RefusedAt!.Value, handled.HandledAt })
         {
-            await time.Kind.Should().BeEqualTo(DateTimeKind.Utc);
-            await time.Should().BeGreaterThan(( before - slack ).UtcDateTime);
-            await time.Should().BeLessThan(( after + slack ).UtcDateTime);
+            await time.Offset.Should().BeEqualTo(TimeSpan.Zero);
+            await time.Should().BeGreaterThan(before - slack);
+            await time.Should().BeLessThan(after + slack);
         }
 
         var cleaner = host.Services.GetServices<IInboxCleaner>().Single();
         await cleaner.CleanAsync(Cancellation);
         await ( await With(context => context.Set<InboxMessage>().CountAsync(Cancellation)) ).Should().BeEqualTo(1);
-        var old = DateTime.UtcNow - TimeSpan.FromDays(8);
+        var old = DateTimeOffset.UtcNow - TimeSpan.FromDays(8);
         await With(context => context.Set<InboxMessage>().ExecuteUpdateAsync(set => set.SetProperty(row => row.HandledAt, old), Cancellation));
         await cleaner.CleanAsync(Cancellation);
         await ( await With(context => context.Set<InboxMessage>().CountAsync(Cancellation)) ).Should().BeEqualTo(0);
@@ -201,6 +199,7 @@ public class EventTimeTests(TestDatabase database) : OutboxTest(database)
         }
     }
 
+    /// <summary>What an application says about its own times: of the tables' type, and of the one they are stored as.</summary>
     private interface IRule
     {
         virtual static void Configure(ModelConfigurationBuilder builder) { }
@@ -212,13 +211,19 @@ public class EventTimeTests(TestDatabase database) : OutboxTest(database)
 
     private sealed class Converter : IRule
     {
-        public static void Configure(ModelConfigurationBuilder builder) => builder.Properties<DateTime>().HaveConversion<DateTimeToTicksConverter>();
+        public static void Configure(ModelConfigurationBuilder builder)
+        {
+            builder.Properties<DateTimeOffset>().HaveConversion<DateTimeOffsetToBinaryConverter>();
+            builder.Properties<DateTime>().HaveConversion<DateTimeToTicksConverter>();
+        }
     }
 
     private sealed class Mapping : IRule
     {
         public static void Configure(ModelConfigurationBuilder builder)
         {
+            builder.DefaultTypeMapping<DateTimeOffset>().HasConversion<DateTimeOffsetToBinaryConverter>();
+            builder.Properties<DateTimeOffset>().HaveConversion<long>();
             builder.DefaultTypeMapping<DateTime>().HasConversion<DateTimeToTicksConverter>();
             builder.Properties<DateTime>().HaveConversion<long>();
         }
@@ -226,21 +231,29 @@ public class EventTimeTests(TestDatabase database) : OutboxTest(database)
 
     private sealed class Column : IRule
     {
-        public static void Configure(ModelConfigurationBuilder builder) => builder.Properties<DateTime>().HaveColumnType("date");
+        public static void Configure(ModelConfigurationBuilder builder)
+        {
+            builder.Properties<DateTimeOffset>().HaveColumnType("date");
+            builder.Properties<DateTime>().HaveColumnType("date");
+        }
     }
 
     private sealed class Precision : IRule
     {
-        public static void Configure(ModelConfigurationBuilder builder) => builder.Properties<DateTime>().HavePrecision(0);
+        public static void Configure(ModelConfigurationBuilder builder)
+        {
+            builder.Properties<DateTimeOffset>().HavePrecision(0);
+            builder.Properties<DateTime>().HavePrecision(0);
+        }
     }
 
     private sealed class Loop : IRule
     {
         public static void Configure(ModelBuilder builder)
         {
-            foreach (var property in builder.Model.GetEntityTypes().SelectMany(entity => entity.GetProperties()).Where(property => property.ClrType == typeof(DateTime) || property.ClrType == typeof(DateTime?)))
+            foreach (var property in builder.Model.GetEntityTypes().SelectMany(entity => entity.GetProperties()).Where(property => property.ClrType == typeof(DateTimeOffset) || property.ClrType == typeof(DateTimeOffset?)))
             {
-                property.SetValueConverter(new DateTimeToTicksConverter());
+                property.SetValueConverter(new DateTimeOffsetToBinaryConverter());
             }
         }
     }

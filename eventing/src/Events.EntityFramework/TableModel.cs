@@ -80,10 +80,13 @@ internal abstract class TableModel
         }
     }
 
-    /// <summary>Most databases give a time back without saying that it is UTC, and PostgreSQL takes no other.</summary>
-    private sealed class UtcConverter() : ValueConverter<DateTime, DateTime>(
-        time => time.Kind == DateTimeKind.Local ? time.ToUniversalTime() : DateTime.SpecifyKind(time, DateTimeKind.Utc),
-        time => DateTime.SpecifyKind(time, DateTimeKind.Utc)
+    /// <summary>
+    ///     Keeps a time as a <see cref="DateTime" /> in UTC, as SQLite can't compare a <see cref="DateTimeOffset" />. Most databases give it back
+    ///     without saying that it is UTC, and PostgreSQL takes no other.
+    /// </summary>
+    private sealed class UtcConverter() : ValueConverter<DateTimeOffset, DateTime>(
+        time => time.UtcDateTime,
+        time => new(DateTime.SpecifyKind(time, DateTimeKind.Utc))
     );
 
     private sealed class Convention(TableModel tables, ConventionSet conventions) : IModelInitializedConvention, IModelFinalizingConvention

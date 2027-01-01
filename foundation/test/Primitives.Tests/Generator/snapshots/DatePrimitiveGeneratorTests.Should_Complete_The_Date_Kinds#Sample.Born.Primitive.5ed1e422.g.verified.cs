@@ -92,7 +92,7 @@ namespace Sample
 
         private static global::Rocket.Surgery.LaunchPad.Primitives.PrimitiveError Validate(global::System.DateOnly value, global::System.TimeProvider timeProvider)
         {
-            var now = global::System.DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+            var now = global::System.DateOnly.FromDateTime(timeProvider.GetUtcNow().Date);
             if (value.CompareTo(now) >= 0) return new global::Rocket.Surgery.LaunchPad.Primitives.PrimitiveError("TEMPORAL", "Born must be in the past.");
             if (value.CompareTo(now.AddYears(-121)) <= 0) return new global::Rocket.Surgery.LaunchPad.Primitives.PrimitiveError("TEMPORAL", "Born must be at most 120 years ago.");
             return global::Rocket.Surgery.LaunchPad.Primitives.PrimitiveError.None;
@@ -101,7 +101,7 @@ namespace Sample
         /// <summary>The age in whole years, today.</summary>
         public int GetAge(global::System.TimeProvider? timeProvider = null)
         {
-            var today = global::System.DateOnly.FromDateTime((timeProvider ?? global::System.TimeProvider.System).GetUtcNow().UtcDateTime);
+            var today = global::System.DateOnly.FromDateTime((timeProvider ?? global::System.TimeProvider.System).GetUtcNow().Date);
             var age = today.Year - Value.Year;
             return Value > today.AddYears(-age) ? age - 1 : age;
         }

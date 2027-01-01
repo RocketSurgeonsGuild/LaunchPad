@@ -35,7 +35,7 @@ internal sealed class InboxStore<TContext>(IServiceScopeFactory scopes, EventsDa
     // and neither does a delete by key. By this instance's clock, as the rows are written by an instance's too.
     public Task<int> DeleteAsync(TimeSpan retention, int count, CancellationToken cancellationToken)
     {
-        var before = timeProvider.GetUtcNow().UtcDateTime - retention;
+        var before = timeProvider.GetUtcNow() - retention;
         return scopes.WithContextAsync<TContext, int>(
             async (context, token) =>
             {
@@ -86,7 +86,7 @@ internal sealed class InboxStore<TContext>(IServiceScopeFactory scopes, EventsDa
                                          async (_, retryToken) =>
                                          {
                                              var messages = Messages(context).AsNoTracking().OrderBy(message => message.HandledAt);
-                                             var oldest = await messages.Select(message => (DateTime?)message.HandledAt).FirstOrDefaultAsync(retryToken).ConfigureAwait(false);
+                                             var oldest = await messages.Select(message => (DateTimeOffset?)message.HandledAt).FirstOrDefaultAsync(retryToken).ConfigureAwait(false);
                                              return new InboxContents(oldest is null ? 0 : await messages.Take(most).CountAsync(retryToken).ConfigureAwait(false), oldest);
                                          },
                                          token

@@ -13,7 +13,7 @@ public static class InboxModelBuilderExtensions
     ///     <c>Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework</c> adds. The registration of an event host that receives does it for the
     ///     host's <see cref="DbContext" />, so an application calls it in <c>OnModelCreating</c> only for a context that is made without its
     ///     joints, such as one an <c>IDesignTimeDbContextFactory</c> in a library makes for migrations, or to keep the table while no event host
-    ///     uses it. Doing both changes nothing. Call it after a loop over all properties that changes how each <see cref="DateTime" /> is stored.
+    ///     uses it. Doing both changes nothing. Call it after a loop over all properties that changes how each <see cref="DateTimeOffset" /> is stored.
     /// </summary>
     /// <param name="modelBuilder">The model builder.</param>
     /// <returns>The model builder.</returns>

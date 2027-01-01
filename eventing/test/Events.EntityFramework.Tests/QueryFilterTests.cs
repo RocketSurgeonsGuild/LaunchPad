@@ -53,7 +53,7 @@ public class QueryFilterTests(TestDatabase database) : OutboxTest(database)
         using var next = Build(sender);
         await next.Services.GetServices<IOutboxSender>().Single().SendAllAsync(Cancellation);
         var lease = ( await All<OutboxLease>(next) ).Single();
-        await ( lease.ExpiresAt < DateTime.UtcNow ).Should().BeTrue();
+        await ( lease.ExpiresAt < DateTimeOffset.UtcNow ).Should().BeTrue();
         await ( lease.Holder != before && lease.Holder != Guid.Empty ).Should().BeTrue();
 
         // One that asks while another has it finds the row that says so.

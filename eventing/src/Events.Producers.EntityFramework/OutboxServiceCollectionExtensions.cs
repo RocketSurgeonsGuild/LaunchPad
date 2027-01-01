@@ -79,7 +79,7 @@ public static class OutboxServiceCollectionExtensions
     {
         var id = -Random.Shared.Next(2, int.MaxValue);
         return new(
-            new OutboxLease { Id = id, Holder = Guid.Empty, ExpiresAt = DateTime.UnixEpoch },
+            new OutboxLease { Id = id, Holder = Guid.Empty, ExpiresAt = DateTimeOffset.UnixEpoch },
             (context, cancellationToken) => context.Set<OutboxLease>().IgnoreQueryFilters().AnyAsync(lease => lease.Id == id, cancellationToken)
         );
     }

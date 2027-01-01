@@ -44,10 +44,10 @@ Rocket.Surgery.LaunchPad.Events.IInboxStore.MeasureAsync(int most, System.Thread
 Rocket.Surgery.LaunchPad.Events.IInboxStore.VerifyAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.Events.InboxContents
 Rocket.Surgery.LaunchPad.Events.InboxContents.<Clone>$() -> Rocket.Surgery.LaunchPad.Events.InboxContents!
-Rocket.Surgery.LaunchPad.Events.InboxContents.Deconstruct(out int Remembered, out System.DateTime? Oldest) -> void
+Rocket.Surgery.LaunchPad.Events.InboxContents.Deconstruct(out int Remembered, out System.DateTimeOffset? Oldest) -> void
 Rocket.Surgery.LaunchPad.Events.InboxContents.Equals(Rocket.Surgery.LaunchPad.Events.InboxContents? other) -> bool
-Rocket.Surgery.LaunchPad.Events.InboxContents.InboxContents(int Remembered, System.DateTime? Oldest) -> void
-Rocket.Surgery.LaunchPad.Events.InboxContents.Oldest.get -> System.DateTime?
+Rocket.Surgery.LaunchPad.Events.InboxContents.InboxContents(int Remembered, System.DateTimeOffset? Oldest) -> void
+Rocket.Surgery.LaunchPad.Events.InboxContents.Oldest.get -> System.DateTimeOffset?
 Rocket.Surgery.LaunchPad.Events.InboxContents.Oldest.init -> void
 Rocket.Surgery.LaunchPad.Events.InboxContents.OldestAge(System.DateTimeOffset now) -> System.TimeSpan?
 Rocket.Surgery.LaunchPad.Events.InboxContents.Remembered.get -> int
@@ -57,7 +57,7 @@ Rocket.Surgery.LaunchPad.Events.InboxMessage.EventId.get -> string!
 Rocket.Surgery.LaunchPad.Events.InboxMessage.EventId.init -> void
 Rocket.Surgery.LaunchPad.Events.InboxMessage.EventName.get -> string!
 Rocket.Surgery.LaunchPad.Events.InboxMessage.EventName.init -> void
-Rocket.Surgery.LaunchPad.Events.InboxMessage.HandledAt.get -> System.DateTime
+Rocket.Surgery.LaunchPad.Events.InboxMessage.HandledAt.get -> System.DateTimeOffset
 Rocket.Surgery.LaunchPad.Events.InboxMessage.HandledAt.init -> void
 Rocket.Surgery.LaunchPad.Events.InboxMessage.InboxMessage() -> void
 Rocket.Surgery.LaunchPad.Events.InboxMessage.Key.get -> byte[]!

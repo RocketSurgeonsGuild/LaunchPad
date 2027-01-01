@@ -56,12 +56,12 @@ Rocket.Surgery.LaunchPad.Events.Joints.EventsJoint.EventsJoint() -> void
 Rocket.Surgery.LaunchPad.Events.Joints.EventsJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
 Rocket.Surgery.LaunchPad.Events.OutboxBacklog
 Rocket.Surgery.LaunchPad.Events.OutboxBacklog.<Clone>$() -> Rocket.Surgery.LaunchPad.Events.OutboxBacklog!
-Rocket.Surgery.LaunchPad.Events.OutboxBacklog.Deconstruct(out int Waiting, out System.DateTime? Oldest, out int Refused) -> void
+Rocket.Surgery.LaunchPad.Events.OutboxBacklog.Deconstruct(out int Waiting, out System.DateTimeOffset? Oldest, out int Refused) -> void
 Rocket.Surgery.LaunchPad.Events.OutboxBacklog.Equals(Rocket.Surgery.LaunchPad.Events.OutboxBacklog? other) -> bool
-Rocket.Surgery.LaunchPad.Events.OutboxBacklog.Oldest.get -> System.DateTime?
+Rocket.Surgery.LaunchPad.Events.OutboxBacklog.Oldest.get -> System.DateTimeOffset?
 Rocket.Surgery.LaunchPad.Events.OutboxBacklog.Oldest.init -> void
 Rocket.Surgery.LaunchPad.Events.OutboxBacklog.OldestAge(System.DateTimeOffset now) -> System.TimeSpan?
-Rocket.Surgery.LaunchPad.Events.OutboxBacklog.OutboxBacklog(int Waiting, System.DateTime? Oldest, int Refused) -> void
+Rocket.Surgery.LaunchPad.Events.OutboxBacklog.OutboxBacklog(int Waiting, System.DateTimeOffset? Oldest, int Refused) -> void
 Rocket.Surgery.LaunchPad.Events.OutboxBacklog.Refused.get -> int
 Rocket.Surgery.LaunchPad.Events.OutboxBacklog.Refused.init -> void
 Rocket.Surgery.LaunchPad.Events.OutboxBacklog.Waiting.get -> int
@@ -86,15 +86,15 @@ Rocket.Surgery.LaunchPad.Events.OutboxMessage.EventId.init -> void
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.EventName.get -> string!
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.EventName.init -> void
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.OutboxMessage() -> void
-Rocket.Surgery.LaunchPad.Events.OutboxMessage.RefusedAt.get -> System.DateTime?
+Rocket.Surgery.LaunchPad.Events.OutboxMessage.RefusedAt.get -> System.DateTimeOffset?
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.RefusedAt.init -> void
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.RefusedReason.get -> string?
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.RefusedReason.init -> void
-Rocket.Surgery.LaunchPad.Events.OutboxMessage.ReportedAt.get -> System.DateTime?
+Rocket.Surgery.LaunchPad.Events.OutboxMessage.ReportedAt.get -> System.DateTimeOffset?
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.ReportedAt.init -> void
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.Sequence.get -> long
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.Sequence.init -> void
-Rocket.Surgery.LaunchPad.Events.OutboxMessage.Time.get -> System.DateTime
+Rocket.Surgery.LaunchPad.Events.OutboxMessage.Time.get -> System.DateTimeOffset
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.Time.init -> void
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.TraceParent.get -> string?
 Rocket.Surgery.LaunchPad.Events.OutboxMessage.TraceParent.init -> void

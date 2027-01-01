@@ -345,14 +345,14 @@ public partial class DocumentOutboxTests
             return Task.FromResult(new OutboxBacklog(Math.Min(waiting.Length, most), waiting.FirstOrDefault()?.Time, Math.Min(Refused.Count(), most)));
         }
 
-        private DateTime Now => Time.GetUtcNow().UtcDateTime;
+        private DateTimeOffset Now => Time.GetUtcNow();
 
         private IEnumerable<DocumentMessage> Refused =>
             Documents.Values.SelectMany(document => document.Outbox.Select(message => Read(document, message, null))).Where(message => message.RefusedAt is { }).OrderBy(message => message.RefusedAt);
 
         private static bool IsSame(OutboxMessage left, OutboxMessage right) => (left.EventId, left.EventHost) == (right.EventId, right.EventHost);
 
-        private DocumentMessage Read(Document document, OutboxMessage message, string? refused, int? attempts = null, DateTime? reportedAt = null) =>
+        private DocumentMessage Read(Document document, OutboxMessage message, string? refused, int? attempts = null, DateTimeOffset? reportedAt = null) =>
             new()
             {
                 DocumentId = document.Id,

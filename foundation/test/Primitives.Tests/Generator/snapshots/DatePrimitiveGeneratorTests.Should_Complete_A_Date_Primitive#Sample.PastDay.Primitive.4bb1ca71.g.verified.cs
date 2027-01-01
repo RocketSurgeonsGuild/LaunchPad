@@ -92,7 +92,7 @@ namespace Sample
 
         private static global::Rocket.Surgery.LaunchPad.Primitives.PrimitiveError Validate(global::System.DateOnly value, global::System.TimeProvider timeProvider)
         {
-            var now = global::System.DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+            var now = global::System.DateOnly.FromDateTime(timeProvider.GetUtcNow().Date);
             if (value.CompareTo(now) >= 0) return new global::Rocket.Surgery.LaunchPad.Primitives.PrimitiveError("TEMPORAL", "PastDay must be in the past.");
             return global::Rocket.Surgery.LaunchPad.Primitives.PrimitiveError.None;
         }
