@@ -18,6 +18,10 @@
         <PackageReference Include="Specular" />
     </ItemGroup>
     <ItemGroup>
+        <!-- How a type without a name of its own is called, which the analyzer and the JSON context task say too. -->
+        <Compile Include="../Shared/JsonTypeInfoPropertyName.cs" Link="Events/JsonTypeInfoPropertyName.cs" />
+    </ItemGroup>
+    <ItemGroup>
         <!--
             LaunchPad's one analyzer assembly (docs/adr/0004-one-generator-assembly.md): the operation host, property tracking and union
             generators, and the JSON generators (enum converters, JSON context manifest). They run on Foundation itself and flow to every

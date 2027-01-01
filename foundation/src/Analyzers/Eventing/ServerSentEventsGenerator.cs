@@ -84,7 +84,7 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
                     Registrations(host)
                 )
                .Documented(
-                    $"<summary>\n    Registers what sends a published event to the clients of <see cref=\"{host.Identifier}\" />. Calling it again changes nothing.\n</summary>\n<returns>The services.</returns>"
+                    $"<summary>\n    Registers what pushes an event to the clients of <see cref=\"{host.Identifier}\" />. Calling it again changes nothing.\n</summary>\n<returns>The services.</returns>"
                 ),
             .. map,
             Class(
@@ -116,8 +116,8 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
             AddressBindings = """{"x-sse":{"method":"GET","contentType":"text/event-stream"}}""",
         };
 
-    // One pusher for each event. TryAddEnumerable tells them apart by the type each factory returns, which takes in the host's clients and the
-    // event, so the hosts that list one event each have theirs and a second call adds nothing.
+    // One pusher for the host. TryAddEnumerable tells those of several hosts apart by the type each factory returns, and a second call adds
+    // nothing.
     private static IEnumerable<CodeStatement> Registrations(EventHostModel host)
     {
         var services = Id("services");
@@ -125,22 +125,18 @@ public sealed class ServerSentEventsGenerator : IIncrementalGenerator
         yield return Statement(Invoke(Member($"{Events}.EventPublisherServiceCollectionExtensions", "AddLaunchPadEvents"), services));
         yield return EventHostDescriptionEmit.Register(services);
         yield return Statement(Invoke(GenericMember(Name($"global::{EventNames.ServerSentEventsNamespace}.ServerSentEventsEventHost"), "AddClients", Type(Clients)), services));
-        foreach (var listing in host.Events)
-        {
-            var service = Generic($"{Events}.IEventPusher", Type(listing.Type));
-            var pusher = Generic($"global::{EventNames.ServerSentEventsNamespace}.ServerSentEventsPusher", Type(Clients), Type(listing.Type));
-            yield return Statement(
+        var service = Type($"{Events}.IEventPushTransport");
+        var pusher = Generic($"global::{EventNames.ServerSentEventsNamespace}.ServerSentEventsPusher", Type(Clients));
+        yield return Statement(
+            Invoke(
+                Member(ServiceCollectionDescriptors, "TryAddEnumerable"),
+                services,
                 Invoke(
-                    Member(ServiceCollectionDescriptors, "TryAddEnumerable"),
-                    services,
-                    Invoke(
-                        GenericMember(Name("global::Microsoft.Extensions.DependencyInjection.ServiceDescriptor"), "Singleton", service, pusher),
-                        StaticLambda("provider", New(pusher, GetRequiredService(Type(Clients), Id("provider")), Literal(listing.Name)))
-                    )
+                    GenericMember(Name("global::Microsoft.Extensions.DependencyInjection.ServiceDescriptor"), "Singleton", service, pusher),
+                    StaticLambda("provider", New(pusher, GetRequiredService(Type(Clients), Id("provider")), Id(EventHostDescriptionEmit.Field)))
                 )
-            );
-        }
-
+            )
+        );
         yield return Return(services);
     }
 

@@ -6,7 +6,7 @@ namespace Rocket.Surgery.LaunchPad.Events;
 
 /// <summary>
 ///     The span of each delivery of an event to an application that handles it, and the count of deliveries by their outcome
-///     (<c>launchpad.events.deliveries</c>). They belong to the activity source and the meter of
+///     (<c>launchpad.events.deliveries</c>) and of those an inbox skipped (<c>launchpad.events.repeats</c>). They belong to the activity source and the meter of
 ///     <see cref="EventsInstrumentation" />.
 /// </summary>
 [PublicAPI]
@@ -20,6 +20,12 @@ public static class ReceivingInstrumentation
         "launchpad.events.deliveries",
         "{delivery}",
         "Deliveries of events to this application, by what became of them."
+    );
+
+    private static Counter<long> Repeats { get; } = EventsInstrumentation.Meter.CreateCounter<long>(
+        "launchpad.events.repeats",
+        "{delivery}",
+        "Deliveries of events that an inbox skipped, as they were handled before."
     );
 
     /// <summary>
@@ -115,6 +121,13 @@ public static class ReceivingInstrumentation
             Reject reject => ("reject", reject.Description is { Length: > 0 } description ? $"{reject.Reason}: {description}" : reject.Reason),
             _ => ("none", "The handler answered no outcome."),
         };
+
+    /// <summary>
+    ///     Counts a delivery that an inbox skipped, as its event was handled before. The transport counts it as done too.
+    /// </summary>
+    /// <param name="eventName">The name on the wire of the event the subscription is for.</param>
+    /// <param name="subscription">What it was received from.</param>
+    public static void RecordRepeat(string eventName, string subscription) => Repeats.Add(1, new(EventsInstrumentation.EventNameTag, eventName), new(SubscriptionTag, subscription));
 
     /// <summary>
     ///     Records on the span of a delivery that the event was handled before, so an inbox skipped it (<c>launchpad.event.repeated</c>). The

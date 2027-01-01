@@ -39,7 +39,10 @@ Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.WaitingPlaces.Locks.ge
 Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.WaitingPlaces.Release() -> void
 Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.WaitingPlaces.TryTake() -> bool
 Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.WaitingPlaces.WaitingPlaces(int count, Azure.Messaging.ServiceBus.ServiceBusReceiver! locks) -> void
+Rocket.Surgery.LaunchPad.Events.DocumentBuild
 static Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.ReceivedMessage.Id(Azure.Messaging.ServiceBus.ServiceBusReceivedMessage! message) -> string!
 static Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.ReceivedMessage.Read(Azure.Messaging.ServiceBus.ServiceBusReceivedMessage! message) -> Rocket.Surgery.LaunchPad.Events.IncomingEvent!
 static Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.WaitingEvent.operator !=(Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.WaitingEvent? left, Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.WaitingEvent? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.WaitingEvent.operator ==(Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.WaitingEvent? left, Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.WaitingEvent? right) -> bool
+static Rocket.Surgery.LaunchPad.Events.DocumentBuild.IsRunning.get -> bool
+static Rocket.Surgery.LaunchPad.Events.DocumentBuild.IsTool(System.Reflection.AssemblyName? program) -> bool

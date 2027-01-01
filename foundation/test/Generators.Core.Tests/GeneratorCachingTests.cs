@@ -97,7 +97,7 @@ public class GeneratorCachingTests
 
         namespace Sample
         {
-            [Event(Name = "before.edit")] public record CountdownHeld(string Reason);
+            [Event(Name = "before.edit")] public partial record CountdownHeld(string Reason);
 
             public class LaunchContext(Microsoft.EntityFrameworkCore.DbContextOptions<LaunchContext> options) : Microsoft.EntityFrameworkCore.DbContext(options);
 
@@ -212,6 +212,7 @@ public class GeneratorCachingTests
             new(typeof(ServerSentEventsGenerator), ["EventHostNames", "ServerSentEventHosts"], EventHost("ServerSentEvents"), "before.edit", "after.edit"),
             new(typeof(SignalRGenerator), ["EventHostNames", "SignalRHosts"], EventHost("SignalR"), "before.edit", "after.edit"),
             new(typeof(AzureServiceBusGenerator), ["EventHostNames", "AzureServiceBusHosts"], EventHost("AzureServiceBus"), "before.edit", "after.edit"),
+            new(typeof(EventGenerator), ["Events"], EventHost("ServerSentEvents"), "before.edit", "after.edit"),
             new(typeof(EventHostsGenerator), ["EventHostRegistrations"], EventHost("ServerSentEvents"), "LaunchEvents", "LandingEvents", Joints),
             new(typeof(InheritFromGenerator), ["InheritFromFiles", "GenericInheritFromFiles"], Members, "BeforeEdit", "AfterEdit"),
             new(typeof(MutableGenerator), ["MutableModels", "MutableGenericModels"], Members, "BeforeEdit", "AfterEdit"),
@@ -293,7 +294,7 @@ public class GeneratorCachingTests
             public record RocketModel(string Id);
             public record GetRocket(string Id) : IRequest<RocketModel>;
             public record FindRocket(string Id) : IRequest<RocketModel>;
-            public record CountdownHeld(string Reason);
+            [Rocket.Surgery.LaunchPad.Events.Event] public partial record CountdownHeld(string Reason);
             public class LaunchContext(Microsoft.EntityFrameworkCore.DbContextOptions<LaunchContext> options) : Microsoft.EntityFrameworkCore.DbContext(options);
 
             {{declarations}}

@@ -52,6 +52,7 @@ internal static class ContainingTypes
         {
             { IsRecord: true, IsValueType: true } => "record struct",
             { IsRecord: true } => "record",
+            { TypeKind: TypeKind.Struct } when type.DeclaringSyntaxReferences.Any(static z => z.GetSyntax() is UnionDeclarationSyntax) => "union",
             { TypeKind: TypeKind.Struct } => "struct",
             { TypeKind: TypeKind.Interface } => "interface",
             _ => "class",

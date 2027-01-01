@@ -15,7 +15,7 @@
   ],
   CodeFixes: [
     {
-      Title: Add the outbox and the inbox to the model of the DbContext,
+      Title: Add the outbox to the model of the DbContext,
       Document:
 #nullable enable
 using Rocket.Surgery.LaunchPad.Api;
@@ -23,7 +23,7 @@ using Rocket.Surgery.LaunchPad.Events;
 using Sample.Contracts; using Outcome = Sample.Contracts.Outcome;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
-using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
 
 namespace Sample.Host
 {

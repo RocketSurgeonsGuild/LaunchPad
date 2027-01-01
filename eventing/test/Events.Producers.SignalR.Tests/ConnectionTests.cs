@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
+using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Producers.SignalR;
 using Rocket.Surgery.LaunchPad.Tests;
 
@@ -54,7 +55,7 @@ public class ConnectionTests
 
         await using var again = new Listener(app.Client(Crew, "tourist", transport, expires: DateTimeOffset.UtcNow.AddMinutes(10)), ["RocketLaunched"]);
         await again.Connection.Connect();
-        await app.Publish(new RocketLaunched(Guid.NewGuid(), "39A", LaunchWindow.Primary));
+        await app.Push(new RocketLaunched(Guid.NewGuid(), "39A", LaunchWindow.Primary));
         await ( await again.Next() ).Method.Should().BeEqualTo("RocketLaunched");
     }
 
@@ -136,8 +137,8 @@ public class ConnectionTests
         await scan.Completed();
 
         await client.Connection.State.Should().BeEqualTo(HubConnectionState.Connected);
-        await app.Publish(new RocketLaunched(Guid.NewGuid(), "39A", LaunchWindow.Primary));
-        await app.Publish(new CountdownHeld("weather"));
+        await app.Push(new RocketLaunched(Guid.NewGuid(), "39A", LaunchWindow.Primary));
+        await app.Push(new CountdownHeld("weather"));
         await ( await client.Next() ).Method.Should().BeEqualTo(route == Everyone ? "countdown.held" : "RocketLaunched");
     }
 
@@ -315,7 +316,7 @@ public class ConnectionTests
         }
 
         await using var anonymous = await app.Connect(Everyone, null, "countdown.held");
-        await app.Publish(new CountdownHeld("weather"));
+        await app.Push(new CountdownHeld("weather"));
         await ( await anonymous.Next() ).Method.Should().BeEqualTo("countdown.held");
 
         await using var expired = app.Client(Everyone, "tourist", expires: DateTimeOffset.UtcNow.AddMinutes(-1));
@@ -332,10 +333,10 @@ public class ConnectionTests
             builder => SignalREventHost.AddHub<StandaloneHub>(builder.Services),
             app => SignalREventHost.MapHub<StandaloneHub>(app, "/standalone", new(nameof(StandaloneHub), []), static _ => { })
         );
-        await using var client = await app.Connect("/standalone", null, "held");
+        await using var client = await app.Connect("/standalone", null, "countdown.held");
 
         await metrics.Now("launchpad.events.clients").Should().BeEquivalentTo([$"{typeof(StandaloneHub)} signalr: 1"]);
-        await new SignalRPusher<StandaloneHub, CountdownHeld>(app.Services, "held").PushAsync(new() { Id = "1", Time = DateTimeOffset.UtcNow, Event = new("weather") }, Cancellation);
+        await SignalRPusherTests.Pusher<StandaloneHub, CountdownHeld>(app).PushAsync(new PublishedEvent<CountdownHeld> { Id = "1", Time = DateTimeOffset.UtcNow, Event = new("weather") }, Cancellation);
         await ( await client.Next() ).Event.GetProperty("reason").GetString().Should().BeEqualTo("weather");
     }
 

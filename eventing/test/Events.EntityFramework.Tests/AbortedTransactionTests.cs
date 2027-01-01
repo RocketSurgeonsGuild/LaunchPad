@@ -1,7 +1,7 @@
 using System.Data;
 using System.Data.Common;
 
-using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
 
 namespace Events.EntityFramework.Tests;
 
@@ -21,7 +21,6 @@ public class AbortedTransactionTests
     [Arguments("none", false)]
     public async Task Should_Say_That_Nothing_Is_Committed_Only_When_The_Database_Does(string answers, bool isAborted)
     {
-        await ( AbortedTransaction.Before(Transaction()) is { } ).Should().BeEqualTo(isAborted);
         await ( await AbortedTransaction.BeforeAsync(Transaction(), CancellationToken.None) is { } ).Should().BeEqualTo(isAborted);
 
         FakeTransaction Transaction() => new(new(new(answers.Split(',', StringSplitOptions.RemoveEmptyEntries))));
@@ -31,7 +30,6 @@ public class AbortedTransactionTests
     [Test]
     public async Task Should_Let_The_Loss_Of_The_Connection_Through()
     {
-        await Assert.That(() => AbortedTransaction.Before(Transaction())).Throws<FakeException>();
         await Assert.That(async () => await AbortedTransaction.BeforeAsync(Transaction(), CancellationToken.None)).Throws<FakeException>();
 
         static FakeTransaction Transaction() => new(new(new(["lost"])));

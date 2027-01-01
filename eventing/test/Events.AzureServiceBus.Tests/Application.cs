@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Diagnostics;
+using Events.AzureServiceBus.Tests.Broker;
 using Events.AzureServiceBus.Tests.Handlers;
 using Events.Producers.ServerSentEvents.Tests.Contracts;
 using Microsoft.AspNetCore.Builder;
@@ -140,35 +141,43 @@ public sealed class Sqlite : DatabaseServer
 /// <summary>An application with an event host, wired by its joints alone.</summary>
 internal static class Application
 {
+    /// <summary>The topics it sends to.</summary>
+    public static readonly string[] Topics = ["RocketLaunched", "countdown.held", "RocketsRetired", "MissionOutcome", "CrewAssigned"];
+
+    /// <summary>The subscription it receives from, and its topics.</summary>
+    public const string Subscription = "launch-control";
+
+    public static readonly string[] Received = ["RocketLaunched", "countdown.held"];
+
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
-    public static async Task<IHost> Start(DatabaseServer server, string connectionString, string administrationConnectionString, Action<AzureServiceBusOptions>? configure = null, Action<IServiceCollection>? services = null, string? database = null)
+    public static async Task<IHost> Start(DatabaseServer server, string connectionString, Action<AzureServiceBusOptions>? configure = null, Action<IServiceCollection>? services = null, string? database = null)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new() { ApplicationName = "Launch.Control" });
-        Configure(builder, server, database ?? server.NewDatabase, connectionString, administrationConnectionString, configure);
+        Configure(builder, server, database ?? server.NewDatabase, connectionString, configure);
         services?.Invoke(builder.Services);
         return await Start(await builder.ConfigureDovetail(Cancellation));
     }
 
     /// <summary>The same application with an endpoint that launches a rocket, and with its own clients over every client transport.</summary>
-    public static async Task<WebApplication> StartWeb(DatabaseServer server, string connectionString, string administrationConnectionString)
+    public static async Task<WebApplication> StartWeb(DatabaseServer server, string connectionString)
     {
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = "Production", ApplicationName = "Launch.Control" });
         builder.WebHost.UseTestServer();
-        Configure(builder, server, server.NewDatabase, connectionString, administrationConnectionString);
+        Configure(builder, server, server.NewDatabase, connectionString);
         var app = await builder.ConfigureDovetail(Cancellation);
         app.MapLaunchStream();
         app.MapLaunchUpdates();
         app.MapPost(
             "/launch/{pad}",
-            static (string pad, bool rollBack, LaunchContext context, IEventPublisher events, CancellationToken cancellationToken) =>
-                Launch(context, events, new(Guid.NewGuid(), pad, LaunchWindow.Primary), rollBack, cancellationToken)
+            static (string pad, bool rollBack, LaunchContext context, IEventPublisher events, IEventPusher clients, CancellationToken cancellationToken) =>
+                Launch(context, events, clients, new(Guid.NewGuid(), pad, LaunchWindow.Primary), rollBack, cancellationToken)
         );
         await Start(app);
         return app;
     }
 
-    private static void Configure(IHostApplicationBuilder builder, DatabaseServer server, string database, string connectionString, string administrationConnectionString, Action<AzureServiceBusOptions>? configure = null)
+    private static void Configure(IHostApplicationBuilder builder, DatabaseServer server, string database, string connectionString, Action<AzureServiceBusOptions>? configure = null)
     {
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
         builder.Services.AddDbContext<LaunchContext>(options => server.Use(options, database));
@@ -177,12 +186,17 @@ internal static class Application
             options =>
             {
                 options.ConnectionString = connectionString;
-                options.AdministrationConnectionString = administrationConnectionString;
-                options.CreateTopics = true;
                 configure?.Invoke(options);
             }
         );
         builder.Services.AddSingleton<Handling>().AddSingleton<Holds>();
+    }
+
+    /// <summary>Adds the subscriptions it receives from.</summary>
+    public static FakeServiceBus Subscribe(FakeServiceBus broker)
+    {
+        foreach (var topic in Received) broker.Subscribe(topic, Subscription);
+        return broker;
     }
 
     private static async Task<IHost> Start(IHost host)
@@ -197,7 +211,7 @@ internal static class Application
     }
 
     /// <summary>
-    ///     What a request does: it launches a rocket and publishes that it did, in a trace of its own, which has ended when this returns.
+    ///     What a request does: it launches a rocket, publishes that it did and tells its clients, in a trace of its own, which has ended when this returns.
     /// </summary>
     /// <returns>The trace the event was published in, and the span of the publish.</returns>
     public static async Task<ActivityTraceId> Launch(this IHost host, RocketLaunched launched, bool rollBack = false)
@@ -209,11 +223,11 @@ internal static class Application
         request.Start();
         request.TraceStateString = "vendor=value";
         await using var scope = host.Services.CreateAsyncScope();
-        await Launch(scope.ServiceProvider.GetRequiredService<LaunchContext>(), scope.ServiceProvider.GetRequiredService<IEventPublisher>(), launched, rollBack, Cancellation);
+        await Launch(scope.ServiceProvider.GetRequiredService<LaunchContext>(), scope.ServiceProvider.GetRequiredService<IEventPublisher>(), host.Services.GetRequiredService<IEventPusher>(), launched, rollBack, Cancellation);
         return request.TraceId;
     }
 
-    private static async Task Launch(LaunchContext context, IEventPublisher events, RocketLaunched launched, bool rollBack, CancellationToken cancellationToken)
+    private static async Task Launch(LaunchContext context, IEventPublisher events, IEventPusher clients, RocketLaunched launched, bool rollBack, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         context.Launches.Add(new() { Id = launched.RocketId, Pad = launched.Pad });
@@ -227,6 +241,7 @@ internal static class Application
         else
         {
             await transaction.CommitAsync(cancellationToken);
+            await clients.PushAsync(launched, CancellationToken.None);
         }
     }
 }

@@ -1,0 +1,6 @@
+#nullable enable
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions.AssemblyInfo
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions.AssemblyInfo.AssemblyInfo() -> void
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.Events.TimerSchedule
+static Rocket.Surgery.LaunchPad.Events.TimerSchedule.Interval(Microsoft.Azure.Functions.Worker.TimerInfo! timer) -> System.TimeSpan

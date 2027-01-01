@@ -37,7 +37,7 @@ public class InboxTests(TestDatabase database) : InboxTest(database)
         await ( await Pads(host) ).Should().BeEquivalentTo(["39A", "40"]);
         var rows = await host.WithContext(context => context.Set<InboxMessage>().OrderBy(row => row.EventId).ToListAsync(Cancellation));
         await rows.Select(row => $"{row.Subscription} {row.EventName} {row.Source} {row.EventId}").Should().BeEquivalentTo([$"{Control} Launched {Source} 1", $"{Control} Launched {Source} 2"]);
-        await ( DateTime.UtcNow - rows[0].HandledAt ).Should().BeLessThan(TimeSpan.FromMinutes(1));
+        await ( DateTimeOffset.UtcNow - rows[0].HandledAt ).Should().BeLessThan(TimeSpan.FromMinutes(1));
         await Logs.Of(LogLevel.Information).Single(message => message.Contains("handled before")).Should().BeEqualTo($"Launched (1 of {Source}) from {Control} was handled before, so this delivery is skipped");
     }
 
@@ -47,7 +47,7 @@ public class InboxTests(TestDatabase database) : InboxTest(database)
         var time = new FakeTimeProvider(new(2031, 4, 12, 6, 7, 0, TimeSpan.Zero));
         using var host = Build(services => services.AddSingleton<TimeProvider>(time));
         await Receive(host, "1", Launch("39A"));
-        await ( await host.WithContext(context => context.Set<InboxMessage>().Select(row => row.HandledAt).SingleAsync(Cancellation)) ).Should().BeEqualTo(time.GetUtcNow().UtcDateTime);
+        await ( await host.WithContext(context => context.Set<InboxMessage>().Select(row => row.HandledAt).SingleAsync(Cancellation)) ).Should().BeEqualTo(time.GetUtcNow());
 
         var cleaner = host.Services.GetServices<IInboxCleaner>().Single();
         time.Advance(new InboxOptions().Retention);
@@ -138,8 +138,7 @@ public class InboxTests(TestDatabase database) : InboxTest(database)
         await using var scope = host.Services.CreateAsyncScope();
 
         await Inbox<Launched>(scope).HandleAsync(
-            "1",
-            Source,
+            new Delivery("1", Source),
             async token =>
             {
                 var outcome = await Launch("39A")(scope.ServiceProvider.GetRequiredService<LaunchContext>(), token);
@@ -162,9 +161,9 @@ public class InboxTests(TestDatabase database) : InboxTest(database)
         var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
         await context.Database.OpenConnectionAsync(Cancellation);
 
-        await Inbox<Launched>(scope).HandleAsync("1", Source, token => new(Launch("39A")(context, token)), Cancellation);
+        await Inbox<Launched>(scope).HandleAsync(new Delivery("1", Source), token => new(Launch("39A")(context, token)), Cancellation);
         await Launch("40")(context, Cancellation);
-        await Inbox<Launched>(scope).HandleAsync("2", Source, token => new(Launch("41")(context, token)), Cancellation);
+        await Inbox<Launched>(scope).HandleAsync(new Delivery("2", Source), token => new(Launch("41")(context, token)), Cancellation);
 
         await ( await Pads(host) ).Should().BeEquivalentTo(["39A", "40", "41"]);
         await ( await Handled(host) ).Should().BeEqualTo(2);
@@ -230,7 +229,7 @@ public class InboxTests(TestDatabase database) : InboxTest(database)
         foreach (var from in (string[])[source, source, "/234567\U0001F680-two"])
         {
             await using var scope = host.Services.CreateAsyncScope();
-            await Inbox<Launched>(scope).HandleAsync("1", from, _ => { runs++; return new(new Done()); }, Cancellation);
+            await Inbox<Launched>(scope).HandleAsync(new Delivery("1", from), _ => { runs++; return new(new Done()); }, Cancellation);
         }
 
         await runs.Should().BeEqualTo(2);
@@ -240,7 +239,7 @@ public class InboxTests(TestDatabase database) : InboxTest(database)
         await ( await read.ServiceProvider.GetRequiredService<ShortContext>().Set<InboxMessage>().Select(row => $"{row.Subscription} {row.Source}").Distinct().ToListAsync(Cancellation) )
              .Should().BeEquivalentTo(["launch-c /234567"]);
 
-        var old = DateTime.UtcNow - TimeSpan.FromDays(8);
+        var old = DateTimeOffset.UtcNow - TimeSpan.FromDays(8);
         await read.ServiceProvider.GetRequiredService<ShortContext>().Set<InboxMessage>().ExecuteUpdateAsync(set => set.SetProperty(row => row.HandledAt, old), Cancellation);
         await cleaner.CleanAsync(Cancellation);
         await ( await read.ServiceProvider.GetRequiredService<ShortContext>().Set<InboxMessage>().CountAsync(Cancellation) ).Should().BeEqualTo(0);
@@ -254,14 +253,26 @@ public class InboxTests(TestDatabase database) : InboxTest(database)
         await Assert.That(() => Receive(host, "1", Launch("39A"))).Throws<InvalidOperationException>().WithMessageContaining("register it with AddDbContext, under its own type");
     }
 
+    // The outcome doesn't tell a repeat from an event that was handled now. Other tests count at the same time, so it has a subscription of its own.
+    [Test]
+    public async Task Should_Count_A_Repeat()
+    {
+        var subscription = $"{Guid.NewGuid()}";
+        using var metrics = new EventMetrics();
+        using var host = Build(services => services.AddInboxEvent<LaunchContext, Launched>(subscription, nameof(Launched)));
+
+        for (var i = 0; i < 3; i++) await Receive(host, "1", Launch("39A"), subscription: subscription);
+
+        await metrics.Counted("launchpad.events.repeats").Where(count => count.Contains(subscription)).Should().BeEquivalentTo([$"{nameof(Launched)} {subscription}: 2"]);
+    }
+
     [Test]
     public async Task Should_Register_An_Event_Of_A_Subscription_Once()
     {
         using var host = Build(services => services.AddInboxEvent<LaunchContext, Launched>(Control, nameof(Launched)));
         await using var scope = host.Services.CreateAsyncScope();
 
-        await scope.ServiceProvider.GetServices<IEventInbox<Launched, Outcome>>().Should().HaveSingleItem();
-        await scope.ServiceProvider.GetServices<IEventTransaction>().Should().HaveSingleItem();
+        await scope.ServiceProvider.GetServices<IEventInbox<Launched>>().Should().HaveSingleItem();
         await host.Services.GetServices<IInboxCleaner>().Should().HaveSingleItem();
     }
 

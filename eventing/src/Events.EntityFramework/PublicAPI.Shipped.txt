@@ -5,13 +5,3 @@ Rocket.Surgery.LaunchPad.Events.EntityFramework.EventsDatabaseOptions.CheckIsola
 Rocket.Surgery.LaunchPad.Events.EntityFramework.EventsDatabaseOptions.CheckTables.get -> bool
 Rocket.Surgery.LaunchPad.Events.EntityFramework.EventsDatabaseOptions.CheckTables.set -> void
 Rocket.Surgery.LaunchPad.Events.EntityFramework.EventsDatabaseOptions.EventsDatabaseOptions() -> void
-Rocket.Surgery.LaunchPad.Events.EntityFramework.EventsModelBuilderExtensions
-Rocket.Surgery.LaunchPad.Events.EntityFramework.OutboxLease
-Rocket.Surgery.LaunchPad.Events.EntityFramework.OutboxLease.ExpiresAt.get -> System.DateTime
-Rocket.Surgery.LaunchPad.Events.EntityFramework.OutboxLease.ExpiresAt.init -> void
-Rocket.Surgery.LaunchPad.Events.EntityFramework.OutboxLease.Holder.get -> System.Guid
-Rocket.Surgery.LaunchPad.Events.EntityFramework.OutboxLease.Holder.init -> void
-Rocket.Surgery.LaunchPad.Events.EntityFramework.OutboxLease.Id.get -> int
-Rocket.Surgery.LaunchPad.Events.EntityFramework.OutboxLease.Id.init -> void
-Rocket.Surgery.LaunchPad.Events.EntityFramework.OutboxLease.OutboxLease() -> void
-static Rocket.Surgery.LaunchPad.Events.EntityFramework.EventsModelBuilderExtensions.AddLaunchPadEvents(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!

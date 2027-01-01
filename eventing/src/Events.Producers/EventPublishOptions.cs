@@ -5,9 +5,8 @@ namespace Rocket.Surgery.LaunchPad.Events;
 ///     delay, without changing <see cref="IEventPublisher" />, which applications implement and mock.
 /// </summary>
 /// <remarks>
-///     Every outbox, and every transport that pushes to connected clients, gets the object the application passed, as
-///     <see cref="PublishedEvent{TEvent}.Options" />. A push can still read it after the publish, so don't change it then. One object can be used
-///     for many events.
+///     Every outbox gets the object the application passed, as <see cref="PublishedEvent{TEvent}.Options" />. One object can be used for many
+///     events.
 /// </remarks>
 [PublicAPI]
 public sealed class EventPublishOptions;

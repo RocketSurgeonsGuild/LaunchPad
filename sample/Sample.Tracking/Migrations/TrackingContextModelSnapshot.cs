@@ -16,7 +16,7 @@ partial class TrackingContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230102846_AddRefusedEvents";
+    public override string LastMigrationId => "20270101083453_RemoveOutbox";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,22 +26,6 @@ partial class TrackingContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
-
-        modelBuilder.Entity("Rocket.Surgery.LaunchPad.Events.EntityFramework.OutboxLease", b =>
-            {
-                b.Property<int>("Id")
-                    .HasColumnType("integer");
-
-                b.Property<DateTime>("ExpiresAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<Guid>("Holder")
-                    .HasColumnType("uuid");
-
-                b.HasKey("Id");
-
-                b.ToTable("LaunchPadOutboxLease");
-            });
 
         modelBuilder.Entity("Rocket.Surgery.LaunchPad.Events.InboxMessage", b =>
             {
@@ -74,62 +58,6 @@ partial class TrackingContextModelSnapshot : ModelSnapshot
                 b.HasIndex("HandledAt");
 
                 b.ToTable("LaunchPadInbox");
-            });
-
-        modelBuilder.Entity("Rocket.Surgery.LaunchPad.Events.OutboxMessage", b =>
-            {
-                var sequence = b.Property<long>("Sequence")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("bigint");
-
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(sequence);
-
-                b.Property<int>("Attempts")
-                    .HasColumnType("integer");
-
-                b.Property<byte[]>("Content")
-                    .IsRequired()
-                    .HasColumnType("bytea");
-
-                b.Property<string>("EventHost")
-                    .IsRequired()
-                    .HasMaxLength(512)
-                    .HasColumnType("character varying(512)");
-
-                b.Property<string>("EventId")
-                    .IsRequired()
-                    .HasMaxLength(64)
-                    .HasColumnType("character varying(64)");
-
-                b.Property<string>("EventName")
-                    .IsRequired()
-                    .HasMaxLength(512)
-                    .HasColumnType("character varying(512)");
-
-                b.Property<DateTime?>("RefusedAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<string>("RefusedReason")
-                    .HasColumnType("text");
-
-                b.Property<DateTime?>("ReportedAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<DateTime>("Time")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<string>("TraceParent")
-                    .HasMaxLength(128)
-                    .HasColumnType("character varying(128)");
-
-                b.Property<string>("TraceState")
-                    .HasColumnType("text");
-
-                b.HasKey("Sequence");
-
-                b.HasIndex("RefusedAt", "Sequence");
-
-                b.ToTable("LaunchPadOutbox");
             });
 
         modelBuilder.Entity("Sample.Tracking.Track", b =>

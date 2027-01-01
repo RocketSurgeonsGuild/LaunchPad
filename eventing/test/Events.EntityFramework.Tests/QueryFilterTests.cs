@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Linq.Expressions;
 
 using Events.EntityFramework.Tests.Sender;
@@ -11,7 +10,7 @@ using Microsoft.Extensions.Time.Testing;
 
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
-using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
 using Rocket.Surgery.LaunchPad.Tests;
 
 namespace Events.EntityFramework.Tests;
@@ -27,27 +26,19 @@ namespace Events.EntityFramework.Tests;
 public class QueryFilterTests(TestDatabase database) : OutboxTest(database)
 {
     [Test]
-    public async Task Should_Send_And_Push_What_A_Filter_Hides()
+    public async Task Should_Send_What_A_Filter_Hides()
     {
-        var (sender, clients) = (new FakeSender(), new Clients());
-        using var host = Build(sender, services: services => services.AddSingleton<IEventPusher<Launched>>(clients));
+        var sender = new FakeSender();
+        using var host = Build(sender);
 
-        // The savepoint has the commit read which of the events are still there.
         await using (var scope = host.Services.CreateAsyncScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
-            await using var transaction = await context.Database.BeginTransactionAsync(Cancellation);
-            await transaction.CreateSavepointAsync("pad", Cancellation);
             context.Launches.Add(new() { Pad = "39A" });
             await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), cancellationToken: Cancellation);
             await context.SaveChangesAsync(Cancellation);
-            await transaction.CreateSavepointAsync("next", Cancellation);
-            await transaction.RollbackToSavepointAsync("next", Cancellation);
-            await transaction.CommitAsync(Cancellation);
         }
 
-        await Pushes(host);
-        await clients.Pushed.Should().BeEquivalentTo(["39A"]);
         await ( await host.WithContext(context => context.Launches.CountAsync(Cancellation)) ).Should().BeEqualTo(0);
         await ( await All<Launch>(host) ).Should().HaveSingleItem();
         await ( await All<OutboxMessage>(host) ).Should().HaveSingleItem();
@@ -62,7 +53,7 @@ public class QueryFilterTests(TestDatabase database) : OutboxTest(database)
         using var next = Build(sender);
         await next.Services.GetServices<IOutboxSender>().Single().SendAllAsync(Cancellation);
         var lease = ( await All<OutboxLease>(next) ).Single();
-        await ( lease.ExpiresAt < DateTime.UtcNow ).Should().BeTrue();
+        await ( lease.ExpiresAt < DateTimeOffset.UtcNow ).Should().BeTrue();
         await ( lease.Holder != before && lease.Holder != Guid.Empty ).Should().BeTrue();
 
         // One that asks while another has it finds the row that says so.
@@ -122,11 +113,10 @@ public class QueryFilterTests(TestDatabase database) : OutboxTest(database)
     {
         await using var scope = host.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
-        var outcome = await scope.ServiceProvider.GetServices<IEventInbox<Launched, Outcome>>()
+        var outcome = await scope.ServiceProvider.GetServices<IEventInbox<Launched>>()
                                  .Single()
                                  .HandleAsync(
-                                      "1",
-                                      "/Mission.Control",
+                                      new Delivery("1", "/Mission.Control"),
                                       async token =>
                                       {
                                           context.Launches.Add(new() { Pad = "39A" });
@@ -150,17 +140,6 @@ public class QueryFilterTests(TestDatabase database) : OutboxTest(database)
                 services?.Invoke(collection);
             }
         );
-
-    private sealed class Clients : IEventPusher<Launched>
-    {
-        public ConcurrentQueue<string> Pushed { get; } = [];
-
-        public ValueTask PushAsync(PublishedEvent<Launched> published, CancellationToken cancellationToken)
-        {
-            Pushed.Enqueue(published.Event.Pad);
-            return ValueTask.CompletedTask;
-        }
-    }
 }
 
 /// <summary>What an application's OnModelCreating does, which has the tables of the outbox and the inbox there already.</summary>

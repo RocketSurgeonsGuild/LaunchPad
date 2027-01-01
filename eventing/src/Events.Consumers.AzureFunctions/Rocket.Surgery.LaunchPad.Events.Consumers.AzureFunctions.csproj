@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
+        <PackageDescription>Cleans the inbox of LaunchPad's event hosts from an Azure Functions application: a timer triggered function that deletes the events that no longer have to be remembered, in place of the background service.</PackageDescription>
+        <PackageTags>$(PackageTags);azure;azurefunctions;events;inbox</PackageTags>
+    </PropertyGroup>
+    <ItemGroup>
+        <!-- The attributes and types of the function only. The application brings the worker itself (Microsoft.Azure.Functions.Worker). -->
+        <PackageReference Include="Microsoft.Azure.Functions.Worker.Core" />
+        <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Timer" />
+    </ItemGroup>
+    <ItemGroup>
+        <Compile Include="../Shared/Timers/*.cs" LinkBase="Shared" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\Events.Consumers\Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
+    </ItemGroup>
+</Project>

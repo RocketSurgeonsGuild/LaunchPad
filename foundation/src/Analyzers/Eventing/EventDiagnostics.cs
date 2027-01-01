@@ -133,6 +133,26 @@ internal static class EventDiagnostics
         helpLinkUri: HelpLinks.Of("LPAD4012")
     );
 
+    public static readonly DiagnosticDescriptor EventMustBePartial = new(
+        "LPAD4013",
+        "Event is not partial",
+        "{0} is an event, whose IEvent the generator writes, so {1} must be partial",
+        Category,
+        DiagnosticSeverity.Error,
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4013")
+    );
+
+    public static readonly DiagnosticDescriptor SentTypeNotMarked = new(
+        "LPAD4014",
+        "Sent type has no [Event]",
+        "{0} sends {1}, which has no [Event], so it isn't an IEvent of its own and can't be published; put [Event] on the type",
+        Category,
+        DiagnosticSeverity.Error,
+        true,
+        helpLinkUri: HelpLinks.Of("LPAD4014")
+    );
+
     public static readonly DiagnosticDescriptor EventNameDiffersOnlyInCase = new(
         "LPAD4020",
         "Two events of a SignalR event host have names that differ only in case",

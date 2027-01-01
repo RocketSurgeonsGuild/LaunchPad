@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -47,12 +48,13 @@ public static class InboxServiceCollectionExtensions
                 )
             ))
         {
-            services.AddEventsTo<TContext>();
+            services.ConfigureDbContext<TContext>(static options => ( (IDbContextOptionsBuilderInfrastructure)options ).AddOrUpdateExtension(new InboxOptionsExtension()));
+            services.AddEventsDatabase<TContext>(CreateCheckRow);
             services.ConfigureDbContext<TContext>(static (provider, options) => RecordingLoggerFactory.Use(provider, options));
         }
 
         services.TryAddScoped<InboxScope<TContext>>();
-        services.AddScoped<IEventInbox<TRequest, Outcome>>(
+        services.AddScoped<IEventInbox<TRequest>>(
             provider => new EventInbox<TContext, TRequest>(
                 provider,
                 provider.GetRequiredService<InboxScope<TContext>>(),
@@ -63,6 +65,13 @@ public static class InboxServiceCollectionExtensions
             )
         );
         return services;
+    }
+
+    // No event has its key.
+    private static CheckRow CreateCheckRow()
+    {
+        var message = InboxMessage.Create("LaunchPad", "Check", null, Guid.NewGuid().ToString(), DateTimeOffset.UnixEpoch);
+        return new(message, (context, cancellationToken) => context.Set<InboxMessage>().IgnoreQueryFilters().AnyAsync(other => other.Key == message.Key, cancellationToken));
     }
 }
 

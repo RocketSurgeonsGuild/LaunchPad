@@ -48,8 +48,8 @@ public class FixAllTests
         {
             public record RocketModel(string Id);
             public record GetRocket(string Id) : Keryx.IRequest<RocketModel>;
-            public record CountdownHeld(string Reason);
-            public record RocketLaunched(string Rocket);
+            [Rocket.Surgery.LaunchPad.Events.Event] public partial record CountdownHeld(string Reason);
+            [Rocket.Surgery.LaunchPad.Events.Event] public partial record RocketLaunched(string Rocket);
             public class LaunchContext(Microsoft.EntityFrameworkCore.DbContextOptions<LaunchContext> options) : Microsoft.EntityFrameworkCore.DbContext(options);
 
             [System.Text.Json.Serialization.JsonSerializable(typeof(RocketModel))]
@@ -57,8 +57,8 @@ public class FixAllTests
             public abstract class RocketsJsonContext() : System.Text.Json.Serialization.JsonSerializerContext(null);
         }
 
-        namespace First { public record Held; }
-        namespace Second { [Rocket.Surgery.LaunchPad.Events.Event(Name = "second.held")] public record Held; }
+        namespace First { [Rocket.Surgery.LaunchPad.Events.Event] public partial record Held; }
+        namespace Second { [Rocket.Surgery.LaunchPad.Events.Event(Name = "second.held")] public partial record Held; }
 
         // What the template of Foundation writes into an application.
         namespace Rocket.Surgery.LaunchPad.EntityFramework
@@ -113,6 +113,31 @@ public class FixAllTests
                 [EventHost(EventTransport.SignalR)] [Sends<CountdownHeld>] static partial class FirstEvents; [EventHost(EventTransport.SignalR, Group = "second")] [Sends<RocketLaunched>] public static partial class SecondEvents;
                 """
             ) { Other = Requests },
+            // Two events want the type around them to be partial.
+            new(
+                typeof(MakeEventPartialCodeFix),
+                "LPAD4013",
+                4,
+                "Make the event partial",
+                """
+                using Rocket.Surgery.LaunchPad.Events;
+                namespace Sample.Host;
+
+                // Above the first.
+                [Event] record First; [Event] public readonly record struct Second;
+                /// <summary>Around two.</summary>
+                static class Around { [Event] internal sealed record Third; [Event] public partial record Fourth; }
+                """,
+                """
+                using Rocket.Surgery.LaunchPad.Events;
+                namespace Sample.Host;
+
+                // Above the first.
+                [Event] partial record First; [Event] public readonly partial record struct Second;
+                /// <summary>Around two.</summary>
+                static partial class Around { [Event] internal sealed partial record Third; [Event] public partial record Fourth; }
+                """
+            ),
             new(
                 typeof(ReceivedRequestCodeFix),
                 "LPAD4036",
@@ -250,7 +275,7 @@ public class FixAllTests
                 typeof(AddOutboxToModelCodeFix),
                 "LPAD5001",
                 2,
-                "Add the outbox and the inbox to the model of the DbContext",
+                "Add the outbox to the model of the DbContext",
                 """
                 using Microsoft.EntityFrameworkCore;
                 using Microsoft.EntityFrameworkCore.Design;
@@ -277,7 +302,7 @@ public class FixAllTests
                 using Microsoft.EntityFrameworkCore;
                 using Microsoft.EntityFrameworkCore.Design;
                 using Rocket.Surgery.LaunchPad.Events;
-                using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+                using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
 
                 namespace Sample;
 
@@ -303,7 +328,7 @@ public class FixAllTests
                 [Sends<CountdownHeld>]
                 public static partial class LaunchEvents;
                 """
-            ) { Other = "namespace Sample; public record CountdownHeld(string Reason);" },
+            ) { Other = "namespace Sample; [Rocket.Surgery.LaunchPad.Events.Event] public partial record CountdownHeld(string Reason);" },
             new(
                 typeof(ValidateCodeFix),
                 "LPAD3002",

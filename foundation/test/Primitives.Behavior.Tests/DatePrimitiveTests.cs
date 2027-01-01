@@ -16,7 +16,7 @@ namespace Primitives.Behavior.Tests;
 public class DatePrimitiveTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 23, 10, 30, 0, TimeSpan.Zero);
-    private static readonly DateOnly Today = DateOnly.FromDateTime(Now.UtcDateTime);
+    private static readonly DateOnly Today = DateOnly.FromDateTime(Now.Date);
     private static FakeTimeProvider Time => new(Now);
 
     [Test]

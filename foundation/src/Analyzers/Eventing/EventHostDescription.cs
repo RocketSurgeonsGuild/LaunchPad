@@ -68,6 +68,7 @@ internal static class EventHostDescriptionEmit
                           Type($"{Events}.EventHostMetadata"),
                           [Literal(host.Name), NewArray(Type($"{Events}.EventListing"), host.Events.Select(listing => Listing(listing, description.Listing(host, listing))))],
                           [
+                              ("FullName", Literal(host.FullName)),
                               .. Set(
                                   ("Description", host.Description),
                                   ("Protocol", description.Protocol),

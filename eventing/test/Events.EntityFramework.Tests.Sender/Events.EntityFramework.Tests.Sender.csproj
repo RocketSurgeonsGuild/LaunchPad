@@ -11,5 +11,10 @@
         <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
         <ProjectReference Include="..\..\src\Events.Producers.EntityFramework\Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.csproj" />
+        <ProjectReference
+            Include="$(FoundationSource)Analyzers/Rocket.Surgery.LaunchPad.Analyzers.csproj"
+            OutputItemType="Analyzer"
+            ReferenceOutputAssembly="false"
+        />
     </ItemGroup>
 </Project>

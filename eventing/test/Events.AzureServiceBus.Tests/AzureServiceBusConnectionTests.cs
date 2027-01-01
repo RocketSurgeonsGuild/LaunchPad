@@ -33,7 +33,6 @@ public class AzureServiceBusConnectionTests
         // Before a request is sent the credential is asked, which this one answers with an exception.
         await using var sender = client.CreateSender("launches");
         await Assert.ThrowsAsync<NotSupportedException>(() => sender.SendMessageAsync(new ServiceBusMessage(), Cancellation));
-        await Assert.ThrowsAsync<NotSupportedException>(() => AzureServiceBusConnection.CreateAdministrationClient(options).TopicExistsAsync("launches", Cancellation));
     }
 
     [Test]
@@ -46,19 +45,6 @@ public class AzureServiceBusConnectionTests
         await client.FullyQualifiedNamespace.Should().BeEqualTo("other.servicebus.windows.net");
     }
 
-    // The client that creates topics doesn't say what it connects to, but it asks for the credential before it notices that it is cancelled.
-    [Test]
-    public async Task Should_Manage_The_Topics_With_The_Connection_String_In_Place_Of_The_Credential()
-    {
-        var options = new AzureServiceBusOptions { FullyQualifiedNamespace = Namespace, Credential = new AskedCredential() };
-        var cancelled = new CancellationToken(true);
-        await Assert.ThrowsAsync<NotSupportedException>(() => AzureServiceBusConnection.CreateAdministrationClient(options).TopicExistsAsync("launches", cancelled));
-
-        options.ConnectionString = ConnectionString;
-
-        await Assert.That(() => AzureServiceBusConnection.CreateAdministrationClient(options).TopicExistsAsync("launches", cancelled)).Throws<OperationCanceledException>();
-    }
-
     [Test]
     [Arguments(null, false)]
     [Arguments("", true)]
@@ -66,13 +52,11 @@ public class AzureServiceBusConnectionTests
     [Arguments(null, true)]
     public async Task Should_Say_What_To_Set_When_The_Options_Name_No_Namespace_Or_Nobody(string? name, bool hasCredential)
     {
-        var options = new AzureServiceBusOptions { FullyQualifiedNamespace = name, Credential = hasCredential ? new AskedCredential() : null, ConnectionString = "", AdministrationConnectionString = "" };
+        var options = new AzureServiceBusOptions { FullyQualifiedNamespace = name, Credential = hasCredential ? new AskedCredential() : null, ConnectionString = "" };
 
-        foreach (var connect in new Func<object>[] { () => AzureServiceBusConnection.CreateClient(options, new()), () => AzureServiceBusConnection.CreateAdministrationClient(options) })
-        {
-            var failure = Assert.Throws<InvalidOperationException>(() => connect());
-            await failure.Message.Should().Contain(nameof(AzureServiceBusOptions.FullyQualifiedNamespace)).And.Contain(nameof(AzureServiceBusOptions.ConnectionString));
-        }
+        var failure = Assert.Throws<InvalidOperationException>(() => AzureServiceBusConnection.CreateClient(options, new()));
+
+        await failure.Message.Should().Contain(nameof(AzureServiceBusOptions.FullyQualifiedNamespace)).And.Contain(nameof(AzureServiceBusOptions.ConnectionString));
     }
 
     [Test]
@@ -118,24 +102,6 @@ public class AzureServiceBusConnectionTests
         await receiver.StopAsync(Cancellation);
 
         await log.Errors.All(error => error.Exception is NotSupportedException).Should().BeEqualTo(asksTheCredential);
-        await ( credential.Asked > 0 ).Should().BeEqualTo(asksTheCredential);
-    }
-
-    // As above, it asks for the credential before it notices that it is cancelled.
-    [Test]
-    [Arguments(null, true)]
-    [Arguments(ConnectionString, false)]
-    public async Task Should_Create_The_Topics_In_The_Namespace(string? connectionString, bool asksTheCredential)
-    {
-        var credential = new AskedCredential();
-        var options = Configured(credential, connectionString);
-        options.CreateTopics = true;
-        var creator = new TopicCreator(Options.Create(options), [new("launches")], []);
-
-        var failure = await Assert.ThrowsAsync<Exception>(() => creator.StartAsync(new CancellationToken(true)));
-
-        await ( failure is NotSupportedException ).Should().BeEqualTo(asksTheCredential);
-        await ( failure is OperationCanceledException ).Should().BeEqualTo(!asksTheCredential);
         await ( credential.Asked > 0 ).Should().BeEqualTo(asksTheCredential);
     }
 

@@ -88,8 +88,5 @@ public abstract class OutboxTest(TestDatabase database)
     internal static OutboxStore<LaunchContext> Store(IHost host) =>
         new(host.Services.GetRequiredService<IServiceScopeFactory>(), host.Services.GetRequiredService<EventsDatabase<LaunchContext>>(), host.Services.GetRequiredService<OutboxTables>());
 
-    /// <summary>Waits until everything that was committed so far is pushed, which happens in the background.</summary>
-    protected static Task Pushes(IHost host) => host.Services.GetRequiredService<EventPushQueue>().PushedAsync().WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
-
     protected static Task<int> Waiting(IHost host) => host.WithContext(context => context.Set<OutboxMessage>().CountAsync(Cancellation));
 }

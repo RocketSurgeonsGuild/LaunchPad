@@ -20,6 +20,12 @@ public sealed class EventHostMetadata(string name, IReadOnlyList<EventListing> e
     public string Name { get; } = name;
 
     /// <summary>
+    ///     The name of the event host with its namespace, which no other host of the application has. An outbox keeps it with an event, so that what
+    ///     is in there is sent by the same host.
+    /// </summary>
+    public string FullName { get; init; } = name;
+
+    /// <summary>
     ///     The events the host lists, in the order it lists them.
     /// </summary>
     public IReadOnlyList<EventListing> Events { get; } = events;
@@ -71,4 +77,26 @@ public sealed class EventHostMetadata(string name, IReadOnlyList<EventListing> e
     ///     default ones. The documents use it too, and nothing is decided by it.
     /// </summary>
     public IReadOnlyList<string> AuthenticationSchemes { get; init; } = [];
+
+    /// <summary>
+    ///     Whether the host sends an event, which its outbox and what pushes to its clients ask for each event that is published.
+    /// </summary>
+    /// <typeparam name="TEvent">The event's type, as it is published.</typeparam>
+    /// <returns>Whether the host lists the type with <c>[Sends]</c>.</returns>
+    /// <exception cref="InvalidOperationException">The type says another name than the host has for it, under which nobody would get it.</exception>
+    public bool Sends<TEvent>()
+        where TEvent : IEvent
+    {
+        foreach (var listing in Events)
+        {
+            if (listing.Direction is not EventDirection.Send || listing.EventType != typeof(TEvent)) continue;
+            return listing.Name == TEvent.EventName
+                ? true
+                : throw new InvalidOperationException(
+                    $"{FullName} sends {typeof(TEvent)} as '{listing.Name}', but its EventName is '{TEvent.EventName}'; leave EventName to [Event], or give both the same name."
+                );
+        }
+
+        return false;
+    }
 }

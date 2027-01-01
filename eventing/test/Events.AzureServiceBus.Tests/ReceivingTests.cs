@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using Azure.Messaging.ServiceBus;
 using Events.AzureServiceBus.Tests.Broker;
@@ -53,15 +52,14 @@ public class ReceivingTests(PostgreSql postgreSql)
         await host.StopAsync(Cancellation);
     }
 
-    // Neither Service Bus nor the application's own clients get what a handler publishes before its changes are committed, or when they never are.
+    // Service Bus doesn't get what a handler publishes before its changes are committed, or when they never are.
     [Test]
     public async Task Should_Send_What_A_Handler_Publishes_Once_It_Commits_In_The_Trace_Of_Its_Event()
     {
         using var spans = new Spans();
         using var broker = new FakeServiceBus();
         var (saved, commit) = (new TaskCompletionSource(), new TaskCompletionSource());
-        var pusher = new HeldPusher { MayPush = () => commit.Task.IsCompleted };
-        using var host = await Start(broker, options => options.RetryDelay = TimeSpan.Zero, services => services.AddSingleton<IEventPusher<CountdownHeld>>(pusher));
+        using var host = await Start(broker, options => options.RetryDelay = TimeSpan.Zero);
         var attempts = 0;
         host.Services.GetRequiredService<Holds>().BeforeCommit = () =>
         {
@@ -92,12 +90,8 @@ public class ReceivingTests(PostgreSql postgreSql)
         // The event itself, and the one its handler published, which the application receives too.
         await settled.Select(one => $"{one.Subscription} {one.Outcome}").Should().BeEquivalentTo(["RocketLaunched/Subscriptions/launch-control completed", "countdown.held/Subscriptions/launch-control completed"]);
         var held = broker.Messages.Single(sent => sent.Topic == "countdown.held");
-        await pusher.PushedEarly.Should().BeEqualTo(0);
-        var pushed = pusher.Pushed.Single();
-        await pushed.Id.Should().BeEqualTo((string)held.Properties["cloudEvents_id"]);
-        await pushed.TraceParent.Should().BeEqualTo((string)held.Properties["traceparent"]);
         // The first attempt published too, and was rolled back.
-        var publish = spans.All.Single(span => span.OperationName == "publish CountdownHeld" && span.Id == pushed.TraceParent);
+        var publish = spans.All.Single(span => span.OperationName == "publish CountdownHeld" && span.Id == (string)held.Properties["traceparent"]);
         var process = spans.All.Single(span => span.OperationName == "process RocketLaunched" && span.GetTagItem("messaging.servicebus.message.delivery_count") is 2);
         await publish.TraceId.ToString().Should().BeEqualTo("0af7651916cd43dd8448eb211c80319c");
         await publish.ParentSpanId.Should().BeEqualTo(process.SpanId);
@@ -384,26 +378,7 @@ public class ReceivingTests(PostgreSql postgreSql)
     }
 
     private Task<IHost> Start(FakeServiceBus broker, Action<AzureServiceBusOptions>? configure = null, Action<IServiceCollection>? services = null) =>
-        Application.Start(postgreSql, broker.ConnectionString, broker.AdministrationConnectionString, configure, services);
-
-    /// <summary>Stands for the clients of an event host that pushes.</summary>
-    private sealed class HeldPusher : IEventPusher<CountdownHeld>
-    {
-        private int _pushedEarly;
-
-        public ConcurrentQueue<PublishedEvent<CountdownHeld>> Pushed { get; } = [];
-
-        public required Func<bool> MayPush { get; init; }
-
-        public int PushedEarly => _pushedEarly;
-
-        public ValueTask PushAsync(PublishedEvent<CountdownHeld> published, CancellationToken cancellationToken)
-        {
-            if (!MayPush()) Interlocked.Increment(ref _pushedEarly);
-            Pushed.Enqueue(published);
-            return ValueTask.CompletedTask;
-        }
-    }
+        Application.Start(postgreSql, Application.Subscribe(broker).ConnectionString, configure, services);
 
     private static ServiceBusMessage Message(string id, string body = """{"rocketId":"00000000-0000-0000-0000-000000000000","pad":"39A","window":"primary"}""", string? type = "RocketLaunched")
     {

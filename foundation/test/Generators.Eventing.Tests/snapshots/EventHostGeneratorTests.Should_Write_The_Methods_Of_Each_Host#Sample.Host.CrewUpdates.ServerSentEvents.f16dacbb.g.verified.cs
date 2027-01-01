@@ -23,7 +23,7 @@ namespace Sample.Host
     internal static partial class CrewUpdates
     {
         /// <summary>
-        ///     Registers what sends a published event to the clients of <see cref="CrewUpdates" />. Calling it again changes nothing.
+        ///     Registers what pushes an event to the clients of <see cref="CrewUpdates" />. Calling it again changes nothing.
         /// </summary>
         /// <returns>The services.</returns>
         public static IServiceCollection AddCrewUpdates(this IServiceCollection services)
@@ -32,7 +32,7 @@ namespace Sample.Host
             global::Rocket.Surgery.LaunchPad.Events.EventPublisherServiceCollectionExtensions.AddLaunchPadEvents(services);
             global::Rocket.Surgery.LaunchPad.Events.EventHostServiceCollectionExtensions.AddEventHost(services, __Metadata);
             global::Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsEventHost.AddClients<__Clients>(services);
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPusher<global::Sample.Contracts.RocketLaunched>, global::Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.RocketLaunched>>(static provider => new global::Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsPusher<__Clients, global::Sample.Contracts.RocketLaunched>(provider.GetRequiredService<__Clients>(), "RocketLaunched")));
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<global::Rocket.Surgery.LaunchPad.Events.IEventPushTransport, global::Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsPusher<__Clients>>(static provider => new global::Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsPusher<__Clients>(provider.GetRequiredService<__Clients>(), __Metadata)));
             return services;
         }
 
@@ -66,6 +66,7 @@ namespace Sample.Host
         /// <summary>What <see cref="CrewUpdates" /> sends, how, and where.</summary>
         private static readonly global::Rocket.Surgery.LaunchPad.Events.EventHostMetadata __Metadata = new global::Rocket.Surgery.LaunchPad.Events.EventHostMetadata("CrewUpdates", new global::Rocket.Surgery.LaunchPad.Events.EventListing[] { new global::Rocket.Surgery.LaunchPad.Events.EventListing() { EventType = typeof(global::Sample.Contracts.RocketLaunched), Name = "RocketLaunched", DocumentName = "private", MessageBindings = "{\"x-sse\":{\"event\":\"RocketLaunched\"}}" } })
         {
+            FullName = "Sample.Host.CrewUpdates",
             Protocol = "sse",
             Route = "/crew",
             AddressBindings = "{\"x-sse\":{\"method\":\"GET\",\"contentType\":\"text/event-stream\"}}"

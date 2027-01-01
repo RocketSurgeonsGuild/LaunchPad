@@ -9,12 +9,12 @@ namespace Api.Aot.Contracts;
 public sealed record RocketModel(Guid Id, string Name);
 
 [Event(Name = "rocket.added")]
-public sealed record RocketAdded(Guid Id, string Name);
+public sealed partial record RocketAdded(Guid Id, string Name);
 
 // Published and listed as the union, and written as its case.
 [Event]
 #pragma warning disable SYSLIB1227 // Its cases can't be told apart when they are read, and an event is only written.
-public readonly union RocketFate(RocketRetired, RocketLost);
+public readonly partial union RocketFate(RocketRetired, RocketLost);
 #pragma warning restore SYSLIB1227
 
 public sealed record RocketRetired(Guid Id);
@@ -23,7 +23,7 @@ public sealed record RocketLost(string LastContact);
 
 // Types inside an event, which the AsyncAPI documents name: a union, an object and an enum.
 [Event]
-public sealed record RocketReviewed(
+public sealed partial record RocketReviewed(
     RocketFate Fate,
     RocketFate? Before,
     IReadOnlyList<RocketFate> Others,
@@ -58,11 +58,14 @@ public static partial class CreateRocket
     public sealed record Request(string Name) : IRequest<Response>;
     [Creates(typeof(GetRocket.Request))] public sealed record Response(Guid Id);
 
-    private static async ValueTask<Response> Handle(Request request, ConcurrentDictionary<Guid, RocketModel> store, IEventPublisher events, CancellationToken ct)
+    private static async ValueTask<Response> Handle(Request request, ConcurrentDictionary<Guid, RocketModel> store, IEventPublisher events, IEventPusher clients, CancellationToken ct)
     {
         var id = Guid.NewGuid();
         store[id] = new(id, request.Name);
-        await events.PublishAsync(new RocketAdded(id, request.Name), cancellationToken: ct);
+        // To the topic, and to the clients that are connected.
+        var added = new RocketAdded(id, request.Name);
+        await events.PublishAsync(added, cancellationToken: ct);
+        await clients.PushAsync(added, ct);
         return new(id);
     }
 }
@@ -78,9 +81,9 @@ public static partial class DeleteRocket
 {
     public sealed record Request(Guid Id) : IRequest;
 
-    private static async ValueTask Handle(Request request, ConcurrentDictionary<Guid, RocketModel> store, IEventPublisher events, CancellationToken ct)
+    private static async ValueTask Handle(Request request, ConcurrentDictionary<Guid, RocketModel> store, IEventPusher clients, CancellationToken ct)
     {
-        if (store.TryRemove(request.Id, out _)) await events.PublishAsync<RocketFate>(new RocketRetired(request.Id), cancellationToken: ct);
+        if (store.TryRemove(request.Id, out _)) await clients.PushAsync<RocketFate>(new RocketRetired(request.Id), ct);
     }
 }
 

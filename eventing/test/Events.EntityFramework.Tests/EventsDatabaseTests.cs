@@ -36,9 +36,11 @@ public class EventsDatabaseTests(TestDatabase database) : OutboxTest(database)
     }
 
     [Test]
-    public async Task Should_Not_Start_On_A_Database_Whose_Queries_Wait()
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Should_Not_Start_On_A_Database_Whose_Queries_Wait(bool sends)
     {
-        using var host = BuildShared(null);
+        using var host = BuildShared(null, sends: sends);
 
         await Assert.That(() => host.StartAsync(Cancellation)).Throws<InvalidOperationException>().WithMessageContaining(Waits);
     }
@@ -86,12 +88,30 @@ public class EventsDatabaseTests(TestDatabase database) : OutboxTest(database)
     public async Task Should_Not_Start_Without_A_Relational_Database(bool sends)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new());
-        builder.Services.AddDbContext<LaunchContext>(options => options.UseInMemoryDatabase("launches"));
-        if (sends) builder.Services.AddOutboxEvent<LaunchContext, Launched>(Application.EventHost, nameof(Launched), _ => new FakeSender());
+        builder.Services.AddDbContext<LaunchContext>(options => options.UseInMemoryDatabase("launches").AllowManyConfigurations());
+        if (sends) builder.Services.AddOutboxEvents<LaunchContext>(Application.Describe(Application.Sends<Launched>()), (_, _) => new FakeSender());
         else builder.Services.AddInboxEvent<LaunchContext, Launched>("crew", nameof(Launched));
         using var host = builder.Build();
 
         await Assert.That(() => host.StartAsync(Cancellation)).Throws<NotSupportedException>().WithMessageContaining(sends ? "needs a relational database" : "set Inbox = false on the event hosts");
+    }
+
+    // In Azure Functions nothing checks the inbox when the application starts.
+    [Test]
+    public async Task Should_Not_Handle_An_Event_Without_A_Relational_Database()
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new());
+        builder.Services.AddDbContext<LaunchContext>(options => options.UseInMemoryDatabase("launches").AllowManyConfigurations());
+        builder.Services.AddInboxEvent<LaunchContext, Launched>("crew", nameof(Launched)).RemoveInboxBackgroundServices();
+        using var host = builder.Build();
+        await host.StartAsync(Cancellation);
+        await using var scope = host.Services.CreateAsyncScope();
+        var runs = 0;
+
+        await Assert.That(async () => await scope.ServiceProvider.GetRequiredService<IEventInbox<Launched>>().HandleAsync(new Delivery("1", "/"), _ => { runs++; return new(new Done()); }, Cancellation))
+                    .Throws<NotSupportedException>()
+                    .WithMessageContaining("set Inbox = false on the event hosts");
+        await runs.Should().BeEqualTo(0);
     }
 
     // One lease for both: the sender of one of them would never get it, and the other one doesn't know its events.
@@ -105,11 +125,11 @@ public class EventsDatabaseTests(TestDatabase database) : OutboxTest(database)
             new FakeSender(),
             services: services =>
             {
-                if (how == "other tables") services.AddDbContext<OwnTablesContext>(options => options.UseSqlite(ConnectionString));
-                else services.AddDbContext<SecondContext>(options => options.UseSqlite(ConnectionString));
+                if (how == "other tables") services.AddDbContext<OwnTablesContext>(options => options.UseDatabase(DatabaseKind.Sqlite, ConnectionString));
+                else services.AddDbContext<SecondContext>(options => options.UseDatabase(DatabaseKind.Sqlite, ConnectionString));
                 if (how == "only receives") services.AddInboxEvent<SecondContext, Launched>("crew", nameof(Launched));
-                else if (how == "same") services.AddOutboxEvent<SecondContext, Launched>("Tests.SecondEvents", nameof(Launched), _ => new FakeSender());
-                else services.AddOutboxEvent<OwnTablesContext, Launched>("Tests.SecondEvents", nameof(Launched), _ => new FakeSender());
+                else if (how == "same") services.AddOutboxEvents<SecondContext>(Application.Describe("Tests.SecondEvents", Application.Sends<Launched>()), (_, _) => new FakeSender());
+                else services.AddOutboxEvents<OwnTablesContext>(Application.Describe("Tests.SecondEvents", Application.Sends<Launched>()), (_, _) => new FakeSender());
             }
         );
         if (how == "other tables")
@@ -134,8 +154,8 @@ public class EventsDatabaseTests(TestDatabase database) : OutboxTest(database)
     {
         using var host = Build(
             new FakeSender(),
-            services: services => services.AddDbContext<SecondContext>(options => options.UseSqlite(ConnectionString))
-                                          .AddOutboxEvent<SecondContext, Launched>("Tests.SecondEvents", nameof(Launched), _ => new FakeSender())
+            services: services => services.AddDbContext<SecondContext>(options => options.UseDatabase(DatabaseKind.Sqlite, ConnectionString))
+                                          .AddOutboxEvents<SecondContext>(Application.Describe("Tests.SecondEvents", Application.Sends<Launched>()), (_, _) => new FakeSender())
                                           .Configure<EventsDatabaseOptions>(options => options.CheckTables = false)
         );
 
@@ -171,6 +191,25 @@ public class EventsDatabaseTests(TestDatabase database) : OutboxTest(database)
 
         await checks.Count.Should().BeEqualTo(1);
         await ( await host.WithContext(context => context.Set<OutboxLease>().CountAsync(Cancellation)) ).Should().BeEqualTo(0);
+    }
+
+    // An application that only receives has no lease to check it with, so it writes a row of the inbox, which mustn't stay either.
+    [Test]
+    public async Task Should_Check_An_Application_That_Only_Receives()
+    {
+        var checks = new Inserts();
+        var builder = Host.CreateEmptyApplicationBuilder(new());
+        builder.Services.AddDbContext<LaunchContext>(options => options.UseDatabase(DatabaseKind.Sqlite, ConnectionString).AllowManyConfigurations().AddInterceptors(checks));
+        builder.Services.AddInboxEvent<LaunchContext, Launched>("crew", nameof(Launched));
+        using var host = builder.Build();
+
+        await host.Services.GetRequiredService<EventsDatabase<LaunchContext>>().EnsureAsync(Cancellation);
+
+        await checks.Count.Should().BeEqualTo(1);
+        await using var scope = host.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
+        await ( await context.Set<InboxMessage>().CountAsync(Cancellation) ).Should().BeEqualTo(0);
+        await context.Model.FindEntityType(typeof(OutboxLease)).Should().BeNull();
     }
 
     // A server that is busy, or has just started, takes its time for the first query. Here it would take five seconds, without waiting for them.
@@ -226,7 +265,7 @@ public class EventsDatabaseTests(TestDatabase database) : OutboxTest(database)
             {
                 services.ConfigureDbContext<LaunchContext>(options => options.ReplaceService<IDatabaseProvider, Unknown>());
                 services.AddInboxEvent<LaunchContext, Launched>("crew", nameof(Launched));
-                services.AddDbContext<SecondContext>(options => options.UseSqlite(ConnectionString).ReplaceService<IDatabaseProvider, Unknown>());
+                services.AddDbContext<SecondContext>(options => options.UseDatabase(DatabaseKind.Sqlite, ConnectionString).ReplaceService<IDatabaseProvider, Unknown>());
                 services.AddInboxEvent<SecondContext, Held>("crew", nameof(Held));
             }
         );
@@ -275,9 +314,9 @@ public class EventsDatabaseTests(TestDatabase database) : OutboxTest(database)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new());
         var shared = new SqliteConnectionStringBuilder(ConnectionString) { Cache = SqliteCacheMode.Shared }.ConnectionString;
-        builder.Services.AddDbContext<LaunchContext>(options => options.UseSqlite(shared).AddInterceptors(interceptor is null ? [] : [interceptor]));
+        builder.Services.AddDbContext<LaunchContext>(options => options.UseSqlite(shared).AllowManyConfigurations().AddInterceptors(interceptor is null ? [] : [interceptor]));
         Application.ConfigureJson(builder.Services);
-        if (sends) builder.Services.AddOutboxEvent<LaunchContext, Launched>(Application.EventHost, nameof(Launched), _ => new FakeSender());
+        if (sends) builder.Services.AddOutboxEvents<LaunchContext>(Application.Describe(Application.Sends<Launched>()), (_, _) => new FakeSender());
         else builder.Services.AddInboxEvent<LaunchContext, Launched>("crew", nameof(Launched));
         services?.Invoke(builder.Services);
         return builder.Build();

@@ -7,7 +7,8 @@ namespace Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 
 /// <summary>
 ///     Where the event hosts over Azure Service Bus send and receive their events, and how. Set <see cref="FullyQualifiedNamespace" /> and
-///     <see cref="Credential" />, or <see cref="ConnectionString" />.
+///     <see cref="Credential" />, or <see cref="ConnectionString" />. The topics and subscriptions are not the application's to create: whatever
+///     deploys the namespace does.
 /// </summary>
 [PublicAPI]
 public sealed class AzureServiceBusOptions
@@ -19,8 +20,7 @@ public sealed class AzureServiceBusOptions
 
     /// <summary>
     ///     Who the application is to the namespace, such as a <c>ManagedIdentityCredential</c> of Azure.Identity. It needs the role
-    ///     <c>Azure Service Bus Data Sender</c> to send and <c>Azure Service Bus Data Receiver</c> to receive, and
-    ///     <c>Azure Service Bus Data Owner</c> when <see cref="CreateTopics" /> is on.
+    ///     <c>Azure Service Bus Data Sender</c> to send and <c>Azure Service Bus Data Receiver</c> to receive.
     /// </summary>
     public TokenCredential? Credential { get; set; }
 
@@ -29,18 +29,6 @@ public sealed class AzureServiceBusOptions
     ///     has one.
     /// </summary>
     public string? ConnectionString { get; set; }
-
-    /// <summary>
-    ///     Whether the application creates the topics of its event hosts and the subscriptions they receive from when it starts, unless they
-    ///     exist. It is off by default, and meant for local development and tests: what it creates has the namespace's defaults, and deploying
-    ///     the namespace is where a production topic or subscription gets its settings.
-    /// </summary>
-    public bool CreateTopics { get; set; }
-
-    /// <summary>
-    ///     The connection string <see cref="CreateTopics" /> uses, where it is another one: the emulator manages its topics on another port.
-    /// </summary>
-    public string? AdministrationConnectionString { get; set; }
 
     /// <summary>
     ///     The CloudEvents <c>source</c> of every event, a URI reference that says which application it is from. It is

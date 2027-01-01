@@ -35,6 +35,7 @@ internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes, EventsD
     public Task<bool> TakeLeaseAsync(Guid holder, TimeSpan duration, CancellationToken cancellationToken) =>
         WithContextAsync((context, token) => TakeLeaseAsync(context, holder, duration, token), cancellationToken);
 
+    // DateTime.UtcNow is the database's clock in a query, here and below. DateTimeOffset.UtcNow would be too, but not on SQLite.
     // Not now but a second ago: the next sender can ask within the same step of the database's clock, and a lease that ends now has not ended before now.
     public Task ReleaseLeaseAsync(Guid holder, CancellationToken cancellationToken) =>
         WithContextAsync(
@@ -159,7 +160,7 @@ internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes, EventsD
             async (context, token) =>
             {
                 var waiting = Messages(context).AsNoTracking().Where(message => message.RefusedAt == null);
-                var oldest = await waiting.OrderBy(message => message.Sequence).Select(message => (DateTime?)message.Time).FirstOrDefaultAsync(token).ConfigureAwait(false);
+                var oldest = await waiting.OrderBy(message => message.Sequence).Select(message => (DateTimeOffset?)message.Time).FirstOrDefaultAsync(token).ConfigureAwait(false);
                 return new OutboxBacklog(
                     oldest is null ? 0 : await waiting.OrderBy(message => message.Sequence).Take(most).CountAsync(token).ConfigureAwait(false),
                     oldest,
@@ -239,7 +240,7 @@ internal sealed class OutboxStore<TContext>(IServiceScopeFactory scopes, EventsD
 
         try
         {
-            context.Add(new OutboxLease { Id = OutboxLease.OutboxId, Holder = Guid.Empty, ExpiresAt = DateTime.UnixEpoch });
+            context.Add(new OutboxLease { Id = OutboxLease.OutboxId, Holder = Guid.Empty, ExpiresAt = DateTimeOffset.UnixEpoch });
             await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (DbUpdateException)

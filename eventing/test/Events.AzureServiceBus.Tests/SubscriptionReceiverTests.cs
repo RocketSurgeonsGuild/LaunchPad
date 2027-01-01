@@ -246,9 +246,9 @@ public partial class SubscriptionReceiverTests
         services.AddAzureServiceBusSubscription("RocketLaunched", "launch-control", "Tests.LaunchEvents", static _ => new Handler());
 
         await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
-        await provider.GetServices<IHostedService>().Select(service => service.GetType().Name).Should().BeEquivalentTo(["InboxBackgroundService", "SubscriptionReceiver", "TopicCreator"]);
+        await provider.GetServices<IHostedService>().Select(service => service.GetType().Name).Should().BeEquivalentTo(["InboxMonitorService", "InboxBackgroundService", "SubscriptionReceiver"]);
         await using var scope = provider.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<IEventInbox<OnRocketLaunched.Message, Outcome>>().Subscription.Should().BeEqualTo("launch-control");
+        await scope.ServiceProvider.GetRequiredService<IEventInbox<OnRocketLaunched.Message>>().Subscription.Should().BeEqualTo("launch-control");
         await scope.ServiceProvider.GetService<IEventPublisher>().Should().BeNull();
     }
 

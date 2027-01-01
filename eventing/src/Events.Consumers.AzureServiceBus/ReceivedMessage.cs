@@ -46,7 +46,7 @@ internal static class ReceivedMessage
 
     // The numbers start again when the subscription is made again, and an inbox would take the new messages for the old ones.
     private static string BrokerId(ServiceBusReceivedMessage message) =>
-        string.Create(CultureInfo.InvariantCulture, $"{message.SequenceNumber}@{message.EnqueuedTime.UtcDateTime:O}");
+        string.Create(CultureInfo.InvariantCulture, $"{message.SequenceNumber}@{message.EnqueuedTime:O}");
 
     // The first that can be parsed, of the names Create writes: a sender without LaunchPad has the last ones only.
     private static (string? TraceParent, string? TraceState) Trace(ServiceBusReceivedMessage message)

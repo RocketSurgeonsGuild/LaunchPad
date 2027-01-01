@@ -7,6 +7,9 @@ const Rocket.Surgery.LaunchPad.Events.RejectReasons.Unreadable = "Unreadable" ->
 override Rocket.Surgery.LaunchPad.Events.Done.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Events.Done.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Events.Done.ToString() -> string!
+override Rocket.Surgery.LaunchPad.Events.InboxContents.Equals(object? obj) -> bool
+override Rocket.Surgery.LaunchPad.Events.InboxContents.GetHashCode() -> int
+override Rocket.Surgery.LaunchPad.Events.InboxContents.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Events.IncomingEvent.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Events.IncomingEvent.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Events.IncomingEvent.ToString() -> string!
@@ -24,14 +27,59 @@ Rocket.Surgery.LaunchPad.Events.Done.<Clone>$() -> Rocket.Surgery.LaunchPad.Even
 Rocket.Surgery.LaunchPad.Events.Done.Done() -> void
 Rocket.Surgery.LaunchPad.Events.Done.Equals(Rocket.Surgery.LaunchPad.Events.Done? other) -> bool
 Rocket.Surgery.LaunchPad.Events.EventReceiver
-Rocket.Surgery.LaunchPad.Events.IEventInbox<TRequest, TResponse>
-Rocket.Surgery.LaunchPad.Events.IEventInbox<TRequest, TResponse>.HandleAsync(string! eventId, string? source, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TResponse>>! handler, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
-Rocket.Surgery.LaunchPad.Events.IEventInbox<TRequest, TResponse>.Subscription.get -> string!
+Rocket.Surgery.LaunchPad.Events.IEventInbox<TRequest>
+Rocket.Surgery.LaunchPad.Events.IEventInbox<TRequest>.HandleAsync(Rocket.Surgery.LaunchPad.Events.IReceivedEvent! received, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Events.Outcome>>! handler, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Events.Outcome>
+Rocket.Surgery.LaunchPad.Events.IEventInbox<TRequest>.Subscription.get -> string!
 Rocket.Surgery.LaunchPad.Events.IEventReceiver
 Rocket.Surgery.LaunchPad.Events.IEventReceiver.ReceiveAsync(Rocket.Surgery.LaunchPad.Events.IncomingEvent! incoming, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Events.Outcome>
+Rocket.Surgery.LaunchPad.Events.IInboxCleaner
+Rocket.Surgery.LaunchPad.Events.IInboxCleaner.CleanAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.IInboxCleaner.Inbox.get -> string!
+Rocket.Surgery.LaunchPad.Events.IInboxCleaner.VerifyAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.IInboxMonitor
+Rocket.Surgery.LaunchPad.Events.IInboxMonitor.MeasureAsync(System.TimeSpan next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.Events.IInboxStore
 Rocket.Surgery.LaunchPad.Events.IInboxStore.DeleteAsync(System.TimeSpan retention, int count, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+Rocket.Surgery.LaunchPad.Events.IInboxStore.MeasureAsync(int most, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Rocket.Surgery.LaunchPad.Events.InboxContents!>!
 Rocket.Surgery.LaunchPad.Events.IInboxStore.VerifyAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.InboxContents
+Rocket.Surgery.LaunchPad.Events.InboxContents.<Clone>$() -> Rocket.Surgery.LaunchPad.Events.InboxContents!
+Rocket.Surgery.LaunchPad.Events.InboxContents.Deconstruct(out int Remembered, out System.DateTimeOffset? Oldest) -> void
+Rocket.Surgery.LaunchPad.Events.InboxContents.Equals(Rocket.Surgery.LaunchPad.Events.InboxContents? other) -> bool
+Rocket.Surgery.LaunchPad.Events.InboxContents.InboxContents(int Remembered, System.DateTimeOffset? Oldest) -> void
+Rocket.Surgery.LaunchPad.Events.InboxContents.Oldest.get -> System.DateTimeOffset?
+Rocket.Surgery.LaunchPad.Events.InboxContents.Oldest.init -> void
+Rocket.Surgery.LaunchPad.Events.InboxContents.OldestAge(System.DateTimeOffset now) -> System.TimeSpan?
+Rocket.Surgery.LaunchPad.Events.InboxContents.Remembered.get -> int
+Rocket.Surgery.LaunchPad.Events.InboxContents.Remembered.init -> void
+Rocket.Surgery.LaunchPad.Events.InboxMessage
+Rocket.Surgery.LaunchPad.Events.InboxMessage.EventId.get -> string!
+Rocket.Surgery.LaunchPad.Events.InboxMessage.EventId.init -> void
+Rocket.Surgery.LaunchPad.Events.InboxMessage.EventName.get -> string!
+Rocket.Surgery.LaunchPad.Events.InboxMessage.EventName.init -> void
+Rocket.Surgery.LaunchPad.Events.InboxMessage.HandledAt.get -> System.DateTimeOffset
+Rocket.Surgery.LaunchPad.Events.InboxMessage.HandledAt.init -> void
+Rocket.Surgery.LaunchPad.Events.InboxMessage.InboxMessage() -> void
+Rocket.Surgery.LaunchPad.Events.InboxMessage.Key.get -> byte[]!
+Rocket.Surgery.LaunchPad.Events.InboxMessage.Key.init -> void
+Rocket.Surgery.LaunchPad.Events.InboxMessage.Source.get -> string?
+Rocket.Surgery.LaunchPad.Events.InboxMessage.Source.init -> void
+Rocket.Surgery.LaunchPad.Events.InboxMessage.Subscription.get -> string!
+Rocket.Surgery.LaunchPad.Events.InboxMessage.Subscription.init -> void
+Rocket.Surgery.LaunchPad.Events.InboxOptions
+Rocket.Surgery.LaunchPad.Events.InboxOptions.CleanInBackground.get -> bool
+Rocket.Surgery.LaunchPad.Events.InboxOptions.CleanInBackground.set -> void
+Rocket.Surgery.LaunchPad.Events.InboxOptions.CleaningInterval.get -> System.TimeSpan
+Rocket.Surgery.LaunchPad.Events.InboxOptions.CleaningInterval.set -> void
+Rocket.Surgery.LaunchPad.Events.InboxOptions.InboxOptions() -> void
+Rocket.Surgery.LaunchPad.Events.InboxOptions.IsolationLevel.get -> System.Data.IsolationLevel
+Rocket.Surgery.LaunchPad.Events.InboxOptions.IsolationLevel.set -> void
+Rocket.Surgery.LaunchPad.Events.InboxOptions.MaxMeasured.get -> int
+Rocket.Surgery.LaunchPad.Events.InboxOptions.MaxMeasured.set -> void
+Rocket.Surgery.LaunchPad.Events.InboxOptions.MeasuringInterval.get -> System.TimeSpan
+Rocket.Surgery.LaunchPad.Events.InboxOptions.MeasuringInterval.set -> void
+Rocket.Surgery.LaunchPad.Events.InboxOptions.Retention.get -> System.TimeSpan
+Rocket.Surgery.LaunchPad.Events.InboxOptions.Retention.set -> void
 Rocket.Surgery.LaunchPad.Events.InboxRegistrationExtensions
 Rocket.Surgery.LaunchPad.Events.IncomingEvent
 Rocket.Surgery.LaunchPad.Events.IncomingEvent.<Clone>$() -> Rocket.Surgery.LaunchPad.Events.IncomingEvent!
@@ -108,6 +156,10 @@ Rocket.Surgery.LaunchPad.Events.Retry.Retry(System.TimeSpan? Delay = null) -> vo
 static Rocket.Surgery.LaunchPad.Events.Done.operator !=(Rocket.Surgery.LaunchPad.Events.Done? left, Rocket.Surgery.LaunchPad.Events.Done? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.Done.operator ==(Rocket.Surgery.LaunchPad.Events.Done? left, Rocket.Surgery.LaunchPad.Events.Done? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.EventReceiver.Create<TEvent, TRequest>(System.IServiceProvider! services, string! eventName, System.Func<TEvent, Rocket.Surgery.LaunchPad.Events.IncomingEvent!, TRequest!>! request) -> Rocket.Surgery.LaunchPad.Events.IEventReceiver!
+static Rocket.Surgery.LaunchPad.Events.InboxContents.operator !=(Rocket.Surgery.LaunchPad.Events.InboxContents? left, Rocket.Surgery.LaunchPad.Events.InboxContents? right) -> bool
+static Rocket.Surgery.LaunchPad.Events.InboxContents.operator ==(Rocket.Surgery.LaunchPad.Events.InboxContents? left, Rocket.Surgery.LaunchPad.Events.InboxContents? right) -> bool
+static Rocket.Surgery.LaunchPad.Events.InboxMessage.Create(string! subscription, string! eventName, string? source, string! eventId, System.DateTimeOffset handledAt) -> Rocket.Surgery.LaunchPad.Events.InboxMessage!
+static Rocket.Surgery.LaunchPad.Events.InboxRegistrationExtensions.RemoveInboxBackgroundServices(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rocket.Surgery.LaunchPad.Events.InboxRegistrationExtensions.TryAddInbox(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! inbox, System.Func<System.IServiceProvider!, Rocket.Surgery.LaunchPad.Events.IInboxStore!>! store) -> bool
 static Rocket.Surgery.LaunchPad.Events.IncomingEvent.operator !=(Rocket.Surgery.LaunchPad.Events.IncomingEvent? left, Rocket.Surgery.LaunchPad.Events.IncomingEvent? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.IncomingEvent.operator ==(Rocket.Surgery.LaunchPad.Events.IncomingEvent? left, Rocket.Surgery.LaunchPad.Events.IncomingEvent? right) -> bool
@@ -115,6 +167,7 @@ static Rocket.Surgery.LaunchPad.Events.Received<TEvent>.operator !=(Rocket.Surge
 static Rocket.Surgery.LaunchPad.Events.Received<TEvent>.operator ==(Rocket.Surgery.LaunchPad.Events.Received<TEvent>? left, Rocket.Surgery.LaunchPad.Events.Received<TEvent>? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.ReceivedEventServiceCollectionExtensions.AddReceivedEvent<TEvent, TRequest>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rocket.Surgery.LaunchPad.Events.ReceivingInstrumentation.RecordDelivery(string! eventHost, string! eventName, string! subscription, Rocket.Surgery.LaunchPad.Events.Outcome outcome) -> void
+static Rocket.Surgery.LaunchPad.Events.ReceivingInstrumentation.RecordRepeat(string! eventName, string! subscription) -> void
 static Rocket.Surgery.LaunchPad.Events.ReceivingInstrumentation.SetOutcome(System.Diagnostics.Activity! activity, Rocket.Surgery.LaunchPad.Events.Outcome outcome) -> void
 static Rocket.Surgery.LaunchPad.Events.ReceivingInstrumentation.SetRepeated(System.Diagnostics.Activity? activity) -> void
 static Rocket.Surgery.LaunchPad.Events.ReceivingInstrumentation.StartProcess(string! system, string! destination, string! subscription, string! eventName, Rocket.Surgery.LaunchPad.Events.IncomingEvent! incoming) -> System.Diagnostics.Activity!

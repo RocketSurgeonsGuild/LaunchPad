@@ -1,8 +1,10 @@
 #nullable enable
 override Rocket.Surgery.LaunchPad.Events.InboxBackgroundService.StartAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+override Rocket.Surgery.LaunchPad.Events.InboxMonitorService.StartAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 override Rocket.Surgery.LaunchPad.Events.InboxName.Equals(object? obj) -> bool
 override Rocket.Surgery.LaunchPad.Events.InboxName.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Events.InboxName.ToString() -> string!
+Rocket.Surgery.LaunchPad.Durations.DurationRange
 Rocket.Surgery.LaunchPad.Events.Consumers.AssemblyInfo
 Rocket.Surgery.LaunchPad.Events.Consumers.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.Events.Consumers.AssemblyInfo.Strings
@@ -10,6 +12,7 @@ Rocket.Surgery.LaunchPad.Events.Deliveries
 Rocket.Surgery.LaunchPad.Events.Deliveries.Delivered.get -> Rocket.Surgery.LaunchPad.Foundation.IDeliveredRequest?
 Rocket.Surgery.LaunchPad.Events.Deliveries.Delivered.set -> void
 Rocket.Surgery.LaunchPad.Events.Deliveries.Deliveries() -> void
+Rocket.Surgery.LaunchPad.Events.DocumentBuild
 Rocket.Surgery.LaunchPad.Events.EventReceiver<TEvent, TRequest>
 Rocket.Surgery.LaunchPad.Events.EventReceiver<TEvent, TRequest>.EventReceiver(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, string! eventName, System.Text.Json.Serialization.Metadata.JsonTypeInfo<TEvent>! json, System.Func<TEvent, Rocket.Surgery.LaunchPad.Events.IncomingEvent!, TRequest!>! request, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.Events.IEventReceiver!>! logger) -> void
 Rocket.Surgery.LaunchPad.Events.EventReceiver<TEvent, TRequest>.ReceiveAsync(Rocket.Surgery.LaunchPad.Events.IncomingEvent! incoming, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Events.Outcome>
@@ -20,6 +23,12 @@ Rocket.Surgery.LaunchPad.Events.InboxCleaner.CleanAsync(System.Threading.Cancell
 Rocket.Surgery.LaunchPad.Events.InboxCleaner.Inbox.get -> string!
 Rocket.Surgery.LaunchPad.Events.InboxCleaner.InboxCleaner(string! inbox, Rocket.Surgery.LaunchPad.Events.IInboxStore! store, Rocket.Surgery.LaunchPad.Events.InboxOptions! options) -> void
 Rocket.Surgery.LaunchPad.Events.InboxCleaner.VerifyAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.InboxMonitor
+Rocket.Surgery.LaunchPad.Events.InboxMonitor.Dispose() -> void
+Rocket.Surgery.LaunchPad.Events.InboxMonitor.InboxMonitor(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Events.InboxName!>! inboxes, System.IServiceProvider! services, Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.Events.InboxOptions!>! options, System.TimeProvider! timeProvider, Microsoft.Extensions.Logging.ILogger<Rocket.Surgery.LaunchPad.Events.InboxMonitor!>! logger) -> void
+Rocket.Surgery.LaunchPad.Events.InboxMonitor.MeasureAsync(System.TimeSpan next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.InboxMonitorService
+Rocket.Surgery.LaunchPad.Events.InboxMonitorService.InboxMonitorService(Rocket.Surgery.LaunchPad.Events.InboxMonitor! monitor, Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.Events.InboxOptions!>! options, System.TimeProvider! timeProvider) -> void
 Rocket.Surgery.LaunchPad.Events.InboxName
 Rocket.Surgery.LaunchPad.Events.InboxName.<Clone>$() -> Rocket.Surgery.LaunchPad.Events.InboxName!
 Rocket.Surgery.LaunchPad.Events.InboxName.Deconstruct(out string! Name) -> void
@@ -27,8 +36,20 @@ Rocket.Surgery.LaunchPad.Events.InboxName.Equals(Rocket.Surgery.LaunchPad.Events
 Rocket.Surgery.LaunchPad.Events.InboxName.InboxName(string! Name) -> void
 Rocket.Surgery.LaunchPad.Events.InboxName.Name.get -> string!
 Rocket.Surgery.LaunchPad.Events.InboxName.Name.init -> void
+Rocket.Surgery.LaunchPad.Events.NoInboxBackgroundServices
+Rocket.Surgery.LaunchPad.Events.NoInboxBackgroundServices.NoInboxBackgroundServices() -> void
 Rocket.Surgery.LaunchPad.Events.ReceivedEventValidator<TRequest, TEvent>
 Rocket.Surgery.LaunchPad.Events.ReceivedEventValidator<TRequest, TEvent>.ReceivedEventValidator(Rocket.Surgery.LaunchPad.Validation.IValidator<TEvent>? validator = null) -> void
 Rocket.Surgery.LaunchPad.Events.ReceivedEventValidator<TRequest, TEvent>.ValidateAsync(TRequest! value, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Rocket.Surgery.LaunchPad.Validation.ValidationResult>
+Rocket.Surgery.LaunchPad.Events.StoreCount<T>
+Rocket.Surgery.LaunchPad.Events.StoreCount<T>.Dispose() -> void
+Rocket.Surgery.LaunchPad.Events.StoreCount<T>.GetAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T!>!
+Rocket.Surgery.LaunchPad.Events.StoreCount<T>.Last.get -> T?
+Rocket.Surgery.LaunchPad.Events.StoreCount<T>.Name.get -> string!
+Rocket.Surgery.LaunchPad.Events.StoreCount<T>.RefreshAsync(System.TimeSpan next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.StoreCount<T>.StoreCount(string! name, System.TimeSpan interval, System.TimeProvider! timeProvider, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T!>!>! count, System.Action<System.Exception!, string!>! failed) -> void
+static Rocket.Surgery.LaunchPad.Durations.DurationRange.Check(System.TimeSpan value, System.TimeSpan minimum, System.TimeSpan maximum, string! name) -> System.TimeSpan
+static Rocket.Surgery.LaunchPad.Events.DocumentBuild.IsRunning.get -> bool
+static Rocket.Surgery.LaunchPad.Events.DocumentBuild.IsTool(System.Reflection.AssemblyName? program) -> bool
 static Rocket.Surgery.LaunchPad.Events.InboxName.operator !=(Rocket.Surgery.LaunchPad.Events.InboxName? left, Rocket.Surgery.LaunchPad.Events.InboxName? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.InboxName.operator ==(Rocket.Surgery.LaunchPad.Events.InboxName? left, Rocket.Surgery.LaunchPad.Events.InboxName? right) -> bool

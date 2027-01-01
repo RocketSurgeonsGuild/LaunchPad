@@ -15,7 +15,6 @@ using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus;
@@ -38,7 +37,7 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
     public async Task Should_Send_An_Event_Any_Client_Can_Read_In_The_Trace_Of_Its_Request()
     {
         using var spans = new Spans();
-        using var host = await Application.Start(postgreSql, emulator.ConnectionString, emulator.AdministrationConnectionString);
+        using var host = await Start();
         await using var client = new ServiceBusClient(emulator.ConnectionString);
         await using var receiver = await Subscribe(client, "RocketLaunched");
         var rocket = Guid.NewGuid();
@@ -71,12 +70,12 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
         await spans.All.Where(span => span.OperationName == "send RocketLaunched" && span.GetTagItem("messaging.system") is "servicebus").Select(span => span.TraceId).Should().BeEquivalentTo([trace, nextTrace]);
     }
 
-    // One request, one publish: a service behind the topic and the application's own clients get the same event, in the trace of the request.
+    // One request that publishes and pushes: a service behind the topic and the application's own clients get what happened, in the trace of the request.
     [Test]
-    public async Task Should_Reach_Service_Bus_And_The_Applications_Clients_Once_Committed()
+    public async Task Should_Reach_Service_Bus_And_The_Applications_Clients()
     {
         using var spans = new Spans();
-        await using var app = await Application.StartWeb(postgreSql, emulator.ConnectionString, emulator.AdministrationConnectionString);
+        await using var app = await StartWeb();
         await using var client = new ServiceBusClient(emulator.ConnectionString);
         await using var receiver = await Subscribe(client, "RocketLaunched");
         using var http = app.GetTestClient();
@@ -99,8 +98,9 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
         await message.Body.ToString().Should().Contain("\"pad\":\"39A\"");
         await streamed.Current.Data.Should().BeEqualTo(message.Body.ToString());
         await pushed.GetRawText().Should().BeEqualTo(message.Body.ToString());
-        await streamed.Current.EventId.Should().BeEqualTo(message.MessageId);
-        await sent.GetProperty("id").GetString().Should().BeEqualTo(message.MessageId);
+        // One push has one ID on every host, and it isn't that of the publish.
+        await streamed.Current.EventId.Should().NotBeEqualTo(message.MessageId);
+        await sent.GetProperty("id").GetString().Should().BeEqualTo(streamed.Current.EventId);
         await receiver.CompleteMessageAsync(message, Cancellation);
 
         // Nor does anything come twice: what each of them gets next is the next event.
@@ -110,11 +110,15 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
         await streamed.Current.Data.Should().Contain("\"pad\":\"40\"");
         await ( await called.Reader.ReadAsync(Cancellation).AsTask().WaitAsync(TimeSpan.FromSeconds(30), Cancellation) ).Event.GetProperty("pad").GetString().Should().BeEqualTo("40");
         await app.StopAsync(Cancellation);
-        var publish = spans.All.Single(span => span.OperationName == "publish RocketLaunched" && span.TraceId == trace);
-        await spans.All.Where(span => span.OperationName == "send RocketLaunched" && span.ParentSpanId == publish.SpanId)
-                   .Select(span => (string)span.GetTagItem("messaging.system")!)
-                   .Should().BeEquivalentTo(["servicebus", "server_sent_events", "signalr"]);
-        await sent.GetProperty("traceparent").GetString().Should().BeEqualTo(publish.Id);
+        var (publish, push) = (Span("publish RocketLaunched"), Span("push RocketLaunched"));
+        await Sends(publish).Should().BeEquivalentTo(["servicebus"]);
+        await Sends(push).Should().BeEquivalentTo(["server_sent_events", "signalr"]);
+        await sent.GetProperty("traceparent").GetString().Should().BeEqualTo(push.Id);
+
+        Activity Span(string name) => spans.All.Single(span => span.OperationName == name && span.TraceId == trace);
+
+        List<string?> Sends(Activity parent) =>
+            [.. spans.All.Where(span => span.OperationName == "send RocketLaunched" && span.ParentSpanId == parent.SpanId).Select(span => (string?)span.GetTagItem("messaging.system"))];
 
         async Task<ActivityTraceId> Launch(string pad, bool rollBack)
         {
@@ -133,7 +137,8 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
     [Test]
     public async Task Should_Send_A_Batch_And_Refuse_What_Is_Too_Large()
     {
-        await using var services = await Topic("batches");
+        await emulator.CreateAsync("batches", null, Cancellation);
+        await using var services = Services();
         var sender = AzureServiceBusEventSender.Create(services, "batches");
         await using var client = new ServiceBusClient(emulator.ConnectionString);
         await using var receiver = await Subscribe(client, "batches");
@@ -149,7 +154,7 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
     [Test]
     public async Task Should_Not_Blame_An_Event_For_A_Missing_Topic()
     {
-        await using var services = Services("missing", createTopics: false);
+        await using var services = Services();
         var sender = AzureServiceBusEventSender.Create(services, "missing");
 
         await ( await Assert.That(async () => await sender.SendAsync([Event("1"), Event("2")], Cancellation)).Throws<ServiceBusException>() )!.Reason.Should().BeEqualTo(ServiceBusFailureReason.MessagingEntityNotFound);
@@ -160,7 +165,7 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
     public async Task Should_Handle_What_It_Receives_In_The_Trace_Of_The_Original_Request()
     {
         using var spans = new Spans();
-        using var host = await Application.Start(postgreSql, emulator.ConnectionString, emulator.AdministrationConnectionString);
+        using var host = await Start();
         var handling = host.Services.GetRequiredService<Handling>();
         var pad = $"39A-{Guid.NewGuid():n}";
 
@@ -186,7 +191,7 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
     [Test]
     public async Task Should_Leave_What_Fails_Every_Time_To_The_Dead_Letter_Queue_Of_The_Broker()
     {
-        using var host = await Application.Start(postgreSql, emulator.ConnectionString, emulator.AdministrationConnectionString, options => options.RetryDelay = TimeSpan.Zero);
+        using var host = await Start(options => options.RetryDelay = TimeSpan.Zero);
         var (failing, rejected) = (Guid.NewGuid(), Guid.NewGuid());
         host.Services.GetRequiredService<Handling>().Answer = (handled, _) => handled.Event switch
         {
@@ -221,7 +226,7 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
     [Test]
     public async Task Should_Give_Events_Without_An_ID_One_Of_Their_Own()
     {
-        using var host = await Application.Start(postgreSql, emulator.ConnectionString, emulator.AdministrationConnectionString, options => options.RetryDelay = TimeSpan.Zero);
+        using var host = await Start(options => options.RetryDelay = TimeSpan.Zero);
         var handling = host.Services.GetRequiredService<Handling>();
         handling.Answer = (handled, _) => Task.FromResult<Outcome>(handled.Message.DeliveryCount == 1 ? new Retry() : new Done());
         await using var client = new ServiceBusClient(emulator.ConnectionString);
@@ -245,7 +250,7 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
     public async Task Should_Keep_The_Lock_Of_What_Waits()
     {
         await SubscribeWithAShortLock();
-        using var host = await Application.Start(postgreSql, emulator.ConnectionString, emulator.AdministrationConnectionString, options => options.RetryDelay = TimeSpan.FromSeconds(13));
+        using var host = await Start(options => options.RetryDelay = TimeSpan.FromSeconds(13));
         var handling = host.Services.GetRequiredService<Handling>();
         List<(int DeliveryCount, DateTimeOffset Time)> deliveries = [];
         handling.Answer = (handled, _) =>
@@ -268,7 +273,7 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
     public async Task Should_Keep_The_Lock_Of_What_It_Handles_While_It_Stops()
     {
         await SubscribeWithAShortLock();
-        using var host = await Application.Start(postgreSql, emulator.ConnectionString, emulator.AdministrationConnectionString);
+        using var host = await Start();
         var handling = host.Services.GetRequiredService<Handling>();
         handling.Answer = async (handled, cancellationToken) =>
         {
@@ -317,32 +322,27 @@ public class ServiceBusEmulatorTests(PostgreSql postgreSql, ServiceBusEmulator e
         return client.CreateReceiver(topic, subscription);
     }
 
-    private async Task<ServiceProvider> Topic(string name)
+    private async Task<IHost> Start(Action<AzureServiceBusOptions>? configure = null)
     {
-        var services = Services(name, createTopics: true);
-        // Twice, as an application that starts again.
-        for (var i = 0; i < 2; i++)
-        {
-            foreach (var service in services.GetServices<IHostedService>()) await service.StartAsync(Cancellation);
-        }
-
-        return services;
+        await CreateTopics();
+        return await Application.Start(postgreSql, emulator.ConnectionString, configure);
     }
 
-    private ServiceProvider Services(string topic, bool createTopics)
+    private async Task<WebApplication> StartWeb()
+    {
+        await CreateTopics();
+        return await Application.StartWeb(postgreSql, emulator.ConnectionString);
+    }
+
+    private async Task CreateTopics()
+    {
+        foreach (var topic in Application.Topics) await emulator.CreateAsync(topic, Application.Received.Contains(topic) ? Application.Subscription : null, Cancellation);
+    }
+
+    private ServiceProvider Services()
     {
         var builder = Host.CreateEmptyApplicationBuilder(new() { ApplicationName = "Launch.Control" });
-        builder.Services.AddAzureServiceBusTopic(topic);
-        builder.Services.AddSingleton(
-            Options.Create(
-                new AzureServiceBusOptions
-                {
-                    ConnectionString = emulator.ConnectionString,
-                    AdministrationConnectionString = emulator.AdministrationConnectionString,
-                    CreateTopics = createTopics,
-                }
-            )
-        );
+        builder.Services.AddAzureServiceBusSender().Configure<AzureServiceBusOptions>(options => options.ConnectionString = emulator.ConnectionString);
         return builder.Services.BuildServiceProvider();
     }
 

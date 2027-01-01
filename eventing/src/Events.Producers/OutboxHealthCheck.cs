@@ -21,7 +21,7 @@ internal sealed class OutboxHealthCheck(string outbox, OutboxMonitor monitor, IO
         try
         {
             // A driver can be slow to give up, so it isn't waited for. A later probe has what a slow database answers after all.
-            backlog = await monitor.MeasureAsync(outbox, CancellationToken.None).WaitAsync(_timeout, timeProvider, cancellationToken).ConfigureAwait(false);
+            backlog = await monitor.GetAsync(outbox, CancellationToken.None).WaitAsync(_timeout, timeProvider, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {

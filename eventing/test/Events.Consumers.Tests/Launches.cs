@@ -50,7 +50,7 @@ public sealed class Delivery : IDisposable
 }
 
 /// <summary>An inbox in memory.</summary>
-internal sealed class MemoryInbox(string subscription) : IEventInbox<OnLaunched.Message, Outcome>
+internal sealed class MemoryInbox(string subscription) : IEventInbox<OnLaunched.Message>
 {
     private readonly HashSet<string> _handled = [];
 
@@ -59,10 +59,10 @@ internal sealed class MemoryInbox(string subscription) : IEventInbox<OnLaunched.
     /// <summary>The ID of each event the inbox was asked about.</summary>
     public ConcurrentQueue<string> Asked { get; } = [];
 
-    public async ValueTask<Outcome> HandleAsync(string eventId, string? source, Func<CancellationToken, ValueTask<Outcome>> handler, CancellationToken cancellationToken)
+    public async ValueTask<Outcome> HandleAsync(IReceivedEvent received, Func<CancellationToken, ValueTask<Outcome>> handler, CancellationToken cancellationToken)
     {
-        Asked.Enqueue(eventId);
-        return _handled.Add(Convert.ToHexString(InboxMessage.Create(subscription, nameof(Launched), source, eventId, default).Key)) ? await handler(cancellationToken) : new Done();
+        Asked.Enqueue(received.Id);
+        return _handled.Add(Convert.ToHexString(InboxMessage.Create(subscription, nameof(Launched), received.Source, received.Id, default).Key)) ? await handler(cancellationToken) : new Done();
     }
 }
 

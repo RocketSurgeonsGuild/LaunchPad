@@ -1,0 +1,26 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD4014,
+      Title: Sent type has no [Event],
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,116)-(7,131),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4014,
+      MessageFormat: {0} sends {1}, which has no [Event], so it isn't an IEvent of its own and can't be published; put [Event] on the type,
+      Message: LaunchEvents sends Unmarked, which has no [Event], so it isn't an IEvent of its own and can't be published; put [Event] on the type,
+      Category: LaunchPad.Events
+    },
+    {
+      Id: LPAD4014,
+      Title: Sent type has no [Event],
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input1.cs: (7,134)-(7,148),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/events/#lpad4014,
+      MessageFormat: {0} sends {1}, which has no [Event], so it isn't an IEvent of its own and can't be published; put [Event] on the type,
+      Message: LaunchEvents sends Derived, which has no [Event], so it isn't an IEvent of its own and can't be published; put [Event] on the type,
+      Category: LaunchPad.Events
+    }
+  ]
+}

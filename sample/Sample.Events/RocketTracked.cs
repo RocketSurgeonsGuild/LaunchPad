@@ -8,4 +8,4 @@ namespace Sample.Events;
 /// <param name="Station">The ground station that follows it.</param>
 /// <param name="TrackedAt">When the station found the signal.</param>
 [Event(Name = "rocket.tracked")]
-public record RocketTracked(Guid LaunchId, string Rocket, string Station, DateTimeOffset TrackedAt);
+public partial record RocketTracked(Guid LaunchId, string Rocket, string Station, DateTimeOffset TrackedAt);

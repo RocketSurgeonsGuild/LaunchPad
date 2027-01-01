@@ -6,7 +6,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
-using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
 using Rocket.Surgery.LaunchPad.Tests;
 
 #pragma warning disable CA2025 // Every task that uses a host is awaited before the host is disposed
@@ -82,7 +82,7 @@ public class SqliteTests(TestDatabase database) : OutboxTest(database)
                              async (context, token) =>
                              {
                                  await Launch(context, "39A", token);
-                                 await using var other = new LaunchContext(new DbContextOptionsBuilder<LaunchContext>().UseSqlite(ConnectionString).Options);
+                                 await using var other = new LaunchContext(new DbContextOptionsBuilder<LaunchContext>().UseDatabase(DatabaseKind.Sqlite, ConnectionString).Options);
                                  await Launch(other, "40", token);
                                  return new Done();
                              }
@@ -193,8 +193,8 @@ public class SqliteTests(TestDatabase database) : OutboxTest(database)
     {
         await Task.Yield();
         await using var scope = host.Services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetServices<IEventInbox<Launched, Outcome>>()
+        return await scope.ServiceProvider.GetServices<IEventInbox<Launched>>()
                           .Single()
-                          .HandleAsync(id, "/", token => new(handler(scope.ServiceProvider.GetRequiredService<LaunchContext>(), token)), Cancellation);
+                          .HandleAsync(new Delivery(id, "/"), token => new(handler(scope.ServiceProvider.GetRequiredService<LaunchContext>(), token)), Cancellation);
     }
 }

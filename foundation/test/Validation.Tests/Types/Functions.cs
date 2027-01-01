@@ -62,7 +62,7 @@ public static partial class BuildLauncher
         v.Ensure(x => x.Serial).NotNull().Matches(SerialPattern).WithSeverity(ValidationSeverity.Warning);
         v.Ensure(x => x.Seats).NotNull().InclusiveBetween(1, 7).When(x => x.Kind == LauncherKind.Crewed);
         v.Ensure(x => x.Seats).Null().Unless(x => x.Kind == LauncherKind.Crewed).WithName("Seat count");
-        v.Ensure(x => x.Built).LessThanOrEqualTo(_ => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime));
+        v.Ensure(x => x.Built).LessThanOrEqualTo(_ => DateOnly.FromDateTime(time.GetUtcNow().Date));
         v.Ensure(x => x.Launched).GreaterThanOrEqualTo(x => x.Built);
         v.Ensure(x => x.Budget).Must(IsRound).Must((request, budget) => budget >= request.Spent).WithCode("Overspent");
         v.Ensure(x => x.Tags).MaxLength(MostTags);

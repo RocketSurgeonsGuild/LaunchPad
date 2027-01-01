@@ -39,21 +39,6 @@ public partial class DocumentOutboxTests
         await database.Holder.Should().BeNull();
     }
 
-    // A host that pushes to clients lists the event too. The session is what knows when the document, and the event in it, is saved.
-    [Test]
-    public async Task Should_Push_The_Events_Of_Saved_Documents()
-    {
-        var clients = new Clients();
-        await using var services = Services(new(), new Broker(), configureServices: collection => collection.AddSingleton<IEventPusher<Launched>>(clients));
-
-        await Launch(services, "39A", save: true);
-        await Launch(services, "40", save: false);
-        await Launch(services, "41", save: true);
-
-        await services.GetRequiredService<EventPushQueue>().PushedAsync().WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
-        await clients.Pushed.Should().BeEquivalentTo(["39A", "41"], CollectionOrdering.Matching);
-    }
-
     [Test]
     public async Task Should_Keep_A_Refused_Event_In_Its_Document()
     {
@@ -79,7 +64,6 @@ public partial class DocumentOutboxTests
         foreach (var pad in new[] { "large 1", "39A", "large 2" }) await Launch(services, pad, save: true);
         await sender.SendAllAsync(Cancellation);
 
-        await refused.Outbox.Should().BeEqualTo("launches");
         var listed = await refused.ListAsync(cancellationToken: Cancellation);
         await listed.Select(message => message.RefusedReason).Should().BeEquivalentTo(["too large", "too large"]);
 
@@ -203,7 +187,7 @@ public partial class DocumentOutboxTests
             }
         );
         services.AddScoped<Session>(_ => new(database));
-        services.AddScoped<IEventOutbox<Launched>, DocumentOutbox>();
+        services.AddScoped<IEventOutbox, DocumentOutbox>();
         services.TryAddOutbox("launches", _ => database);
         services.TryAddOutboxRoute("launches", new(EventHost, nameof(Launched)), _ => broker);
         configureServices?.Invoke(services);
@@ -219,7 +203,8 @@ public partial class DocumentOutboxTests
         if (save) await session.Save();
     }
 
-    public sealed record Launched(string Pad);
+    [Event(Name = nameof(Launched))]
+    public sealed partial record Launched(string Pad);
 
     [JsonSerializable(typeof(Launched))]
     [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
@@ -235,23 +220,22 @@ public partial class DocumentOutboxTests
     {
         public Document? Document { get; set; }
 
-        public List<EventCommit> Commits { get; } = [];
-
         public Task Save()
         {
             database.Documents[Document!.Id] = Document;
-            foreach (var commit in Commits) commit.Committed();
-            Commits.Clear();
             return Task.CompletedTask;
         }
     }
 
-    private sealed class DocumentOutbox(Session session, Microsoft.Extensions.Options.IOptions<JsonSerializerOptions> json) : IEventOutbox<Launched>
+    private sealed class DocumentOutbox(Session session, Microsoft.Extensions.Options.IOptions<JsonSerializerOptions> json) : IEventOutbox
     {
-        public ValueTask AddAsync(PublishedEvent<Launched> published, EventCommit? commit, CancellationToken cancellationToken)
+        public bool CanSend<TEvent>()
+            where TEvent : IEvent => typeof(TEvent) == typeof(Launched);
+
+        public ValueTask AddAsync<TEvent>(PublishedEvent<TEvent> published, CancellationToken cancellationToken)
+            where TEvent : IEvent
         {
-            session.Document!.Outbox.Add(OutboxMessage.Create(published, EventHost, nameof(Launched), json.Value));
-            if (commit is { }) session.Commits.Add(commit);
+            session.Document!.Outbox.Add(OutboxMessage.Create(published, EventHost, TEvent.EventName, json.Value));
             return ValueTask.CompletedTask;
         }
     }
@@ -361,14 +345,14 @@ public partial class DocumentOutboxTests
             return Task.FromResult(new OutboxBacklog(Math.Min(waiting.Length, most), waiting.FirstOrDefault()?.Time, Math.Min(Refused.Count(), most)));
         }
 
-        private DateTime Now => Time.GetUtcNow().UtcDateTime;
+        private DateTimeOffset Now => Time.GetUtcNow();
 
         private IEnumerable<DocumentMessage> Refused =>
             Documents.Values.SelectMany(document => document.Outbox.Select(message => Read(document, message, null))).Where(message => message.RefusedAt is { }).OrderBy(message => message.RefusedAt);
 
         private static bool IsSame(OutboxMessage left, OutboxMessage right) => (left.EventId, left.EventHost) == (right.EventId, right.EventHost);
 
-        private DocumentMessage Read(Document document, OutboxMessage message, string? refused, int? attempts = null, DateTime? reportedAt = null) =>
+        private DocumentMessage Read(Document document, OutboxMessage message, string? refused, int? attempts = null, DateTimeOffset? reportedAt = null) =>
             new()
             {
                 DocumentId = document.Id,
@@ -382,17 +366,6 @@ public partial class DocumentOutboxTests
                 RefusedAt = refused is null ? message.RefusedAt : Now,
                 RefusedReason = refused ?? message.RefusedReason,
             };
-    }
-
-    private sealed class Clients : IEventPusher<Launched>
-    {
-        public List<string> Pushed { get; } = [];
-
-        public ValueTask PushAsync(PublishedEvent<Launched> published, CancellationToken cancellationToken)
-        {
-            Pushed.Add(published.Event.Pad);
-            return ValueTask.CompletedTask;
-        }
     }
 
     private sealed class Broker : IEventSender

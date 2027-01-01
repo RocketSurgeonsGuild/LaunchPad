@@ -58,9 +58,11 @@ public sealed class Received
     public required int Send { get; init; }
 }
 
-public sealed record Launched(string Pad);
+[Event]
+public sealed partial record Launched(string Pad);
 
-public sealed record Held(string Reason);
+[Event]
+public sealed partial record Held(string Reason);
 
 [JsonSerializable(typeof(Launched))]
 [JsonSerializable(typeof(Held))]
@@ -108,6 +110,7 @@ public static class DatabaseExtensions
     public static TBuilder UseDatabase<TBuilder>(this TBuilder options, DatabaseKind database, string? connectionString = null, bool retries = false)
         where TBuilder : DbContextOptionsBuilder
     {
+        options.AllowManyConfigurations();
         _ = (database, connectionString) switch
         {
             (DatabaseKind.PostgreSql, null) => options.UseNpgsql(npgsql => { if (retries) npgsql.EnableRetryOnFailure(); }),
@@ -117,6 +120,17 @@ public static class DatabaseExtensions
             (_, null) => options.UseSqlServer(sqlServer => { if (retries) sqlServer.EnableRetryOnFailure(_killed); }),
             _ => options.UseSqlServer(connectionString, sqlServer => { if (retries) sqlServer.EnableRetryOnFailure(_killed); }),
         };
+        return options;
+    }
+
+    /// <summary>
+    ///     Leaves out the error with which Entity Framework Core finds an application that has a new configuration for each context. It counts those
+    ///     of a process, and the tests have more than its twenty: every database, with and without an inbox, retries and what else a test sets.
+    /// </summary>
+    public static TBuilder AllowManyConfigurations<TBuilder>(this TBuilder options)
+        where TBuilder : DbContextOptionsBuilder
+    {
+        options.ConfigureWarnings(warnings => warnings.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning));
         return options;
     }
 
@@ -131,6 +145,16 @@ public static class Application
 {
     public const string EventHost = "Tests.LaunchEvents";
 
+    /// <summary>What the generator writes of an event host.</summary>
+    public static EventHostMetadata Describe(params EventListing[] events) => Describe(EventHost, events);
+
+    /// <summary>What the generator writes of an event host with a name of its own.</summary>
+    public static EventHostMetadata Describe(string fullName, params EventListing[] events) => new(fullName.Split('.')[^1], events) { FullName = fullName };
+
+    /// <summary>An event a host sends.</summary>
+    public static EventListing Sends<TEvent>()
+        where TEvent : IEvent => new() { EventType = typeof(TEvent), Name = TEvent.EventName, DocumentName = "internal" };
+
     /// <summary>An application whose events go to <paramref name="sender" />.</summary>
     public static HostApplicationBuilder CreateBuilder(DatabaseKind database, string connectionString, Func<IServiceProvider, IEventSender> sender)
     {
@@ -138,8 +162,7 @@ public static class Application
         builder.Services.AddLogging(logging => logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning));
         builder.Services.AddDbContext<LaunchContext>(options => options.UseDatabase(database, connectionString));
         ConfigureJson(builder.Services);
-        builder.Services.AddOutboxEvent<LaunchContext, Launched>(EventHost, nameof(Launched), sender);
-        builder.Services.AddOutboxEvent<LaunchContext, Held>(EventHost, nameof(Held), sender);
+        builder.Services.AddOutboxEvents<LaunchContext>(Describe(Sends<Launched>(), Sends<Held>()), (provider, _) => sender(provider));
         return builder;
     }
 

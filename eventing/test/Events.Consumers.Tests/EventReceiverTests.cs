@@ -99,7 +99,7 @@ public class EventReceiverTests
     public async Task Should_Handle_An_Event_Once_Where_Its_Subscription_Has_An_Inbox()
     {
         var (control, crew) = (new MemoryInbox("control"), new MemoryInbox("crew"));
-        await using var services = Services(collection => collection.AddSingleton<IEventInbox<OnLaunched.Message, Outcome>>(control).AddSingleton<IEventInbox<OnLaunched.Message, Outcome>>(crew));
+        await using var services = Services(collection => collection.AddSingleton<IEventInbox<OnLaunched.Message>>(control).AddSingleton<IEventInbox<OnLaunched.Message>>(crew));
         var receiver = Receiver(services);
 
         await receiver.ReceiveAsync(Incoming("""{"pad":""}"""), Cancellation);
