@@ -15,7 +15,7 @@ Registers what the event hosts over Azure Service Bus receive with.
 - Name: `AddAzureServiceBusSubscription(IServiceCollection, string, string, string, Func<IServiceProvider, IEventReceiver>)`
 - Modifiers: `extension`
 - Returns: `IServiceCollection`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fc9c9d08ee3afc312d343a68b107b1fb302d5837/eventing/src/Events.Consumers.AzureServiceBus/SubscriptionServiceCollectionExtensions.cs#L30-L43)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.920067257ee03ea23d62e7319e0ebbb3a8538da1/eventing/src/Events.Consumers.AzureServiceBus/SubscriptionServiceCollectionExtensions.cs#L30-L43)
 
 Registers a subscription an event host receives an event from. The `Add{Host}` LaunchPad's analyzer writes for the host calls it for each event the host receives. Adding a subscription again changes nothing.
 

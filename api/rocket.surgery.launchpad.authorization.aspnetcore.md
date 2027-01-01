@@ -1,9 +1,9 @@
 # Rocket.Surgery.LaunchPad.Authorization.AspNetCore
 
 - Package: `Rocket.Surgery.LaunchPad.Authorization.AspNetCore`
-- Version: `2.0.1-beta.748`
+- Version: `2.0.1-beta.749`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.fc9c9d08ee3afc312d343a68b107b1fb302d5837/foundation/src/Authorization.AspNetCore)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/tree/Branch.main.Sha.920067257ee03ea23d62e7319e0ebbb3a8538da1/foundation/src/Authorization.AspNetCore)
 - NuGet: [Rocket.Surgery.LaunchPad.Authorization.AspNetCore](https://www.nuget.org/packages/Rocket.Surgery.LaunchPad.Authorization.AspNetCore)
 
 ## Namespaces

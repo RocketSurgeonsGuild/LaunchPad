@@ -14,7 +14,7 @@ When the health check of an outbox reports that it falls behind.
 - Name: `FailureStatus`
 - Modifiers: `get; set`
 - Returns: `HealthStatus`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fc9c9d08ee3afc312d343a68b107b1fb302d5837/eventing/src/Events.Producers/OutboxHealthOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.920067257ee03ea23d62e7319e0ebbb3a8538da1/eventing/src/Events.Producers/OutboxHealthOptions.cs)
 
 What the check answers for an outbox that falls behind or can't be read, `HealthStatus.Degraded` by default: it doesn't help an outbox that waits for its broker to take the application out of rotation.
 
@@ -29,7 +29,7 @@ public HealthStatus FailureStatus { get; set; }
 - Name: `MaxAge`
 - Modifiers: `get; set`
 - Returns: `TimeSpan`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fc9c9d08ee3afc312d343a68b107b1fb302d5837/eventing/src/Events.Producers/OutboxHealthOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.920067257ee03ea23d62e7319e0ebbb3a8538da1/eventing/src/Events.Producers/OutboxHealthOptions.cs)
 
 How long the event that is first in line may wait, five minutes by default. An application whose outbox is sent on a timer needs more than the time between two runs.
 
@@ -44,7 +44,7 @@ public TimeSpan MaxAge { get; set; }
 - Name: `MaxWaiting`
 - Modifiers: `nullable` `get; set`
 - Returns: `int?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.fc9c9d08ee3afc312d343a68b107b1fb302d5837/eventing/src/Events.Producers/OutboxHealthOptions.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.920067257ee03ea23d62e7319e0ebbb3a8538da1/eventing/src/Events.Producers/OutboxHealthOptions.cs)
 
 How many events may wait, or null, the default, for any number. The outbox is counted that far then, even where that is further than [OutboxOptions.MaxMeasured](/LaunchPad/api/rocket.surgery.launchpad.events.producers/outboxoptions/properties.md#maxmeasured).
 
