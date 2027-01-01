@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Rocket.Surgery.LaunchPad.Events.EntityFramework;
@@ -10,17 +9,16 @@ namespace Rocket.Surgery.LaunchPad.Events.EntityFramework;
 internal static class EventsServiceCollectionExtensions
 {
     /// <summary>
-    ///     Adds the tables to a context's model, watches its commits, and has events only clients get wait for its transactions. A context with
-    ///     both an outbox and an inbox needs it once.
+    ///     Adds what checks a context's database. A context with both an outbox and an inbox needs it once, with the row of either.
     /// </summary>
-    internal static void AddEventsTo<TContext>(this IServiceCollection services)
+    /// <param name="services">The service collection.</param>
+    /// <param name="createRow">Makes a row that no other check has.</param>
+    internal static void AddEventsDatabase<TContext>(this IServiceCollection services, Func<CheckRow> createRow)
         where TContext : DbContext
     {
-        if (services.Any(service => !service.IsKeyedService && service.ImplementationType == typeof(OutboxTransaction<TContext>))) return;
+        if (services.Any(service => service.ServiceType == typeof(EventsDatabase<TContext>))) return;
 
-        services.ConfigureDbContext<TContext>(static options => ( (IDbContextOptionsBuilderInfrastructure)options ).AddOrUpdateExtension(new EventsOptionsExtension()));
         services.AddOptions();
-        services.AddSingleton<EventsDatabase<TContext>>();
-        services.AddScoped<IEventTransaction, OutboxTransaction<TContext>>();
+        services.AddSingleton(provider => ActivatorUtilities.CreateInstance<EventsDatabase<TContext>>(provider, createRow));
     }
 }

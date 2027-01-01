@@ -15,6 +15,9 @@ public sealed class DesignTimeFactoryAnalyzer : DiagnosticAnalyzer
     /// <summary>The metadata name of the DbContext, for the fix that adds the outbox to its model: where a factory can't apply the joints.</summary>
     internal const string DbContextProperty = "DbContext";
 
+    /// <summary>The <see cref="EventTables" /> that fix adds.</summary>
+    internal const string AddTablesProperty = "AddTables";
+
     /// <summary>What <see cref="DesignTimeFactoryRemoval" /> says, for the fix that removes the factory.</summary>
     internal const string RemovalProperty = "Removal";
 
@@ -61,8 +64,9 @@ public sealed class DesignTimeFactoryAnalyzer : DiagnosticAnalyzer
             string advice;
             if (!DesignTimeFactoryReader.HasJointBuilder(compilation))
             {
-                advice = Library(dbContext);
-                if (SymbolEqualityComparer.Default.Equals(dbContext.ContainingAssembly, compilation.Assembly)) properties = properties.Add(DbContextProperty, dbContext.MetadataName());
+                var tables = DesignTimeFactoryReader.MissingTables(dbContext, compilation, cancellationToken);
+                advice = Library(dbContext, tables);
+                if (SymbolEqualityComparer.Default.Equals(dbContext.ContainingAssembly, compilation.Assembly)) properties = properties.Add(DbContextProperty, dbContext.MetadataName()).Add(AddTablesProperty, $"{tables}");
             }
             else
             {
@@ -82,10 +86,10 @@ public sealed class DesignTimeFactoryAnalyzer : DiagnosticAnalyzer
     private static void ReportReferencedFactory(SymbolAnalysisContext context, INamedTypeSymbol host)
     {
         var compilation = context.Compilation;
-        if (EventHostReader.EventsContext(host, compilation, context.CancellationToken) is not var (dbContext, tables)
+        if (EventHostReader.EventsContext(host, compilation, context.CancellationToken) is not var (dbContext, hostTables)
          || SymbolEqualityComparer.Default.Equals(dbContext.ContainingAssembly, compilation.Assembly)
          || compilation.GetTypeByMetadataName(DesignTimeFactoryReader.DbContext) is not { } entityFramework
-         || !DesignTimeFactoryReader.LeavesOutTheEvents(dbContext, compilation, context.CancellationToken))
+         || DesignTimeFactoryReader.LeftOut(dbContext, hostTables, compilation, context.CancellationToken) is not ( not EventTables.None and var tables ))
         {
             return;
         }
@@ -94,10 +98,10 @@ public sealed class DesignTimeFactoryAnalyzer : DiagnosticAnalyzer
                                      .SelectMany(a => AssemblyTypes.Of(a, context.CancellationToken))
                                      .FirstOrDefault(t => DesignTimeFactoryReader.Contexts(t, compilation).Contains(dbContext, SymbolEqualityComparer.Default));
         if (factory is null) return;
-        context.ReportDiagnostic(Diagnostic.Create(FactoryWithoutJoints, host.Locations.FirstOrDefault(), factory.ToDisplayString(), dbContext.Name, $"{tables} of {host.Name}", Library(dbContext)));
+        context.ReportDiagnostic(Diagnostic.Create(FactoryWithoutJoints, host.Locations.FirstOrDefault(), factory.ToDisplayString(), dbContext.Name, $"{DesignTimeFactoryReader.Describe(tables)} of {host.Name}", Library(dbContext, tables)));
     }
 
     // A library doesn't know the joints of the applications that use it.
-    private static string Library(INamedTypeSymbol dbContext) =>
-        $"call modelBuilder.{DesignTimeFactoryReader.AddLaunchPadEvents}() in the OnModelCreating of {dbContext.Name}, or have a factory in the application apply the joints";
+    private static string Library(INamedTypeSymbol dbContext, EventTables tables) =>
+        ( tables is EventTables.None ? "" : $"call modelBuilder.{DesignTimeFactoryReader.AddTables(tables)} in the OnModelCreating of {dbContext.Name}, or " ) + "have a factory in the application apply the joints";
 }

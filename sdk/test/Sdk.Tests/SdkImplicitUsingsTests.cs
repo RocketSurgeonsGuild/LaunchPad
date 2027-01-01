@@ -315,7 +315,8 @@ public class SdkImplicitUsingsTests(string targetFramework)
 
             public enum PadKind { Land, Sea }
 
-            public sealed record PadCleaned(string Pad, PadKind Kind);
+            [Event]
+            public sealed partial record PadCleaned(string Pad, PadKind Kind);
 
             [Validate]
             public sealed record PadClosed([property: NotEmpty] string Pad) : INotification;

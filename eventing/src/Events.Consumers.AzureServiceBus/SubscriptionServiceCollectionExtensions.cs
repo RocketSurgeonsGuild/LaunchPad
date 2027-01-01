@@ -34,8 +34,9 @@ public static class SubscriptionServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(receiver);
 
         services.AddLogging();
+        services.AddOptions<AzureServiceBusOptions>();
         services.TryAddSingleton(TimeProvider.System);
-        if (!services.AddSubscription(topic, subscription)) return services;
+        if (services.Any(service => !service.IsKeyedService && service.ImplementationInstance is EventSubscription existing && existing.Topic == topic && existing.Name == subscription)) return services;
 
         services.AddSingleton(new EventSubscription(topic, subscription, eventHost, receiver));
         services.TryAddSingleton<EventDeliveryHandler>();

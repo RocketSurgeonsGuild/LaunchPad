@@ -132,8 +132,7 @@ public class InboxRetryTests(TestDatabase database) : InboxTest(database)
         var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
         var runs = 0;
         async Task<Outcome> receive() => await Inbox<Launched>(scope).HandleAsync(
-            "1",
-            Source,
+            new Delivery("1", Source),
             async token =>
             {
                 if (await context.Bookings.FindAsync([5], token) is null)

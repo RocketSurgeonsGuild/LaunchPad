@@ -16,6 +16,11 @@ internal static class EventNames
 {
     public const string Namespace = "Rocket.Surgery.LaunchPad.Events";
     public const string EventAttribute = Namespace + ".EventAttribute";
+
+    /// <summary>What a published event implements, and what names a closed generic one.</summary>
+    public const string Event = Namespace + ".IEvent";
+
+    public const string EventTypeNames = Namespace + ".EventTypeNames";
     public const string EventHostAttribute = Namespace + ".EventHostAttribute";
     public const string SendsAttribute = Namespace + ".SendsAttribute`1";
     public const string ReceivesAttribute = Namespace + ".ReceivesAttribute`1";
@@ -43,7 +48,7 @@ internal static class EventNames
 
     public const string TopicPackage = "Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus";
     public const string TopicNamespace = "Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus";
-    public const string TopicExtensions = TopicNamespace + ".TopicServiceCollectionExtensions";
+    public const string SenderExtensions = TopicNamespace + ".SenderServiceCollectionExtensions";
     public const string SubscriptionPackage = "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus";
     public const string SubscriptionNamespace = "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus";
     public const string SubscriptionExtensions = SubscriptionNamespace + ".SubscriptionServiceCollectionExtensions";
@@ -53,9 +58,7 @@ internal static class EventNames
     public const string InboxPackage = "Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework";
     public const string InboxNamespace = "Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework";
     public const string InboxExtensions = InboxNamespace + ".InboxServiceCollectionExtensions";
-    public const string TablesNamespace = "Rocket.Surgery.LaunchPad.Events.EntityFramework";
-    public const string TablesAssembly = "Rocket.Surgery.LaunchPad.Events.EntityFramework";
-    public static readonly string[] StoreAssemblies = [OutboxPackage, InboxPackage, TablesAssembly];
+    public static readonly string[] StoreAssemblies = [OutboxPackage, InboxPackage];
 
     /// <summary>The events a type lists: its <c>[Sends&lt;T&gt;]</c> and <c>[Receives&lt;T&gt;]</c> attributes, in the order they are written.</summary>
     public static IEnumerable<AttributeData> Listings(ITypeSymbol type) =>

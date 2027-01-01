@@ -126,7 +126,7 @@ public class StuckEventTests
         var refused = host.Services.GetRequiredService<IRefusedEvents>();
         var listed = await refused.ListAsync(cancellationToken: Cancellation);
         await listed.Select(message => message.RefusedReason).Should().BeEquivalentTo(["too large for the topic", "too large for the topic"]);
-        await listed.All(message => message.RefusedAt == _time.GetUtcNow().UtcDateTime).Should().BeTrue();
+        await listed.All(message => message.RefusedAt == _time.GetUtcNow()).Should().BeTrue();
 
         refuses = false;
         ids.Clear();

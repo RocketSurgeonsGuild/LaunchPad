@@ -2,7 +2,7 @@
     <PropertyGroup>
         <TargetFrameworks>$(LaunchPadTargetFrameworks)</TargetFrameworks>
         <IsAotCompatible>true</IsAotCompatible>
-        <PackageDescription>Event hosts over server-sent events for ASP.NET Core: a published event is pushed as JSON to every connected client that passes the host's authorization, with no JSON reflection.</PackageDescription>
+        <PackageDescription>Event hosts over server-sent events for ASP.NET Core: an event is pushed as JSON to every connected client that passes the host's authorization, with no JSON reflection.</PackageDescription>
         <PackageTags>$(PackageTags);aspnetcore;events;sse;server-sent-events</PackageTags>
     </PropertyGroup>
     <ItemGroup>
@@ -10,7 +10,7 @@
     </ItemGroup>
     <ItemGroup>
         <!-- What both transports do before a client is connected. Each counts its own clients. -->
-        <Compile Include="..\Shared\*.cs" LinkBase="Shared" />
+        <Compile Include="..\Shared\*.cs" Exclude="..\Shared\DocumentBuild.cs" LinkBase="Shared" />
     </ItemGroup>
     <ItemGroup>
         <!-- The HTTP JSON options the events are written with are the ones its joints configure. -->

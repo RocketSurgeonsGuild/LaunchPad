@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <!--
-        The events of Sample.LaunchControl and Sample.Tracking: the contract the two services share. The events are plain types, so this project
-        references no transport, no database and no mediator. Foundation's analyzer lists each [Event] in the assembly, and the build of each
+        The events of Sample.LaunchControl and Sample.Tracking: the contract the two services share. The events know nothing of how they travel, so this project
+        references no transport, no database and no mediator. Foundation's analyzer makes each [Event] an IEvent and lists it in the assembly, and the build of each
         service writes its JSON context from that list.
     -->
     <PropertyGroup>

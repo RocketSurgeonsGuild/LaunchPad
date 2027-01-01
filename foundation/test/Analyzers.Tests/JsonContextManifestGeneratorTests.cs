@@ -172,17 +172,17 @@ public class JsonContextManifestGeneratorTests() : GeneratorTest()
 
                                namespace Sample.Core
                                {
-                                   [Event] public record RocketLaunched(System.Guid Id);
-                                   [Event(Name = "countdown.held")] public readonly record struct CountdownHeld(string Reason);
-                                   [Event] public union Outcome(Landed, Lost);
+                                   [Event] public partial record RocketLaunched(System.Guid Id);
+                                   [Event(Name = "countdown.held")] public readonly partial record struct CountdownHeld(string Reason);
+                                   [Event] public partial union Outcome(Landed, Lost);
                                    public record Landed(string Site);
                                    public record Lost(string LastContact);
-                                   public record Changed<T>(T Value);
+                                   [Event] public partial record Changed<T>(T Value);
                                    public record Listed(string Value);
 
                                    // Not listed: nothing says it is an event, or the application's context couldn't name it.
                                    public record Unmarked(string Value);
-                                   [Event] internal record Hidden(string Value);
+                                   [Event] internal partial record Hidden(string Value);
                                    [Sends<Unmarked>] public static partial class NotAHost;
 
                                    [EventHost(EventTransport.ServerSentEvents)]

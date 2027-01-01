@@ -12,6 +12,10 @@
         <ProjectReference Include="..\Events.Consumers\Rocket.Surgery.LaunchPad.Events.Consumers.csproj" />
     </ItemGroup>
     <ItemGroup>
+        <!-- Whether the build runs the application to write its documents, which every package that starts something then asks. -->
+        <Compile Include="../Shared/DocumentBuild.cs" Link="Shared/DocumentBuild.cs" />
+    </ItemGroup>
+    <ItemGroup>
         <InternalsVisibleTo Include="Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions" />
         <InternalsVisibleTo Include="Events.AzureServiceBus.Tests" />
     </ItemGroup>

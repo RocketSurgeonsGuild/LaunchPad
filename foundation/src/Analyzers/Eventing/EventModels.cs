@@ -45,6 +45,9 @@ internal sealed record EventHostModel(
     EquatableArray<EventListingModel> Events
 )
 {
+    /// <summary>The host's name with its namespace, which an outbox keeps with an event and a receiver is known by.</summary>
+    public string FullName => Namespace is null ? Name : $"{Namespace}.{Name}";
+
     /// <summary>The DbContext with the host's outbox, its inbox or both, fully qualified; null for a host that has neither.</summary>
     public string? DbContext { get; init; }
 
@@ -106,7 +109,7 @@ internal static class EventPackages
             EventTransportKind.SignalR => [("sends", "SignalR", EventNames.SignalRPackage, EventNames.SignalREventHost)],
             EventTransportKind.AzureServiceBus =>
             [
-                .. sends ? new[] { ("sends", "Azure Service Bus", EventNames.TopicPackage, EventNames.TopicExtensions), ("sends", "Azure Service Bus", EventNames.OutboxPackage, EventNames.OutboxExtensions) } : [],
+                .. sends ? new[] { ("sends", "Azure Service Bus", EventNames.TopicPackage, EventNames.SenderExtensions), ("sends", "Azure Service Bus", EventNames.OutboxPackage, EventNames.OutboxExtensions) } : [],
                 .. receives ? new[] { ("receives", "Azure Service Bus", EventNames.SubscriptionPackage, EventNames.SubscriptionExtensions) } : [],
             ],
             EventTransportKind.Unknown => [],

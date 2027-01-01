@@ -78,13 +78,9 @@ internal static class Application
         return new(response, await response.Content.ReadAsStreamAsync(Cancellation));
     }
 
-    /// <summary>Publishes an event as an application does, from a scope.</summary>
-    public static async Task Publish<TEvent>(this WebApplication app, TEvent @event)
-        where TEvent : notnull
-    {
-        await using var scope = app.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(@event, cancellationToken: Cancellation);
-    }
+    /// <summary>Pushes an event as an application does.</summary>
+    public static Task Push<TEvent>(this WebApplication app, TEvent @event)
+        where TEvent : IEvent => app.Services.GetRequiredService<IEventPusher>().PushAsync(@event, Cancellation).AsTask();
 
     private sealed class HeaderAuthenticationHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
         : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)

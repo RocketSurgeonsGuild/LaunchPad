@@ -89,6 +89,8 @@ LPAD4009 | LaunchPad.Events | Warning | EventHostAnalyzer, an event host lists n
 LPAD4010 | LaunchPad.Events | Error | EventHostAnalyzer, an event host sets AllowAnonymous together with Policy, Roles or AuthenticationSchemes
 LPAD4011 | LaunchPad.Events | Error | EventHostAnalyzer, an attribute that says who may connect, from where or how often has no effect on an event host
 LPAD4012 | LaunchPad.Events | Error | EventHostsGenerator, a setting of an event host or an event it lists is empty, blank or can't be read
+LPAD4013 | LaunchPad.Events | Error | EventHostAnalyzer, a type marked Event, or one it is nested in, is not partial
+LPAD4014 | LaunchPad.Events | Error | EventHostAnalyzer, a sent type is not marked Event
 LPAD4020 | LaunchPad.Events | Error | EventDiagnostics
 LPAD4030 | LaunchPad.Events | Error | EventHostAnalyzer, an event host over a broker names no DbContext and there is not exactly one
 LPAD4031 | LaunchPad.Events | Error | EventHostAnalyzer, an event host names a type that is not a DbContext it can keep its events in

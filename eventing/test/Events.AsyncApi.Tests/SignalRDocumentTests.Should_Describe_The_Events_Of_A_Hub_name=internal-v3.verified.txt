@@ -56,7 +56,7 @@
             properties: {
               id: {
                 type: string,
-                description: The ID of the publish, the same on every event host.
+                description: The ID of the push, the same on every event host.
               },
               type: {
                 type: string,
@@ -100,7 +100,7 @@
             properties: {
               id: {
                 type: string,
-                description: The ID of the publish, the same on every event host.
+                description: The ID of the push, the same on every event host.
               },
               type: {
                 type: string,

@@ -25,6 +25,9 @@ override Rocket.Surgery.LaunchPad.Analyzers.Eventing.EventHostAnalyzer.Supported
 override Rocket.Surgery.LaunchPad.Analyzers.Eventing.MakeEventHostPartialCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
 override Rocket.Surgery.LaunchPad.Analyzers.Eventing.MakeEventHostPartialCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider!
 override Rocket.Surgery.LaunchPad.Analyzers.Eventing.MakeEventHostPartialCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
+override Rocket.Surgery.LaunchPad.Analyzers.Eventing.MakeEventPartialCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
+override Rocket.Surgery.LaunchPad.Analyzers.Eventing.MakeEventPartialCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider!
+override Rocket.Surgery.LaunchPad.Analyzers.Eventing.MakeEventPartialCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
 override Rocket.Surgery.LaunchPad.Analyzers.Eventing.ReceivedRequestCodeFix.FixableDiagnosticIds.get -> System.Collections.Immutable.ImmutableArray<string!>
 override Rocket.Surgery.LaunchPad.Analyzers.Eventing.ReceivedRequestCodeFix.GetFixAllProvider() -> Microsoft.CodeAnalysis.CodeFixes.FixAllProvider!
 override Rocket.Surgery.LaunchPad.Analyzers.Eventing.ReceivedRequestCodeFix.RegisterCodeFixesAsync(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext context) -> System.Threading.Tasks.Task!
@@ -79,6 +82,9 @@ Rocket.Surgery.LaunchPad.Analyzers.Eventing.EntityFramework.RemoveDesignTimeFact
 Rocket.Surgery.LaunchPad.Analyzers.Eventing.EventAttributesGenerator
 Rocket.Surgery.LaunchPad.Analyzers.Eventing.EventAttributesGenerator.EventAttributesGenerator() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Eventing.EventAttributesGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Eventing.EventGenerator
+Rocket.Surgery.LaunchPad.Analyzers.Eventing.EventGenerator.EventGenerator() -> void
+Rocket.Surgery.LaunchPad.Analyzers.Eventing.EventGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Eventing.EventHostAnalyzer
 Rocket.Surgery.LaunchPad.Analyzers.Eventing.EventHostAnalyzer.EventHostAnalyzer() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Eventing.EventHostsGenerator
@@ -86,6 +92,8 @@ Rocket.Surgery.LaunchPad.Analyzers.Eventing.EventHostsGenerator.EventHostsGenera
 Rocket.Surgery.LaunchPad.Analyzers.Eventing.EventHostsGenerator.Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context) -> void
 Rocket.Surgery.LaunchPad.Analyzers.Eventing.MakeEventHostPartialCodeFix
 Rocket.Surgery.LaunchPad.Analyzers.Eventing.MakeEventHostPartialCodeFix.MakeEventHostPartialCodeFix() -> void
+Rocket.Surgery.LaunchPad.Analyzers.Eventing.MakeEventPartialCodeFix
+Rocket.Surgery.LaunchPad.Analyzers.Eventing.MakeEventPartialCodeFix.MakeEventPartialCodeFix() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Eventing.ReceivedRequestCodeFix
 Rocket.Surgery.LaunchPad.Analyzers.Eventing.ReceivedRequestCodeFix.ReceivedRequestCodeFix() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Eventing.ServerSentEventsGenerator
@@ -171,3 +179,4 @@ Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatorGenerator.Initialize(Micr
 Rocket.Surgery.LaunchPad.Analyzers.Validation.ValidatorGenerator.ValidatorGenerator() -> void
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Eventing.EntityFramework.DesignTimeFactoryAnalyzer.FactoryWithoutJoints -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Json.PrimitivesReferenceAnalyzer.PrimitivesNotReferenced -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static Rocket.Surgery.LaunchPad.Analyzers.Eventing.EventGenerator.IsImplemented(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> bool

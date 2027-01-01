@@ -44,7 +44,7 @@ internal sealed class MemoryOutbox(TimeProvider? clock = null) : IOutboxStore
                         EventId = $"{Guid.NewGuid()}",
                         EventHost = OutboxHost.EventHost,
                         EventName = name,
-                        Time = _clock.GetUtcNow().UtcDateTime,
+                        Time = _clock.GetUtcNow(),
                         Content = Encoding.UTF8.GetBytes(content),
                     }
                 );
@@ -96,13 +96,13 @@ internal sealed class MemoryOutbox(TimeProvider? clock = null) : IOutboxStore
     public async Task RefuseAsync(OutboxMessage message, string reason, CancellationToken cancellationToken)
     {
         await Before(nameof(RefuseAsync), cancellationToken);
-        Replace(message, With(message, message.Attempts, message.ReportedAt, _clock.GetUtcNow().UtcDateTime, reason));
+        Replace(message, With(message, message.Attempts, message.ReportedAt, _clock.GetUtcNow(), reason));
     }
 
     public async Task FailAsync(OutboxMessage message, bool isReported, CancellationToken cancellationToken)
     {
         await Before(nameof(FailAsync), cancellationToken);
-        Replace(message, With(message, message.Attempts + 1, isReported ? _clock.GetUtcNow().UtcDateTime : message.ReportedAt, null, null));
+        Replace(message, With(message, message.Attempts + 1, isReported ? _clock.GetUtcNow() : message.ReportedAt, null, null));
     }
 
     public async Task<IReadOnlyList<OutboxMessage>> ReadRefusedAsync(int count, OutboxMessage? after, CancellationToken cancellationToken)
@@ -122,7 +122,7 @@ internal sealed class MemoryOutbox(TimeProvider? clock = null) : IOutboxStore
     public async Task<int> DeleteRefusedAsync(TimeSpan retention, int count, CancellationToken cancellationToken)
     {
         await Before(nameof(DeleteRefusedAsync), cancellationToken);
-        var before = _clock.GetUtcNow().UtcDateTime - retention;
+        var before = _clock.GetUtcNow() - retention;
         OutboxMessage[] old = [.. Refused.Where(message => message.RefusedAt < before).Take(count)];
         lock (_lock) _messages.RemoveAll(old.Contains);
         return old.Length;
@@ -142,7 +142,7 @@ internal sealed class MemoryOutbox(TimeProvider? clock = null) : IOutboxStore
         lock (_lock) _messages[_messages.IndexOf(message)] = by;
     }
 
-    private static OutboxMessage With(OutboxMessage message, int attempts, DateTime? reportedAt, DateTime? refusedAt, string? reason) =>
+    private static OutboxMessage With(OutboxMessage message, int attempts, DateTimeOffset? reportedAt, DateTimeOffset? refusedAt, string? reason) =>
         new()
         {
             Sequence = message.Sequence,

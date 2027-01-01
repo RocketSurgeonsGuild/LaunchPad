@@ -1,5 +1,4 @@
 using Azure.Messaging.ServiceBus;
-using Azure.Messaging.ServiceBus.Administration;
 using Events.AzureServiceBus.Tests.Broker;
 
 namespace Events.AzureServiceBus.Tests;
@@ -14,9 +13,7 @@ public class FakeServiceBusTests
     public async Task Should_Deliver_What_Comes_After_A_Client_That_Answered_Before_A_Write_Was_Over()
     {
         using var broker = new FakeServiceBus();
-        var administration = new ServiceBusAdministrationClient(broker.AdministrationConnectionString);
-        await administration.CreateTopicAsync("RocketLaunched", Cancellation);
-        await administration.CreateSubscriptionAsync("RocketLaunched", "launch-control", Cancellation);
+        broker.Subscribe("RocketLaunched", "launch-control");
         // A connection for each, as the broker reads nothing on one while it answers there.
         await using var sending = new ServiceBusClient(broker.ConnectionString);
         await using var receiving = new ServiceBusClient(broker.ConnectionString);

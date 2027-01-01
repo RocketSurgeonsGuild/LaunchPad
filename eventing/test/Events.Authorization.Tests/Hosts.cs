@@ -8,7 +8,8 @@ using Rocket.Surgery.LaunchPad.Foundation;
 
 namespace Events.Authorization.Tests;
 
-public sealed record Launched(string Pad);
+[Event]
+public sealed partial record Launched(string Pad);
 
 public sealed record PaymentSettled(string Order);
 

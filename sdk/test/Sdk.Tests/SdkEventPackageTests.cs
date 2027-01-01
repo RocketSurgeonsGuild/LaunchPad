@@ -72,7 +72,8 @@ public class SdkEventPackageTests(string targetFramework)
     [Arguments(HostModel.None, "Rocket.Surgery.LaunchPad.Events")]
     [Arguments(HostModel.None, "Rocket.Surgery.LaunchPad.Events.Producers")]
     [Arguments(HostModel.None, AzureServiceBus)]
-    [Arguments(HostModel.GenericHost, "Rocket.Surgery.LaunchPad.Events.AzureFunctions")]
+    [Arguments(HostModel.GenericHost, "Rocket.Surgery.LaunchPad.Events.Producers.AzureFunctions")]
+    [Arguments(HostModel.GenericHost, "Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions")]
     [Arguments(HostModel.GenericHost, "Microsoft.Azure.Functions.Worker.Extensions.ServiceBus")]
     public async Task Should_Not_Add_An_Event_Package_Without_A_Transport(HostModel host, string? package) =>
         await ( await Added(host, package is null ? [] : [package]) ).Should().BeEmpty();
@@ -347,9 +348,9 @@ public class SdkEventPackageTests(string targetFramework)
         await File.WriteAllTextAsync(Path.Combine(tree.Directory, "listener", "Program.cs"), Listener, Cancellation);
         await tree.Build("listener", Cancellation);
         using var broker = new FakeServiceBus();
+        broker.Subscribe("PadCleaned", "pad-crew");
 
-        var running = tree.Run("listener", $"\"{broker.ConnectionString}\" \"{broker.AdministrationConnectionString}\"", Cancellation);
-        while (broker.Created.Count < 2 && !running.IsCompleted) await Task.Delay(50, Cancellation);
+        var running = tree.Run("listener", $"\"{broker.ConnectionString}\"", Cancellation);
         await using (var client = new ServiceBusClient(broker.ConnectionString))
         {
             var message = new ServiceBusMessage("""{"pad":"39A"}""") { MessageId = "1", ContentType = "application/json", ApplicationProperties = { ["cloudEvents_type"] = "PadCleaned" } };
@@ -357,7 +358,6 @@ public class SdkEventPackageTests(string targetFramework)
         }
 
         await ( await running ).Trim().Should().BeEqualTo("cleaned: 39A");
-        await broker.Created.Should().BeEquivalentTo(["PadCleaned", "PadCleaned/Subscriptions/pad-crew"]);
         await ( await broker.Settlement() ).Should().BeEqualTo(new Settled("PadCleaned/Subscriptions/pad-crew", "1", "completed", null, null, 1));
         var assemblies = Directory.GetFiles(Path.Combine(tree.Directory, "listener", "bin"), "*.dll", SearchOption.AllDirectories).Select(Path.GetFileNameWithoutExtension).ToArray();
         await assemblies.Should().Contain(Subscriptions);
@@ -423,7 +423,9 @@ public class SdkEventPackageTests(string targetFramework)
             ? OnceReceiver.Replace("[Receives<PadCleaned>]", "[Receives<PadCleaned>]\n[Sends<PadReady>]", StringComparison.Ordinal)
                           .Replace("PadContext context, ", "PadContext context, IEventPublisher publisher, ", StringComparison.Ordinal)
                           .Replace("await context.SaveChangesAsync", "await publisher.PublishAsync(new PadReady(message.Event.Pad), cancellationToken: cancellationToken);\n        await context.SaveChangesAsync", StringComparison.Ordinal)
-            : OnceReceiver;
+            // Nothing of the outbox comes with the inbox.
+            : OnceReceiver.Replace("builder.Services.Configure<OutboxOptions>(options => options.SendInBackground = false);", "", StringComparison.Ordinal)
+                          .Replace("context.Set<OutboxMessage>().CountAsync()", "Task.FromResult(context.Model.GetEntityTypes().Count(z => z.ClrType.Name.StartsWith(\"Outbox\")))", StringComparison.Ordinal);
         await File.WriteAllTextAsync(Path.Combine(tree.Directory, "once", "Program.cs"), program, Cancellation);
 
         await tree.Build("once", Cancellation);
@@ -499,7 +501,7 @@ public class SdkEventPackageTests(string targetFramework)
         foreach (var package in packages) project.ItemPackageReference(package);
         tree.AddProject("app", host, project);
 
-        string[] events = [AsyncApi, AzureServiceBus, Topics, Subscriptions, Outbox, Inbox, Shared, Receiving, ServerSentEvents, SignalR, "Rocket.Surgery.LaunchPad.Events", "Rocket.Surgery.LaunchPad.Events.Producers", "Rocket.Surgery.LaunchPad.Events.AzureFunctions", AzureFunctions];
+        string[] events = [AsyncApi, AzureServiceBus, Topics, Subscriptions, Outbox, Inbox, Shared, Receiving, ServerSentEvents, SignalR, "Rocket.Surgery.LaunchPad.Events", "Rocket.Surgery.LaunchPad.Events.Producers", "Rocket.Surgery.LaunchPad.Events.Producers.AzureFunctions", "Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions", AzureFunctions];
         var references = ( await tree.Evaluate("app", Cancellation) ).PackageReferences;
         return [.. events.Where(z => references.Contains($"{z} {{LaunchPadVersion}} (SDK)"))];
     }
@@ -550,7 +552,8 @@ public class SdkEventPackageTests(string targetFramework)
 
         public sealed class PadContext(DbContextOptions<PadContext> options) : DbContext(options);
 
-        public record PadCleaned(string Pad);
+        [Event]
+        public partial record PadCleaned(string Pad);
 
         [EventHost(EventTransport.AzureServiceBus)]
         [Sends<PadCleaned>]
@@ -648,7 +651,8 @@ public class SdkEventPackageTests(string targetFramework)
 
         await host.StopAsync();
 
-        public record PadCleaned(string Pad);
+        [Event]
+        public partial record PadCleaned(string Pad);
 
         [JsonSerializable(typeof(PadCleaned))]
         internal sealed partial class ReceiverJson : JsonSerializerContext;
@@ -682,14 +686,7 @@ public class SdkEventPackageTests(string targetFramework)
         var builder = Host.CreateApplicationBuilder();
         builder.Logging.ClearProviders();
         builder.Services.AddSingleton<Cleaned>();
-        builder.Services.Configure<AzureServiceBusOptions>(
-            options =>
-            {
-                options.ConnectionString = args[0];
-                options.AdministrationConnectionString = args[1];
-                options.CreateTopics = true;
-            }
-        );
+        builder.Services.Configure<AzureServiceBusOptions>(options => options.ConnectionString = args[0]);
         builder.Services.AddJsonTypeInfoResolver(ListenerJson.Default);
         using var host = await builder.ConfigureDovetail();
         await host.StartAsync();
@@ -697,7 +694,8 @@ public class SdkEventPackageTests(string targetFramework)
         // It waits until the event is settled.
         await host.StopAsync();
 
-        public record PadCleaned(string Pad);
+        [Event]
+        public partial record PadCleaned(string Pad);
 
         public sealed class Cleaned
         {
@@ -772,9 +770,11 @@ public class SdkEventPackageTests(string targetFramework)
 
         await host.StopAsync();
 
-        public record PadCleaned(string Pad);
+        [Event]
+        public partial record PadCleaned(string Pad);
 
-        public record PadReady(string Pad);
+        [Event]
+        public partial record PadReady(string Pad);
 
         public sealed class Cleaning
         {
@@ -839,7 +839,8 @@ public class SdkEventPackageTests(string targetFramework)
 
         await app.StopAsync();
 
-        public record PadCleaned(string Pad);
+        [Event]
+        public partial record PadCleaned(string Pad);
 
         [JsonSerializable(typeof(PadCleaned))]
         internal sealed partial class AppJson : JsonSerializerContext;

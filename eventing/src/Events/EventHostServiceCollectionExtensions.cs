@@ -23,9 +23,9 @@ public static class EventHostServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(host);
 
-        foreach (var service in services)
+        if (services.Any(service => !service.IsKeyedService && ReferenceEquals(service.ImplementationInstance, host)))
         {
-            if (!service.IsKeyedService && ReferenceEquals(service.ImplementationInstance, host)) return services;
+            return services;
         }
 
         services.AddSingleton(host);

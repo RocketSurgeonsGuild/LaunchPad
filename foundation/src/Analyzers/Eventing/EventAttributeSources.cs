@@ -19,12 +19,12 @@ namespace Rocket.Surgery.LaunchPad.Events
     {
         /// <summary>
         ///     Server-sent events, with Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents: an endpoint that sends each event to every client that is
-        ///     connected to it when the event is published.
+        ///     connected to it when the event is pushed.
         /// </summary>
         ServerSentEvents = 0,
         /// <summary>
         ///     SignalR, with Rocket.Surgery.LaunchPad.Events.Producers.SignalR: a hub that calls the method named after each event on every client that is
-        ///     connected to it when the event is published. A client can't call the server.
+        ///     connected to it when the event is pushed. A client can't call the server.
         /// </summary>
         SignalR = 1,
 
@@ -39,9 +39,9 @@ namespace Rocket.Surgery.LaunchPad.Events
     }
 
     /// <summary>
-    ///     Optional settings on an event, a plain type that says something happened. It also puts the type in the JSON context manifest of its
-    ///     assembly, so an application that references the assembly can write it as JSON. An event leaves the application only through the
-    ///     event hosts that list it with <c>[Sends&lt;T&gt;]</c>.
+    ///     On an event: a partial type that says something happened. LaunchPad implements <c>IEvent</c> on it, which is what an application can
+    ///     publish and push, and puts it in the JSON context manifest of its assembly, so an application that references it can write it as JSON.
+    ///     An event leaves the application only through the event hosts that list it with <c>[Sends&lt;T&gt;]</c>.
     /// </summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     [global::System.AttributeUsage(global::System.AttributeTargets.Class | global::System.AttributeTargets.Struct | global::System.AttributeTargets.Interface, AllowMultiple = false, Inherited = false)]
@@ -108,8 +108,8 @@ namespace Rocket.Surgery.LaunchPad.Events
 namespace Rocket.Surgery.LaunchPad.Events
 {
     /// <summary>
-    ///     On an event host: the application sends <typeparamref name="TEvent" /> over the host's transport. One publish of the event goes to
-    ///     every host that lists it.
+    ///     On an event host: the application sends <typeparamref name="TEvent" /> over the host's transport. <c>IEventPublisher</c> keeps
+    ///     it for every host over a broker that lists it, and <c>IEventPusher</c> gives it to the clients of every other one that does.
     /// </summary>
     [global::Microsoft.CodeAnalysis.EmbeddedAttribute]
     [global::System.AttributeUsage(global::System.AttributeTargets.Class, AllowMultiple = true, Inherited = false)]

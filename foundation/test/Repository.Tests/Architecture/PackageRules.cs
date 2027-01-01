@@ -61,13 +61,6 @@ internal static class PackageRules
         Brings = [Events, Consumers],
     };
 
-    // Its row, the handler's changes and the events the handler publishes are one transaction, so the publisher comes with it.
-    private static readonly PackageRule ReceivesInATransaction = new("the inbox brings the publisher and nothing else that sends (ADR-0024)")
-    {
-        Forbids = static z => IsOrBelow(z, Producers) && !IsPackage(z, Producers),
-        Brings = [Events, Consumers],
-    };
-
     private static readonly PackageRule Web = new("it is for ASP.NET Core applications") { Brings = [WebFramework] };
 
     private static readonly PackageRule RequestLogging = new("the request log of ASP.NET Core comes without another package") { Brings = ["Serilog.AspNetCore"] };
@@ -94,18 +87,20 @@ internal static class PackageRules
 
         new(Events, "eventing", NeitherDirection),
         new($"{Events}.AsyncApi", "eventing", Web, NeitherDirection),
-        new($"{Events}.AzureFunctions", "eventing", Sends),
         new($"{Events}.AzureServiceBus", "eventing", NeitherDirection),
-        new($"{Events}.EntityFramework", "eventing", Sends),
+        // It knows nothing of events but the tables it is given.
+        new($"{Events}.EntityFramework", "eventing", NeitherDirection with { Brings = [] }),
         new(Producers, "eventing", Sends),
+        new($"{Producers}.AzureFunctions", "eventing", Sends),
         new($"{Producers}.AzureServiceBus", "eventing", Sends, With($"{Events}.AzureServiceBus")),
         new($"{Producers}.EntityFramework", "eventing", Sends, With($"{Events}.EntityFramework")),
         new($"{Producers}.ServerSentEvents", "eventing", Web, Sends),
         new($"{Producers}.SignalR", "eventing", Web, Sends),
         new(Consumers, "eventing", Receives),
+        new($"{Consumers}.AzureFunctions", "eventing", Receives),
         new($"{Consumers}.AzureServiceBus", "eventing", Receives, With($"{Events}.AzureServiceBus")),
         new($"{Consumers}.AzureServiceBus.AzureFunctions", "eventing", Receives, With($"{Consumers}.AzureServiceBus")),
-        new($"{Consumers}.EntityFramework", "eventing", ReceivesInATransaction, With($"{Events}.EntityFramework")),
+        new($"{Consumers}.EntityFramework", "eventing", Receives, With($"{Events}.EntityFramework")),
 
         new($"{LaunchPad}.Grpc", "grpc", Web),
         new($"{LaunchPad}.Validation.Grpc", "grpc", Web),
@@ -153,6 +148,7 @@ internal static class PackageRules
     [
         new(Producers, Events, "the packages of events without a technology share a namespace, so that code doesn't change when a type moves between them (ADR-0024)"),
         new(Consumers, Events, "the packages of events without a technology share a namespace, so that code doesn't change when a type moves between them (ADR-0024)"),
+        new($"{LaunchPad}.Foundation", Events, "an event implements IEvent in a library that references Foundation and none of the packages of events (ADR-0019)"),
         new($"{LaunchPad}.Foundation", $"{LaunchPad}.Validation", "validation is part of Foundation and has no package of its own (ADR-0013)"),
         new(
             $"{LaunchPad}.AspNetCore",

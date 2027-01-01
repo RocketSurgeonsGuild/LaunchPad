@@ -16,7 +16,7 @@ partial class LaunchContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230102832_AddRefusedEvents";
+    public override string LastMigrationId => "20261231211110_RemoveInbox";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,7 +27,7 @@ partial class LaunchContextModelSnapshot : ModelSnapshot
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-        modelBuilder.Entity("Rocket.Surgery.LaunchPad.Events.EntityFramework.OutboxLease", b =>
+        modelBuilder.Entity("Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework.OutboxLease", b =>
             {
                 b.Property<int>("Id")
                     .HasColumnType("integer");
@@ -41,39 +41,6 @@ partial class LaunchContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("LaunchPadOutboxLease");
-            });
-
-        modelBuilder.Entity("Rocket.Surgery.LaunchPad.Events.InboxMessage", b =>
-            {
-                b.Property<byte[]>("Key")
-                    .HasMaxLength(32)
-                    .HasColumnType("bytea");
-
-                b.Property<string>("EventId")
-                    .IsRequired()
-                    .HasColumnType("text");
-
-                b.Property<string>("EventName")
-                    .IsRequired()
-                    .HasMaxLength(512)
-                    .HasColumnType("character varying(512)");
-
-                b.Property<DateTime>("HandledAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<string>("Source")
-                    .HasColumnType("text");
-
-                b.Property<string>("Subscription")
-                    .IsRequired()
-                    .HasMaxLength(512)
-                    .HasColumnType("character varying(512)");
-
-                b.HasKey("Key");
-
-                b.HasIndex("HandledAt");
-
-                b.ToTable("LaunchPadInbox");
             });
 
         modelBuilder.Entity("Rocket.Surgery.LaunchPad.Events.OutboxMessage", b =>

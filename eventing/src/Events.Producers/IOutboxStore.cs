@@ -8,7 +8,7 @@ namespace Rocket.Surgery.LaunchPad.Events;
 /// <remarks>
 ///     <para>
 ///         Putting messages in is not part of it, as each database has its own way to save them with the application's changes: that is an
-///         <see cref="IEventOutbox{TEvent}" />.
+///         <see cref="IEventOutbox" />.
 ///     </para>
 ///     <para>
 ///         Every time it compares or stores has to come from one clock, the database's: the clocks of two instances can disagree by more than the

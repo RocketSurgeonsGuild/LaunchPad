@@ -52,7 +52,8 @@
     </ItemGroup>
     <!-- Not ones an SDK adds: the applications of the tests reference them themselves, as an application does. -->
     <ItemGroup>
-        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.AzureFunctions" Only="Tests" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.Producers.AzureFunctions" Only="Tests" />
+        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions" Only="Tests" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions" Only="Tests" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Primitives" Only="Tests" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Primitives.Analyzers" Only="Tests" />

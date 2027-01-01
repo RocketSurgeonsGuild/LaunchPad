@@ -15,7 +15,7 @@ namespace Events.Producers.ServerSentEvents.Tests;
 ///     one that hears nothing is kept alive.
 /// </summary>
 /// <remarks>The clients read through <see cref="Body" />, whose writes wait until the test says so, so nothing here depends on timing.</remarks>
-public class ServerSentEventsClientsTests
+public partial class ServerSentEventsClientsTests
 {
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
@@ -91,7 +91,7 @@ public class ServerSentEventsClientsTests
     public async Task Should_Fail_To_Send_An_Event_No_Json_Context_Declares()
     {
         await using var app = await Application.Start();
-        var pusher = new ServerSentEventsPusher<TestClients, Undeclared>(new(app.Services), "Undeclared");
+        var pusher = new ServerSentEventsPusher<TestClients>(new(app.Services), Host<Undeclared>());
 
         // Whether or not a client is connected, so it is found before the first one is.
         await Assert.That(async () => await pusher.PushAsync(Publish(new Undeclared("x")), Cancellation)).Throws<NotSupportedException>();
@@ -120,20 +120,24 @@ public class ServerSentEventsClientsTests
         );
         using var client = await app.Connect("/live/countdown");
 
-        await app.Publish(new CountdownHeld("weather"));
+        await app.Push(new CountdownHeld("weather"));
 
         await ( await client.Next() )!.Value.EventType.Should().BeEqualTo("countdown.held");
     }
 
     private static Task Push(TestClients clients, string reason) =>
-        new ServerSentEventsPusher<TestClients, CountdownHeld>(clients, "countdown.held").PushAsync(Publish(new CountdownHeld(reason)), Cancellation).AsTask();
+        new ServerSentEventsPusher<TestClients>(clients, Host<CountdownHeld>()).PushAsync(Publish(new CountdownHeld(reason)), Cancellation).AsTask();
+
+    private static EventHostMetadata Host<TEvent>()
+        where TEvent : IEvent => new("TestEvents", [new() { EventType = typeof(TEvent), Name = TEvent.EventName, DocumentName = "internal" }]);
 
     private static PublishedEvent<TEvent> Publish<TEvent>(TEvent @event)
         where TEvent : notnull => new() { Id = Guid.CreateVersion7().ToString(), Time = DateTimeOffset.UtcNow, Event = @event };
 
     private static TestClient Connect(TestClients clients) => new(clients);
 
-    private sealed record Undeclared(string Value);
+    [Event]
+    private sealed partial record Undeclared(string Value);
 
     private sealed class TestClients(IServiceProvider services) : ServerSentEventsClients(services);
 

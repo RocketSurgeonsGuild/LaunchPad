@@ -20,7 +20,7 @@ public class InboxRegistrationTests
 
         await using var provider = services.BuildServiceProvider();
         await provider.GetServices<IInboxCleaner>().Select(cleaner => cleaner.Inbox).Should().BeEquivalentTo(["launches", "rockets"]);
-        await provider.GetServices<IHostedService>().Select(service => service.GetType()).Should().BeEquivalentTo([typeof(InboxBackgroundService)]);
+        await provider.GetServices<IHostedService>().Select(service => service.GetType()).Should().BeEquivalentTo([typeof(InboxMonitorService), typeof(InboxBackgroundService)]);
     }
 
     // A second validator would check the rules of the event twice, and report each failure twice.
@@ -77,5 +77,7 @@ public class InboxRegistrationTests
             Old -= deleted;
             return Task.FromResult(deleted);
         }
+
+        public Task<InboxContents> MeasureAsync(int most, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

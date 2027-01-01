@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Events.EntityFramework.Tests.Sender;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -14,7 +13,7 @@ using Rocket.Surgery.LaunchPad.Tests;
 namespace Events.EntityFramework.Tests;
 
 /// <summary>A test of the inbox: an application that receives two events, and a delivery to it.</summary>
-public abstract class InboxTest(TestDatabase database) : OutboxTest(database)
+public abstract partial class InboxTest(TestDatabase database) : OutboxTest(database)
 {
     protected const string Control = "launch-control";
     protected const string Source = "/Mission.Control";
@@ -46,11 +45,11 @@ public abstract class InboxTest(TestDatabase database) : OutboxTest(database)
         await Task.Yield();
         await using var scope = host.Services.CreateAsyncScope();
         return await Inbox<TEvent>(scope, subscription)
-           .HandleAsync(id, source, token => new(handler(scope.ServiceProvider.GetRequiredService<LaunchContext>(), token, scope.ServiceProvider.GetRequiredService<IEventPublisher>())), Cancellation);
+           .HandleAsync(new Delivery(id, source), token => new(handler(scope.ServiceProvider.GetRequiredService<LaunchContext>(), token, scope.ServiceProvider.GetRequiredService<IEventPublisher>())), Cancellation);
     }
 
-    protected static IEventInbox<TEvent, Outcome> Inbox<TEvent>(AsyncServiceScope scope, string subscription = Control) =>
-        scope.ServiceProvider.GetServices<IEventInbox<TEvent, Outcome>>().Single(inbox => inbox.Subscription == subscription);
+    protected static IEventInbox<TEvent> Inbox<TEvent>(AsyncServiceScope scope, string subscription = Control) =>
+        scope.ServiceProvider.GetServices<IEventInbox<TEvent>>().Single(inbox => inbox.Subscription == subscription);
 
     protected static Func<LaunchContext, CancellationToken, Task<Outcome>> Launch(string pad) =>
         async (context, token) =>
@@ -75,21 +74,4 @@ public abstract class InboxTest(TestDatabase database) : OutboxTest(database)
     protected static Task<List<string>> Pads(IHost host) => host.WithContext(context => context.Launches.Select(launch => launch.Pad).ToListAsync(Cancellation));
 
     protected static Task<int> Handled(IHost host) => host.WithContext(context => context.Set<InboxMessage>().CountAsync(Cancellation));
-
-    /// <summary>No broker's host lists it.</summary>
-    protected sealed record Counted;
-
-    protected sealed class Clients : IEventPusher<Launched>, IEventPusher<Counted>
-    {
-        public ConcurrentQueue<string> Pushed { get; } = [];
-
-        /// <summary>What another connection sees when an event is pushed.</summary>
-        public Func<Task<string>> State { get; set; } = () => Task.FromResult("");
-
-        public void Register(IServiceCollection services) => services.AddSingleton<IEventPusher<Launched>>(this).AddSingleton<IEventPusher<Counted>>(this);
-
-        public async ValueTask PushAsync(PublishedEvent<Launched> published, CancellationToken cancellationToken) => Pushed.Enqueue($"launched, {await State()}");
-
-        public async ValueTask PushAsync(PublishedEvent<Counted> published, CancellationToken cancellationToken) => Pushed.Enqueue($"counted, {await State()}");
-    }
 }

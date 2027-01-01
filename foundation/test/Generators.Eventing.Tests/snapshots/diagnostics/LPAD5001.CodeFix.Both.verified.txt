@@ -1,0 +1,46 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD5001,
+      Title: Design-time factory leaves out the application's joints,
+      Severity: Warning,
+      WarningLevel: 1,
+      Location: Input0.cs: (13,17)-(13,37),
+      Description: dotnet ef takes a DbContext from the application, with everything its joints configure, unless there is an IDesignTimeDbContextFactory for it. A factory that is needed makes the options with a JointDbContextOptionsBuilder, which applies the joints.,
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/entity-framework/#lpad5001,
+      MessageFormat: {0} makes {1} without the application's joints, so its migrations don't have {2}; {3},
+      Message: LaunchContextFactory makes LaunchContext without the application's joints, so its migrations don't have the outbox and the inbox of LaunchEvents; call modelBuilder.AddLaunchPadEvents().AddLaunchPadInbox() in the OnModelCreating of LaunchContext, or have a factory in the application apply the joints,
+      Category: LaunchPad.EntityFramework
+    }
+  ],
+  CodeFixes: [
+    {
+      Title: Add the outbox and the inbox to the model of the DbContext,
+      Document:
+#nullable enable
+using Rocket.Surgery.LaunchPad.Api;
+using Rocket.Surgery.LaunchPad.Events;
+using Sample.Contracts; using Outcome = Sample.Contracts.Outcome;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
+using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
+using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
+
+namespace Sample.Host
+{
+    public class LaunchContext : DbContext
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+            modelBuilder.AddLaunchPadEvents().AddLaunchPadInbox();
+        }
+    }
+
+    [EventHost(EventTransport.AzureServiceBus, Subscription = "crew")] [Sends<RocketLaunched>] [Receives<RocketLaunched>] public static partial class LaunchEvents;
+    public static class OnLaunched { public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event); }
+    public class LaunchContextFactory : IDesignTimeDbContextFactory<LaunchContext> { public LaunchContext CreateDbContext(string[] args) => new(); }
+}
+    }
+  ]
+}

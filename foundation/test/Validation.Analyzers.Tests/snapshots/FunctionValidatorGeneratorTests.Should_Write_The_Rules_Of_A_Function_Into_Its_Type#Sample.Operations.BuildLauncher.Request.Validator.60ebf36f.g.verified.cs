@@ -119,7 +119,7 @@ namespace Sample.Operations
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Name", "NotEmpty", "MaxLength(10)", "Matches"),
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Serial", "NotNull", "when Matches(SerialPattern)"),
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Seats", "when NotNull", "when InclusiveBetween(1, 7)", "when Null"),
-            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Built", "LessThanOrEqualTo(_ => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime))"),
+            new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Built", "LessThanOrEqualTo(_ => DateOnly.FromDateTime(time.GetUtcNow().Date))"),
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Launched", "GreaterThanOrEqualTo(x => x.Built)"),
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Budget", "Must", "Must"),
             new global::Rocket.Surgery.LaunchPad.Validation.ValidatedMember("Tags", "each NotEmpty", "each MaxLength(5)"),
@@ -190,7 +190,7 @@ namespace Sample.Operations
         /// <summary>
         ///     The rules of <c>Built</c>.
         /// </summary>
-        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Built", "LessThanOrEqualTo(_ => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime))", ReadsValue = true)]
+        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Built", "LessThanOrEqualTo(_ => DateOnly.FromDateTime(time.GetUtcNow().Date))", ReadsValue = true)]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         public void EnsureBuilt(global::Sample.Operations.BuildLauncher.Request instance, global::System.DateOnly value, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink sink)
         {

@@ -47,7 +47,7 @@ public class EventHostAccessTests
     {
         await using var app = await Application.Start();
         using var stream = await app.Request(await Routes.Of(app, "/launch"), "launches:read");
-        await app.Publish(new Launched("39A"));
+        await app.Push(new Launched("39A"));
         await ( await stream.First() ).Should().Contain("39A");
     }
 

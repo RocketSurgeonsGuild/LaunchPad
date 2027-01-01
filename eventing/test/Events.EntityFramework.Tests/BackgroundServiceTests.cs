@@ -44,7 +44,7 @@ public class BackgroundServiceTests
                   .Where(service => service.ExecuteTask is { })
                   .Select(service => service.GetType().Name)
                   .Should()
-                  .BeEquivalentTo(["OutboxMonitor", .. sends ? ["OutboxBackgroundService"] : Array.Empty<string>(), .. cleans ? ["InboxBackgroundService"] : Array.Empty<string>()]);
+                  .BeEquivalentTo(["OutboxMonitorService", "InboxMonitorService", .. sends ? ["OutboxBackgroundService"] : Array.Empty<string>(), .. cleans ? ["InboxBackgroundService"] : Array.Empty<string>()]);
         await host.StopAsync(Cancellation);
         await (outbox.Verified, inbox.Verified).Should().BeEqualTo((1, 1));
     }
@@ -120,5 +120,7 @@ public class BackgroundServiceTests
             Cleaned.TrySetResult();
             return Task.FromResult(0);
         }
+
+        public Task<InboxContents> MeasureAsync(int most, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

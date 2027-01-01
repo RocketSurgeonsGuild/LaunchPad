@@ -22,7 +22,7 @@ public class InboxBackgroundServiceTests
         var inbox = new Inbox();
         using var host = Build(services => services.TryAddInbox("launches", _ => inbox));
 
-        await host.Services.GetServices<IHostedService>().Select(service => service.GetType()).Should().BeEquivalentTo([typeof(InboxBackgroundService)]);
+        await host.Services.GetServices<IHostedService>().Select(service => service.GetType()).Should().BeEquivalentTo([typeof(InboxMonitorService), typeof(InboxBackgroundService)]);
         await host.StartAsync(Cancellation);
         await inbox.Cleaned.Task.WaitAsync(_limit, Cancellation);
         await host.StopAsync(Cancellation);
@@ -86,5 +86,7 @@ public class InboxBackgroundServiceTests
             Cleaned.TrySetResult();
             return Task.FromResult(0);
         }
+
+        public Task<InboxContents> MeasureAsync(int most, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

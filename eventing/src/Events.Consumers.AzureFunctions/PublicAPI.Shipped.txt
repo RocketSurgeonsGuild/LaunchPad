@@ -1,0 +1,11 @@
+#nullable enable
+const Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions.InboxTimer.FunctionName = "LaunchPadInbox" -> string!
+const Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions.InboxTimer.ScheduleSetting = "LaunchPadInboxSchedule" -> string!
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions.InboxTimer
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions.InboxTimer.InboxTimer(System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Events.IInboxCleaner!>! inboxes, Rocket.Surgery.LaunchPad.Events.IInboxMonitor? monitor = null) -> void
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions.InboxTimer.RunAsync(Microsoft.Azure.Functions.Worker.TimerInfo! timer, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions.Joints.InboxTimerJoint
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions.Joints.InboxTimerJoint.InboxTimerJoint() -> void
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions.Joints.InboxTimerJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions.Rivets.Exports
+static Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!

@@ -83,18 +83,19 @@ lists what the SDK adds for each technology.
 | Rocket.Surgery.LaunchPad.Authorization | not published yet | Access rules on Keryx requests (`[RequireScope]`, `[RequirePolicy]` and others), checked in the mediator before anything else runs |
 | Rocket.Surgery.LaunchPad.Authorization.AspNetCore | not published yet | The caller of those requests in ASP.NET Core, Blazor Server and SignalR hubs, and `[RequireAccessOf<TRequest>]` to refuse at an endpoint |
 | Rocket.Surgery.LaunchPad.Authorization.HotChocolate | not published yet | The caller of those requests in the fields of a HotChocolate server: queries, operations over a WebSocket and the events of a subscription |
-| Rocket.Surgery.LaunchPad.Events.AzureFunctions | not published yet | Sends the outbox of event hosts, and cleans their inbox, from an Azure Functions application, on a timer |
+| Rocket.Surgery.LaunchPad.Events.Producers.AzureFunctions | not published yet | Sends the outbox of event hosts from an Azure Functions application, on a timer |
+| Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions | not published yet | Cleans the inbox of event hosts from an Azure Functions application, on a timer |
 | Rocket.Surgery.LaunchPad.Events.AzureServiceBus | not published yet | What event hosts that send and that receive over Azure Service Bus share: the connection and its options, and the creation of topics and subscriptions |
 | Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus | not published yet | Event hosts that send over Azure Service Bus: a published event is a CloudEvents message on the event's own topic |
 | Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus | not published yet | Event hosts that receive over Azure Service Bus: an event comes from the application's own subscription, and is handled through Keryx |
 | Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions | not published yet | Receives the events of event hosts over Azure Service Bus in an Azure Functions application, with a trigger for each |
-| Rocket.Surgery.LaunchPad.Events.EntityFramework | not published yet | What the outbox and the inbox of event hosts share in an EF Core `DbContext`: their tables, its connection and its commits |
+| Rocket.Surgery.LaunchPad.Events.EntityFramework | not published yet | What the outbox and the inbox of event hosts share in an EF Core `DbContext`: adding tables to its model, its connection and the check of its database |
 | Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework | not published yet | The outbox of event hosts, in an EF Core `DbContext` on PostgreSQL, SQL Server or SQLite: published events are saved with its own changes and sent once they are committed |
 | Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework | not published yet | The inbox of event hosts, in an EF Core `DbContext` on PostgreSQL, SQL Server or SQLite: a received event is recorded with the changes of its handler, so that it is handled once |
-| Rocket.Surgery.LaunchPad.Events | not published yet | What sending and receiving events have in common: the description of an event host, the traces, and what an inbox keeps of an event |
+| Rocket.Surgery.LaunchPad.Events | not published yet | What sending and receiving events have in common: the description of an event host and the traces |
 | Rocket.Surgery.LaunchPad.Events.Producers | not published yet | The event publisher, what a transport and an outbox implement for sending, and the sender that takes committed events from an outbox to a broker |
 | Rocket.Surgery.LaunchPad.Events.Consumers | not published yet | Receiving events: `Received<TEvent>`, the Keryx request an application handles a received event with, and what a transport and an inbox implement for it |
-| Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents | not published yet | Event hosts over server-sent events: a published event is pushed as JSON to the connected clients that pass the host's authorization |
+| Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents | not published yet | Event hosts over server-sent events: an event is pushed as JSON to the connected clients that pass the host's authorization |
 | Rocket.Surgery.LaunchPad.Events.Producers.SignalR | not published yet | Event hosts over SignalR: a published event calls the method of its name on the connected clients that pass the host's authorization |
 
 ### Domain primitives

@@ -186,22 +186,22 @@ public class EventHostGeneratorTests() : EventHostTest()
                                                        public static partial class LaunchEvents;
 
                                                        /// <summary>An event with a summary.</summary>
-                                                       public record Documented(string Pad);
+                                                       [Event] public partial record Documented(string Pad);
 
                                                        [System.Obsolete("Use \"RocketLaunched\"."), Rocket.Surgery.LaunchPad.Foundation.Deprecated("2026-01-31", Sunset = "2026-12-31", Link = "https://example.com/liftoff")]
-                                                       public record Dated(string Pad);
+                                                       [Event] public partial record Dated(string Pad);
 
                                                        [System.Obsolete]
-                                                       public record Undated(string Pad);
+                                                       [Event] public partial record Undated(string Pad);
 
                                                        [Rocket.Surgery.LaunchPad.Foundation.Deprecated("2026-01-31")]
-                                                       public record NotObsolete(string Pad);
+                                                       [Event] public partial record NotObsolete(string Pad);
 
                                                        [System.Obsolete("Dates that are not valid."), Rocket.Surgery.LaunchPad.Foundation.Deprecated("31-01-2026")]
-                                                       public record Wrong(string Pad);
+                                                       [Event] public partial record Wrong(string Pad);
 
                                                        [System.Obsolete("The type it is nested in.")]
-                                                       public static class Old { public record Nested(string Pad); }
+                                                       public static partial class Old { [Event] public partial record Nested(string Pad); }
                                                        """
                                                    )
                                                   .Build()

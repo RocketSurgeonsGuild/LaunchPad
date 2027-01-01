@@ -232,8 +232,7 @@ public class InboxHostTests(DatabaseServer server)
     private Task<IHost> Start(FakeServiceBus broker, Action<IServiceCollection>? services = null, string? database = null) =>
         Application.Start(
             server,
-            broker.ConnectionString,
-            broker.AdministrationConnectionString,
+            Application.Subscribe(broker).ConnectionString,
             options => (options.MaxConcurrentEvents, options.RetryDelay) = (1, TimeSpan.Zero),
             services,
             database

@@ -32,7 +32,7 @@ public class RefusedEventsTests(TestDatabase database) : OutboxTest(database)
         List<OutboxMessage> listed = [];
         while (await refused.ListAsync(2, listed.LastOrDefault(), Cancellation) is { Count: > 0 } page) listed.AddRange(page);
         await listed.Select(message => message.Sequence).Should().BeEquivalentTo(await host.WithContext(context => context.Set<OutboxMessage>().Select(message => message.Sequence).ToListAsync(Cancellation)));
-        await listed.All(message => message is { RefusedReason: "too large for the topic", RefusedAt.Kind: DateTimeKind.Utc }).Should().BeTrue();
+        await listed.All(message => message is { RefusedReason: "too large for the topic", RefusedAt.Offset.Ticks: 0 }).Should().BeTrue();
         await ( await refused.ListAsync(100, listed[^1], Cancellation) ).Should().BeEmpty();
 
         refuses = false;
@@ -127,7 +127,7 @@ public class RefusedEventsTests(TestDatabase database) : OutboxTest(database)
 
         var message = await host.WithContext(context => context.Set<OutboxMessage>().AsNoTracking().SingleAsync(Cancellation));
         await message.Attempts.Should().BeEqualTo(4);
-        await message.ReportedAt!.Value.Kind.Should().BeEqualTo(DateTimeKind.Utc);
+        await message.ReportedAt!.Value.Offset.Should().BeEqualTo(TimeSpan.Zero);
         await message.RefusedAt.Should().BeNull();
         await Logs.Of(LogLevel.Error).Single().Should().Contain($"Launched ({message.EventId}) of {Application.EventHost} can't be sent: it failed 2 times");
     }

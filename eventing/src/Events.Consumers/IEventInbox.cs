@@ -10,9 +10,8 @@ namespace Rocket.Surgery.LaunchPad.Events;
 ///     the same event, and both handle it. Without one for its subscription an event is handled as often as it is delivered.
 /// </remarks>
 /// <typeparam name="TRequest">The request of the received event.</typeparam>
-/// <typeparam name="TResponse">What its handler answers, an <see cref="Outcome" />.</typeparam>
 [PublicAPI]
-public interface IEventInbox<TRequest, TResponse>
+public interface IEventInbox<TRequest>
 {
     /// <summary>
     ///     The subscription whose events this is for.
@@ -24,10 +23,9 @@ public interface IEventInbox<TRequest, TResponse>
     ///     only when the handler answers <see cref="Done" />. After any other answer or an exception nothing of it is left, and the event can be
     ///     delivered again.
     /// </summary>
-    /// <param name="eventId">The ID of the event's publish.</param>
-    /// <param name="source">Which application published it, or null when the message doesn't say.</param>
+    /// <param name="received">The event, as the broker delivered it. Its <see cref="IReceivedEvent.Id" /> and <see cref="IReceivedEvent.Source" /> tell it from others.</param>
     /// <param name="handler">The rest of the pipeline. It is called once at most.</param>
     /// <param name="cancellationToken">Cancelled when the handler has to stop.</param>
     /// <returns>What the handler answered, or <see cref="Done" /> for an event that was handled before.</returns>
-    ValueTask<TResponse> HandleAsync(string eventId, string? source, Func<CancellationToken, ValueTask<TResponse>> handler, CancellationToken cancellationToken);
+    ValueTask<Outcome> HandleAsync(IReceivedEvent received, Func<CancellationToken, ValueTask<Outcome>> handler, CancellationToken cancellationToken);
 }

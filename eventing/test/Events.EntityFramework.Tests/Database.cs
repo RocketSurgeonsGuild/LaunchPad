@@ -182,7 +182,7 @@ public sealed class PostgreSql : TestDatabase
     {
         // Connections that stay in the pools of tests that are done would add up to more than the server takes.
         var connectionString = new NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = $"test_{Guid.NewGuid():n}", MaxPoolSize = 20, ConnectionIdleLifetime = 5, ConnectionPruningInterval = 1 }.ConnectionString;
-        using var host = Application.CreateBuilder(Kind, connectionString, _ => new FakeSender()).Build();
+        using var host = EveryTable.CreateBuilder(Kind, connectionString).Build();
         await host.WithContext(context => context.Database.EnsureCreatedAsync(cancellationToken));
         return connectionString;
     }
@@ -281,7 +281,7 @@ public sealed class SqlServer : TestDatabase
         await _container.InitializeAsync();
         _server = _container.ConnectionString;
         await Ask(_server, "ALTER DATABASE model SET READ_COMMITTED_SNAPSHOT ON", CancellationToken.None);
-        using (var host = Application.CreateBuilder(Kind, new SqlConnectionStringBuilder(_server) { InitialCatalog = "model" }.ConnectionString, _ => new FakeSender()).Build())
+        using (var host = EveryTable.CreateBuilder(Kind, new SqlConnectionStringBuilder(_server) { InitialCatalog = "model" }.ConnectionString).Build())
         {
             await host.WithContext(context => context.Database.EnsureCreatedAsync());
         }
@@ -399,7 +399,7 @@ public sealed class Sqlite : TestDatabase
     public override async Task<string> CreateDatabase(CancellationToken cancellationToken)
     {
         var connectionString = new SqliteConnectionStringBuilder { DataSource = Path.Combine(_folder.FullName, $"{Guid.NewGuid():n}.db") }.ConnectionString;
-        using var host = Application.CreateBuilder(Kind, connectionString, _ => new FakeSender()).Build();
+        using var host = EveryTable.CreateBuilder(Kind, connectionString).Build();
         await host.WithContext(context => context.Database.EnsureCreatedAsync(cancellationToken));
         return connectionString;
     }

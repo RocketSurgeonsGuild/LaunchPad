@@ -85,16 +85,16 @@ namespace Sample
 
         private static global::Rocket.Surgery.LaunchPad.Primitives.PrimitiveError Validate(global::System.DateOnly value, global::System.TimeProvider timeProvider)
         {
-            var now = global::System.DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+            var now = global::System.DateOnly.FromDateTime(timeProvider.GetUtcNow().Date);
             if (value.CompareTo(now) <= 0) return new global::Rocket.Surgery.LaunchPad.Primitives.PrimitiveError("TEMPORAL", "Expires must be in the future.");
             return global::Rocket.Surgery.LaunchPad.Primitives.PrimitiveError.None;
         }
 
         /// <summary>Whether the date has passed.</summary>
-        public bool IsExpired(global::System.TimeProvider? timeProvider = null) => Value.CompareTo(global::System.DateOnly.FromDateTime((timeProvider ?? global::System.TimeProvider.System).GetUtcNow().UtcDateTime)) <= 0;
+        public bool IsExpired(global::System.TimeProvider? timeProvider = null) => Value.CompareTo(global::System.DateOnly.FromDateTime((timeProvider ?? global::System.TimeProvider.System).GetUtcNow().Date)) <= 0;
 
         /// <summary>The number of days until the date; negative when it has passed.</summary>
-        public int DaysUntilExpiration(global::System.TimeProvider? timeProvider = null) => Value.DayNumber - global::System.DateOnly.FromDateTime((timeProvider ?? global::System.TimeProvider.System).GetUtcNow().UtcDateTime).DayNumber;
+        public int DaysUntilExpiration(global::System.TimeProvider? timeProvider = null) => Value.DayNumber - global::System.DateOnly.FromDateTime((timeProvider ?? global::System.TimeProvider.System).GetUtcNow().Date).DayNumber;
 
         /// <inheritdoc />
         public static Expires Parse(string s, global::System.IFormatProvider? provider) =>

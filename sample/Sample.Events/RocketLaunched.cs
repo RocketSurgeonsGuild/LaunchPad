@@ -8,4 +8,4 @@ namespace Sample.Events;
 /// <param name="Pad">The pad it left.</param>
 /// <param name="LaunchedAt">When it left the pad.</param>
 [Event(Name = "rocket.launched")]
-public record RocketLaunched(Guid LaunchId, string Rocket, string Pad, DateTimeOffset LaunchedAt);
+public partial record RocketLaunched(Guid LaunchId, string Rocket, string Pad, DateTimeOffset LaunchedAt);

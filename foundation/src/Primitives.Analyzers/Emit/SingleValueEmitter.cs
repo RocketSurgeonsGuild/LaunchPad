@@ -89,8 +89,8 @@ internal static class SingleValueEmitter
     /// </summary>
     private static string? Now(ValueTypeInfo value, string clock) => value.MetadataName switch
     {
-        "DateOnly" => $"global::System.DateOnly.FromDateTime({clock}.GetUtcNow().UtcDateTime)",
-        "TimeOnly" => $"global::System.TimeOnly.FromDateTime({clock}.GetUtcNow().UtcDateTime)",
+        "DateOnly" => $"global::System.DateOnly.FromDateTime({clock}.GetUtcNow().Date)",
+        "TimeOnly" => $"global::System.TimeOnly.FromTimeSpan({clock}.GetUtcNow().TimeOfDay)",
         "DateTimeOffset" => $"{clock}.GetUtcNow()",
         "Instant" or "OffsetDateTime" or "ZonedDateTime" => $"{clock}.GetCurrentInstant()",
         "LocalDate" => $"{clock}.GetCurrentInstant().InUtc().Date",

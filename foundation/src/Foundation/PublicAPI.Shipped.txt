@@ -79,6 +79,9 @@ override sealed Rocket.Surgery.LaunchPad.Foundation.NotFound.Equals(Rocket.Surge
 override sealed Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed.Equals(Rocket.Surgery.LaunchPad.Foundation.Problem? other) -> bool
 override sealed Rocket.Surgery.LaunchPad.Foundation.Unauthorized.Equals(Rocket.Surgery.LaunchPad.Foundation.Problem? other) -> bool
 override sealed Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity.Equals(Rocket.Surgery.LaunchPad.Foundation.Problem? other) -> bool
+Rocket.Surgery.LaunchPad.Events.EventTypeNames
+Rocket.Surgery.LaunchPad.Events.IEvent
+Rocket.Surgery.LaunchPad.Events.IEvent.EventName.get -> string!
 Rocket.Surgery.LaunchPad.Foundation.Assigned<T>
 Rocket.Surgery.LaunchPad.Foundation.Assigned<T>.Assigned(T? value) -> void
 Rocket.Surgery.LaunchPad.Foundation.Assigned<T>.Equals(Rocket.Surgery.LaunchPad.Foundation.Assigned<T>? other) -> bool
@@ -613,6 +616,7 @@ Rocket.Surgery.LaunchPad.Validation.ValidatorAssemblyAttribute
 Rocket.Surgery.LaunchPad.Validation.ValidatorAssemblyAttribute.Method.get -> string!
 Rocket.Surgery.LaunchPad.Validation.ValidatorAssemblyAttribute.Registration.get -> System.Type!
 Rocket.Surgery.LaunchPad.Validation.ValidatorAssemblyAttribute.ValidatorAssemblyAttribute(System.Type! registration, string! method) -> void
+static Rocket.Surgery.LaunchPad.Events.EventTypeNames.Of(System.Type! type) -> string!
 static Rocket.Surgery.LaunchPad.Foundation.Assigned<T>.Empty(T? defaultValue = default(T?)) -> Rocket.Surgery.LaunchPad.Foundation.Assigned<T>!
 static Rocket.Surgery.LaunchPad.Foundation.Assigned<T>.implicit operator Rocket.Surgery.LaunchPad.Foundation.Assigned<T>!(T value) -> Rocket.Surgery.LaunchPad.Foundation.Assigned<T>!
 static Rocket.Surgery.LaunchPad.Foundation.Assigned<T>.implicit operator T?(Rocket.Surgery.LaunchPad.Foundation.Assigned<T>? assigned) -> T?

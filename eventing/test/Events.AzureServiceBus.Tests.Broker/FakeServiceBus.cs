@@ -15,8 +15,7 @@ namespace Events.AzureServiceBus.Tests.Broker;
 
 /// <summary>
 ///     As much of a Service Bus namespace as a client that sends and receives needs: an AMQP listener that takes the client's token whatever it
-///     is, keeps every message as it came over the wire and delivers it to each subscription until it is settled, and the HTTP endpoint that
-///     manages topics and subscriptions. It is not Service Bus, which the tests on the emulator are for: a lock never ends, and there is no limit
+///     is, keeps every message as it came over the wire and delivers it to each subscription until it is settled. It is not Service Bus, which the tests on the emulator are for: a lock never ends, and there is no limit
 ///     to the deliveries. It can fail in ways the emulator can't be told to.
 /// </summary>
 public sealed class FakeServiceBus : IDisposable
@@ -24,9 +23,7 @@ public sealed class FakeServiceBus : IDisposable
     private const string Scheme = "listener";
 
     private readonly ContainerHost _host;
-    private readonly HttpListener _http;
     private readonly int _port;
-    private readonly int _httpPort;
     private readonly ConcurrentDictionary<string, Subscription> _subscriptions = new(StringComparer.OrdinalIgnoreCase);
     private readonly Channel<Settled> _settled = Channel.CreateUnbounded<Settled>();
 
@@ -43,23 +40,16 @@ public sealed class FakeServiceBus : IDisposable
         _host.RegisterRequestProcessor("$cbs", new TakeAnyToken());
         _host.RegisterLinkProcessor(new Topics(this));
         _host.Open();
-        (_http, _httpPort) = StartHttp();
-        _ = ManageAsync();
     }
 
     /// <summary>What a client connects with. UseDevelopmentEmulator is what turns TLS off.</summary>
     public string ConnectionString => ConnectionStringFor(_port);
-
-    public string AdministrationConnectionString => ConnectionStringFor(_httpPort);
 
     /// <summary>Every message, in the order it came.</summary>
     public ConcurrentQueue<Received> Messages { get; } = [];
 
     /// <summary>How many transfers there were: a batch is one.</summary>
     public int Transfers { get; private set; }
-
-    /// <summary>The topics and subscriptions (<c>topic/Subscriptions/name</c>) that were created.</summary>
-    public ConcurrentQueue<string> Created { get; } = [];
 
     /// <summary>The topics there are, or null when there is every one.</summary>
     public HashSet<string>? Existing { get; set; }
@@ -104,41 +94,21 @@ public sealed class FakeServiceBus : IDisposable
         }
     }
 
-    public void Dispose()
+    /// <summary>
+    ///     Adds a subscription to a topic, as whatever deploys a namespace does. It gets what is sent from now on, and adding it again changes nothing.
+    /// </summary>
+    public void Subscribe(string topic, string subscription)
     {
-        _http.Close();
-        _host.Close();
+        var path = $"{topic}/Subscriptions/{subscription}";
+        _subscriptions.TryAdd(path, new(this, path));
     }
+
+    public void Dispose() => _host.Close();
 
     /// <summary>What a client connects to a port of this machine with.</summary>
     public static string ConnectionStringFor(int port) => $"Endpoint=sb://127.0.0.1:{port};SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;";
 
     private static string List(IEnumerable<string> of) => string.Join(", ", of) is { Length: > 0 } list ? list : "none";
-
-    // An HttpListener can't be given port 0. Another program can take the port that was free a moment ago, and then this one takes the next.
-    private static (HttpListener Listener, int Port) StartHttp()
-    {
-        for (var attempts = 1; ; attempts++)
-        {
-            int port;
-            using (var free = new TcpListener(IPAddress.Loopback, 0))
-            {
-                free.Start();
-                port = ( (IPEndPoint)free.LocalEndpoint ).Port;
-            }
-
-            var http = new HttpListener { Prefixes = { $"http://127.0.0.1:{port}/", $"http://localhost:{port}/" } };
-            try
-            {
-                http.Start();
-                return (http, port);
-            }
-            catch (HttpListenerException) when (attempts < 20)
-            {
-                http.Close();
-            }
-        }
-    }
 
     private void Take(string topic, Message message)
     {
@@ -166,48 +136,6 @@ public sealed class FakeServiceBus : IDisposable
     // A batch of one message has one data section, like a message of its own; its format tells them apart.
     private static IEnumerable<Message> Unbatch(Message message) =>
         message is { Format: not 0, BodySection: Data data } ? [Message.Decode(new(data.Binary, 0, data.Binary.Length, data.Binary.Length))] : [message];
-
-    private async Task ManageAsync()
-    {
-        while (_http.IsListening)
-        {
-            HttpListenerContext context;
-            try
-            {
-                context = await _http.GetContextAsync();
-            }
-            catch (Exception) when (!_http.IsListening)
-            {
-                return;
-            }
-
-            var path = context.Request.Url!.AbsolutePath.Trim('/');
-            var isSubscription = path.Contains("/Subscriptions/", StringComparison.OrdinalIgnoreCase);
-            var exists = Created.Contains(path);
-            if (context.Request.HttpMethod == "PUT")
-            {
-                if (!exists) Created.Enqueue(path);
-                if (isSubscription) _subscriptions.TryAdd(path, new(this, path));
-                context.Response.StatusCode = exists ? 409 : 201;
-                exists = true;
-            }
-            else
-            {
-                context.Response.StatusCode = exists ? 200 : 404;
-            }
-
-            if (exists)
-            {
-                await context.Response.OutputStream.WriteAsync(
-                    Encoding.UTF8.GetBytes(
-                        $"""<entry xmlns="http://www.w3.org/2005/Atom"><title type="text">{path.Split('/')[^1]}</title><content type="application/xml"><{( isSubscription ? "Subscription" : "Topic" )}Description xmlns="http://schemas.microsoft.com/netservices/2010/10/servicebus/connect" /></content></entry>"""
-                    )
-                );
-            }
-
-            context.Response.Close();
-        }
-    }
 
     /// <summary>
     ///     Accepts the clients on a port that is this broker's alone. AMQPNetLite's own listener sets ReuseAddress, with which .NET lets two

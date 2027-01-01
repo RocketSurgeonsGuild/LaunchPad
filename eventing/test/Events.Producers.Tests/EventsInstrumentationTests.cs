@@ -12,7 +12,7 @@ namespace Events.Producers.Tests;
 ///     activity source, so what happens when nothing does can't be tested here.
 /// </summary>
 [NotInParallel(nameof(EventsInstrumentationTests))]
-public class EventsInstrumentationTests
+public partial class EventsInstrumentationTests
 {
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
@@ -21,17 +21,17 @@ public class EventsInstrumentationTests
     {
         using var spans = new Spans();
         using var request = Request();
-        var pusher = new Pusher();
+        var outbox = new Outbox();
 
-        await Publish(pusher);
+        await Publish(outbox);
 
         var publish = spans.Of(request.TraceId).Single();
         await publish.DisplayName.Should().BeEqualTo("publish Launched");
         await publish.Kind.Should().BeEqualTo(ActivityKind.Producer);
         await publish.ParentSpanId.Should().BeEqualTo(request.SpanId);
-        await publish.GetTagItem("messaging.message.id").Should().BeEqualTo(pusher.Pushed!.Id);
-        await pusher.Pushed.TraceParent.Should().BeEqualTo(publish.Id);
-        await pusher.Pushed.TraceState.Should().BeEqualTo("vendor=1");
+        await publish.GetTagItem("messaging.message.id").Should().BeEqualTo(outbox.Added!.Id);
+        await outbox.Added.TraceParent.Should().BeEqualTo(publish.Id);
+        await outbox.Added.TraceState.Should().BeEqualTo("vendor=1");
         await Activity.Current.Should().BeSameReferenceAs(request);
     }
 
@@ -40,19 +40,19 @@ public class EventsInstrumentationTests
     public async Task Should_Keep_An_Event_Sent_Later_In_The_Trace_Of_Its_Publish()
     {
         using var spans = new Spans();
-        var pusher = new Pusher();
+        var outbox = new Outbox();
         ActivityTraceId trace;
         using (var request = Request())
         {
             trace = request.TraceId;
-            await Publish(pusher);
+            await Publish(outbox);
         }
 
         using var background = new Activity("background").Start();
-        using var send = SendingInstrumentation.StartSend("test", "somewhere", "launched", pusher.Pushed!);
+        using var send = SendingInstrumentation.StartSend("test", "somewhere", "launched", outbox.Added!);
 
         await send!.TraceId.Should().BeEqualTo(trace);
-        await send.ParentId.Should().BeEqualTo(pusher.Pushed!.TraceParent);
+        await send.ParentId.Should().BeEqualTo(outbox.Added!.TraceParent);
         await send.TraceStateString.Should().BeEqualTo("vendor=1");
         await send.DisplayName.Should().BeEqualTo("send launched");
         await send.Kind.Should().BeEqualTo(ActivityKind.Client);
@@ -64,24 +64,24 @@ public class EventsInstrumentationTests
     {
         using var spans = new Spans();
         using var request = Request();
-        var pusher = new Pusher();
-        await Publish(pusher);
-        var pushed = pusher.Pushed!;
+        var outbox = new Outbox();
+        await Publish(outbox);
+        var added = outbox.Added!;
 
-        using var push = SendingInstrumentation.StartSend("signalr", "/launches", "launched", pushed);
-        using var send = SendingInstrumentation.StartSend("servicebus", "rockets", new() { Id = "7", Name = "held", Time = default, Content = default, TraceParent = pushed.TraceParent, TraceState = pushed.TraceState });
+        using var push = SendingInstrumentation.StartSend("signalr", "/launches", "launched", added);
+        using var send = SendingInstrumentation.StartSend("servicebus", "rockets", new() { Id = "7", Name = "held", Time = default, Content = default, TraceParent = added.TraceParent, TraceState = added.TraceState });
 
         await Tags(spans.Of(request.TraceId).Single(span => span.Kind == ActivityKind.Producer))
              .Should()
-             .BeEquivalentTo(["messaging.operation.name=publish", "messaging.operation.type=create", $"messaging.message.id={pushed.Id}", $"launchpad.event.type={typeof(Launched).FullName}"]);
+             .BeEquivalentTo(["messaging.operation.name=publish", "messaging.operation.type=create", $"messaging.message.id={added.Id}", $"launchpad.event.type={typeof(Launched).FullName}"]);
         await Tags(push!)
              .Should()
-             .BeEquivalentTo(["messaging.system=signalr", "messaging.operation.name=send", "messaging.operation.type=send", "messaging.destination.name=/launches", $"messaging.message.id={pushed.Id}"]);
+             .BeEquivalentTo(["messaging.system=signalr", "messaging.operation.name=send", "messaging.operation.type=send", "messaging.destination.name=/launches", $"messaging.message.id={added.Id}"]);
         await Tags(send!)
              .Should()
              .BeEquivalentTo(["messaging.system=servicebus", "messaging.operation.name=send", "messaging.operation.type=send", "messaging.destination.name=rockets", "messaging.message.id=7"]);
         await send!.DisplayName.Should().BeEqualTo("send held");
-        await send.ParentId.Should().BeEqualTo(pushed.TraceParent);
+        await send.ParentId.Should().BeEqualTo(added.TraceParent);
         await send.TraceStateString.Should().BeEqualTo("vendor=1");
 
         static IEnumerable<string> Tags(Activity span) => span.TagObjects.Select(tag => $"{tag.Key}={tag.Value}");
@@ -93,7 +93,7 @@ public class EventsInstrumentationTests
         using var spans = new Spans();
         using var request = Request();
 
-        await Assert.That(async () => await Publish(new Pusher(new InvalidOperationException("no JSON metadata")))).Throws<InvalidOperationException>();
+        await Assert.That(async () => await Publish(new Outbox(new InvalidOperationException("no JSON metadata")))).Throws<InvalidOperationException>();
 
         var publish = spans.Of(request.TraceId).Single();
         await publish.Status.Should().BeEqualTo(ActivityStatusCode.Error);
@@ -103,23 +103,28 @@ public class EventsInstrumentationTests
 
     private static Activity Request() => new Activity("request") { TraceStateString = "vendor=1", ActivityTraceFlags = ActivityTraceFlags.Recorded }.SetIdFormat(ActivityIdFormat.W3C).Start();
 
-    private static async Task Publish(Pusher pusher)
+    private static async Task Publish(Outbox outbox)
     {
-        await using var services = new ServiceCollection().AddLaunchPadEvents().AddSingleton<IEventPusher<Launched>>(pusher).BuildServiceProvider();
+        await using var services = new ServiceCollection().AddLaunchPadEvents().AddSingleton<IEventOutbox>(outbox).BuildServiceProvider();
         await using var scope = services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched("39A"), cancellationToken: Cancellation);
     }
 
-    private sealed record Launched(string Pad);
+    [Event]
+    private sealed partial record Launched(string Pad);
 
-    private sealed class Pusher(Exception? failure = null) : IEventPusher<Launched>
+    private sealed class Outbox(Exception? failure = null) : IEventOutbox
     {
-        public PublishedEvent<Launched>? Pushed { get; private set; }
+        public PublishedEvent<Launched>? Added { get; private set; }
 
-        public ValueTask PushAsync(PublishedEvent<Launched> published, CancellationToken cancellationToken)
+        public bool CanSend<TEvent>()
+            where TEvent : IEvent => typeof(TEvent) == typeof(Launched);
+
+        public ValueTask AddAsync<TEvent>(PublishedEvent<TEvent> published, CancellationToken cancellationToken)
+            where TEvent : IEvent
         {
             if (failure is { }) throw failure;
-            Pushed = published;
+            Added = (PublishedEvent<Launched>)(object)published;
             return ValueTask.CompletedTask;
         }
     }

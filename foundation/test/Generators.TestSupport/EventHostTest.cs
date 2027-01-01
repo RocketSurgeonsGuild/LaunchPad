@@ -9,21 +9,21 @@ namespace Generators.TestSupport;
 /// <summary>Compiles an application's event hosts against the events of its contracts assembly.</summary>
 public abstract class EventHostTest() : GeneratorTest()
 {
-    /// <summary>The events: plain types, one with a name of its own, one nested, one obsolete, a union, a closed generic and one nothing marks.</summary>
+    /// <summary>The events: one with a name of its own, one nested, one obsolete, a union and a generic one. <c>Unmarked</c> is none.</summary>
     protected const string Events = """
         #nullable enable
         using Rocket.Surgery.LaunchPad.Events;
 
         namespace Sample.Contracts
         {
-            [Event] public record RocketLaunched(System.Guid Id, string Pad);
-            [Event(Name = "countdown.held")] public record CountdownHeld(string Reason);
-            public static class Rockets { [Event] public record Retired(System.Guid Id); }
-            [Event, System.Obsolete("Use RocketLaunched")] public record Liftoff(System.Guid Id);
-            [Event] public union Outcome(Landed, Lost);
+            [Event] public partial record RocketLaunched(System.Guid Id, string Pad);
+            [Event(Name = "countdown.held")] public partial record CountdownHeld(string Reason);
+            public static partial class Rockets { [Event] public partial record Retired(System.Guid Id); }
+            [Event, System.Obsolete("Use RocketLaunched")] public partial record Liftoff(System.Guid Id);
+            [Event] public partial union Outcome(Landed, Lost);
             public record Landed(string Site);
             public record Lost(string LastContact);
-            public record Changed<T>(T Value);
+            [Event] public partial record Changed<T>(T Value);
             public record Unmarked(string Value);
         }
         """;

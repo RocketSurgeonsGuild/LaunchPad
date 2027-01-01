@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <!--
-        The events of an application, as its contracts assembly declares them: plain types, with no reference to a mediator or to ASP.NET Core.
+        The events of an application, as its contracts assembly declares them, with no reference to a mediator or to ASP.NET Core.
         Events.AsyncApi.Tests is the application: its event hosts list them, and its build writes its JSON context from this assembly's manifest.
     -->
     <PropertyGroup>

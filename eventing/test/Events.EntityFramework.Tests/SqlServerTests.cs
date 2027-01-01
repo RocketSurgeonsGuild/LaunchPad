@@ -1,6 +1,4 @@
-using System.Collections.Concurrent;
 using System.Data.Common;
-using System.Transactions;
 using Events.EntityFramework.Tests.Sender;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +7,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
-using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
 using Rocket.Surgery.LaunchPad.Tests;
 using IsolationLevel = System.Data.IsolationLevel;
 
@@ -213,40 +211,6 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
         await ( await Pads(host) ).Should().BeEquivalentTo(["39A"]);
     }
 
-    // The same without an inbox: the application's commit reports success, and clients must not hear of what isn't there.
-    [Test]
-    [Arguments("transaction")]
-    [Arguments("transaction sync")]
-    [Arguments("scope")]
-    public async Task Should_Not_Push_What_A_Nested_Transaction_Keeps_From_Being_Committed(string how)
-    {
-        var pushed = new Pushed();
-        using var host = Build(new FakeSender(), services: services => services.AddSingleton<IEventPusher<Launched>>(pushed));
-
-        foreach (var nested in (bool[])[true, false])
-        {
-            await using var scope = host.Services.CreateAsyncScope();
-            var context = scope.ServiceProvider.GetRequiredService<LaunchContext>();
-            using var ambient = how == "scope" ? new TransactionScope(TransactionScopeAsyncFlowOption.Enabled) : null;
-            // Without this it is closed when the scope ends, and nothing can be asked on it any more.
-            if (ambient is { }) await context.Database.OpenConnectionAsync(Cancellation);
-            await using var transaction = ambient is null ? await context.Database.BeginTransactionAsync(Cancellation) : null;
-            await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new Launched(nested ? "lost" : "39A"), cancellationToken: Cancellation);
-            await context.SaveChangesAsync(Cancellation);
-            // The driver refuses a batch that ends with another count than it began with, but the transaction is open.
-            if (nested) await Try(() => context.Database.ExecuteSqlRawAsync("BEGIN TRANSACTION", Cancellation));
-            // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-            if (how == "transaction sync") transaction!.Commit();
-            else if (transaction is { }) await transaction.CommitAsync(Cancellation);
-            else ambient!.Complete();
-        }
-
-        await ClearPool(host);
-        await ( await Waiting(host) ).Should().BeEqualTo(1);
-        await Pushes(host);
-        await pushed.All.Should().BeEquivalentTo(["39A"]);
-    }
-
     // A connection keeps the level of the last transaction on it, and the application's next query can get that connection.
     [Test]
     [Arguments(IsolationLevel.Serializable, true)]
@@ -275,7 +239,7 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
 
         for (var i = 0; i < 100; i++)
         {
-            var asked = await host.WithContext(context => context.Database.SqlQueryRaw<DateTime>("SELECT SYSUTCDATETIME() AS [Value]").SingleAsync(Cancellation));
+            var asked = await host.WithContext(context => context.Database.SqlQueryRaw<DateTimeOffset>("SELECT CAST(SYSUTCDATETIME() AS datetimeoffset) AS [Value]").SingleAsync(Cancellation));
             await store.TakeLeaseAsync(holder, duration, Cancellation);
             var ends = await host.WithContext(context => context.Set<OutboxLease>().Select(lease => lease.ExpiresAt).SingleAsync(Cancellation));
 
@@ -418,21 +382,10 @@ public class SqlServerTests(TestDatabase database) : OutboxTest(database)
     private static async Task<Outcome> Receive(IHost host, string id, Func<LaunchContext, CancellationToken, Task<Outcome>> handler, string source = "/")
     {
         await using var scope = host.Services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetServices<IEventInbox<Launched, Outcome>>()
+        return await scope.ServiceProvider.GetServices<IEventInbox<Launched>>()
                           .Single()
-                          .HandleAsync(id, source, token => new(handler(scope.ServiceProvider.GetRequiredService<LaunchContext>(), token)), Cancellation);
+                          .HandleAsync(new Delivery(id, source), token => new(handler(scope.ServiceProvider.GetRequiredService<LaunchContext>(), token)), Cancellation);
     }
 
     private static Task<List<string>> Pads(IHost host) => host.WithContext(context => context.Launches.Select(launch => launch.Pad).ToListAsync(Cancellation));
-
-    private sealed class Pushed : IEventPusher<Launched>
-    {
-        public ConcurrentQueue<string> All { get; } = [];
-
-        public ValueTask PushAsync(PublishedEvent<Launched> published, CancellationToken cancellationToken)
-        {
-            All.Enqueue(published.Event.Pad);
-            return ValueTask.CompletedTask;
-        }
-    }
 }

@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Text.Json;
 
 using Microsoft.AspNetCore.SignalR;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -11,55 +10,44 @@ using HttpJsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 namespace Rocket.Surgery.LaunchPad.Events.Producers.SignalR;
 
 /// <summary>
-///     Pushes one event to the clients of one event host, by calling the client's method named after it with the event and its CloudEvents
+///     Pushes the events of one event host to its clients, by calling the client's method named after the event with the event and its CloudEvents
 ///     attributes. The code LaunchPad's analyzer writes for the host registers it.
 /// </summary>
 /// <remarks>
 ///     The arguments are JSON before SignalR gets them. SignalR writes an argument as the type it finds at run time, and only when it writes to
-///     a client, whom it disconnects when that fails; an event is written as the type its host lists, and fails to publish when it can't be.
+///     a client, whom it disconnects when that fails; an event is written as the type its host lists, and the push fails when it can't be.
 /// </remarks>
 /// <typeparam name="THub">The hub of the event host.</typeparam>
-/// <typeparam name="TEvent">The event's type.</typeparam>
+/// <param name="hub">The hub.</param>
+/// <param name="lifetime">What sends to the hub's clients: SignalR itself, or a backplane.</param>
+/// <param name="json">The application's JSON options, which an event is written with.</param>
+/// <param name="logger">The logger.</param>
+/// <param name="host">The event host.</param>
 [PublicAPI]
 [EditorBrowsable(EditorBrowsableState.Never)]
-public sealed class SignalRPusher<THub, TEvent> : IEventPusher<TEvent>
+public sealed class SignalRPusher<THub>(
+    IHubContext<THub> hub,
+    HubLifetimeManager<THub> lifetime,
+    IOptions<HttpJsonOptions> json,
+    ILogger<SignalRPusher<THub>> logger,
+    EventHostMetadata host
+) : IEventPushTransport
     where THub : Hub
-    where TEvent : notnull
 {
-    private readonly string _name;
-    private readonly string _eventHost;
-    private readonly IHubContext<THub> _hub;
-    private readonly JsonSerializerOptions _json;
-    private readonly ILogger _logger;
-    private readonly bool _hasBackplane;
-
-    /// <summary>
-    ///     Takes what it needs from the application's services.
-    /// </summary>
-    /// <param name="services">The application's services.</param>
-    /// <param name="name">The event's name on the wire.</param>
-    public SignalRPusher(IServiceProvider services, string name)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-
-        _name = name;
-        // The generated hub is nested in the event host.
-        _eventHost = ( typeof(THub).DeclaringType ?? typeof(THub) ).Name;
-        _hub = services.GetRequiredService<IHubContext<THub>>();
-        _json = services.GetRequiredService<IOptions<HttpJsonOptions>>().Value.SerializerOptions;
-        _logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("Rocket.Surgery.LaunchPad.Events.Producers.SignalR");
-        _hasBackplane = services.GetRequiredService<HubLifetimeManager<THub>>() is not DefaultHubLifetimeManager<THub>;
-    }
+    private readonly JsonSerializerOptions _json = json.Value.SerializerOptions;
+    private readonly bool _hasBackplane = lifetime is not DefaultHubLifetimeManager<THub>;
 
     /// <inheritdoc />
-    public object EventHost => typeof(THub);
+    public bool CanPush<TEvent>()
+        where TEvent : IEvent => host.Sends<TEvent>();
 
     /// <inheritdoc />
-    public async ValueTask PushAsync(PublishedEvent<TEvent> published, CancellationToken cancellationToken)
+    public async ValueTask PushAsync<TEvent>(PublishedEvent<TEvent> published, CancellationToken cancellationToken)
+        where TEvent : IEvent
     {
         ArgumentNullException.ThrowIfNull(published);
 
-        using var activity = SendingInstrumentation.StartSend("signalr", _eventHost, _name, published);
+        using var activity = SendingInstrumentation.StartSend("signalr", host.Name, TEvent.EventName, published);
         try
         {
             await SendAsync(published, cancellationToken).ConfigureAwait(false);
@@ -71,25 +59,26 @@ public sealed class SignalRPusher<THub, TEvent> : IEventPusher<TEvent>
         }
     }
 
-    private async ValueTask SendAsync(PublishedEvent<TEvent> published, CancellationToken cancellationToken)
+    private async ValueTask SendAsync<TEvent>(PublishedEvent<TEvent> published, CancellationToken cancellationToken)
+        where TEvent : IEvent
     {
         cancellationToken.ThrowIfCancellationRequested();
         object?[] arguments =
         [
             new EventArgument(JsonSerializer.SerializeToElement(published.Event, _json.GetTypeInfo<TEvent>())),
-            new EventArgument(JsonSerializer.SerializeToElement(new(published.Id, _name, published.Time, published.TraceParent), EventsJsonContext.Default.EventAttributes)),
+            new EventArgument(JsonSerializer.SerializeToElement(new(published.Id, TEvent.EventName, published.Time, published.TraceParent), EventsJsonContext.Default.EventAttributes)),
         ];
         if (_hasBackplane)
         {
             // What it waits for is the backplane, which can fail to take the event.
-            await _hub.Clients.All.SendCoreAsync(_name, arguments, cancellationToken).ConfigureAwait(false);
+            await hub.Clients.All.SendCoreAsync(TEvent.EventName, arguments, cancellationToken).ConfigureAwait(false);
             return;
         }
 
         // SignalR has written to every client that keeps up once this returns, and the task is over when the slowest client has read it: nobody
         // waits for that. SignalR disconnects a client that takes longer than the hub's TransportSendTimeout.
-        var sending = _hub.Clients.All.SendCoreAsync(_name, arguments, CancellationToken.None);
-        if (!sending.IsCompletedSuccessfully) _ = Log.FailureAsync(sending, _logger, _eventHost, _name);
+        var sending = hub.Clients.All.SendCoreAsync(TEvent.EventName, arguments, CancellationToken.None);
+        if (!sending.IsCompletedSuccessfully) _ = Log.FailureAsync(sending, logger, host.Name, TEvent.EventName);
     }
 }
 

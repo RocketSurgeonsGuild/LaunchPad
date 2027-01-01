@@ -90,7 +90,7 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
                 Registrations(host)
             )
            .Documented(
-                $"<summary>\n    {Summary(host)}Calling it again changes nothing.\n</summary>\n<returns>The services.</returns>"
+                $"<summary>\n    {Summary(host)}The joint of this project calls it, so only an application without joints does, once.\n</summary>\n<returns>The services.</returns>"
             );
         var type = Class(
                 host.Identifier,
@@ -149,42 +149,36 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
     private static IEnumerable<CodeStatement> Registrations(EventHostModel host)
     {
         var services = Id("services");
-        var name = host.Namespace is null ? host.Name : $"{host.Namespace}.{host.Name}";
         yield return ThrowIfNull("services");
         // The publisher is in the package of what sends, which a host that only receives doesn't need.
         if (host.Events.Any(listing => !listing.IsReceived))
         {
             yield return Statement(Invoke(Member($"global::{EventNames.Namespace}.EventPublisherServiceCollectionExtensions", "AddLaunchPadEvents"), services));
+            yield return Statement(Invoke(Member($"global::{EventNames.SenderExtensions}", "AddAzureServiceBusSender"), services));
         }
 
         yield return EventHostDescriptionEmit.Register(services);
-        foreach (var listing in host.Events)
+        // Every event the host sends, each by a sender of its own, as the metadata lists them.
+        if (host.Events.Any(listing => !listing.IsReceived))
         {
-            if (listing.Request is { } request)
-            {
-                foreach (var registration in Receiving(host, listing, request, name)) yield return registration;
-                continue;
-            }
-
             yield return Statement(
                 Invoke(
-                    Member($"global::{EventNames.TopicExtensions}", "AddAzureServiceBusTopic"),
+                    GenericMember(Name($"global::{EventNames.OutboxExtensions}"), "AddOutboxEvents", Type(host.DbContext!)),
                     services,
-                    Literal(listing.Name)
-                )
-            );
-            yield return Statement(
-                Invoke(
-                    GenericMember(Name($"global::{EventNames.OutboxExtensions}"), "AddOutboxEvent", Type(host.DbContext!), Type(listing.Type)),
-                    services,
-                    Literal(name),
-                    Literal(listing.Name),
-                    StaticLambda(
-                        "provider",
-                        Invoke(Member($"global::{EventNames.TopicNamespace}.AzureServiceBusEventSender", "Create"), Id("provider"), Literal(listing.Name))
+                    Id(EventHostDescriptionEmit.Field),
+                    Lambda(
+                        ["provider", "listing"],
+                        Invoke(Member($"global::{EventNames.TopicNamespace}.AzureServiceBusEventSender", "Create"), Id("provider"), Member("listing", "Name")),
+                        isStatic: true
                     )
                 )
             );
+        }
+
+        foreach (var listing in host.Events)
+        {
+            if (listing.Request is not { } request) continue;
+            foreach (var registration in Receiving(host, listing, request, host.FullName)) yield return registration;
         }
 
         yield return Return(services);

@@ -26,7 +26,7 @@ public class EventHostTests
 
     // They are what one queue is for, which keeps the events of a host in order.
     [Test]
-    public async Task Should_Have_One_Event_Host_For_The_Pushers_Of_All_Its_Events()
+    public async Task Should_Have_One_Pusher_For_All_The_Events_Of_An_Event_Host()
     {
         await using var app = await Application.Start();
 
@@ -37,8 +37,8 @@ public class EventHostTests
         await launched.Contains(Hosts<Rockets.Retired>().Single()).Should().BeTrue();
         await ( Hosts<MissionOutcome>().Single() == Hosts<Rockets.Retired>().Single() ).Should().BeFalse();
 
-        object[] Hosts<TEvent>()
-            where TEvent : notnull => [.. app.Services.GetServices<IEventPusher<TEvent>>().Select(pusher => pusher.EventHost)];
+        IEventPushTransport[] Hosts<TEvent>()
+            where TEvent : IEvent => [.. app.Services.GetServices<IEventPushTransport>().Where(pusher => pusher.CanPush<TEvent>())];
     }
 
     [Test]
@@ -47,7 +47,7 @@ public class EventHostTests
         await using var app = await Application.Start();
         using var client = await app.Connect("/events/launch", "director");
 
-        await app.Publish(_launched);
+        await app.Push(_launched);
 
         var received = ( await client.Next() )!.Value;
         await received.EventType.Should().BeEqualTo("RocketLaunched");
@@ -126,7 +126,7 @@ public class EventHostTests
         await clients.Count.Should().BeEqualTo(0);
         using var connected = await app.Connect("/events/launch", "director");
         await clients.Count.Should().BeEqualTo(1);
-        await app.Publish(_launched);
+        await app.Push(_launched);
         await connected.Next();
         await ( await refused.Content.ReadAsStringAsync(Cancellation) ).Should().BeEmpty();
     }
@@ -139,9 +139,9 @@ public class EventHostTests
         using var crew = await app.Connect("/events/crew", "tourist");
         using var everyone = await app.Connect("/live/countdown");
 
-        await app.Publish(new Rockets.Retired(_launched.RocketId));
-        await app.Publish(_launched);
-        await app.Publish(new CountdownHeld("weather"));
+        await app.Push(new Rockets.Retired(_launched.RocketId));
+        await app.Push(_launched);
+        await app.Push(new CountdownHeld("weather"));
 
         // Each stream is in order, so what comes first says what was not sent before it.
         var toLaunch = ( await launch.Next() )!.Value;
@@ -164,7 +164,7 @@ public class EventHostTests
         using var first = await app.Connect("/live/countdown");
         using var second = await app.Connect("/live/countdown");
 
-        await app.Publish(new CountdownHeld("weather"));
+        await app.Push(new CountdownHeld("weather"));
 
         await ( await first.Next() )!.Value.Data.Should().BeEqualTo("""{"reason":"weather"}""");
         await ( await second.Next() )!.Value.Data.Should().BeEqualTo("""{"reason":"weather"}""");
@@ -177,8 +177,8 @@ public class EventHostTests
         await using var app = await Application.Start();
         using var client = await app.Connect("/events/launch", "director");
 
-        await app.Publish<MissionOutcome>(new Landed("LZ-1"));
-        await app.Publish<MissionOutcome>(new Lost("T+72"));
+        await app.Push<MissionOutcome>(new Landed("LZ-1"));
+        await app.Push<MissionOutcome>(new Lost("T+72"));
 
         var landed = ( await client.Next() )!.Value;
         await landed.EventType.Should().BeEqualTo("MissionOutcome");
@@ -192,7 +192,7 @@ public class EventHostTests
         await using var app = await Application.Start(builder => builder.Services.PostConfigure<HttpJsonOptions>(options => options.SerializerOptions.WriteIndented = true));
         using var client = await app.Connect("/live/countdown");
 
-        await app.Publish(new CountdownHeld("weather"));
+        await app.Push(new CountdownHeld("weather"));
 
         var data = ( await client.Next() )!.Value.Data;
         await data.Should().Contain("\n");
@@ -204,7 +204,7 @@ public class EventHostTests
     {
         await using var app = await Application.Start();
 
-        await Assert.That(async () => await app.Publish(new PadCleaned("39A"))).ThrowsNothing();
+        await Assert.That(async () => await app.Push(new PadCleaned("39A"))).ThrowsNothing();
     }
 
     [Test]

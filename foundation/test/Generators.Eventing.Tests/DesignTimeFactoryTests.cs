@@ -1,5 +1,8 @@
 using System.Globalization;
 
+using Joinery.Dovetail.Attributes;
+using Joinery.Dovetail.Joints;
+
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,7 +11,6 @@ using Rocket.Surgery.LaunchPad.Analyzers.Eventing;
 using Rocket.Surgery.LaunchPad.Analyzers.Eventing.EntityFramework;
 using Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework;
-using Rocket.Surgery.LaunchPad.Events.EntityFramework;
 using Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus;
 using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
 
@@ -39,7 +41,7 @@ public class DesignTimeFactoryTests() : EventHostTest()
     [Test]
     // The call, wherever OnModelCreating reaches it.
     [Arguments($"{Host} {Factory} public class LaunchContext : DbContext {{ protected override void OnModelCreating(ModelBuilder model) => model.HasAnnotation(\"Launch\", 1).AddLaunchPadEvents(); }}")]
-    [Arguments($"{Host} {Factory} public class LaunchContext : DbContext {{ protected override void OnModelCreating(ModelBuilder model) => EventsModelBuilderExtensions.AddLaunchPadEvents(model); }}")]
+    [Arguments($"{Host} {Factory} public class LaunchContext : DbContext {{ protected override void OnModelCreating(ModelBuilder model) => OutboxModelBuilderExtensions.AddLaunchPadEvents(model); }}")]
     [Arguments($"{Host} {Factory} public class LaunchContext : DbContext {{ protected override void OnModelCreating(ModelBuilder model) => model.AddTables(); }} public static class Tables {{ public static void AddTables(this ModelBuilder model) {{ model.AddTables(); model.AddLaunchPadEvents(); }} }}")]
     [Arguments($"{Host} {Factory} public abstract class Base : DbContext {{ protected override void OnModelCreating(ModelBuilder model) => model.AddLaunchPadEvents(); }} public class LaunchContext : Base;")]
     [Arguments($"{Host} {Factory} public abstract class Base : DbContext {{ protected override void OnModelCreating(ModelBuilder model) => model.AddLaunchPadEvents(); }} public class LaunchContext : Base {{ protected override void OnModelCreating(ModelBuilder model) => base.OnModelCreating(model); }}")]
@@ -83,6 +85,31 @@ public class DesignTimeFactoryTests() : EventHostTest()
             await result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Single(d => d.Id == "LPAD5001").GetMessage(CultureInfo.InvariantCulture)
                         .Should().Contain($"don't have {tables} of LaunchEvents;");
         }
+    }
+
+    // Each call adds its own tables. With several hosts on one DbContext those of all of them count, and each is named once.
+    [Test]
+    [Arguments("[Receives<RocketLaunched>]", "AddLaunchPadInbox", null)]
+    [Arguments("[Receives<RocketLaunched>]", "AddLaunchPadEvents", "the inbox of LaunchEvents")]
+    [Arguments("[Sends<RocketLaunched>] [Receives<RocketLaunched>]", "AddLaunchPadEvents().AddLaunchPadInbox", null)]
+    [Arguments("[Sends<RocketLaunched>] [Receives<RocketLaunched>]", "AddLaunchPadInbox", "the outbox of LaunchEvents")]
+    [Arguments("[Sends<RocketLaunched>] [Receives<RocketLaunched>]", "AddLaunchPadEvents", "the inbox of LaunchEvents")]
+    [Arguments("[Sends<RocketLaunched>] [Receives<RocketLaunched>]", "HasAnnotation(\"Launch\", 1).GetType", "the outbox and the inbox of LaunchEvents")]
+    [Arguments("[Sends<RocketLaunched>]", "AddLaunchPadInbox", "the outbox of LaunchEvents")]
+    [Arguments("[Receives<RocketLaunched>]", "GetType", "the outbox of ControlEvents and the inbox of LaunchEvents", "[EventHost(EventTransport.AzureServiceBus)] [Sends<RocketLaunched>] public static partial class ControlEvents;")]
+    [Arguments("[Receives<RocketLaunched>]", "AddLaunchPadEvents", "the inbox of LaunchEvents", "[EventHost(EventTransport.AzureServiceBus)] [Sends<RocketLaunched>] public static partial class ControlEvents;")]
+    public async Task Should_Want_What_The_Hosts_Have(string listings, string call, string? leftOut, string other = "")
+    {
+        var context = $"public class LaunchContext : DbContext {{ protected override void OnModelCreating(ModelBuilder model) => model.{call}(); }}";
+        var result = await ( await Server() )
+                          .AddReferences(typeof(Rocket.Surgery.LaunchPad.Events.EventReceiver).Assembly)
+                          .AddSources(Source($"using Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework; {other} [EventHost(EventTransport.AzureServiceBus, Subscription = \"crew\")] {listings} public static partial class LaunchEvents; public static class OnLaunched {{ public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event); }} {context} {Factory}"))
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        var messages = result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Where(d => d.Id == "LPAD5001").Select(d => d.GetMessage(CultureInfo.InvariantCulture));
+        if (leftOut is null) await messages.Should().BeEmpty();
+        else await messages.Single().Should().Contain($"don't have {leftOut};");
     }
 
     // The DbContext and its factory are in a library, whose own build knows of no event host. What its OnModelCreating does can't be read, but
@@ -133,11 +160,77 @@ public class DesignTimeFactoryTests() : EventHostTest()
         await VerifyDiagnostics(result, settings => settings.UseDirectory(Path.Combine("snapshots", "diagnostics")).UseFileName($"LPAD5001.CodeFix.{name}"));
     }
 
+    // A library without an event host has no tables to add, so there is nothing to call in the DbContext for what its joint configures.
+    [Test]
+    public async Task Should_Only_Want_The_Joints_In_A_Library_Without_An_Event_Host()
+    {
+        var result = await ( await Server() )
+                          .WithCodeFix<AddOutboxToModelCodeFix>()
+                          .AddReferences(typeof(IServiceJoint).Assembly, typeof(DovetailExportAttribute).Assembly)
+                          .AddSources(
+                               Usings + $$"""
+                               using Joinery.Dovetail;
+                               using Joinery.Dovetail.Attributes;
+                               using Joinery.Dovetail.Joints;
+                               using Microsoft.EntityFrameworkCore;
+                               using Microsoft.EntityFrameworkCore.Design;
+                               using Microsoft.Extensions.DependencyInjection;
+
+                               namespace Sample.Host
+                               {
+                                   public class LaunchContext : DbContext;
+                                   {{Factory}}
+
+                                   [DovetailExport]
+                                   public class LaunchJoint : IServiceJoint
+                                   {
+                                       public void Register(IDovetailContext context, IServiceCollection services) => services.ConfigureDbContext<LaunchContext>(options => options.EnableDetailedErrors());
+                                   }
+                               }
+                               """
+                           )
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Where(d => d.Id == "LPAD5001").Select(d => d.GetMessage(CultureInfo.InvariantCulture)).Single().Should().BeEqualTo(
+            "LaunchContextFactory makes LaunchContext without the application's joints, so its migrations don't have what LaunchJoint configures; have a factory in the application apply the joints"
+        );
+    }
+
+    // A host that receives has an inbox, whose call is in another package than that of the outbox.
+    [Test]
+    [Arguments("Inbox", "")]
+    [Arguments("Both", "[Sends<RocketLaunched>] ")]
+    public async Task Should_Add_The_Call_For_The_Inbox(string name, string sends)
+    {
+        AttributesInHostSource = true;
+        var source = Usings + $$"""
+            using Microsoft.EntityFrameworkCore;
+            using Microsoft.EntityFrameworkCore.Design;
+
+            namespace Sample.Host
+            {
+                public class LaunchContext : DbContext;
+
+                [EventHost(EventTransport.AzureServiceBus, Subscription = "crew")] {{sends}}[Receives<RocketLaunched>] public static partial class LaunchEvents;
+                public static class OnLaunched { public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event); }
+                public class LaunchContextFactory : IDesignTimeDbContextFactory<LaunchContext> { public LaunchContext CreateDbContext(string[] args) => new(); }
+            }
+            """;
+        var result = await ( await Server() ).WithCodeFix<AddOutboxToModelCodeFix>()
+                                             .AddReferences(typeof(Rocket.Surgery.LaunchPad.Events.EventReceiver).Assembly)
+                                             .AddSources(source + "\n" + AttributeSources)
+                                             .Build()
+                                             .GenerateAsync(TestContext.CancellationToken);
+
+        await VerifyDiagnostics(result, settings => settings.UseDirectory(Path.Combine("snapshots", "diagnostics")).UseFileName($"LPAD5001.CodeFix.{name}"));
+    }
+
     private const string LibraryUsings = """
         #nullable enable
         using Microsoft.EntityFrameworkCore;
         using Microsoft.EntityFrameworkCore.Design;
-        using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+        using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
 
         """;
 
@@ -146,7 +239,7 @@ public class DesignTimeFactoryTests() : EventHostTest()
         using Microsoft.EntityFrameworkCore;
         using Microsoft.EntityFrameworkCore.Design;
         using Rocket.Surgery.LaunchPad.EntityFramework;
-        using Rocket.Surgery.LaunchPad.Events.EntityFramework;
+        using Rocket.Surgery.LaunchPad.Events.Producers.EntityFramework;
 
         {{JointBuilder}}
 
@@ -159,7 +252,7 @@ public class DesignTimeFactoryTests() : EventHostTest()
     private static IEnumerable<string> Ids(GeneratorTestResults result) => result.AnalyzerResults.Values.SelectMany(r => r.Diagnostics).Select(d => d.Id).Distinct();
 
     private async Task<TestProjectBuilder> Server(string events = Events) =>
-        Server(await CompileContracts(events, typeof(DbContext).Assembly, typeof(EventsModelBuilderExtensions).Assembly), withMinimalApi: false)
+        Server(await CompileContracts(events, typeof(DbContext).Assembly, typeof(OutboxModelBuilderExtensions).Assembly), withMinimalApi: false)
            .WithLanguageVersion(LanguageVersion.Preview)
            .WithGenerator<AzureServiceBusGenerator>()
            .WithGenerator<ServerSentEventsGenerator>()
@@ -167,6 +260,6 @@ public class DesignTimeFactoryTests() : EventHostTest()
            .WithAnalyzer<EventHostAnalyzer>()
            .WithAnalyzer<DesignTimeFactoryAnalyzer>()
            .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.EventHostMetadata).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.IEventPublisher).Assembly, typeof(DbContext).Assembly)
-           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization).Assembly, typeof(TopicServiceCollectionExtensions).Assembly, typeof(SubscriptionServiceCollectionExtensions).Assembly, typeof(EventsModelBuilderExtensions).Assembly)
+           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization).Assembly, typeof(SenderServiceCollectionExtensions).Assembly, typeof(SubscriptionServiceCollectionExtensions).Assembly, typeof(OutboxModelBuilderExtensions).Assembly)
            .AddReferences(typeof(OutboxServiceCollectionExtensions).Assembly, typeof(InboxServiceCollectionExtensions).Assembly);
 }

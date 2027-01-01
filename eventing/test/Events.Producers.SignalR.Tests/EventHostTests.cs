@@ -29,7 +29,7 @@ public class EventHostTests
 
     // They are what one queue is for, which keeps the events of a host in order.
     [Test]
-    public async Task Should_Have_One_Event_Host_For_The_Pushers_Of_All_Its_Events()
+    public async Task Should_Have_One_Pusher_For_All_The_Events_Of_An_Event_Host()
     {
         await using var app = await Application.Start();
 
@@ -40,8 +40,8 @@ public class EventHostTests
         await launched.Contains(Hosts<Rockets.Retired>().Single()).Should().BeTrue();
         await ( Hosts<MissionOutcome>().Single() == Hosts<Rockets.Retired>().Single() ).Should().BeFalse();
 
-        object[] Hosts<TEvent>()
-            where TEvent : notnull => [.. app.Services.GetServices<IEventPusher<TEvent>>().Select(pusher => pusher.EventHost)];
+        IEventPushTransport[] Hosts<TEvent>()
+            where TEvent : IEvent => [.. app.Services.GetServices<IEventPushTransport>().Where(pusher => pusher.CanPush<TEvent>())];
     }
 
     [Test]
@@ -54,7 +54,7 @@ public class EventHostTests
         await using var client = await app.Connect("/events/launch", "director", transport, "RocketLaunched");
         var before = DateTimeOffset.UtcNow;
 
-        await app.Publish(_launched);
+        await app.Push(_launched);
 
         var received = await client.Next();
         await received.Event.GetRawText().Should().BeEqualTo("""{"rocketId":"0198f3a0-0000-7000-8000-000000000001","pad":"39A","window":"backup"}""");
@@ -143,9 +143,9 @@ public class EventHostTests
         await using var crew = await app.Connect("/events/crew", "tourist", every);
         await using var everyone = await app.Connect("/live/countdown", null, every);
 
-        await app.Publish(new Rockets.Retired(_launched.RocketId));
-        await app.Publish(_launched);
-        await app.Publish(new CountdownHeld("weather"));
+        await app.Push(new Rockets.Retired(_launched.RocketId));
+        await app.Push(_launched);
+        await app.Push(new CountdownHeld("weather"));
 
         // A client gets events in order, so what comes first says what was not sent before it.
         var toLaunch = await launch.Next();
@@ -169,7 +169,7 @@ public class EventHostTests
         await using var stream = await http.GetStreamAsync(new Uri("/stream/countdown", UriKind.Relative), Cancellation);
         await using var streamed = SseParser.Create(stream).EnumerateAsync(Cancellation).GetAsyncEnumerator(Cancellation);
 
-        await app.Publish(new CountdownHeld("weather"));
+        await app.Push(new CountdownHeld("weather"));
 
         var received = await client.Next();
         await streamed.MoveNextAsync();
@@ -184,8 +184,8 @@ public class EventHostTests
         await using var app = await Application.Start();
         await using var client = await app.Connect("/events/launch", "director", "MissionOutcome");
 
-        await app.Publish<MissionOutcome>(new Landed("LZ-1"));
-        await app.Publish<MissionOutcome>(new Lost("T+72"));
+        await app.Push<MissionOutcome>(new Landed("LZ-1"));
+        await app.Push<MissionOutcome>(new Lost("T+72"));
 
         await ( await client.Next() ).Event.GetRawText().Should().BeEqualTo("""{"site":"LZ-1"}""");
         await ( await client.Next() ).Event.GetRawText().Should().BeEqualTo("""{"lastContact":"T+72"}""");
@@ -205,18 +205,18 @@ public class EventHostTests
         await Assert.That(async () => await client.Connection.InvokeAsync(method, Cancellation)).Throws<HubException>();
 
         // And it still gets events.
-        await app.Publish(new CountdownHeld("weather"));
+        await app.Push(new CountdownHeld("weather"));
         await ( await client.Next() ).Method.Should().BeEqualTo("countdown.held");
     }
 
-    // The request of a caller, the publish it makes and the send of the event host are one trace, which the client can continue.
+    // The request of a caller, the push it makes and the send of the event host are one trace, which the client can continue.
     [Test]
     [NotInParallel(nameof(Should_Trace_An_Event_From_The_Request_To_The_Client))]
     public async Task Should_Trace_An_Event_From_The_Request_To_The_Client()
     {
         using var spans = new Spans("Microsoft.AspNetCore");
         await using var app = await Application.Start(
-            map: app => app.MapPost("/hold", static (HttpContext context) => context.RequestServices.GetRequiredService<IEventPublisher>().PublishAsync(new CountdownHeld("weather")).AsTask())
+            map: app => app.MapPost("/hold", static (HttpContext context) => context.RequestServices.GetRequiredService<IEventPusher>().PushAsync(new CountdownHeld("weather")).AsTask())
         );
         await using var client = await app.Connect("/live/countdown", null, "countdown.held");
         var trace = ActivityTraceId.CreateRandom();
@@ -235,18 +235,18 @@ public class EventHostTests
         // The server ends its span after the client has its answer.
         await Wait.Until(() => spans.Of(trace).Count() >= 5, Cancellation);
         var server = spans.Of(trace).Single(z => z.Kind == ActivityKind.Server);
-        var publish = spans.Of(trace).Single(z => z.Kind == ActivityKind.Producer);
+        var push = spans.Of(trace).Single(z => z.Kind == ActivityKind.Producer);
         // One for each host that lists the event, over either transport.
         var sends = spans.Of(trace).Where(z => z.Kind == ActivityKind.Client).ToArray();
         await sends.Select(z => $"{z.GetTagItem("messaging.system")} {z.GetTagItem("messaging.destination.name")}")
                    .Should()
                    .BeEquivalentTo(["signalr PublicEvents", "signalr StaffEvents", "server_sent_events CountdownEvents"]);
         await server.ParentSpanId.Should().BeEqualTo(caller);
-        await publish.ParentSpanId.Should().BeEqualTo(server.SpanId);
-        await sends.Should().All(z => z.ParentSpanId == publish.SpanId);
+        await push.ParentSpanId.Should().BeEqualTo(server.SpanId);
+        await sends.Should().All(z => z.ParentSpanId == push.SpanId);
         await received.TraceId.Should().BeEqualTo(trace);
-        await received.SpanId.Should().BeEqualTo(publish.SpanId);
-        await publish.DisplayName.Should().BeEqualTo("publish CountdownHeld");
+        await received.SpanId.Should().BeEqualTo(push.SpanId);
+        await push.DisplayName.Should().BeEqualTo("push CountdownHeld");
         await sends.Should().All(z => z.DisplayName == "send countdown.held" && z.GetTagItem("messaging.message.id") as string == attributes.GetProperty("id").GetString());
     }
 
@@ -295,7 +295,7 @@ public class EventHostTests
         using var schema = JsonDocument.Parse(listing.Headers!);
         var properties = schema.RootElement.GetProperty("properties");
 
-        await app.Publish(new CountdownHeld("weather"));
+        await app.Push(new CountdownHeld("weather"));
 
         var received = ( await client.Next() ).Attributes;
         await received.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(properties.EnumerateObject().Select(p => p.Name));

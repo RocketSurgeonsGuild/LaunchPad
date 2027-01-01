@@ -91,14 +91,14 @@ namespace Sample.Operations
         /// <summary>
         ///     The rules Validate declares for <see cref="Sample.Operations.BuildLauncher.Request.Built" />.
         /// </summary>
-        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Built", "LessThanOrEqualTo(_ => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime))", ReadsValue = true, DeclaredBy = nameof(Validate))]
+        [global::Rocket.Surgery.LaunchPad.Validation.GeneratedRule("Built", "LessThanOrEqualTo(_ => DateOnly.FromDateTime(time.GetUtcNow().Date))", ReadsValue = true, DeclaredBy = nameof(Validate))]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
         [global::System.Runtime.CompilerServices.CompilerGenerated]
         public static void ValidateBuildLauncher_Request_Built(global::Sample.Operations.BuildLauncher.Request __instance, global::System.DateOnly __value, global::Sample.Services.ICatalog catalog, global::System.TimeProvider time, ref global::Rocket.Surgery.LaunchPad.Validation.ValidationSink __sink)
         {
             if (__sink.IsDone) return;
             {
-                global::System.DateOnly __rule0(global::Sample.Operations.BuildLauncher.Request __discard0) => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+                global::System.DateOnly __rule0(global::Sample.Operations.BuildLauncher.Request __discard0) => DateOnly.FromDateTime(time.GetUtcNow().Date);
                 if (!global::Rocket.Surgery.LaunchPad.Validation.Rules.Rule.LessThanOrEqualTo(__value, __rule0(__instance)))
                 {
                     __sink.Add("Built", "LessThanOrEqualTo", "{Name} must be less than or equal to {Other}", global::Rocket.Surgery.LaunchPad.Validation.ValidationSeverity.Error, global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Name", "Built"), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Value", __value), global::Rocket.Surgery.LaunchPad.Validation.ValidationSink.Argument("Other", __rule0(__instance)));

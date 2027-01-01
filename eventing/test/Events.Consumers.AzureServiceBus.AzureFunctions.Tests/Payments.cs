@@ -12,7 +12,7 @@ using Rocket.Surgery.LaunchPad.Foundation;
 namespace Events.Consumers.AzureServiceBus.AzureFunctions.Tests;
 
 [Event(Name = "launch.paid")]
-public record LaunchPaid(string Launch);
+public partial record LaunchPaid(string Launch);
 
 /// <summary>What the application receives by an event host of its own; the tests add other subscriptions by hand.</summary>
 [EventHost(EventTransport.AzureServiceBus, Subscription = "launch-control", Inbox = false)]

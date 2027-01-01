@@ -12,6 +12,8 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Eventing.EntityFramework;
 internal static class DesignTimeFactoryReader
 {
     public const string AddLaunchPadEvents = "AddLaunchPadEvents";
+    public const string AddLaunchPadInbox = "AddLaunchPadInbox";
+    public const string OnModelCreating = "OnModelCreating";
     public const string CreateDbContext = "CreateDbContext";
 
     /// <summary>The options builder that applies the joints, a template Foundation writes into an application that uses Entity Framework Core.</summary>
@@ -20,7 +22,8 @@ internal static class DesignTimeFactoryReader
     public const string JointBuilderNamespace = "Rocket.Surgery.LaunchPad.EntityFramework";
     public const string DbContext = "Microsoft.EntityFrameworkCore.DbContext";
     private const string FactoryInterface = "Microsoft.EntityFrameworkCore.Design.IDesignTimeDbContextFactory`1";
-    private const string TablesExtensions = EventNames.TablesNamespace + ".EventsModelBuilderExtensions";
+    private const string OutboxExtensions = EventNames.OutboxNamespace + ".OutboxModelBuilderExtensions";
+    private const string InboxExtensions = EventNames.InboxNamespace + ".InboxModelBuilderExtensions";
 
     // The template with which Primitives configures every DbContext of an application, and the method a DbContext can call itself.
     private const string PrimitivesExtensions = "Rocket.Surgery.LaunchPad.Primitives.Generated.LaunchPadPrimitivesEntityFramework";
@@ -57,11 +60,13 @@ internal static class DesignTimeFactoryReader
     /// </summary>
     public static IEnumerable<string> LeftOut(INamedTypeSymbol context, Compilation compilation, CancellationToken cancellationToken)
     {
-        var (Host, Kept) = AssemblyTypes.Of(compilation.Assembly, cancellationToken)
-                                    .Concat(ReferencedHosts(compilation, cancellationToken))
-                                    .Select(t => (Host: t, Kept: EventHostReader.EventsContext(t, compilation, cancellationToken)))
-                                    .FirstOrDefault(t => SymbolEqualityComparer.Default.Equals(t.Kept?.DbContext, context));
-        if (Kept is { } kept && LeavesOutTheEvents(context, compilation, cancellationToken)) yield return $"{kept.Tables} of {Host.Name}";
+        var missing = MissingTables(context, compilation, cancellationToken);
+        foreach (var (host, tables) in Hosts(context, compilation, cancellationToken))
+        {
+            // Each of the two once, with the first host that has it.
+            if (( tables & missing ) is not EventTables.None and var ofHost) yield return $"{Describe(ofHost)} of {host.Name}";
+            missing &= ~tables;
+        }
 
         if (compilation.Assembly.GetTypeByMetadataName(PrimitivesExtensions) is { }
          && Overrides(context, "ConfigureConventions", IsConfigureDomainPrimitives, null, compilation, cancellationToken) is not true
@@ -76,9 +81,36 @@ internal static class DesignTimeFactoryReader
         }
     }
 
-    /// <summary>Whether <paramref name="context" /> doesn't add the outbox and the inbox to its model. What can't be seen in a referenced assembly counts as adding it.</summary>
-    public static bool LeavesOutTheEvents(INamedTypeSymbol context, Compilation compilation, CancellationToken cancellationToken) =>
-        Overrides(context, "OnModelCreating", IsAddLaunchPadEvents, EventNames.TablesAssembly, compilation, cancellationToken) is not true;
+    /// <summary>What the event hosts of the application, and of the libraries it references, keep in a DbContext that doesn't add it to its model.</summary>
+    public static EventTables MissingTables(INamedTypeSymbol context, Compilation compilation, CancellationToken cancellationToken) =>
+        LeftOut(context, Hosts(context, compilation, cancellationToken).Aggregate(EventTables.None, static (all, h) => all | h.Tables), compilation, cancellationToken);
+
+    /// <summary>
+    ///     The ones of <paramref name="tables" /> that <paramref name="context" /> doesn't add to its model. What can't be seen in a referenced
+    ///     assembly counts as adding it.
+    /// </summary>
+    public static EventTables LeftOut(INamedTypeSymbol context, EventTables tables, Compilation compilation, CancellationToken cancellationToken)
+    {
+        if (tables.HasFlag(EventTables.Outbox) && Overrides(context, OnModelCreating, IsAddLaunchPadEvents, EventNames.OutboxPackage, compilation, cancellationToken) is true) tables &= ~EventTables.Outbox;
+        if (tables.HasFlag(EventTables.Inbox) && Overrides(context, OnModelCreating, IsAddLaunchPadInbox, EventNames.InboxPackage, compilation, cancellationToken) is true) tables &= ~EventTables.Inbox;
+        return tables;
+    }
+
+    /// <summary>What a DbContext has, as a sentence names it.</summary>
+    public static string Describe(EventTables tables) =>
+        tables is EventTables.Outbox ? "the outbox" : tables is EventTables.Inbox ? "the inbox" : "the outbox and the inbox";
+
+    /// <summary>The calls that add them to a model, each of a method in its own package.</summary>
+    public static string AddTables(EventTables tables) =>
+        tables is EventTables.Outbox ? $"{AddLaunchPadEvents}()" : tables is EventTables.Inbox ? $"{AddLaunchPadInbox}()" : $"{AddLaunchPadEvents}().{AddLaunchPadInbox}()";
+
+    private static IEnumerable<(INamedTypeSymbol Host, EventTables Tables)> Hosts(INamedTypeSymbol context, Compilation compilation, CancellationToken cancellationToken)
+    {
+        foreach (var type in AssemblyTypes.Of(compilation.Assembly, cancellationToken).Concat(ReferencedHosts(compilation, cancellationToken)))
+        {
+            if (EventHostReader.EventsContext(type, compilation, cancellationToken) is var (dbContext, tables) && SymbolEqualityComparer.Default.Equals(dbContext, context)) yield return (type, tables);
+        }
+    }
 
     private static IEnumerable<INamedTypeSymbol> ReferencedHosts(Compilation compilation, CancellationToken cancellationToken) =>
         compilation.SourceModule.ReferencedAssemblySymbols
@@ -141,7 +173,9 @@ internal static class DesignTimeFactoryReader
     private static bool IsJointBuilder(IMethodSymbol method) =>
         method is { MethodKind: MethodKind.Constructor, ContainingType: { Name: JointBuilder } type } && type.ContainingNamespace.ToDisplayString() == JointBuilderNamespace;
 
-    private static bool IsAddLaunchPadEvents(IMethodSymbol method) => method.Name == AddLaunchPadEvents && method.ContainingType?.ToDisplayString() == TablesExtensions;
+    private static bool IsAddLaunchPadEvents(IMethodSymbol method) => method.Name == AddLaunchPadEvents && method.ContainingType?.ToDisplayString() == OutboxExtensions;
+
+    private static bool IsAddLaunchPadInbox(IMethodSymbol method) => method.Name == AddLaunchPadInbox && method.ContainingType?.ToDisplayString() == InboxExtensions;
 
     private static bool IsConfigureDomainPrimitives(IMethodSymbol method) => method.Name == ConfigureDomainPrimitives && method.ContainingType?.ToDisplayString() == PrimitivesExtensions;
 

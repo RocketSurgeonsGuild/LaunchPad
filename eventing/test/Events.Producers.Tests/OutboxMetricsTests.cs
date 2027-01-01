@@ -167,6 +167,30 @@ public class OutboxMetricsTests
         await Until(() => metrics.Now(Waiting) is ["launches: 0"]);
     }
 
+    // As an Azure Functions application does it from a timer: after a run what is left is counted, also when a health check has just asked, and a
+    // health check doesn't make the number end before the next run.
+    [Test]
+    public async Task Should_Say_What_Was_Counted_Until_The_Next_Run_Without_The_Background_Services()
+    {
+        using var metrics = new EventMetrics();
+        using var host = await Start(services: services => services.RemoveOutboxBackgroundServices());
+        await host.Services.GetServices<IHostedService>().Select(service => service.GetType().Name).Where(name => name.StartsWith("Outbox", StringComparison.Ordinal)).Should().BeEmpty();
+        var monitor = host.Services.GetRequiredService<IOutboxMonitor>();
+        _outbox.Add("Launched", "1");
+        await Check(host);
+
+        await host.Sender().SendAllAsync(Cancellation);
+        await monitor.MeasureAsync(TimeSpan.FromHours(1), Cancellation);
+        await metrics.Now(Waiting).Should().BeEquivalentTo(["launches: 0"]);
+        _time.Advance(TimeSpan.FromMinutes(1));
+        await Check(host);
+        _time.Advance(TimeSpan.FromHours(2));
+        await metrics.Now(Waiting).Should().BeEquivalentTo(["launches: 0"]);
+        _time.Advance(TimeSpan.FromHours(1));
+
+        await metrics.Now(Waiting).Should().BeEmpty();
+    }
+
     [Test]
     public async Task Should_Tell_Two_Outboxes_Apart()
     {

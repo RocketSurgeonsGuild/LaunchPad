@@ -25,11 +25,11 @@ public class EventHostDiagnosticTests() : EventHostTest()
     [Arguments("LPAD4002", "SignalR", $"{SignalR} [Sends<RocketLaunched>] {Launch}")]
     [Arguments("LPAD4003", "SameAudience", $"{Host} [Sends<RocketLaunched>] [Sends<RocketLaunched>] {Launch}")]
     [Arguments("LPAD4003", "OtherVersion", $"{Host} [Sends<RocketLaunched>(Version = \"1\")] [Sends<RocketLaunched>(Audience = ApiAudience.Public, Version = \"2\")] {Launch}")]
-    [Arguments("LPAD4004", "Characters", $"[Event(Name = \"rocket launched\")] public record Launched; [Event(Name = \"\")] public record Nameless; {Host} [Sends<Launched>] [Sends<Nameless>] {Launch}")]
-    [Arguments("LPAD4004", "Reserved", $"[Event(Name = \"error\")] public record Failed; public record Open; {Host} [Sends<Failed>] [Sends<Open>] {Launch}")]
-    [Arguments("LPAD4005", "SameName", $"public static class Other {{ public record RocketLaunched; }} [Event(Name = \"RocketLaunched\")] public record Launched; {Host} [Sends<RocketLaunched>] [Sends<Launched>] [Sends<Other.RocketLaunched>] {Launch}")]
+    [Arguments("LPAD4004", "Characters", $"[Event(Name = \"rocket launched\")] public partial record Launched; [Event(Name = \"\")] public partial record Nameless; {Host} [Sends<Launched>] [Sends<Nameless>] {Launch}")]
+    [Arguments("LPAD4004", "Reserved", $"[Event(Name = \"error\")] public partial record Failed; [Event] public partial record Open; {Host} [Sends<Failed>] [Sends<Open>] {Launch}")]
+    [Arguments("LPAD4005", "SameName", $"public static partial class Other {{ [Event] public partial record RocketLaunched; }} [Event(Name = \"RocketLaunched\")] public partial record Launched; {Host} [Sends<RocketLaunched>] [Sends<Launched>] [Sends<Other.RocketLaunched>] {Launch}")]
     [Arguments("LPAD4006", "NotATypeOfItsOwn", $"public enum Pad {{ A }} public delegate void Raised(); {Host} [Sends<object>] [Sends<string>] [Sends<int>] [Sends<int?>] [Sends<RocketLaunched[]>] [Sends<Pad>] [Sends<Raised>] {Launch}")]
-    [Arguments("LPAD4006", "NotAccessible", $"file record Hidden; {Host} [Sends<Hidden>] {Launch}")]
+    [Arguments("LPAD4006", "NotAccessible", $"[Event] file partial record Hidden; {Host} [Sends<Hidden>] {Launch}")]
     [Arguments("LPAD4007", "NotANumber", $"{Host} [Sends<RocketLaunched>(Version = \"two\")] [Sends<CountdownHeld>(Version = \"\")] [Sends<Rockets.Retired>(Version = \"1.2.3\")] {Launch}")]
     [Arguments("LPAD4007", "NotADate", $"{Host} [Sends<RocketLaunched>(Version = \"2024-13-01\")] [Sends<CountdownHeld>(Version = \"2024-12\")] [Sends<Rockets.Retired>(Version = \"2.1-beta.\")] {Launch}")]
     [Arguments("LPAD4008", "SameRoute", $"{Host} [Sends<RocketLaunched>] {Launch} [EventHost(EventTransport.ServerSentEvents, Group = \"Launch\")] [Sends<CountdownHeld>] public static partial class CrewEvents;")]
@@ -41,9 +41,12 @@ public class EventHostDiagnosticTests() : EventHostTest()
     [Arguments("LPAD4011", "ServerSentEvents", $"[Microsoft.AspNetCore.Authorization.Authorize(Roles = \"director\")] {Host} [Sends<RocketLaunched>] {Launch}")]
     [Arguments("LPAD4011", "SignalR", $"{SignalR} [Sends<RocketLaunched>] {Launch} [Microsoft.AspNetCore.Authorization.AllowAnonymous] static partial class LaunchEvents;")]
     [Arguments("LPAD4011", "Limits", $"[Microsoft.AspNetCore.Cors.EnableCors(\"front-end\")] [Microsoft.AspNetCore.Cors.DisableCors] [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(\"slow\")] [Microsoft.AspNetCore.RateLimiting.DisableRateLimiting] [Microsoft.AspNetCore.Antiforgery.RequireAntiforgeryToken] {Host} [Sends<RocketLaunched>] {Launch}")]
-    [Arguments("LPAD4012", "Events", $"[Event(Name = Missing.Name)] public record Launched; {Host} [Sends<Launched>] [Sends<RocketLaunched>(Version = Missing.Version)] [Sends<CountdownHeld>(Audience = (ApiAudience)Missing.Audience)] {Launch} {SignalR} [Sends<Launched>] public static partial class CrewEvents;")]
+    [Arguments("LPAD4012", "Events", $"[Event(Name = Missing.Name)] public partial record Launched; {Host} [Sends<Launched>] [Sends<RocketLaunched>(Version = Missing.Version)] [Sends<CountdownHeld>(Audience = (ApiAudience)Missing.Audience)] {Launch} {SignalR} [Sends<Launched>] public static partial class CrewEvents;")]
     [Arguments("LPAD4012", "Settings", $"[EventHost(EventTransport.ServerSentEvents, Policy = [\"\"], Roles = [], AuthenticationSchemes = [\"Badge,Bearer\"])] [Sends<RocketLaunched>] {Launch}")]
-    [Arguments("LPAD4020", "DiffersOnlyInCase", $"[Event(Name = \"Countdown.Held\")] public record Paused; {SignalR} [Sends<CountdownHeld>] [Sends<Paused>] {Launch}")]
+    [Arguments("LPAD4020", "DiffersOnlyInCase", $"[Event(Name = \"Countdown.Held\")] public partial record Paused; {SignalR} [Sends<CountdownHeld>] [Sends<Paused>] {Launch}")]
+    [Arguments("LPAD4013", "Kinds", "[Event] public record First; [Event(Name = \"second\")] public readonly record struct Second; [Event] public interface Third; [Event] public union Fourth(First, Second); [Event] public partial record Fifth;")]
+    [Arguments("LPAD4013", "Nested", "public static class Outer { public static partial class Middle { public class Inner { [Event] public record Deep; [Event] public partial record Half; } } }")]
+    [Arguments("LPAD4014", "NotMarked", $"public record Derived : Base; [Event] public partial record Base; {Host} [Sends<Unmarked>] [Sends<Derived>] [Sends<RocketLaunched>] {Launch}")]
     public async Task Should_Report(string id, string name, string source)
     {
         var builder = await EventServer(withPackages: id != "LPAD4002");
@@ -73,7 +76,7 @@ public class EventHostDiagnosticTests() : EventHostTest()
     public async Task Should_Allow_Names_That_Differ_Only_In_Case_Over_Server_Sent_Events()
     {
         var result = await ( await EventServer() )
-                          .AddSources(Source($"[Event(Name = \"Countdown.Held\")] public record Paused; {Host} [Sends<CountdownHeld>] [Sends<Paused>] {Launch}"))
+                          .AddSources(Source($"[Event(Name = \"Countdown.Held\")] public partial record Paused; {Host} [Sends<CountdownHeld>] [Sends<Paused>] {Launch}"))
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
@@ -178,7 +181,7 @@ public class EventHostDiagnosticTests() : EventHostTest()
     {
         var result = await ( await EventServer() )
                           .WithGenerator<PoliciesGenerator>()
-                          .AddSources(Source($"[Event(Name = Policies.Crew)] public record Launched; [EventHost(EventTransport.{transport})] [Sends<RocketLaunched>] {listing} {Launch}"))
+                          .AddSources(Source($"[Event(Name = Policies.Crew)] public partial record Launched; [EventHost(EventTransport.{transport})] [Sends<RocketLaunched>] {listing} {Launch}"))
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);
 
@@ -308,7 +311,7 @@ public class EventJsonMetadataTests() : EventHostTest()
     {
         AttributesInHostSource = true;
         var host = Usings + """
-            public sealed record @class(string Name);
+            [Event] public sealed partial record @class(string Name);
 
             [EventHost(EventTransport.ServerSentEvents)]
             [Sends<@class>]
