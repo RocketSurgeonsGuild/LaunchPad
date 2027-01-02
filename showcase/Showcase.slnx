@@ -9,5 +9,6 @@
   <Project Path="src/Showcase.Factory.Client/Showcase.Factory.Client.csproj" />
   <Project Path="src/Showcase.ControlRoom.Client/Showcase.ControlRoom.Client.csproj" />
   <Project Path="src/Showcase.Dashboard/Showcase.Dashboard.csproj" />
+  <Project Path="src/Showcase.MissionTool/Showcase.MissionTool.csproj" />
   <Project Path="src/Showcase.AppHost/Showcase.AppHost.csproj" />
 </Solution>

@@ -4,6 +4,7 @@
 //   launch-site   keeps them, plans launches, mounts the rockets     HTTP, described in OpenAPI
 //   control-room  launches and flies them, says where they are       GraphQL, server-sent events, SignalR
 //   dashboard     shows all three to a signed-in user                Blazor Server
+//   mission-tool  says what the launch site has, from a terminal     a command line tool with a service account
 //
 // The AppHost makes what they share before any of them starts: a PostgreSQL database for each service, Valkey for their caches, Azure
 // Service Bus (Floci's emulator) with every topic and subscription, and Zitadel with the roles, applications and users to sign in with.
@@ -47,5 +48,15 @@ var dashboard = builder.AddService("dashboard", "Showcase.Dashboard")
 dashboard.WithUrl($"{dashboard.GetEndpoint("https")}/", "Dashboard");
 // Zitadel sends a user back here after the sign-in, so it has to know the address before the first one signs in.
 identity.WithDashboard(dashboard.GetEndpoint("https"));
+
+// The command line tool has no user: it signs in as its service account. It runs once and ends, so it starts when somebody asks for it in
+// Aspire's dashboard (or runs it in a terminal with the same settings).
+builder.AddDotnetProject("mission-tool", "../Showcase.MissionTool/Showcase.MissionTool.csproj", static options => options.ExcludeLaunchProfile = true)
+       .WithEnvironment("DOTNET_ENVIRONMENT", builder.Environment.EnvironmentName)
+       .WithArgs("status")
+       .WithReference(launchSite)
+       .WaitFor(launchSite)
+       .WithServiceAccount(identity)
+       .WithExplicitStart();
 
 builder.Build().Run();

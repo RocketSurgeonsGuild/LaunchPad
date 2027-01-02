@@ -1,0 +1,25 @@
+<!--
+    The mission tool: a command line application on Rocket.Surgery.LaunchPad.Sdk.Console, which makes the project an executable on the generic
+    host with ConsoleAppFramework and writes its Program.cs. It has no user: it signs in at the identity provider as a service account, and
+    plans launches at the launch site through a client Chirograph generates from the launch site's OpenAPI document.
+
+    Its commands are "status" and "plan", which Commands.cs describes.
+-->
+<Project Sdk="Rocket.Surgery.LaunchPad.Sdk.Console/0.0.0-showcase">
+    <PropertyGroup>
+        <UserSecretsId>launchpad-showcase</UserSecretsId>
+    </PropertyGroup>
+    <ItemGroup>
+        <OpenApiClient
+            Include="../Showcase.LaunchSite/Showcase.LaunchSite.csproj"
+            Generator="Refitter"
+            ClientName="LaunchSiteClient"
+            Namespace="Showcase.MissionTool.LaunchSite"
+            DocumentName="internal-v1" />
+        <!-- what Chirograph adds for a Refitter client, named here so that central package management gives the version (NU1009) -->
+        <PackageReference Include="Refit.HttpClientFactory" />
+        <!-- The AppHost says where the launch site is; with this package LaunchPad's joint has every HttpClient look it up. -->
+        <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" />
+        <Content Include="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+</Project>
