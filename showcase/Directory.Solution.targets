@@ -1,0 +1,5 @@
+<!-- A restore of the solution packs LaunchPad first, when its packages are stale (build/Pack.targets). -->
+<Project>
+    <Import Project="build/Pack.targets" />
+    <Target Name="_ShowcasePackBeforeRestore" BeforeTargets="Restore;_LoadRestoreGraphEntryPoints" DependsOnTargets="PackLaunchPadForShowcase" />
+</Project>

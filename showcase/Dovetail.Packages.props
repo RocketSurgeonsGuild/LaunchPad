@@ -1,0 +1,16 @@
+<Project>
+  <!--
+    Written by Joinery.Dovetail.Sdk (DovetailEnableCentralPackageVersions): the versions of the packages the Dovetail SDKs
+    add to the projects of this repository. Commit this file. Restore adds the packages a project needs, raises a version
+    below the one the SDK pins and, on a restore of a solution, removes the packages no project needs any more.
+    Change a version here (or let Renovate do it); pin a package in Directory.Packages.props to take it over.
+  -->
+  <ItemGroup>
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Process" Version="1.22.0-rc.1" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.22.0" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,11 @@
+<!--
+    The showcase's own package versions, as an application has them. The LaunchPad SDK adds the LaunchPad packages with their versions, and
+    Dovetail's SDK keeps the versions of the third-party packages the SDKs add in Dovetail.Packages.props beside this file.
+-->
+<Project>
+    <PropertyGroup>
+        <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    </PropertyGroup>
+    <ItemGroup>
+    </ItemGroup>
+</Project>

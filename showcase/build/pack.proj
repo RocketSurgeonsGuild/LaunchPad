@@ -1,0 +1,29 @@
+<!--
+    Packs every LaunchPad package (eng/PackedPackages.props) into artifacts/nuget-showcase. Pack.targets runs it when the packages are stale;
+    `dotnet msbuild showcase/build/pack.proj` (mise run showcase:pack) runs it whatever their state.
+-->
+<Project DefaultTargets="Pack">
+    <Import Project="Pack.targets" />
+    <PropertyGroup>
+        <!-- No package icon (the release pipeline puts it in .temp) and no SBOM: these packages only feed the showcase's own feed. -->
+        <LaunchPadPackProperties>Configuration=Release;Version=$(ShowcaseLaunchPadVersion);PackageOutputPath=$(ShowcaseFeed);PackageIcon=;GenerateSBOM=false</LaunchPadPackProperties>
+    </PropertyGroup>
+
+    <Import Project="$(ShowcaseRepositoryRoot)eng/Pack.targets" />
+
+    <Target Name="Pack">
+        <ItemGroup>
+            <_ShowcaseStalePackage Include="$(ShowcaseFeed)*.nupkg;$(ShowcaseFeed)*.snupkg" />
+            <!-- The version never changes, so the packages folder would keep serving the first copy it restored. -->
+            <_ShowcaseStaleCacheDirectory
+                Include="$([System.IO.Directory]::GetDirectories('$(ShowcasePackagesFolder)', 'rocket.surgery.launchpad*'))"
+                Condition="Exists('$(ShowcasePackagesFolder)')"
+            />
+        </ItemGroup>
+        <Delete Files="@(_ShowcaseStalePackage)" />
+        <RemoveDir Directories="@(_ShowcaseStaleCacheDirectory)" />
+        <CallTarget Targets="PackLaunchPadPackages" />
+        <Touch Files="$(ShowcasePackStamp)" AlwaysCreate="true" />
+        <Message Importance="high" Text="LaunchPad packages $(ShowcaseLaunchPadVersion) -> $(ShowcaseFeed)" />
+    </Target>
+</Project>
