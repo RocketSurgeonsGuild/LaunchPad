@@ -1,16 +1,11 @@
 using System.Runtime.Serialization;
 
-using ProtoBuf;
-
 using Showcase.Factory.Domain;
 
 namespace Showcase.Factory.Operations;
 
 /// <summary>An order, as the factory's callers see it.</summary>
-// LaunchPad gives the requests and responses of an operation protobuf-net's compatibility level 300, with which an ID is a string and a time a
-// google.protobuf.Timestamp. A message inside one, as this is, says so itself, or the .proto has protobuf-net's own bcl.proto types.
 [DataContract]
-[CompatibilityLevel(CompatibilityLevel.Level300)]
 public sealed record Order(
     [property: DataMember(Order = 1)] Guid Id,
     [property: DataMember(Order = 2)] OrderKind Kind,

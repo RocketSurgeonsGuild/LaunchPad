@@ -440,7 +440,8 @@ File.WriteAllText("rockets.proto", RocketsService.GetProto());
 - Nested types are named with their container (`CreateRocketRequest`), so the many `X.Request` types don't all become `message Request`.
 - Messages use protobuf-net's compatibility level 300: a `Guid` or `decimal` travels as a `string`, a `DateTime` as
   `google.protobuf.Timestamp` and a `TimeSpan` as `google.protobuf.Duration`, the types a `.proto` declares, not protobuf-net's
-  `bcl.proto` messages.
+  `bcl.proto` messages. So do the messages inside them: a `[DataContract]` or `[ProtoContract]` type that a member, a list or a
+  dictionary of a request, a response or an error case holds, however deep.
 - protobuf-net.Grpc only carries classes. A struct request or response goes in a wrapper the generator writes, which
   protobuf-net replaces by the struct itself on the wire, so its message is the struct's. A primitive response (`bool`) travels in a
   one-field message. Void operations answer `google.protobuf.Empty`.
