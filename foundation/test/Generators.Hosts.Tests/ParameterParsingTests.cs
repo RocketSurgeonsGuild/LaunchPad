@@ -85,7 +85,7 @@ public class ParameterParsingTests() : GeneratorTest()
                                  {{host}}
                                  """
                            )
-                           // The endpoint calls the TryParse only the other generator writes; MVC binds an action's parameters itself.
+                          // The endpoint calls the TryParse only the other generator writes; MVC binds an action's parameters itself.
                           .ExpectCompilerDiagnosticsInGeneratedFiles(controller ? [] : ["CS0117"])
                           .Build()
                           .GenerateAsync(TestContext.CancellationToken);

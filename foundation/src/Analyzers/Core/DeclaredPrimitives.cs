@@ -25,7 +25,7 @@ internal static class DeclaredPrimitives
         if (type is not INamedTypeSymbol { IsGenericType: false, DeclaringSyntaxReferences.Length: > 0, TypeKind: TypeKind.Class or TypeKind.Struct }) return false;
         foreach (var attribute in type.GetAttributes())
         {
-            if (KindOf(attribute.AttributeClass) is { } kind) return kind is not ("ValueObject" or "Money" or "DateRange" or "TimeRange");
+            if (KindOf(attribute.AttributeClass) is { } kind) return kind is not ( "ValueObject" or "Money" or "DateRange" or "TimeRange" );
         }
 
         return false;

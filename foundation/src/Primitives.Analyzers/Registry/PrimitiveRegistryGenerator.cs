@@ -181,6 +181,7 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
         var hasMetrics = primitivesReferenced && compilation.GetTypeByMetadataName("OpenTelemetry.Metrics.MeterProviderBuilder") is not null;
         var hasTracing = primitivesReferenced && compilation.GetTypeByMetadataName("OpenTelemetry.Trace.TracerProviderBuilder") is not null;
         if (!primitivesReferenced || registry is null && !hasDapper)
+        {
             return new(
                 false,
                 false,
@@ -194,6 +195,7 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
                 EquatableArray<JsonEntry>.Empty,
                 null
             );
+        }
 
         var jsonParameter = VisitorOf(registry, "ForEachJsonConverter");
         var (primitives, valueObjects, jsonConverters) = ReferencedPrimitives(compilation, jsonParameter is not null, cancellationToken);
@@ -254,7 +256,11 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
         foreach (var attribute in type.GetAttributes())
         {
             if (attribute.AttributeClass is not { Name: "JsonConverterAttribute" } attributeClass
-             || attributeClass.ContainingNamespace?.ToDisplayString() != "System.Text.Json.Serialization") continue;
+             || attributeClass.ContainingNamespace?.ToDisplayString() != "System.Text.Json.Serialization")
+            {
+                continue;
+            }
+
             if (attribute.ConstructorArguments is not [{ Value: INamedTypeSymbol { IsGenericType: false, IsAbstract: false } converter }]) return null;
             if (!compilation.IsSymbolAccessibleWithin(converter, compilation.Assembly)) return null;
             if (!converter.InstanceConstructors.Any(z => z.Parameters.IsEmpty && compilation.IsSymbolAccessibleWithin(z, compilation.Assembly))) return null;

@@ -54,6 +54,6 @@ public class GrpcGeneratorTests() : GeneratorTest()
                         .Select(match => $"{match.Groups[1].Value} {match.Groups[2].Value}");
 
         // The deepest first, with the names protobuf-net gives them, then what the operation carries.
-        await configured.Should().BeEquivalentTo(["Badge null", "Member null", "GetCrew.Request \"GetCrewRequest\"", "Crew null"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await configured.Should().BeEquivalentTo(["Badge null", "Member null", "GetCrew.Request \"GetCrewRequest\"", "Crew null"], CollectionOrdering.Matching);
     }
 }
