@@ -1,5 +1,6 @@
 :root {
     color-scheme: dark;
+
     --ground: #0d1117;
     --panel: #161b22;
     --line: #30363d;
@@ -30,6 +31,7 @@ a {
     color: var(--accent);
     text-decoration: none;
 }
+
 a:hover {
     text-decoration: underline;
 }
@@ -47,20 +49,24 @@ header.top .brand {
     font-weight: 600;
     color: var(--text);
 }
+
 header.top nav {
     display: flex;
     gap: 1rem;
     flex: 1;
 }
+
 header.top nav a {
     color: var(--quiet);
     padding: 0.25rem 0;
     border-bottom: 2px solid transparent;
 }
+
 header.top nav a.active {
     color: var(--text);
     border-bottom-color: var(--accent);
 }
+
 header.top .user {
     color: var(--quiet);
     display: flex;
@@ -72,6 +78,7 @@ main {
     max-width: 80rem;
     margin: 0 auto;
 }
+
 main.signed-out {
     text-align: center;
     padding-top: 6rem;
@@ -81,10 +88,12 @@ h1 {
     margin: 0 0 0.25rem;
     font-size: 1.6rem;
 }
+
 h2 {
     margin: 1.5rem 0 0.5rem;
     font-size: 1.1rem;
 }
+
 .lead {
     color: var(--quiet);
     max-width: 60rem;
@@ -109,10 +118,12 @@ h2 {
 .card h2 {
     margin-top: 0;
 }
+
 .card:hover {
     border-color: var(--accent);
     text-decoration: none;
 }
+
 .transport {
     color: var(--quiet);
     margin: 0 0 0.5rem;
@@ -125,9 +136,11 @@ dl {
     gap: 0.25rem 1rem;
     margin: 0 0 0.75rem;
 }
+
 dt {
     color: var(--quiet);
 }
+
 dd {
     margin: 0;
     font-variant-numeric: tabular-nums;
@@ -150,14 +163,17 @@ td {
     border-bottom: 1px solid var(--line);
     vertical-align: top;
 }
+
 th {
     color: var(--quiet);
     font-weight: 500;
     font-size: 0.85rem;
 }
+
 tr:last-child td {
     border-bottom: 0;
 }
+
 td.actions {
     white-space: nowrap;
     text-align: right;
@@ -167,6 +183,7 @@ form {
     display: grid;
     gap: 0.5rem;
 }
+
 label {
     display: grid;
     gap: 0.2rem;
@@ -182,9 +199,11 @@ select {
     border-radius: 6px;
     padding: 0.4rem 0.6rem;
 }
+
 input.invalid {
     border-color: var(--bad);
 }
+
 .validation-message {
     color: var(--bad);
     font-size: 0.85rem;
@@ -200,20 +219,25 @@ button {
     cursor: pointer;
     justify-self: start;
 }
+
 button:hover {
     background: #388bfd;
 }
+
 button.quiet {
     background: transparent;
     border-color: var(--line);
     color: var(--text);
 }
+
 button.quiet:hover {
     border-color: var(--accent);
 }
+
 button.danger {
     background: #b62324;
 }
+
 button.danger:hover {
     background: #da3633;
 }
@@ -224,11 +248,13 @@ button.danger:hover {
     border: 1px solid;
     margin: 0.75rem 0;
 }
+
 .notice.error {
     border-color: var(--bad);
     color: #ffa198;
     background: #2d1214;
 }
+
 .notice.done {
     border-color: var(--good);
     color: #7ee787;
@@ -256,6 +282,7 @@ button.danger:hover {
     color: var(--warn);
     border-color: var(--warn);
 }
+
 .status.completed {
     color: var(--good);
     border-color: var(--good);
@@ -271,10 +298,12 @@ button.danger:hover {
     margin: 0;
     padding: 0;
 }
+
 .log li {
     padding: 0.25rem 0;
     border-bottom: 1px solid var(--line);
 }
+
 .log time {
     color: var(--quiet);
     margin-right: 0.5rem;
@@ -286,6 +315,7 @@ button.danger:hover {
     gap: 0.5rem;
     align-items: center;
 }
+
 .transports .state {
     color: var(--quiet);
     margin-left: 0.5rem;
@@ -298,20 +328,25 @@ button.danger:hover {
     border-radius: 8px;
     margin-bottom: 1rem;
 }
+
 .map .sea {
     fill: #0b1a2b;
 }
+
 .map .grid {
     stroke: #1b2b3f;
     stroke-width: 0.5;
 }
+
 .map text {
     fill: var(--quiet);
     font-size: 8px;
 }
+
 .map .pad rect {
     fill: var(--quiet);
 }
+
 .map .trail {
     fill: none;
     stroke-width: 1;
@@ -332,9 +367,11 @@ button.danger:hover {
     stroke: var(--good);
     fill: var(--good);
 }
+
 .map .trail {
     fill: none !important;
 }
+
 .map .vehicle text {
     fill: var(--text);
 }
