@@ -16,6 +16,14 @@
     </ItemGroup>
     <ItemGroup>
         <!-- Aspire's clients: they read the connection the AppHost gives a service, and add health checks and telemetry -->
+        <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.2" />
+        <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
+        <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.2" />
+        <PackageVersion Include="Aspire.Hosting.Valkey" Version="17.0.2" />
+        <PackageVersion Include="CommunityToolkit.Aspire.Hosting.Floci" Version="17.0.2" />
+        <PackageVersion Include="CommunityToolkit.Aspire.Hosting.Zitadel" Version="17.0.2" />
+        <!-- Aspire.Hosting 17.0.2 asks for a YamlDotNet with a known vulnerability (NU1903, GHSA-r5w3-c3gf-w53h): the AppHost lifts it. -->
+        <PackageVersion Include="YamlDotNet" Version="18.1.2" />
         <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="17.0.2" />
         <PackageVersion Include="Aspire.StackExchange.Redis.DistributedCaching" Version="17.0.2" />
         <PackageVersion Include="Azure.Messaging.ServiceBus" Version="7.21.0" />

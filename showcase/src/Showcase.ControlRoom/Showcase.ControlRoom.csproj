@@ -50,6 +50,7 @@
         <!-- The IDs are domain primitives: with this the application gets the joints that describe them to EF Core and GraphQL -->
         <PackageReference Include="Rocket.Surgery.LaunchPad.Primitives" />
         <ProjectReference Include="../Showcase.Events/Showcase.Events.csproj" />
+        <ProjectReference Include="../Showcase.ServiceDefaults/Showcase.ServiceDefaults.csproj" />
     </ItemGroup>
     <!--
         HotChocolate.AspNetCore adds a global using for HotChocolate in its targets, and its Path collides with the unqualified System.IO.Path in

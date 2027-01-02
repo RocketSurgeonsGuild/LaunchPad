@@ -21,9 +21,8 @@ builder.Services.AddScoped<PadCrew>();
 builder.AddShowcaseCache(LaunchSiteJsonContext.Default);
 // LaunchPad keeps the answers of idempotent requests in HybridCache, which uses the same Valkey: a second instance knows the key too.
 builder.Services.AddHybridCache();
-// The tokens are the identity provider's: the AppHost says where it is (Authentication:Schemes:Bearer).
-builder.Services.AddAuthentication().AddJwtBearer();
-builder.Services.AddAuthorization();
+// The tokens are Zitadel's, which the AppHost runs. A token has the roles of its user, and this says what each may do here.
+builder.AddShowcaseAuthentication(roles => roles.Add("launch-director", Scopes.Read, Scopes.Plan).Add("observer", Scopes.Read));
 
 var app = await builder.ConfigureDovetail();
 app.UseExceptionHandler();

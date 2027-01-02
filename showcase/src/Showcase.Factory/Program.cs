@@ -20,9 +20,8 @@ builder.Services.Configure<FactoryOptions>(builder.Configuration.GetSection("Fac
 // FusionCache for what is read often, in memory and in the AppHost's Valkey.
 builder.AddShowcaseCache(FactoryJsonContext.Default);
 builder.Services.AddCodeFirstGrpc();
-// The tokens are the identity provider's: the AppHost says where it is (Authentication:Schemes:Bearer).
-builder.Services.AddAuthentication().AddJwtBearer();
-builder.Services.AddAuthorization();
+// The tokens are Zitadel's, which the AppHost runs. A token has the roles of its user, and this says what each may do here.
+builder.AddShowcaseAuthentication(roles => roles.Add("factory-manager", Scopes.Read, Scopes.Order).Add("observer", Scopes.Read));
 builder.Services.AddHostedService<AssemblyLine>();
 
 var app = await builder.ConfigureDovetail();

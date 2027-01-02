@@ -10,6 +10,7 @@ using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 
 using Showcase.ControlRoom;
 using Showcase.ControlRoom.Domain;
+using Showcase.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,8 +19,8 @@ builder.AddNpgsqlDbContext<ControlRoomContext>("control-room");
 builder.Services.Configure<AzureServiceBusOptions>(builder.Configuration.GetSection("AzureServiceBus"));
 builder.Services.Configure<ControlRoomOptions>(builder.Configuration.GetSection("ControlRoom"));
 builder.Services.AddHostedService<FlightDirector>();
-// The tokens are the identity provider's: the AppHost says where it is (Authentication:Schemes:Bearer).
-builder.Services.AddAuthentication().AddJwtBearer();
+// The tokens are Zitadel's, which the AppHost runs. A token has the roles of its user, and this says what each may do here.
+builder.AddShowcaseAuthentication(roles => roles.Add("flight-controller", Scopes.Read, Scopes.Control).Add("observer", Scopes.Read));
 // The rule of the queries, which read the database without a request: the same a request that lists the flights would state.
 builder.Services.AddAuthorizationBuilder().AddPolicy(
     FlightQueries.ReadsFlights,

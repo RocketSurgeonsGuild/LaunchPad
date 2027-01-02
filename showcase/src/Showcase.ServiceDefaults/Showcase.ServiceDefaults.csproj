@@ -1,5 +1,5 @@
 <!--
-    What the services set up alike and LaunchPad has no opinion on: the cache. LaunchPad's own defaults (logging, OpenTelemetry, health checks,
+    What the services set up alike and LaunchPad has no opinion on: the cache, and whose tokens they accept. LaunchPad's own defaults (logging, OpenTelemetry, health checks,
     resilience, problem details) need no such project: the SDK adds them to each application.
 -->
 <Project Sdk="Rocket.Surgery.LaunchPad.Sdk/0.0.0-showcase">
@@ -15,5 +15,9 @@
         <PackageReference Include="ZiggyCreatures.FusionCache.Backplane.StackExchangeRedis" />
         <PackageReference Include="ZiggyCreatures.FusionCache.OpenTelemetry" />
         <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+        <!-- The tokens of the identity provider, and what LaunchPad's access rules make of their roles -->
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+        <PackageReference Include="Microsoft.Bcl.Cryptography" />
+        <PackageReference Include="Rocket.Surgery.LaunchPad.Authorization" />
     </ItemGroup>
 </Project>
