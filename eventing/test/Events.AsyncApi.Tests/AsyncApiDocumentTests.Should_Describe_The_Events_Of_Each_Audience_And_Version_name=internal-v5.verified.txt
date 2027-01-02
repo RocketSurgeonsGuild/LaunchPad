@@ -341,6 +341,10 @@
           }
         ]
       },
+      padCode: {
+        type: string,
+        maxLength: 4
+      },
       pilot: {
         type: object,
         required: [

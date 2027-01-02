@@ -28,6 +28,8 @@ internal static class TextValues
         { TypeKind: TypeKind.Enum } => ParseKind.Enum,
         _ when type.Is("System.Uri") => ParseKind.Uri,
         _ when type.AllInterfaces.FirstOrDefault(i => i.Is("System.IParsable`1")) is { } parsable => ImplementsExplicitly(type, parsable) ? ParseKind.ParsableExplicitly : ParseKind.Parsable,
+        // A domain primitive of this project, whose IParsable<T> the domain primitive generator writes
+        _ when DeclaredPrimitives.IsParsable(type) => ParseKind.Parsable,
         _ when TryParseMethods(type).Any(m => m.Parameters.Length == 3 && m.Parameters[1].Type.Is("System.IFormatProvider")) => ParseKind.TryParseWithProvider,
         _ when TryParseMethods(type).Any(m => m.Parameters.Length == 2 && m.Parameters[1].RefKind == RefKind.Out) => ParseKind.TryParse,
         _ => ParseKind.None,
@@ -58,6 +60,7 @@ internal static class TextValues
         { TypeKind: TypeKind.Enum } => true,
         _ => type.MetadataName() is "System.Guid" or "System.DateTimeOffset" or "System.DateOnly" or "System.TimeOnly" or "System.TimeSpan" or "System.Uri" or "System.Version"
          || type.AllInterfaces.Any(i => i.Is("System.IParsable`1"))
+         || DeclaredPrimitives.IsParsable(type)
          || TryParseMethods(type).Any(m => m.Parameters.Length is 2 or 3 && m.Parameters[^1].RefKind == RefKind.Out),
     };
 }

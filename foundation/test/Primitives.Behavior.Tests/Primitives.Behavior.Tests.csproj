@@ -13,13 +13,15 @@
         <!-- CTJ001: an analyzer of Corvus.Text.Json that advises on code that uses System.Text.Json. -->
         <NoWarn>$(NoWarn);CTJ001</NoWarn>
         <LaunchPadOpenApiXmlComments>false</LaunchPadOpenApiXmlComments>
-        <!-- The templates of Primitives are written into this project as into an ASP.NET Core application: the registry, the EF Core and OpenAPI joints and the route view. -->
+        <!-- The templates of Primitives are written into this project as into an ASP.NET Core application: the registry, the JSON, EF Core, OpenAPI and AsyncAPI joints and the route view. -->
         <LaunchPadDovetailHosts>WebApplication</LaunchPadDovetailHosts>
     </PropertyGroup>
     <ItemGroup>
         <!-- The OpenAPI document the schemas are read from, and the validator that reads them as any other does. -->
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+        <!-- The AsyncAPI document the same schemas are read from (LaunchPadPrimitivesAsyncApiJoint). -->
+        <PackageReference Include="Bielu.AspNetCore.AsyncApi" />
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <PackageReference Include="Corvus.Text.Json.Validator" />
         <PackageReference Include="Joinery.Dovetail.Hosting" />
@@ -29,6 +31,8 @@
             OutputItemType="Analyzer"
             ReferenceOutputAssembly="false"
         />
+        <!-- With Foundation an application gets LaunchPadPrimitivesJsonJoint, which JsonJointTests applies to the JSON options Foundation configures. -->
+        <ProjectReference Include="..\..\src\Foundation\Rocket.Surgery.LaunchPad.Foundation.csproj" />
         <!-- The JSON converters of NodaTime values, which a NodaTime domain primitive's converter reads and writes its value through. -->
         <ProjectReference Include="..\..\src\NodaTime\Rocket.Surgery.LaunchPad.NodaTime.csproj" />
         <PackageReference Include="NodaTime" />

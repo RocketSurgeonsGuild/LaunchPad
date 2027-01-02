@@ -395,6 +395,7 @@ internal static class ControllerActionTypes
         // A route or query value: MVC converts it from a string.
         private static bool IsParsed(INamedTypeSymbol type) =>
             type.AllInterfaces.Any(i => i.Is("System.IParsable`1"))
+         || DeclaredPrimitives.IsParsable(type)
          || Attributes(type).Any(a => a.AttributeClass.Is("System.ComponentModel.TypeConverterAttribute"))
          || type.GetMembers("TryParse").OfType<IMethodSymbol>().Any(m => m is { IsStatic: true, DeclaredAccessibility: Accessibility.Public, Parameters: [{ Type.SpecialType: SpecialType.System_String }, ..] });
 

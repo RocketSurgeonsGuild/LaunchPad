@@ -25,6 +25,7 @@
         <LaunchPadMeasuredTemplate Include="LaunchPadSerilogSystemTextJsonJoint" />
         <LaunchPadMeasuredTemplate Include="LaunchPadSerilogTraceJoint" />
         <LaunchPadMeasuredTemplate Include="LaunchPadPrimitives" />
+        <LaunchPadMeasuredTemplate Include="LaunchPadPrimitivesAsyncApiJoint" />
         <LaunchPadMeasuredTemplate Include="LaunchPadPrimitivesEntityFrameworkJoint" />
         <LaunchPadMeasuredTemplate Include="LaunchPadPrimitivesHotChocolateFilteringJoint" />
         <LaunchPadMeasuredTemplate Include="LaunchPadPrimitivesHotChocolateJoint" />

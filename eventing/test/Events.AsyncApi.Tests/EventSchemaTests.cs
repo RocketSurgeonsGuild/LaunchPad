@@ -79,6 +79,17 @@ public class EventSchemaTests
         await Reached(events, events["channels"]).Should().BeEquivalentTo(Reached(operations, operations["paths"]).Select(Key));
     }
 
+    // Its own JSON converter writes a domain primitive, so the serializer's metadata says nothing of it: Primitives' joint describes it as the
+    // value it is written as, with its rules, or whoever reads the document could make no type of it.
+    [Test]
+    public async Task Should_Describe_A_Domain_Primitive_As_Its_Value()
+    {
+        await using var app = await Application.Start();
+        var schemas = ( await app.Read("internal-v5") )["components"]!["schemas"]!;
+
+        await schemas["padCode"]!.ToJsonString().Should().BeEqualTo("""{"type":"string","maxLength":4}""");
+    }
+
     [Test]
     public async Task Should_Keep_What_A_Member_Says_Beside_The_Reference()
     {

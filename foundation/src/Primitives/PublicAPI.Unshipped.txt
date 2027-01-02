@@ -1,1 +1,5 @@
 #nullable enable
+Rocket.Surgery.LaunchPad.Primitives.Advanced.DomainPrimitiveJsonResolver
+Rocket.Surgery.LaunchPad.Primitives.Advanced.DomainPrimitiveJsonResolver.DomainPrimitiveJsonResolver() -> void
+Rocket.Surgery.LaunchPad.Primitives.Advanced.DomainPrimitiveJsonResolver.GetTypeInfo(System.Type! type, System.Text.Json.JsonSerializerOptions! options) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
+Rocket.Surgery.LaunchPad.Primitives.Advanced.DomainPrimitiveJsonResolver.Visit<T, TConverter>() -> void

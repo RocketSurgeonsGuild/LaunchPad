@@ -1,6 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+using Bielu.AspNetCore.AsyncApi.Extensions;
+
+using ByteBard.AsyncAPI.Models;
+
 using Corvus.Text.Json.Validator;
 
 using Microsoft.AspNetCore.Builder;
@@ -18,7 +22,8 @@ namespace Primitives.Behavior.Tests;
 
 /// <summary>
 ///     A domain primitive accepts what its schema in the OpenAPI document accepts: the same JSON is read by the domain primitive, as a request
-///     body is, and checked against the schema by a JSON Schema validator, which reads a pattern as ECMA-262.
+///     body is, and checked against the schema by a JSON Schema validator, which reads a pattern as ECMA-262. The AsyncAPI documents of events
+///     say the same of it, so each case runs against a document of either kind.
 /// </summary>
 public class PublishedSchemaTests
 {
@@ -135,9 +140,11 @@ public class PublishedSchemaTests
     }
 
     [Test]
-    public async Task Should_Accept_What_The_Schema_Of_A_Kind_Accepts()
+    [Arguments(Document.OpenApi)]
+    [Arguments(Document.AsyncApi)]
+    public async Task Should_Accept_What_The_Schema_Of_A_Kind_Accepts(Document document)
     {
-        var unexplained = ( await Disagreements(Kinds.Values) )
+        var unexplained = ( await Disagreements(Kinds.Values, document) )
            .Where(
                 static z =>
                 {
@@ -154,9 +161,11 @@ public class PublishedSchemaTests
 
     // The patterns an application writes: .NET and ECMA-262 read these differently, and the published meaning is the one that is checked.
     [Test]
-    public async Task Should_Accept_What_The_Schema_Of_A_Pattern_Accepts()
+    [Arguments(Document.OpenApi)]
+    [Arguments(Document.AsyncApi)]
+    public async Task Should_Accept_What_The_Schema_Of_A_Pattern_Accepts(Document document)
     {
-        var disagreements = await Disagreements([typeof(DigitsOnly), typeof(LettersOnly), typeof(OneCharacter), typeof(Identifier), typeof(GeneratedDigits), typeof(ProductCode), typeof(Word)]);
+        var disagreements = await Disagreements([typeof(DigitsOnly), typeof(LettersOnly), typeof(OneCharacter), typeof(Identifier), typeof(GeneratedDigits), typeof(ProductCode), typeof(Word)], document);
         await string.Join('\n', disagreements).Should().BeEmpty();
 
         await Accepts<DigitsOnly, string>("123");
@@ -169,15 +178,17 @@ public class PublishedSchemaTests
 
     // LaunchPad checks a pattern ECMA-262 can't express as .NET does, and the document leaves it out rather than state another.
     [Test]
-    public async Task Should_Leave_A_Pattern_ECMA_262_Cant_Express_Out_Of_The_Schema()
+    [Arguments(Document.OpenApi)]
+    [Arguments(Document.AsyncApi)]
+    public async Task Should_Leave_A_Pattern_ECMA_262_Cant_Express_Out_Of_The_Schema(Document document)
     {
         await Accepts<AbcInAnyCase, string>("ABC");
         await Rejects<AbcInAnyCase, string>("abd", "FORMAT");
         await Accepts<GreekLetters, string>("\u03B1\u03B2");
         await Rejects<GreekLetters, string>("ab", "FORMAT");
 
-        await using var app = await Start([typeof(AbcInAnyCase), typeof(GreekLetters)]);
-        var schemas = await Schemas(app);
+        await using var app = await Start([typeof(AbcInAnyCase), typeof(GreekLetters)], document);
+        var schemas = await Schemas(app, document);
         foreach (var name in (string[])[nameof(AbcInAnyCase), nameof(GreekLetters)])
         {
             await schemas[name]!["type"]!.GetValue<string>().Should().BeEqualTo("string");
@@ -186,15 +197,15 @@ public class PublishedSchemaTests
         }
 
         // It accepts every value LaunchPad does.
-        await ( await Disagreements([typeof(AbcInAnyCase), typeof(GreekLetters)]) ).Where(static z => z.IsAccepted).Should().BeEmpty();
+        await ( await Disagreements([typeof(AbcInAnyCase), typeof(GreekLetters)], document) ).Where(static z => z.IsAccepted).Should().BeEmpty();
     }
 
-    private static async Task<List<Disagreement>> Disagreements(IEnumerable<Type> primitives)
+    private static async Task<List<Disagreement>> Disagreements(IEnumerable<Type> primitives, Document document)
     {
         var types = primitives.ToArray();
-        await using var app = await Start(types);
+        await using var app = await Start(types, document);
         var options = app.Services.GetRequiredService<IOptions<JsonOptions>>().Value.SerializerOptions;
-        var published = await Schemas(app);
+        var published = await Schemas(app, document);
 
         // One schema that holds the components, with a property for each domain primitive, as each schema is compiled.
         var schema = JsonSchema.FromText(
@@ -224,10 +235,11 @@ public class PublishedSchemaTests
         return disagreements;
     }
 
-    private static async Task<JsonNode> Schemas(WebApplication app)
+    private static async Task<JsonNode> Schemas(WebApplication app, Document kind)
     {
         using var client = app.GetTestClient();
-        var document = JsonNode.Parse(await client.GetStringAsync(new Uri("/openapi/v1.json", UriKind.Relative), CancellationToken.None))!;
+        var path = kind == Document.OpenApi ? "/openapi/v1.json" : "/asyncapi/primitives.json";
+        var document = JsonNode.Parse(await client.GetStringAsync(new Uri(path, UriKind.Relative), CancellationToken.None))!;
         return document["components"]!["schemas"]!;
     }
 
@@ -244,9 +256,37 @@ public class PublishedSchemaTests
         }
     }
 
-    // An application with the joint of the OpenAPI template, and an endpoint that answers with each domain primitive.
-    private static async Task<WebApplication> Start(IEnumerable<Type> types)
+    // An application with the joint of the AsyncAPI template, and a document that has the schema of each domain primitive by its name, as an
+    // event with a member of it would.
+    private static async Task<WebApplication> StartEvents(Type[] types)
     {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddAsyncApi(
+            "primitives",
+            options => options.AddDocumentTransformer(
+                async (document, context, cancellationToken) =>
+                {
+                    document.Components ??= new();
+                    document.Components.Schemas ??= new Dictionary<string, AsyncApiMultiFormatSchema>(StringComparer.Ordinal);
+                    foreach (var type in types)
+                    {
+                        document.Components.Schemas[type.Name] = new() { Schema = await context.GetOrCreateSchemaAsync(type, cancellationToken) };
+                    }
+                }
+            )
+        );
+        new LaunchPadPrimitivesAsyncApiJoint().Register(await JointContext.Create(), builder.Services);
+        var app = builder.Build();
+        app.MapAsyncApi("/asyncapi/{documentName}.json");
+        await app.StartAsync();
+        return app;
+    }
+
+    // An application with the joint of the OpenAPI template, and an endpoint that answers with each domain primitive.
+    private static async Task<WebApplication> Start(Type[] types, Document document)
+    {
+        if (document == Document.AsyncApi) return await StartEvents(types);
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
         builder.Services.AddOpenApi();
@@ -264,6 +304,9 @@ public class PublishedSchemaTests
         await app.StartAsync();
         return app;
     }
+
+    /// <summary>The kind of document a schema is read from.</summary>
+    public enum Document { OpenApi, AsyncApi }
 
     // A value the domain primitive accepts and its schema rejects, or the other way around.
     private sealed record Disagreement(Type Type, string Json, bool IsAccepted)
