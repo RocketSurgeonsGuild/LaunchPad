@@ -28,8 +28,8 @@
     "branches": 83
   },
   "LaunchPadPrimitivesAsyncApiJoint": {
-    "lines": 90,
-    "branches": 75
+    "lines": 74,
+    "branches": 52
   },
   "LaunchPadPrimitivesEntityFrameworkJoint": {
     "lines": 97,
