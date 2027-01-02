@@ -9,6 +9,11 @@
         <!-- no controllers or Razor Pages here, so no Rocket.Surgery.LaunchPad.AspNetCore.Mvc, which the SDK adds to an ASP.NET Core application -->
         <LaunchPadEnableAspNetCoreMvc>false</LaunchPadEnableAspNetCoreMvc>
         <UserSecretsId>launchpad-showcase</UserSecretsId>
+        <!-- the summaries of the events are what the AsyncAPI document says of them -->
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <NoWarn>$(NoWarn);CS1591</NoWarn>
+        <!-- Its build keeps asyncapi/factory.json as the AsyncAPI document it writes: what the others generate the events they receive from. -->
+        <ShowcaseAsyncApiName>factory</ShowcaseAsyncApiName>
     </PropertyGroup>
     <ItemGroup>
         <!-- The mediator. The requests and their handlers are in this project, which is the host that gets it. -->
@@ -36,7 +41,6 @@
         <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
         <!-- The IDs in the events are domain primitives: with this the application gets the joints that describe them to EF Core and the documents -->
         <PackageReference Include="Rocket.Surgery.LaunchPad.Primitives" />
-        <ProjectReference Include="../Showcase.Events/Showcase.Events.csproj" />
         <!-- FusionCache on the AppHost's Valkey -->
         <ProjectReference Include="../Showcase.ServiceDefaults/Showcase.ServiceDefaults.csproj" />
     </ItemGroup>

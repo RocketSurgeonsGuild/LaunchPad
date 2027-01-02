@@ -2,7 +2,8 @@ using Microsoft.EntityFrameworkCore;
 
 using Rocket.Surgery.LaunchPad.Events;
 
-using Showcase.Events;
+using Showcase.LaunchSite.Events;
+using Showcase.LaunchSite.Received;
 
 using ZiggyCreatures.Caching.Fusion;
 

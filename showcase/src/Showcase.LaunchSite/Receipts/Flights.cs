@@ -1,6 +1,7 @@
 using Rocket.Surgery.LaunchPad.Events;
 
-using Showcase.Events;
+using Showcase.LaunchSite.Events;
+using Showcase.LaunchSite.Received;
 using Showcase.LaunchSite.Domain;
 
 namespace Showcase.LaunchSite.Receipts;
@@ -13,13 +14,13 @@ public static partial class OnRocketLaunched
     {
         var flight = message.Event;
         // No later delivery would find it, so the event goes to the dead-letter queue at once.
-        if (await context.Launches.FindAsync([flight.LaunchId], cancellationToken) is not { } launch) return new Reject("UnknownLaunch") { Description = $"The launch site has no launch {flight.LaunchId}." };
+        if (await context.Launches.FindAsync([LaunchId.Create(flight.LaunchId)], cancellationToken) is not { } launch) return new Reject("UnknownLaunch") { Description = $"The launch site has no launch {LaunchId.Create(flight.LaunchId)}." };
 
         launch.Status = LaunchStatus.Launched;
         launch.Revision++;
         // Both have left the launch site: the payload for good, the booster until it lands.
-        if (await context.Boosters.FindAsync([flight.BoosterId], cancellationToken) is { } booster) booster.Status = StockStatus.Flying;
-        if (await context.Payloads.FindAsync([flight.PayloadId], cancellationToken) is { } payload) payload.Status = StockStatus.Flying;
+        if (await context.Boosters.FindAsync([BoosterId.Create(flight.BoosterId)], cancellationToken) is { } booster) booster.Status = StockStatus.Flying;
+        if (await context.Payloads.FindAsync([PayloadId.Create(flight.PayloadId)], cancellationToken) is { } payload) payload.Status = StockStatus.Flying;
         await context.SaveChangesAsync(cancellationToken);
         return new Done();
     }
@@ -31,7 +32,7 @@ public static partial class OnBoosterReturned
 
     private static async ValueTask<Outcome> Handle(Message message, LaunchSiteContext context, PadCrew crew, CancellationToken cancellationToken)
     {
-        if (await context.Boosters.FindAsync([message.Event.BoosterId], cancellationToken) is not { } booster) return new Reject("UnknownBooster") { Description = $"The launch site has no booster {message.Event.BoosterId}." };
+        if (await context.Boosters.FindAsync([BoosterId.Create(message.Event.BoosterId)], cancellationToken) is not { } booster) return new Reject("UnknownBooster") { Description = $"The launch site has no booster {BoosterId.Create(message.Event.BoosterId)}." };
 
         // Back in the hangar, and in the inventory again. The next planned launch gets it.
         booster.Status = StockStatus.Available;
@@ -48,13 +49,13 @@ public static partial class OnPayloadDeployed
 
     private static async ValueTask<Outcome> Handle(Message message, LaunchSiteContext context, CancellationToken cancellationToken)
     {
-        if (await context.Launches.FindAsync([message.Event.LaunchId], cancellationToken) is { } launch)
+        if (await context.Launches.FindAsync([LaunchId.Create(message.Event.LaunchId)], cancellationToken) is { } launch)
         {
             launch.Status = LaunchStatus.Completed;
             launch.Revision++;
         }
 
-        if (await context.Payloads.FindAsync([message.Event.PayloadId], cancellationToken) is { } payload) payload.Status = StockStatus.Deployed;
+        if (await context.Payloads.FindAsync([PayloadId.Create(message.Event.PayloadId)], cancellationToken) is { } payload) payload.Status = StockStatus.Deployed;
         await context.SaveChangesAsync(cancellationToken);
         return new Done();
     }
@@ -66,7 +67,7 @@ public static partial class OnRocketLost
 
     private static async ValueTask<Outcome> Handle(Message message, LaunchSiteContext context, CancellationToken cancellationToken)
     {
-        if (await context.Launches.FindAsync([message.Event.LaunchId], cancellationToken) is not { } launch) return new Reject("UnknownLaunch") { Description = $"The launch site has no launch {message.Event.LaunchId}." };
+        if (await context.Launches.FindAsync([LaunchId.Create(message.Event.LaunchId)], cancellationToken) is not { } launch) return new Reject("UnknownLaunch") { Description = $"The launch site has no launch {LaunchId.Create(message.Event.LaunchId)}." };
 
         launch.Status = LaunchStatus.Lost;
         launch.Revision++;
@@ -84,7 +85,7 @@ public static partial class OnBoosterLost
 
     private static async ValueTask<Outcome> Handle(Message message, LaunchSiteContext context, CancellationToken cancellationToken)
     {
-        if (await context.Boosters.FindAsync([message.Event.BoosterId], cancellationToken) is not { } booster) return new Reject("UnknownBooster") { Description = $"The launch site has no booster {message.Event.BoosterId}." };
+        if (await context.Boosters.FindAsync([BoosterId.Create(message.Event.BoosterId)], cancellationToken) is not { } booster) return new Reject("UnknownBooster") { Description = $"The launch site has no booster {BoosterId.Create(message.Event.BoosterId)}." };
 
         // The payload made it, so the launch stays what it is. Only the booster is gone.
         booster.Status = StockStatus.Lost;

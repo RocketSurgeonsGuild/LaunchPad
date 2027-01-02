@@ -1,4 +1,5 @@
-using Showcase.Events;
+using Showcase.ControlRoom.Events;
+using Showcase.ControlRoom.Received;
 
 namespace Showcase.ControlRoom.Domain;
 

@@ -1,6 +1,6 @@
 using Rocket.Surgery.LaunchPad.Events;
 
-namespace Showcase.Events;
+namespace Showcase.LaunchSite.Events;
 
 /// <summary>The launch site has planned a launch, or changed the plan of one.</summary>
 /// <param name="LaunchId">The launch.</param>

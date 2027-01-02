@@ -11,6 +11,11 @@
         <!-- no controllers or Razor Pages here, so no Rocket.Surgery.LaunchPad.AspNetCore.Mvc, which the SDK adds to an ASP.NET Core application -->
         <LaunchPadEnableAspNetCoreMvc>false</LaunchPadEnableAspNetCoreMvc>
         <UserSecretsId>launchpad-showcase</UserSecretsId>
+        <!-- the summaries of the events are what the AsyncAPI document says of them -->
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+        <!-- Its build keeps asyncapi/control-room.json as the AsyncAPI document it writes: what the others generate the events they receive from. -->
+        <ShowcaseAsyncApiName>control-room</ShowcaseAsyncApiName>
     </PropertyGroup>
     <ItemGroup>
         <!--
@@ -49,8 +54,13 @@
         <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
         <!-- The IDs are domain primitives: with this the application gets the joints that describe them to EF Core and GraphQL -->
         <PackageReference Include="Rocket.Surgery.LaunchPad.Primitives" />
-        <ProjectReference Include="../Showcase.Events/Showcase.Events.csproj" />
         <ProjectReference Include="../Showcase.ServiceDefaults/Showcase.ServiceDefaults.csproj" />
+        <!--
+            The events it receives, as the documents of the factory and the launch site describe them: the build writes a record for each
+            (build/EventContracts.targets), so the control room references neither service.
+        -->
+        <EventContract Include="$(ShowcaseAsyncApi)factory.json" Events="factory.booster-completed;factory.payload-completed" />
+        <EventContract Include="$(ShowcaseAsyncApi)launch-site.json" Events="launch-site.launch-planned;launch-site.launch-cancelled;launch-site.booster-ready" />
     </ItemGroup>
     <!--
         HotChocolate.AspNetCore adds a global using for HotChocolate in its targets, and its Path collides with the unqualified System.IO.Path in

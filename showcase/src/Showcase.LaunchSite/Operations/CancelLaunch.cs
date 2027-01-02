@@ -7,7 +7,8 @@ using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Foundation;
 using Rocket.Surgery.LaunchPad.Validation.Rules;
 
-using Showcase.Events;
+using Showcase.LaunchSite.Events;
+using Showcase.LaunchSite.Received;
 using Showcase.LaunchSite.Domain;
 
 namespace Showcase.LaunchSite.Operations;

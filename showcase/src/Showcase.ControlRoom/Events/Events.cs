@@ -1,6 +1,6 @@
 using Rocket.Surgery.LaunchPad.Events;
 
-namespace Showcase.Events;
+namespace Showcase.ControlRoom.Events;
 
 /// <summary>A rocket has left its pad.</summary>
 /// <param name="LaunchId">The launch.</param>

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Rocket.Surgery.LaunchPad.Authorization;
 using Rocket.Surgery.LaunchPad.Events;
 
+using Showcase.ControlRoom.Events;
 using Showcase.ControlRoom.Operations;
 
 namespace Showcase.ControlRoom;
@@ -59,7 +60,7 @@ internal sealed partial class FlightDirector(
     }
 
     [LoggerMessage(LogLevel.Information, "Flight {Mission} is {Status}")]
-    private static partial void LogChanged(ILogger logger, string mission, Showcase.Events.FlightStatus status);
+    private static partial void LogChanged(ILogger logger, string mission, FlightStatus status);
 
     [LoggerMessage(LogLevel.Warning, "The flight director could not move the flights on")]
     private static partial void LogFailed(ILogger logger, Exception exception);

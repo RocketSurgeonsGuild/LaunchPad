@@ -20,6 +20,8 @@ builder.Services.Configure<AzureServiceBusOptions>(builder.Configuration.GetSect
 builder.Services.Configure<ControlRoomOptions>(builder.Configuration.GetSection("ControlRoom"));
 builder.Services.AddHostedService<FlightDirector>();
 // The tokens are Zitadel's, which the AppHost runs. A token has the roles of its user, and this says what each may do here.
+builder.Services.AddJsonTypeInfoResolver(ControlRoomJsonContext.Default);
+builder.AddShowcaseEventDocuments();
 builder.AddShowcaseAuthentication(roles => roles.Add("flight-controller", Scopes.Read, Scopes.Control).Add("observer", Scopes.Read));
 // The rule of the queries, which read the database without a request: the same a request that lists the flights would state.
 builder.Services.AddAuthorizationBuilder().AddPolicy(

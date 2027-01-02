@@ -1,0 +1,1600 @@
+{
+  "asyncapi": "3.1.0",
+  "info": {
+    "title": "Showcase.ControlRoom | internal",
+    "version": "1.0.0"
+  },
+  "id": "urn:internal",
+  "defaultContentType": "application/json",
+  "servers": {
+    "amqp": {
+      "host": "{namespace}.servicebus.windows.net",
+      "protocol": "amqp",
+      "variables": {
+        "namespace": { }
+      }
+    },
+    "wss": {
+      "host": "{host}",
+      "protocol": "wss",
+      "description": "Where the application runs.",
+      "variables": {
+        "host": { }
+      }
+    },
+    "sse": {
+      "host": "{host}",
+      "protocol": "sse",
+      "description": "Where the application runs.",
+      "variables": {
+        "host": { }
+      }
+    }
+  },
+  "channels": {
+    "control-room.rocket-launched": {
+      "address": "control-room.rocket-launched",
+      "messages": {
+        "control-room.rocket-launched": {
+          "headers": {
+            "type": "object",
+            "properties": {
+              "cloudEvents_specversion": {
+                "type": "string",
+                "const": "1.0"
+              },
+              "cloudEvents_id": {
+                "type": "string",
+                "description": "The ID of the publish, the same however often the event is sent. It is the MessageId too."
+              },
+              "cloudEvents_type": {
+                "type": "string",
+                "const": "control-room.rocket-launched"
+              },
+              "cloudEvents_source": {
+                "type": "string",
+                "format": "uri-reference",
+                "description": "The application that published the event."
+              },
+              "cloudEvents_time": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the event was published, as an AMQP timestamp."
+              },
+              "cloudEvents_traceparent": {
+                "type": "string",
+                "description": "The trace the event was published in, as W3C trace context."
+              },
+              "cloudEvents_tracestate": {
+                "type": "string",
+                "description": "The vendors' part of the trace, where there is one."
+              },
+              "traceparent": {
+                "type": "string",
+                "description": "The same as cloudEvents_traceparent."
+              },
+              "tracestate": {
+                "type": "string",
+                "description": "The same as cloudEvents_tracestate."
+              },
+              "Diagnostic-Id": {
+                "type": "string",
+                "description": "The same as cloudEvents_traceparent, under the name the Azure SDKs read."
+              }
+            },
+            "required": [
+              "cloudEvents_specversion",
+              "cloudEvents_id",
+              "cloudEvents_type",
+              "cloudEvents_source",
+              "cloudEvents_time"
+            ]
+          },
+          "payload": {
+            "$ref": "#/components/schemas/rocketLaunched"
+          },
+          "contentType": "application/json",
+          "name": "control-room.rocket-launched",
+          "description": "A rocket has left its pad.",
+          "bindings": {
+            "x-servicebus": {
+              "subject": "control-room.rocket-launched"
+            }
+          }
+        }
+      },
+      "servers": [
+        {
+          "$ref": "#/servers/amqp"
+        }
+      ],
+      "bindings": {
+        "x-servicebus": {
+          "type": "topic"
+        }
+      }
+    },
+    "control-room.rocket-lost": {
+      "address": "control-room.rocket-lost",
+      "messages": {
+        "control-room.rocket-lost": {
+          "headers": {
+            "type": "object",
+            "properties": {
+              "cloudEvents_specversion": {
+                "type": "string",
+                "const": "1.0"
+              },
+              "cloudEvents_id": {
+                "type": "string",
+                "description": "The ID of the publish, the same however often the event is sent. It is the MessageId too."
+              },
+              "cloudEvents_type": {
+                "type": "string",
+                "const": "control-room.rocket-lost"
+              },
+              "cloudEvents_source": {
+                "type": "string",
+                "format": "uri-reference",
+                "description": "The application that published the event."
+              },
+              "cloudEvents_time": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the event was published, as an AMQP timestamp."
+              },
+              "cloudEvents_traceparent": {
+                "type": "string",
+                "description": "The trace the event was published in, as W3C trace context."
+              },
+              "cloudEvents_tracestate": {
+                "type": "string",
+                "description": "The vendors' part of the trace, where there is one."
+              },
+              "traceparent": {
+                "type": "string",
+                "description": "The same as cloudEvents_traceparent."
+              },
+              "tracestate": {
+                "type": "string",
+                "description": "The same as cloudEvents_tracestate."
+              },
+              "Diagnostic-Id": {
+                "type": "string",
+                "description": "The same as cloudEvents_traceparent, under the name the Azure SDKs read."
+              }
+            },
+            "required": [
+              "cloudEvents_specversion",
+              "cloudEvents_id",
+              "cloudEvents_type",
+              "cloudEvents_source",
+              "cloudEvents_time"
+            ]
+          },
+          "payload": {
+            "$ref": "#/components/schemas/rocketLost"
+          },
+          "contentType": "application/json",
+          "name": "control-room.rocket-lost",
+          "description": "A rocket was lost before its payload was deployed. Neither the booster nor the payload comes back.",
+          "bindings": {
+            "x-servicebus": {
+              "subject": "control-room.rocket-lost"
+            }
+          }
+        }
+      },
+      "servers": [
+        {
+          "$ref": "#/servers/amqp"
+        }
+      ],
+      "bindings": {
+        "x-servicebus": {
+          "type": "topic"
+        }
+      }
+    },
+    "control-room.booster-returned": {
+      "address": "control-room.booster-returned",
+      "messages": {
+        "control-room.booster-returned": {
+          "headers": {
+            "type": "object",
+            "properties": {
+              "cloudEvents_specversion": {
+                "type": "string",
+                "const": "1.0"
+              },
+              "cloudEvents_id": {
+                "type": "string",
+                "description": "The ID of the publish, the same however often the event is sent. It is the MessageId too."
+              },
+              "cloudEvents_type": {
+                "type": "string",
+                "const": "control-room.booster-returned"
+              },
+              "cloudEvents_source": {
+                "type": "string",
+                "format": "uri-reference",
+                "description": "The application that published the event."
+              },
+              "cloudEvents_time": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the event was published, as an AMQP timestamp."
+              },
+              "cloudEvents_traceparent": {
+                "type": "string",
+                "description": "The trace the event was published in, as W3C trace context."
+              },
+              "cloudEvents_tracestate": {
+                "type": "string",
+                "description": "The vendors' part of the trace, where there is one."
+              },
+              "traceparent": {
+                "type": "string",
+                "description": "The same as cloudEvents_traceparent."
+              },
+              "tracestate": {
+                "type": "string",
+                "description": "The same as cloudEvents_tracestate."
+              },
+              "Diagnostic-Id": {
+                "type": "string",
+                "description": "The same as cloudEvents_traceparent, under the name the Azure SDKs read."
+              }
+            },
+            "required": [
+              "cloudEvents_specversion",
+              "cloudEvents_id",
+              "cloudEvents_type",
+              "cloudEvents_source",
+              "cloudEvents_time"
+            ]
+          },
+          "payload": {
+            "$ref": "#/components/schemas/boosterReturned"
+          },
+          "contentType": "application/json",
+          "name": "control-room.booster-returned",
+          "description": "A booster has landed and is back at the launch site.",
+          "bindings": {
+            "x-servicebus": {
+              "subject": "control-room.booster-returned"
+            }
+          }
+        }
+      },
+      "servers": [
+        {
+          "$ref": "#/servers/amqp"
+        }
+      ],
+      "bindings": {
+        "x-servicebus": {
+          "type": "topic"
+        }
+      }
+    },
+    "control-room.booster-lost": {
+      "address": "control-room.booster-lost",
+      "messages": {
+        "control-room.booster-lost": {
+          "headers": {
+            "type": "object",
+            "properties": {
+              "cloudEvents_specversion": {
+                "type": "string",
+                "const": "1.0"
+              },
+              "cloudEvents_id": {
+                "type": "string",
+                "description": "The ID of the publish, the same however often the event is sent. It is the MessageId too."
+              },
+              "cloudEvents_type": {
+                "type": "string",
+                "const": "control-room.booster-lost"
+              },
+              "cloudEvents_source": {
+                "type": "string",
+                "format": "uri-reference",
+                "description": "The application that published the event."
+              },
+              "cloudEvents_time": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the event was published, as an AMQP timestamp."
+              },
+              "cloudEvents_traceparent": {
+                "type": "string",
+                "description": "The trace the event was published in, as W3C trace context."
+              },
+              "cloudEvents_tracestate": {
+                "type": "string",
+                "description": "The vendors' part of the trace, where there is one."
+              },
+              "traceparent": {
+                "type": "string",
+                "description": "The same as cloudEvents_traceparent."
+              },
+              "tracestate": {
+                "type": "string",
+                "description": "The same as cloudEvents_tracestate."
+              },
+              "Diagnostic-Id": {
+                "type": "string",
+                "description": "The same as cloudEvents_traceparent, under the name the Azure SDKs read."
+              }
+            },
+            "required": [
+              "cloudEvents_specversion",
+              "cloudEvents_id",
+              "cloudEvents_type",
+              "cloudEvents_source",
+              "cloudEvents_time"
+            ]
+          },
+          "payload": {
+            "$ref": "#/components/schemas/boosterLost"
+          },
+          "contentType": "application/json",
+          "name": "control-room.booster-lost",
+          "description": "A booster didn't make its landing. The launch site takes it out of its books.",
+          "bindings": {
+            "x-servicebus": {
+              "subject": "control-room.booster-lost"
+            }
+          }
+        }
+      },
+      "servers": [
+        {
+          "$ref": "#/servers/amqp"
+        }
+      ],
+      "bindings": {
+        "x-servicebus": {
+          "type": "topic"
+        }
+      }
+    },
+    "control-room.payload-deployed": {
+      "address": "control-room.payload-deployed",
+      "messages": {
+        "control-room.payload-deployed": {
+          "headers": {
+            "type": "object",
+            "properties": {
+              "cloudEvents_specversion": {
+                "type": "string",
+                "const": "1.0"
+              },
+              "cloudEvents_id": {
+                "type": "string",
+                "description": "The ID of the publish, the same however often the event is sent. It is the MessageId too."
+              },
+              "cloudEvents_type": {
+                "type": "string",
+                "const": "control-room.payload-deployed"
+              },
+              "cloudEvents_source": {
+                "type": "string",
+                "format": "uri-reference",
+                "description": "The application that published the event."
+              },
+              "cloudEvents_time": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the event was published, as an AMQP timestamp."
+              },
+              "cloudEvents_traceparent": {
+                "type": "string",
+                "description": "The trace the event was published in, as W3C trace context."
+              },
+              "cloudEvents_tracestate": {
+                "type": "string",
+                "description": "The vendors' part of the trace, where there is one."
+              },
+              "traceparent": {
+                "type": "string",
+                "description": "The same as cloudEvents_traceparent."
+              },
+              "tracestate": {
+                "type": "string",
+                "description": "The same as cloudEvents_tracestate."
+              },
+              "Diagnostic-Id": {
+                "type": "string",
+                "description": "The same as cloudEvents_traceparent, under the name the Azure SDKs read."
+              }
+            },
+            "required": [
+              "cloudEvents_specversion",
+              "cloudEvents_id",
+              "cloudEvents_type",
+              "cloudEvents_source",
+              "cloudEvents_time"
+            ]
+          },
+          "payload": {
+            "$ref": "#/components/schemas/payloadDeployed"
+          },
+          "contentType": "application/json",
+          "name": "control-room.payload-deployed",
+          "description": "A payload is in its orbit.",
+          "bindings": {
+            "x-servicebus": {
+              "subject": "control-room.payload-deployed"
+            }
+          }
+        }
+      },
+      "servers": [
+        {
+          "$ref": "#/servers/amqp"
+        }
+      ],
+      "bindings": {
+        "x-servicebus": {
+          "type": "topic"
+        }
+      }
+    },
+    "factory.booster-completed": {
+      "address": "factory.booster-completed",
+      "messages": {
+        "factory.booster-completed": {
+          "headers": {
+            "type": "object",
+            "properties": {
+              "cloudEvents_specversion": {
+                "type": "string",
+                "const": "1.0"
+              },
+              "cloudEvents_id": {
+                "type": "string",
+                "description": "The ID of the publish, the same however often the event is sent. It is the MessageId too."
+              },
+              "cloudEvents_type": {
+                "type": "string",
+                "const": "factory.booster-completed"
+              },
+              "cloudEvents_source": {
+                "type": "string",
+                "format": "uri-reference",
+                "description": "The application that published the event."
+              },
+              "cloudEvents_time": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the event was published, as an AMQP timestamp."
+              },
+              "cloudEvents_traceparent": {
+                "type": "string",
+                "description": "The trace the event was published in, as W3C trace context."
+              },
+              "cloudEvents_tracestate": {
+                "type": "string",
+                "description": "The vendors' part of the trace, where there is one."
+              },
+              "traceparent": {
+                "type": "string",
+                "description": "The same as cloudEvents_traceparent."
+              },
+              "tracestate": {
+                "type": "string",
+                "description": "The same as cloudEvents_tracestate."
+              },
+              "Diagnostic-Id": {
+                "type": "string",
+                "description": "The same as cloudEvents_traceparent, under the name the Azure SDKs read."
+              }
+            },
+            "required": [
+              "cloudEvents_specversion",
+              "cloudEvents_id",
+              "cloudEvents_type",
+              "cloudEvents_source",
+              "cloudEvents_time"
+            ]
+          },
+          "payload": {
+            "$ref": "#/components/schemas/boosterCompleted"
+          },
+          "contentType": "application/json",
+          "name": "factory.booster-completed",
+          "description": "The factory has finished a booster and sent it on its way to the launch site.",
+          "bindings": {
+            "x-servicebus": {
+              "subject": "factory.booster-completed"
+            }
+          }
+        }
+      },
+      "servers": [
+        {
+          "$ref": "#/servers/amqp"
+        }
+      ],
+      "bindings": {
+        "x-servicebus": {
+          "type": "topic"
+        }
+      }
+    },
+    "factory.payload-completed": {
+      "address": "factory.payload-completed",
+      "messages": {
+        "factory.payload-completed": {
+          "headers": {
+            "type": "object",
+            "properties": {
+              "cloudEvents_specversion": {
+                "type": "string",
+                "const": "1.0"
+              },
+              "cloudEvents_id": {
+                "type": "string",
+                "description": "The ID of the publish, the same however often the event is sent. It is the MessageId too."
+              },
+              "cloudEvents_type": {
+                "type": "string",
+                "const": "factory.payload-completed"
+              },
+              "cloudEvents_source": {
+                "type": "string",
+                "format": "uri-reference",
+                "description": "The application that published the event."
+              },
+              "cloudEvents_time": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the event was published, as an AMQP timestamp."
+              },
+              "cloudEvents_traceparent": {
+                "type": "string",
+                "description": "The trace the event was published in, as W3C trace context."
+              },
+              "cloudEvents_tracestate": {
+                "type": "string",
+                "description": "The vendors' part of the trace, where there is one."
+              },
+              "traceparent": {
+                "type": "string",
+                "description": "The same as cloudEvents_traceparent."
+              },
+              "tracestate": {
+                "type": "string",
+                "description": "The same as cloudEvents_tracestate."
+              },
+              "Diagnostic-Id": {
+                "type": "string",
+                "description": "The same as cloudEvents_traceparent, under the name the Azure SDKs read."
+              }
+            },
+            "required": [
+              "cloudEvents_specversion",
+              "cloudEvents_id",
+              "cloudEvents_type",
+              "cloudEvents_source",
+              "cloudEvents_time"
+            ]
+          },
+          "payload": {
+            "$ref": "#/components/schemas/payloadCompleted"
+          },
+          "contentType": "application/json",
+          "name": "factory.payload-completed",
+          "description": "The factory has finished a payload and sent it on its way to the launch site.",
+          "bindings": {
+            "x-servicebus": {
+              "subject": "factory.payload-completed"
+            }
+          }
+        }
+      },
+      "servers": [
+        {
+          "$ref": "#/servers/amqp"
+        }
+      ],
+      "bindings": {
+        "x-servicebus": {
+          "type": "topic"
+        }
+      }
+    },
+    "launch-site.launch-planned": {
+      "address": "launch-site.launch-planned",
+      "messages": {
+        "launch-site.launch-planned": {
+          "headers": {
+            "type": "object",
+            "properties": {
+              "cloudEvents_specversion": {
+                "type": "string",
+                "const": "1.0"
+              },
+              "cloudEvents_id": {
+                "type": "string",
+                "description": "The ID of the publish, the same however often the event is sent. It is the MessageId too."
+              },
+              "cloudEvents_type": {
+                "type": "string",
+                "const": "launch-site.launch-planned"
+              },
+              "cloudEvents_source": {
+                "type": "string",
+                "format": "uri-reference",
+                "description": "The application that published the event."
+              },
+              "cloudEvents_time": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the event was published, as an AMQP timestamp."
+              },
+              "cloudEvents_traceparent": {
+                "type": "string",
+                "description": "The trace the event was published in, as W3C trace context."
+              },
+              "cloudEvents_tracestate": {
+                "type": "string",
+                "description": "The vendors' part of the trace, where there is one."
+              },
+              "traceparent": {
+                "type": "string",
+                "description": "The same as cloudEvents_traceparent."
+              },
+              "tracestate": {
+                "type": "string",
+                "description": "The same as cloudEvents_tracestate."
+              },
+              "Diagnostic-Id": {
+                "type": "string",
+                "description": "The same as cloudEvents_traceparent, under the name the Azure SDKs read."
+              }
+            },
+            "required": [
+              "cloudEvents_specversion",
+              "cloudEvents_id",
+              "cloudEvents_type",
+              "cloudEvents_source",
+              "cloudEvents_time"
+            ]
+          },
+          "payload": {
+            "$ref": "#/components/schemas/launchPlanned"
+          },
+          "contentType": "application/json",
+          "name": "launch-site.launch-planned",
+          "description": "The launch site has planned a launch, or changed the plan of one.",
+          "bindings": {
+            "x-servicebus": {
+              "subject": "launch-site.launch-planned"
+            }
+          }
+        }
+      },
+      "servers": [
+        {
+          "$ref": "#/servers/amqp"
+        }
+      ],
+      "bindings": {
+        "x-servicebus": {
+          "type": "topic"
+        }
+      }
+    },
+    "launch-site.launch-cancelled": {
+      "address": "launch-site.launch-cancelled",
+      "messages": {
+        "launch-site.launch-cancelled": {
+          "headers": {
+            "type": "object",
+            "properties": {
+              "cloudEvents_specversion": {
+                "type": "string",
+                "const": "1.0"
+              },
+              "cloudEvents_id": {
+                "type": "string",
+                "description": "The ID of the publish, the same however often the event is sent. It is the MessageId too."
+              },
+              "cloudEvents_type": {
+                "type": "string",
+                "const": "launch-site.launch-cancelled"
+              },
+              "cloudEvents_source": {
+                "type": "string",
+                "format": "uri-reference",
+                "description": "The application that published the event."
+              },
+              "cloudEvents_time": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the event was published, as an AMQP timestamp."
+              },
+              "cloudEvents_traceparent": {
+                "type": "string",
+                "description": "The trace the event was published in, as W3C trace context."
+              },
+              "cloudEvents_tracestate": {
+                "type": "string",
+                "description": "The vendors' part of the trace, where there is one."
+              },
+              "traceparent": {
+                "type": "string",
+                "description": "The same as cloudEvents_traceparent."
+              },
+              "tracestate": {
+                "type": "string",
+                "description": "The same as cloudEvents_tracestate."
+              },
+              "Diagnostic-Id": {
+                "type": "string",
+                "description": "The same as cloudEvents_traceparent, under the name the Azure SDKs read."
+              }
+            },
+            "required": [
+              "cloudEvents_specversion",
+              "cloudEvents_id",
+              "cloudEvents_type",
+              "cloudEvents_source",
+              "cloudEvents_time"
+            ]
+          },
+          "payload": {
+            "$ref": "#/components/schemas/launchCancelled"
+          },
+          "contentType": "application/json",
+          "name": "launch-site.launch-cancelled",
+          "description": "The launch site has cancelled a launch.",
+          "bindings": {
+            "x-servicebus": {
+              "subject": "launch-site.launch-cancelled"
+            }
+          }
+        }
+      },
+      "servers": [
+        {
+          "$ref": "#/servers/amqp"
+        }
+      ],
+      "bindings": {
+        "x-servicebus": {
+          "type": "topic"
+        }
+      }
+    },
+    "launch-site.booster-ready": {
+      "address": "launch-site.booster-ready",
+      "messages": {
+        "launch-site.booster-ready": {
+          "headers": {
+            "type": "object",
+            "properties": {
+              "cloudEvents_specversion": {
+                "type": "string",
+                "const": "1.0"
+              },
+              "cloudEvents_id": {
+                "type": "string",
+                "description": "The ID of the publish, the same however often the event is sent. It is the MessageId too."
+              },
+              "cloudEvents_type": {
+                "type": "string",
+                "const": "launch-site.booster-ready"
+              },
+              "cloudEvents_source": {
+                "type": "string",
+                "format": "uri-reference",
+                "description": "The application that published the event."
+              },
+              "cloudEvents_time": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the event was published, as an AMQP timestamp."
+              },
+              "cloudEvents_traceparent": {
+                "type": "string",
+                "description": "The trace the event was published in, as W3C trace context."
+              },
+              "cloudEvents_tracestate": {
+                "type": "string",
+                "description": "The vendors' part of the trace, where there is one."
+              },
+              "traceparent": {
+                "type": "string",
+                "description": "The same as cloudEvents_traceparent."
+              },
+              "tracestate": {
+                "type": "string",
+                "description": "The same as cloudEvents_tracestate."
+              },
+              "Diagnostic-Id": {
+                "type": "string",
+                "description": "The same as cloudEvents_traceparent, under the name the Azure SDKs read."
+              }
+            },
+            "required": [
+              "cloudEvents_specversion",
+              "cloudEvents_id",
+              "cloudEvents_type",
+              "cloudEvents_source",
+              "cloudEvents_time"
+            ]
+          },
+          "payload": {
+            "$ref": "#/components/schemas/boosterReady"
+          },
+          "contentType": "application/json",
+          "name": "launch-site.booster-ready",
+          "description": "A booster stands on the pad with its payload mounted: the launch can go.",
+          "bindings": {
+            "x-servicebus": {
+              "subject": "launch-site.booster-ready"
+            }
+          }
+        }
+      },
+      "servers": [
+        {
+          "$ref": "#/servers/amqp"
+        }
+      ],
+      "bindings": {
+        "x-servicebus": {
+          "type": "topic"
+        }
+      }
+    },
+    "TelemetryHub": {
+      "address": "/events/telemetry-hub",
+      "messages": {
+        "control-room.rocket-position": {
+          "headers": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the push, the same on every event host."
+              },
+              "type": {
+                "type": "string",
+                "const": "control-room.rocket-position"
+              },
+              "time": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the event was published."
+              },
+              "traceparent": {
+                "type": "string",
+                "description": "The trace the event was published in, if there was one."
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "time"
+            ]
+          },
+          "payload": {
+            "$ref": "#/components/schemas/rocketPosition"
+          },
+          "contentType": "application/json",
+          "name": "control-room.rocket-position",
+          "description": "Where a rocket is. The control room pushes it to whoever watches, and keeps none of it.",
+          "bindings": {
+            "x-signalr": {
+              "method": "control-room.rocket-position",
+              "arguments": [
+                "payload",
+                "headers"
+              ]
+            }
+          }
+        },
+        "control-room.flight-changed": {
+          "headers": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the push, the same on every event host."
+              },
+              "type": {
+                "type": "string",
+                "const": "control-room.flight-changed"
+              },
+              "time": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the event was published."
+              },
+              "traceparent": {
+                "type": "string",
+                "description": "The trace the event was published in, if there was one."
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "time"
+            ]
+          },
+          "payload": {
+            "$ref": "#/components/schemas/flightChanged"
+          },
+          "contentType": "application/json",
+          "name": "control-room.flight-changed",
+          "description": "A flight has changed: it is ready, has left, is over. The control room pushes it to whoever watches.",
+          "bindings": {
+            "x-signalr": {
+              "method": "control-room.flight-changed",
+              "arguments": [
+                "payload",
+                "headers"
+              ]
+            }
+          }
+        }
+      },
+      "description": "The same positions over SignalR, and each change of a flight: the hub at /events/telemetry-hub. A client can't call it: it only listens.",
+      "servers": [
+        {
+          "$ref": "#/servers/wss"
+        }
+      ],
+      "bindings": {
+        "x-signalr": {
+          "protocols": [
+            "json"
+          ]
+        }
+      }
+    },
+    "TelemetryStream": {
+      "address": "/events/telemetry-stream",
+      "messages": {
+        "control-room.rocket-position": {
+          "payload": {
+            "$ref": "#/components/schemas/rocketPosition"
+          },
+          "contentType": "application/json",
+          "name": "control-room.rocket-position",
+          "description": "Where a rocket is. The control room pushes it to whoever watches, and keeps none of it.",
+          "bindings": {
+            "x-sse": {
+              "event": "control-room.rocket-position"
+            }
+          }
+        }
+      },
+      "description": "Where the rockets are, over server-sent events: GET /events/telemetry-stream. Who may connect is an access rule, as on a request.",
+      "servers": [
+        {
+          "$ref": "#/servers/sse"
+        }
+      ],
+      "bindings": {
+        "x-sse": {
+          "method": "GET",
+          "contentType": "text/event-stream"
+        }
+      }
+    }
+  },
+  "operations": {
+    "ControlRoomEvents.send.control-room.rocket-launched": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/control-room.rocket-launched"
+      },
+      "description": "A rocket has left its pad.",
+      "messages": [
+        {
+          "$ref": "#/channels/control-room.rocket-launched/messages/control-room.rocket-launched"
+        }
+      ]
+    },
+    "ControlRoomEvents.send.control-room.rocket-lost": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/control-room.rocket-lost"
+      },
+      "description": "A rocket was lost before its payload was deployed. Neither the booster nor the payload comes back.",
+      "messages": [
+        {
+          "$ref": "#/channels/control-room.rocket-lost/messages/control-room.rocket-lost"
+        }
+      ]
+    },
+    "ControlRoomEvents.send.control-room.booster-returned": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/control-room.booster-returned"
+      },
+      "description": "A booster has landed and is back at the launch site.",
+      "messages": [
+        {
+          "$ref": "#/channels/control-room.booster-returned/messages/control-room.booster-returned"
+        }
+      ]
+    },
+    "ControlRoomEvents.send.control-room.booster-lost": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/control-room.booster-lost"
+      },
+      "description": "A booster didn't make its landing. The launch site takes it out of its books.",
+      "messages": [
+        {
+          "$ref": "#/channels/control-room.booster-lost/messages/control-room.booster-lost"
+        }
+      ]
+    },
+    "ControlRoomEvents.send.control-room.payload-deployed": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/control-room.payload-deployed"
+      },
+      "description": "A payload is in its orbit.",
+      "messages": [
+        {
+          "$ref": "#/channels/control-room.payload-deployed/messages/control-room.payload-deployed"
+        }
+      ]
+    },
+    "ControlRoomReceipts.receive.factory.booster-completed": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/factory.booster-completed"
+      },
+      "description": "The factory has finished a booster and sent it on its way to the launch site.",
+      "bindings": {
+        "x-servicebus": {
+          "subscription": "control-room"
+        }
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/factory.booster-completed/messages/factory.booster-completed"
+        }
+      ]
+    },
+    "ControlRoomReceipts.receive.factory.payload-completed": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/factory.payload-completed"
+      },
+      "description": "The factory has finished a payload and sent it on its way to the launch site.",
+      "bindings": {
+        "x-servicebus": {
+          "subscription": "control-room"
+        }
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/factory.payload-completed/messages/factory.payload-completed"
+        }
+      ]
+    },
+    "ControlRoomReceipts.receive.launch-site.launch-planned": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/launch-site.launch-planned"
+      },
+      "description": "The launch site has planned a launch, or changed the plan of one.",
+      "bindings": {
+        "x-servicebus": {
+          "subscription": "control-room"
+        }
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/launch-site.launch-planned/messages/launch-site.launch-planned"
+        }
+      ]
+    },
+    "ControlRoomReceipts.receive.launch-site.launch-cancelled": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/launch-site.launch-cancelled"
+      },
+      "description": "The launch site has cancelled a launch.",
+      "bindings": {
+        "x-servicebus": {
+          "subscription": "control-room"
+        }
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/launch-site.launch-cancelled/messages/launch-site.launch-cancelled"
+        }
+      ]
+    },
+    "ControlRoomReceipts.receive.launch-site.booster-ready": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/launch-site.booster-ready"
+      },
+      "description": "A booster stands on the pad with its payload mounted: the launch can go.",
+      "bindings": {
+        "x-servicebus": {
+          "subscription": "control-room"
+        }
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/launch-site.booster-ready/messages/launch-site.booster-ready"
+        }
+      ]
+    },
+    "TelemetryHub.send.control-room.rocket-position": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/TelemetryHub"
+      },
+      "description": "Where a rocket is. The control room pushes it to whoever watches, and keeps none of it.",
+      "security": [
+        {
+          "type": "http",
+          "description": "A bearer token.",
+          "scheme": "bearer",
+          "x-scopes": [
+            "control-room:read"
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "$ref": "#/channels/TelemetryHub/messages/control-room.rocket-position"
+        }
+      ]
+    },
+    "TelemetryHub.send.control-room.flight-changed": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/TelemetryHub"
+      },
+      "description": "A flight has changed: it is ready, has left, is over. The control room pushes it to whoever watches.",
+      "security": [
+        {
+          "type": "http",
+          "description": "A bearer token.",
+          "scheme": "bearer",
+          "x-scopes": [
+            "control-room:read"
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "$ref": "#/channels/TelemetryHub/messages/control-room.flight-changed"
+        }
+      ]
+    },
+    "TelemetryStream.send.control-room.rocket-position": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/TelemetryStream"
+      },
+      "description": "Where a rocket is. The control room pushes it to whoever watches, and keeps none of it.",
+      "security": [
+        {
+          "type": "http",
+          "description": "A bearer token.",
+          "scheme": "bearer",
+          "x-scopes": [
+            "control-room:read"
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "$ref": "#/channels/TelemetryStream/messages/control-room.rocket-position"
+        }
+      ]
+    }
+  },
+  "components": {
+    "schemas": {
+      "boosterCompleted": {
+        "type": "object",
+        "description": "The factory has finished a booster and sent it on its way to the launch site.",
+        "required": [
+          "boosterId",
+          "serialNumber",
+          "engines",
+          "completedAt",
+          "arrivesAt"
+        ],
+        "properties": {
+          "boosterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serialNumber": {
+            "type": "string"
+          },
+          "engines": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "arrivesAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "boosterId": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "boosterLost": {
+        "type": "object",
+        "description": "A booster didn't make its landing. The launch site takes it out of its books.",
+        "required": [
+          "launchId",
+          "boosterId",
+          "lostAt"
+        ],
+        "properties": {
+          "launchId": {
+            "$ref": "#/components/schemas/launchId"
+          },
+          "boosterId": {
+            "$ref": "#/components/schemas/boosterId"
+          },
+          "lostAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "boosterReady": {
+        "type": "object",
+        "description": "A booster stands on the pad with its payload mounted: the launch can go.",
+        "required": [
+          "launchId",
+          "boosterId",
+          "boosterSerialNumber",
+          "payloadId",
+          "payloadName",
+          "readyAt"
+        ],
+        "properties": {
+          "launchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "boosterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "boosterSerialNumber": {
+            "type": "string"
+          },
+          "payloadId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "payloadName": {
+            "type": "string"
+          },
+          "readyAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "boosterReturned": {
+        "type": "object",
+        "description": "A booster has landed and is back at the launch site.",
+        "required": [
+          "launchId",
+          "boosterId",
+          "returnedAt"
+        ],
+        "properties": {
+          "launchId": {
+            "$ref": "#/components/schemas/launchId"
+          },
+          "boosterId": {
+            "$ref": "#/components/schemas/boosterId"
+          },
+          "returnedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "flightChanged": {
+        "type": "object",
+        "description": "A flight has changed: it is ready, has left, is over. The control room pushes it to whoever watches.",
+        "required": [
+          "launchId",
+          "mission",
+          "status",
+          "at"
+        ],
+        "properties": {
+          "launchId": {
+            "$ref": "#/components/schemas/launchId"
+          },
+          "mission": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/flightStatus"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "flightPhase": {
+        "enum": [
+          "liftoff",
+          "ascent",
+          "separation",
+          "deployment",
+          "descent",
+          "landed"
+        ]
+      },
+      "flightStatus": {
+        "enum": [
+          "planned",
+          "ready",
+          "inFlight",
+          "completed",
+          "lost",
+          "cancelled"
+        ]
+      },
+      "launchCancelled": {
+        "type": "object",
+        "description": "The launch site has cancelled a launch.",
+        "required": [
+          "launchId",
+          "reason",
+          "cancelledAt"
+        ],
+        "properties": {
+          "launchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "cancelledAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "launchId": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "launchPlanned": {
+        "type": "object",
+        "description": "The launch site has planned a launch, or changed the plan of one.",
+        "required": [
+          "launchId",
+          "mission",
+          "pad",
+          "plannedFor",
+          "revision"
+        ],
+        "properties": {
+          "launchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mission": {
+            "type": "string"
+          },
+          "pad": {
+            "type": "string"
+          },
+          "plannedFor": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "payloadCompleted": {
+        "type": "object",
+        "description": "The factory has finished a payload and sent it on its way to the launch site.",
+        "required": [
+          "payloadId",
+          "name",
+          "kind",
+          "massKilograms",
+          "completedAt",
+          "arrivesAt"
+        ],
+        "properties": {
+          "payloadId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/payloadKind"
+          },
+          "massKilograms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "arrivesAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "payloadDeployed": {
+        "type": "object",
+        "description": "A payload is in its orbit.",
+        "required": [
+          "launchId",
+          "payloadId",
+          "orbitKilometers",
+          "deployedAt"
+        ],
+        "properties": {
+          "launchId": {
+            "$ref": "#/components/schemas/launchId"
+          },
+          "payloadId": {
+            "$ref": "#/components/schemas/payloadId"
+          },
+          "orbitKilometers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deployedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "payloadId": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "payloadKind": {
+        "enum": [
+          "satellite",
+          "probe",
+          "cargo"
+        ]
+      },
+      "rocketLaunched": {
+        "type": "object",
+        "description": "A rocket has left its pad.",
+        "required": [
+          "launchId",
+          "boosterId",
+          "payloadId",
+          "launchedAt"
+        ],
+        "properties": {
+          "launchId": {
+            "$ref": "#/components/schemas/launchId"
+          },
+          "boosterId": {
+            "$ref": "#/components/schemas/boosterId"
+          },
+          "payloadId": {
+            "$ref": "#/components/schemas/payloadId"
+          },
+          "launchedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "rocketLost": {
+        "type": "object",
+        "description": "A rocket was lost before its payload was deployed. Neither the booster nor the payload comes back.",
+        "required": [
+          "launchId",
+          "phase",
+          "lostAt"
+        ],
+        "properties": {
+          "launchId": {
+            "$ref": "#/components/schemas/launchId"
+          },
+          "phase": {
+            "$ref": "#/components/schemas/flightPhase"
+          },
+          "lostAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "rocketPosition": {
+        "type": "object",
+        "description": "Where a rocket is. The control room pushes it to whoever watches, and keeps none of it.",
+        "required": [
+          "launchId",
+          "mission",
+          "vehicle",
+          "phase",
+          "latitude",
+          "longitude",
+          "altitudeKilometers",
+          "velocityKilometersPerSecond",
+          "at"
+        ],
+        "properties": {
+          "launchId": {
+            "$ref": "#/components/schemas/launchId"
+          },
+          "mission": {
+            "type": "string"
+          },
+          "vehicle": {
+            "$ref": "#/components/schemas/vehicle"
+          },
+          "phase": {
+            "$ref": "#/components/schemas/flightPhase"
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "altitudeKilometers": {
+            "type": "number",
+            "format": "double"
+          },
+          "velocityKilometersPerSecond": {
+            "type": "number",
+            "format": "double"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "vehicle": {
+        "enum": [
+          "rocket",
+          "booster",
+          "payload"
+        ]
+      }
+    }
+  }
+}

@@ -7,7 +7,7 @@ using Rocket.Surgery.LaunchPad.Authorization;
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Foundation;
 
-using Showcase.Events;
+using Showcase.Factory.Events;
 using Showcase.Factory.Domain;
 
 using ZiggyCreatures.Caching.Fusion;

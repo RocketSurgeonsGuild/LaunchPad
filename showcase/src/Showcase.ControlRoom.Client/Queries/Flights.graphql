@@ -1,0 +1,61 @@
+query GetFlights {
+    flights {
+        ...Flight
+    }
+    missionLog(take: 25) {
+        launchId
+        message
+        at
+    }
+}
+
+query GetRange {
+    pads {
+        name
+        site
+        headingDegrees
+        location {
+            coordinates
+        }
+    }
+    flightPlan {
+        flightTime
+        separationAfter
+        deploymentAfter
+        orbitKilometers
+    }
+}
+
+mutation LaunchNow($input: LaunchNowRequest!) {
+    launchNow(request: $input) {
+        ...Flight
+    }
+}
+
+mutation HoldLaunch($input: HoldLaunchRequest!) {
+    holdLaunch(request: $input) {
+        ...Flight
+    }
+}
+
+mutation AbortFlight($input: AbortFlightRequest!) {
+    abortFlight(request: $input) {
+        ...Flight
+    }
+}
+
+fragment Flight on FlightModel {
+    id
+    mission
+    pad
+    plannedFor
+    status
+    onHold
+    boosterSerialNumber
+    payloadName
+    launchedAt
+    payloadDeployedAt
+    boosterLandedAt
+    boosterLostAt
+    lostAt
+}

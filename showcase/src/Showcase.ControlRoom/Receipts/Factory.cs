@@ -1,7 +1,8 @@
 using Rocket.Surgery.LaunchPad.Events;
 
 using Showcase.ControlRoom.Domain;
-using Showcase.Events;
+using Showcase.ControlRoom.Events;
+using Showcase.ControlRoom.Received;
 
 namespace Showcase.ControlRoom.Receipts;
 

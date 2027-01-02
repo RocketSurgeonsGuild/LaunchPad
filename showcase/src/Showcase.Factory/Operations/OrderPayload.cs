@@ -6,7 +6,7 @@ using Rocket.Surgery.LaunchPad.Authorization;
 using Rocket.Surgery.LaunchPad.Foundation;
 using Rocket.Surgery.LaunchPad.Validation.Rules;
 
-using Showcase.Events;
+using Showcase.Factory.Events;
 using Showcase.Factory.Domain;
 
 namespace Showcase.Factory.Operations;

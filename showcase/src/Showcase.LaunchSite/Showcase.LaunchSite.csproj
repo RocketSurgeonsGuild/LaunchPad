@@ -9,6 +9,8 @@
         <!-- no controllers or Razor Pages here, so no Rocket.Surgery.LaunchPad.AspNetCore.Mvc, which the SDK adds to an ASP.NET Core application -->
         <LaunchPadEnableAspNetCoreMvc>false</LaunchPadEnableAspNetCoreMvc>
         <UserSecretsId>launchpad-showcase</UserSecretsId>
+        <!-- Its build keeps asyncapi/launch-site.json as the AsyncAPI document it writes: what the others generate the events they receive from. -->
+        <ShowcaseAsyncApiName>launch-site</ShowcaseAsyncApiName>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <NoWarn>$(NoWarn);CS1591</NoWarn>
     </PropertyGroup>
@@ -34,8 +36,15 @@
         <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
         <!-- The IDs are domain primitives: with this the application gets the joints that describe them to EF Core and the documents -->
         <PackageReference Include="Rocket.Surgery.LaunchPad.Primitives" />
-        <ProjectReference Include="../Showcase.Events/Showcase.Events.csproj" />
         <!-- FusionCache on the AppHost's Valkey -->
         <ProjectReference Include="../Showcase.ServiceDefaults/Showcase.ServiceDefaults.csproj" />
+        <!--
+            The events it receives, as the documents of the factory and the control room describe them: the build writes a record for each
+            (build/EventContracts.targets), so the launch site references neither service.
+        -->
+        <EventContract Include="$(ShowcaseAsyncApi)factory.json" Events="factory.booster-completed;factory.payload-completed" />
+        <EventContract
+            Include="$(ShowcaseAsyncApi)control-room.json"
+            Events="control-room.rocket-launched;control-room.rocket-lost;control-room.booster-returned;control-room.booster-lost;control-room.payload-deployed" />
     </ItemGroup>
 </Project>

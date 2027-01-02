@@ -1,6 +1,6 @@
 using Rocket.Surgery.LaunchPad.Events;
 
-namespace Showcase.Events;
+namespace Showcase.Factory.Events;
 
 /// <summary>The factory has finished a booster and sent it on its way to the launch site.</summary>
 /// <param name="BoosterId">The booster.</param>

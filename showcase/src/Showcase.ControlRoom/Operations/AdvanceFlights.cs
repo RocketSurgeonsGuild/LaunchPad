@@ -8,7 +8,8 @@ using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Foundation;
 
 using Showcase.ControlRoom.Domain;
-using Showcase.Events;
+using Showcase.ControlRoom.Events;
+using Showcase.ControlRoom.Received;
 
 namespace Showcase.ControlRoom.Operations;
 

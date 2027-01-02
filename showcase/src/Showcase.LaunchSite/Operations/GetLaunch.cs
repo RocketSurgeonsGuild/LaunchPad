@@ -3,7 +3,8 @@ using Keryx;
 using Rocket.Surgery.LaunchPad.Authorization;
 using Rocket.Surgery.LaunchPad.Foundation;
 
-using Showcase.Events;
+using Showcase.LaunchSite.Events;
+using Showcase.LaunchSite.Received;
 using Showcase.LaunchSite.Domain;
 
 namespace Showcase.LaunchSite.Operations;

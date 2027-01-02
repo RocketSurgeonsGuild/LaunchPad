@@ -73,7 +73,7 @@ public class BuildOrder
 
     public string? PayloadName { get; init; }
 
-    public Showcase.Events.PayloadKind? PayloadKind { get; init; }
+    public Events.PayloadKind? PayloadKind { get; init; }
 
     public int? PayloadMassKilograms { get; init; }
 

@@ -1,6 +1,7 @@
 using Rocket.Surgery.LaunchPad.Events;
 
-using Showcase.Events;
+using Showcase.LaunchSite.Events;
+using Showcase.LaunchSite.Received;
 using Showcase.LaunchSite.Domain;
 
 namespace Showcase.LaunchSite.Receipts;
@@ -19,7 +20,7 @@ public static partial class OnBoosterCompleted
         if (wait > TimeSpan.Zero) return new Retry(wait) { Reason = $"Booster {booster.SerialNumber} is still on the road." };
 
         context.Boosters.Add(
-            new() { Id = booster.BoosterId, SerialNumber = booster.SerialNumber, Engines = booster.Engines, Status = StockStatus.Available, ArrivedAt = booster.ArrivesAt }
+            new() { Id = BoosterId.Create(booster.BoosterId), SerialNumber = booster.SerialNumber, Engines = booster.Engines, Status = StockStatus.Available, ArrivedAt = booster.ArrivesAt }
         );
         await context.SaveChangesAsync(cancellationToken);
         await crew.MountAsync(cancellationToken);
@@ -40,7 +41,7 @@ public static partial class OnPayloadCompleted
         context.Payloads.Add(
             new()
             {
-                Id = payload.PayloadId,
+                Id = PayloadId.Create(payload.PayloadId),
                 Name = payload.Name,
                 Kind = payload.Kind,
                 MassKilograms = payload.MassKilograms,

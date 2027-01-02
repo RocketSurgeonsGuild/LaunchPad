@@ -1,0 +1,25 @@
+<!--
+    The factory's gRPC API, for .NET: the client Grpc.Tools generates from the factory's .proto.
+
+    The factory's service is code-first, so it has no .proto of its own in the repository: the build asks the factory, as it was just built,
+    for the one LaunchPad writes from its operations (build/ExportSchema.targets), and puts it in Specs/, which .gitignore names.
+-->
+<Project Sdk="Rocket.Surgery.LaunchPad.Sdk/0.0.0-showcase">
+    <PropertyGroup>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <!-- the generated client has no XML comments -->
+        <NoWarn>$(NoWarn);CS1591</NoWarn>
+        <ShowcaseSchemaService>../Showcase.Factory/Showcase.Factory.csproj</ShowcaseSchemaService>
+        <ShowcaseSchemaVerb>proto</ShowcaseSchemaVerb>
+        <ShowcaseSchemaFile>$(MSBuildProjectDirectory)/Specs/factory.proto</ShowcaseSchemaFile>
+        <ShowcaseSchemaConnection>factory</ShowcaseSchemaConnection>
+        <ShowcaseSchemaBefore>Protobuf_BeforeCompile</ShowcaseSchemaBefore>
+    </PropertyGroup>
+    <ItemGroup>
+        <Protobuf Include="Specs/factory.proto" GrpcServices="Client" />
+        <PackageReference Include="Google.Protobuf" />
+        <PackageReference Include="Grpc.Net.ClientFactory" />
+        <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
+    </ItemGroup>
+    <Import Project="../../build/ExportSchema.targets" />
+</Project>

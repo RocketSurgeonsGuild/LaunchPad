@@ -1,6 +1,6 @@
 using Rocket.Surgery.LaunchPad.Events;
 
-using Showcase.Events;
+using Showcase.Factory.Events;
 
 namespace Showcase.Factory;
 

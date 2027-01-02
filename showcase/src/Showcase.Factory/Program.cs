@@ -18,9 +18,11 @@ builder.AddNpgsqlDbContext<FactoryContext>("factory");
 builder.Services.Configure<AzureServiceBusOptions>(builder.Configuration.GetSection("AzureServiceBus"));
 builder.Services.Configure<FactoryOptions>(builder.Configuration.GetSection("Factory"));
 // FusionCache for what is read often, in memory and in the AppHost's Valkey.
+builder.Services.AddJsonTypeInfoResolver(FactoryJsonContext.Default);
 builder.AddShowcaseCache(FactoryJsonContext.Default);
 builder.Services.AddCodeFirstGrpc();
 // The tokens are Zitadel's, which the AppHost runs. A token has the roles of its user, and this says what each may do here.
+builder.AddShowcaseEventDocuments();
 builder.AddShowcaseAuthentication(roles => roles.Add("factory-manager", Scopes.Read, Scopes.Order).Add("observer", Scopes.Read));
 builder.Services.AddHostedService<AssemblyLine>();
 

@@ -11,7 +11,8 @@ using Rocket.Surgery.LaunchPad.Api;
 
 using Showcase.ControlRoom.Domain;
 using Showcase.ControlRoom.Operations;
-using Showcase.Events;
+using Showcase.ControlRoom.Events;
+using Showcase.ControlRoom.Received;
 
 namespace Showcase.ControlRoom;
 

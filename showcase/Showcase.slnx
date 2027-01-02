@@ -1,7 +1,11 @@
 <Solution>
-  <Project Path="src/Showcase.Events/Showcase.Events.csproj" />
+  <Folder Name="/build/">
+    <Project Path="build/Showcase.EventContracts/Showcase.EventContracts.csproj" />
+  </Folder>
   <Project Path="src/Showcase.ServiceDefaults/Showcase.ServiceDefaults.csproj" />
   <Project Path="src/Showcase.Factory/Showcase.Factory.csproj" />
   <Project Path="src/Showcase.LaunchSite/Showcase.LaunchSite.csproj" />
   <Project Path="src/Showcase.ControlRoom/Showcase.ControlRoom.csproj" />
+  <Project Path="src/Showcase.Factory.Client/Showcase.Factory.Client.csproj" />
+  <Project Path="src/Showcase.ControlRoom.Client/Showcase.ControlRoom.Client.csproj" />
 </Solution>

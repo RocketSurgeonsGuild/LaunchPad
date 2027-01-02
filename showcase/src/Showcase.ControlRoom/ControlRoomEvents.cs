@@ -1,7 +1,8 @@
 using Rocket.Surgery.LaunchPad.Authorization;
 using Rocket.Surgery.LaunchPad.Events;
 
-using Showcase.Events;
+using Showcase.ControlRoom.Events;
+using Showcase.ControlRoom.Received;
 
 namespace Showcase.ControlRoom;
 

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 
-using Showcase.Events;
+using Showcase.LaunchSite.Events;
+using Showcase.LaunchSite.Received;
 
 namespace Showcase.LaunchSite.Domain;
 

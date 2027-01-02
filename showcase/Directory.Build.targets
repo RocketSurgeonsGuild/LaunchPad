@@ -1,2 +1,5 @@
 <!-- Stops MSBuild from walking up into the repository's own Directory.Build.targets. -->
-<Project />
+<Project>
+    <!-- The events a service receives, from the AsyncAPI document of the service that sends them -->
+    <Import Project="$(MSBuildThisFileDirectory)build/EventContracts.targets" />
+</Project>
