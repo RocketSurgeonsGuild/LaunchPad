@@ -1,0 +1,15 @@
+<!--
+    The IDs of Showcase.Factory, which are domain primitives, in a library of their own. LaunchPad.Primitives writes each one's JSON converter
+    into the type, and the System.Text.Json generator doesn't see what another generator writes: a JSON context in the project that declares
+    a domain primitive would write it as an object. From here the application reads the converter in this library's metadata.
+-->
+<Project Sdk="Rocket.Surgery.LaunchPad.Sdk/0.0.0-showcase">
+    <PropertyGroup>
+        <!-- the types stay in the application's namespace -->
+        <RootNamespace>Showcase.Factory</RootNamespace>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Rocket.Surgery.LaunchPad.Primitives" />
+    </ItemGroup>
+</Project>

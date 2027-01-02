@@ -41,6 +41,8 @@
         <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
         <!-- The IDs in the events are domain primitives: with this the application gets the joints that describe them to EF Core and the documents -->
         <PackageReference Include="Rocket.Surgery.LaunchPad.Primitives" />
+        <!-- The IDs themselves: a JSON context sees a domain primitive's converter only from another assembly -->
+        <ProjectReference Include="../Showcase.Factory.Primitives/Showcase.Factory.Primitives.csproj" />
         <!-- FusionCache on the AppHost's Valkey -->
         <ProjectReference Include="../Showcase.ServiceDefaults/Showcase.ServiceDefaults.csproj" />
     </ItemGroup>

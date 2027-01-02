@@ -4,8 +4,11 @@
   </Folder>
   <Project Path="src/Showcase.ServiceDefaults/Showcase.ServiceDefaults.csproj" />
   <Project Path="src/Showcase.Factory/Showcase.Factory.csproj" />
+  <Project Path="src/Showcase.Factory.Primitives/Showcase.Factory.Primitives.csproj" />
   <Project Path="src/Showcase.LaunchSite/Showcase.LaunchSite.csproj" />
+  <Project Path="src/Showcase.LaunchSite.Primitives/Showcase.LaunchSite.Primitives.csproj" />
   <Project Path="src/Showcase.ControlRoom/Showcase.ControlRoom.csproj" />
+  <Project Path="src/Showcase.ControlRoom.Primitives/Showcase.ControlRoom.Primitives.csproj" />
   <Project Path="src/Showcase.Factory.Client/Showcase.Factory.Client.csproj" />
   <Project Path="src/Showcase.ControlRoom.Client/Showcase.ControlRoom.Client.csproj" />
   <Project Path="src/Showcase.Dashboard.Client/Showcase.Dashboard.Client.csproj" />
