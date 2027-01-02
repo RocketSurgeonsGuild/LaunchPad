@@ -202,7 +202,17 @@ internal static class ShowcaseIdentityExtensions
                              .WithEnvironment("ZITADEL_FIRSTINSTANCE_PATPATH", $"{TokenMount}/{TokenFile}")
                              .WithEnvironment("ZITADEL_FIRSTINSTANCE_ORG_MACHINE_MACHINE_USERNAME", "showcase-provisioner")
                              .WithEnvironment("ZITADEL_FIRSTINSTANCE_ORG_MACHINE_MACHINE_NAME", "Showcase provisioner")
-                             .WithEnvironment("ZITADEL_FIRSTINSTANCE_ORG_MACHINE_PAT_EXPIRATIONDATE", "2099-01-01T00:00:00Z");
+                             .WithEnvironment("ZITADEL_FIRSTINSTANCE_ORG_MACHINE_PAT_EXPIRATIONDATE", "2099-01-01T00:00:00Z")
+                              // Zitadel expects TLS unless it is told otherwise, and the integration says so only where Aspire gives the container the
+                              // developer certificate. A machine that doesn't trust one, a build server, gets none: plain HTTP there.
+                             .WithEnvironment(
+                                  static context =>
+                                  {
+                                      if (context.EnvironmentVariables.ContainsKey("ZITADEL_TLS_CERTPATH")) return;
+                                      context.EnvironmentVariables["ZITADEL_TLS_ENABLED"] = "false";
+                                      context.EnvironmentVariables["ZITADEL_EXTERNALSECURE"] = "false";
+                                  }
+                              );
 
         var identity = new ShowcaseIdentity(zitadel, tokenFolder);
         // Whatever waits for Zitadel waits until this is done too.

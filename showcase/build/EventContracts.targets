@@ -26,6 +26,15 @@
     </ItemDefinitionGroup>
 
     <Target Name="_BuildEventContracts" Condition="'@(EventContract)' != ''">
+        <!--
+            The generator is no reference of the project, so no restore of the project restores it: only a restore of the solution does. The
+            same property for every project that asks, so that MSBuild restores it once in a build of many.
+        -->
+        <MSBuild
+            Projects="$(_ShowcaseEventContracts)"
+            Targets="Restore"
+            Properties="ShowcaseEventContractsRestore=true"
+            Condition="!Exists('$(MSBuildThisFileDirectory)Showcase.EventContracts/obj/project.assets.json')" />
         <MSBuild Projects="$(_ShowcaseEventContracts)" Targets="Build">
             <Output TaskParameter="TargetOutputs" PropertyName="_ShowcaseEventContractsAssembly" />
         </MSBuild>
