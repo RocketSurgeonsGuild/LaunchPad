@@ -15,15 +15,11 @@ public sealed record Launch(Guid Id, string Rocket)
     public string Rocket { get; } = Rocket.Length > 0 ? Rocket : throw new ArgumentException("A launch has a rocket.", nameof(Rocket));
 }
 
-/// <summary>A request that must not run twice: its key is an <c>[IdempotencyKey]</c> member.</summary>
+/// <summary>A request that must not run twice. It declares no key: LaunchPad's analyzer writes the <c>IdempotencyKey</c> of <c>IIdempotent</c>.</summary>
 public static partial class LaunchRocket
 {
     [Validate]
-    public sealed record Request([property: NotEmpty] string Rocket) : IRequest<Result>
-    {
-        [IdempotencyKey]
-        public string? Key { get; init; }
-    }
+    public sealed partial record Request([property: NotEmpty] string Rocket) : IRequest<Result>, IIdempotent;
 
     public readonly union Result(Launch, NotFound, UnprocessableEntity, Conflict);
 
@@ -43,13 +39,12 @@ public static partial class LaunchRocket
 /// <summary>Another operation that takes a key, so the keys of the two can be compared; its error case is any problem.</summary>
 public static partial class ScrubLaunch
 {
-    public sealed record Request(string Rocket) : IRequest<Result>
+    public sealed record Request(string Rocket) : IRequest<Result>, IIdempotent
     {
-        [IdempotencyKey]
-        public string? Key { get; init; }
+        public IdempotencyKey? IdempotencyKey { get; init; }
     }
 
-    public readonly union Result(Launch, Problem);
+    public readonly union Result(Launch, NotFound, UnprocessableEntity, Conflict);
 
     private static Result Handle(Request request, Handled handled)
     {
@@ -65,10 +60,9 @@ public sealed record NotYourRocket(string Rocket);
 /// <summary>An operation whose handler refuses the caller by a rule of its own, until the test gives the caller the right.</summary>
 public static partial class BoardRocket
 {
-    public sealed record Request(string Refusal) : IRequest<Result>
+    public sealed record Request(string Refusal) : IRequest<Result>, IIdempotent
     {
-        [IdempotencyKey]
-        public string? Key { get; init; }
+        public IdempotencyKey? IdempotencyKey { get; init; }
     }
 
     public readonly union Result(Launch, Unauthorized, Forbidden, NotYourRocket, UnprocessableEntity, Conflict);
@@ -89,13 +83,12 @@ public static partial class BoardRocket
 /// <summary>The same with any problem.</summary>
 public static partial class ScrubRocket
 {
-    public sealed record Request(string Refusal) : IRequest<Result>
+    public sealed record Request(string Refusal) : IRequest<Result>, IIdempotent
     {
-        [IdempotencyKey]
-        public string? Key { get; init; }
+        public IdempotencyKey? IdempotencyKey { get; init; }
     }
 
-    public readonly union Result(Launch, Problem);
+    public readonly union Result(Launch, Unauthorized, Forbidden, UnprocessableEntity, Conflict);
 
     private static Result Handle(Request request, Handled handled, Rights rights)
     {
@@ -113,10 +106,9 @@ public sealed class Rights
 /// <summary>An operation whose handler waits until the test lets it finish, so a second request can arrive while the first is running.</summary>
 public static partial class HoldLaunch
 {
-    public sealed record Request(string Rocket) : IRequest<Result>
+    public sealed record Request(string Rocket) : IRequest<Result>, IIdempotent
     {
-        [IdempotencyKey]
-        public string? Key { get; init; }
+        public IdempotencyKey? IdempotencyKey { get; init; }
     }
 
     public readonly union Result(Launch, UnprocessableEntity, Conflict);
@@ -133,10 +125,9 @@ public static partial class HoldLaunch
 /// <summary>An operation that answers with nothing.</summary>
 public static partial class CancelLaunch
 {
-    public sealed record Request(string Rocket) : IRequest<Result>
+    public sealed record Request(string Rocket) : IRequest<Result>, IIdempotent
     {
-        [IdempotencyKey]
-        public string? Key { get; init; }
+        public IdempotencyKey? IdempotencyKey { get; init; }
     }
 
     public readonly union Result(NoContent, UnprocessableEntity, Conflict);
@@ -152,10 +143,9 @@ public static partial class CancelLaunch
 public static partial class NameRocket
 {
     [JsonConverter(typeof(NameConverter))]
-    public sealed record Request(string Name) : IRequest<Result>
+    public sealed record Request(string Name) : IRequest<Result>, IIdempotent
     {
-        [IdempotencyKey]
-        public string? Key { get; init; }
+        public IdempotencyKey? IdempotencyKey { get; init; }
     }
 
     public readonly union Result(Launch, UnprocessableEntity, Conflict);
@@ -179,10 +169,9 @@ public sealed record Countdown(double Seconds);
 /// <summary>An operation whose handler does each time it runs what the test says, and when.</summary>
 public static partial class PlanLaunch
 {
-    public sealed record Request(string Rocket) : IRequest<Result>
+    public sealed record Request(string Rocket) : IRequest<Result>, IIdempotent
     {
-        [IdempotencyKey]
-        public string? Key { get; init; }
+        public IdempotencyKey? IdempotencyKey { get; init; }
     }
 
     public readonly union Result(Launch, Countdown, NotFound, Forbidden, UnprocessableEntity, Conflict);
@@ -211,10 +200,9 @@ public sealed class Plan
 /// <summary>An operation whose caller goes away while its handler finishes: the handler cancels the request's token and then answers.</summary>
 public static partial class AbandonLaunch
 {
-    public sealed record Request(string Rocket) : IRequest<Result>
+    public sealed record Request(string Rocket) : IRequest<Result>, IIdempotent
     {
-        [IdempotencyKey]
-        public string? Key { get; init; }
+        public IdempotencyKey? IdempotencyKey { get; init; }
     }
 
     public readonly union Result(Launch, UnprocessableEntity, Conflict);

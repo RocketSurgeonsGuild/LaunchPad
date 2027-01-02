@@ -30,7 +30,7 @@ internal static class FunctionParts
                 continue;
             }
 
-            if (found.Symbol is not null || found.CandidateSymbols.Length > 0) continue;
+            if (found.Symbol is { } || found.CandidateSymbols.Length > 0) continue;
             var receiver = name.Parent switch
             {
                 MemberAccessExpressionSyntax access when access.Name == name => model.GetTypeInfo(access.Expression, cancellationToken).Type,

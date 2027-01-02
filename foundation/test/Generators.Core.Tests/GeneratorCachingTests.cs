@@ -118,7 +118,7 @@ public class GeneratorCachingTests
         {
             public record RocketModel(string Name);
             public union BeforeResult(RocketModel, NotFound, Unauthorized, Forbidden, UnprocessableEntity, Conflict);
-            public sealed record CreateRocket(string Name, [property: IdempotencyKey] string? Key) : IRequest<BeforeResult>;
+            public sealed record CreateRocket(string Name, Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey? IdempotencyKey) : IRequest<BeforeResult>, Rocket.Surgery.LaunchPad.Foundation.IIdempotent;
         }
         """;
 
@@ -339,7 +339,7 @@ public class GeneratorCachingTests
                     """
                 )
             ),
-            new(typeof(IdempotentRequestGenerator), "LPAD1049", Wrong("public record AddRocket([property: IdempotencyKey] int Key) : IRequest<RocketModel>;")),
+            new(typeof(IdempotentRequestGenerator), "LPAD1049", Wrong("public record AddRocket(int Id) : IRequest<RocketModel>, Rocket.Surgery.LaunchPad.Foundation.IIdempotent { Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey? Rocket.Surgery.LaunchPad.Foundation.IIdempotent.IdempotencyKey => null; }")),
             new(typeof(ValidatorGenerator), "LPAD1045", Wrong("[Validate] public record AddRocket([property: NotEmpty] string Name) : IRequest<RocketModel>;")),
             new(typeof(ServerSentEventsGenerator), "LPAD1030", Wrong("[EventHost(EventTransport.ServerSentEvents)] [Sends<CountdownHeld>] public static partial class LaunchEvents;")),
             new(typeof(ServerSentEventsGenerator), "LPAD4008", Wrong("[EventHost(EventTransport.ServerSentEvents)] [Sends<CountdownHeld>] public static partial class LaunchEvents; [EventHost(EventTransport.ServerSentEvents, Group = \"launch\")] [Sends<CountdownHeld>] public static partial class PadEvents;")),

@@ -52,7 +52,7 @@ internal static class ValidatorEmitter
             }
 
             if (model.Mutable is { } mutable) Whole = NestedFor("MutableTarget", mutable.Type, null, model.MutableLazy);
-            Lazy = [.. Nested.Values.Where(static z => z.Property is not null)];
+            Lazy = [.. Nested.Values.Where(static z => z.Property is { })];
         }
 
         public MergedModel Model { get; }
@@ -579,7 +579,7 @@ internal static class ValidatorEmitter
         writer.Line(
             member.Name.Length == 0
                 ? $"///     The rules of a <see cref=\"{target.DocumentationName}\" /> as a whole."
-                : member.Attributes is not null
+                : member.Attributes is { }
                     ? $"///     The rules of <see cref=\"{target.DocumentationName}.{Identifiers.Escape(member.Name)}\" />."
                     : $"///     The rules of <c>{member.Name}</c>."
         );

@@ -47,14 +47,6 @@ public class ValidatedResponseTests() : GeneratorTest()
                 public Validated(UnprocessableEntity value) => Value = value;
                 public object? Value { get; }
             }
-
-            [System.Runtime.CompilerServices.Union]
-            public readonly struct AnyProblem : System.Runtime.CompilerServices.IUnion
-            {
-                public AnyProblem(Rocket value) => Value = value;
-                public AnyProblem(Problem value) => Value = value;
-                public object? Value { get; }
-            }
         }
         """;
 
@@ -93,7 +85,7 @@ public class ValidatedResponseTests() : GeneratorTest()
     [MatrixDataSource]
     public async Task Should_Not_Report_A_Response_That_Carries_The_Failures(
         [Matrix(Attributes, Function, Class, Interface, Base, BaseFunction, ResponseOfBase)] string request,
-        [Matrix("Validated", "AnyProblem")] string response
+        [Matrix("Validated")] string response
     ) =>
         await ( await Report(Operation(request, response)) ).Should().BeEmpty();
 
@@ -163,7 +155,8 @@ public class ValidatedResponseTests() : GeneratorTest()
     // The application adds the rules, so it is told, at its function.
     [Test]
     [Arguments("Contracts.Rocket", 1)]
-    [Arguments("Rocket.Surgery.LaunchPad.Events.Outcome", 0)]
+    // A received event is not validated, so its outcome carries no failures either.
+    [Arguments("Rocket.Surgery.LaunchPad.Events.Outcome", 1)]
     public async Task Should_Report_A_Function_For_A_Request_Of_A_Referenced_Assembly(string response, int count)
     {
         var library = await Application

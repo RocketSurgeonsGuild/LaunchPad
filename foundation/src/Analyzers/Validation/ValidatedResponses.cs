@@ -9,14 +9,13 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Validation;
 internal static class ValidatedResponses
 {
     private const string UnprocessableEntity = "Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity";
-    private const string Problem = "Rocket.Surgery.LaunchPad.Foundation.Problem";
 
     /// <summary>
     ///     The union that carries the failures, or <see langword="null" /> for a response that can't: it isn't a union, or has neither an
-    ///     <c>UnprocessableEntity</c> nor a <c>Problem</c> case. The <c>Outcome</c> of a received event carries them as its <c>Reject</c>.
+    ///     <c>UnprocessableEntity</c> case.
     /// </summary>
     public static ITypeSymbol? Carrier(ITypeSymbol response) =>
-        UnionResults.TryRead(response, out var union, out var cases, out _) && ( response.Is(EventNames.Outcome) || cases.Any(c => c.Is(UnprocessableEntity) || c.Is(Problem)) )
+        UnionResults.TryRead(response, out var union, out var cases, out _) && cases.Any(c => c.Is(UnprocessableEntity))
             ? union
             : null;
 

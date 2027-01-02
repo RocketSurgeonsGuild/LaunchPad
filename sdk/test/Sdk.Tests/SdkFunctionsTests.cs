@@ -73,7 +73,7 @@ public class SdkFunctionsTests(string targetFramework)
         await lines.Should().Contain("""own {"what":"done"}""");
         await lines.Where(line => line.StartsWith("handled", StringComparison.Ordinal))
                    .Should()
-                   .BeEquivalentTo(["handled PaymentSettled done", "handled PaymentSettled retry", "handled PaymentSettled retry", "handled PaymentSettled throw", "handled PaymentSettled throw", "handled PaymentSettled reject", "handled PaymentRefused done", "handled PaymentSettled next"]);
+                   .BeEquivalentTo(["handled PaymentSettled done", "handled PaymentSettled retry", "handled PaymentSettled retry", "handled PaymentSettled throw", "handled PaymentSettled throw", "handled PaymentSettled reject", "handled PaymentSettled ", "handled PaymentRefused done", "handled PaymentSettled next"]);
         await lines.Where(line => line.StartsWith("span", StringComparison.Ordinal))
                    .Should()
                    .Contain($"span process payment.settled {Trace} {Parent} 2 done");
@@ -306,8 +306,6 @@ public class SdkFunctionsTests(string targetFramework)
         using Keryx;
         using Microsoft.Azure.Functions.Worker;
         using Rocket.Surgery.LaunchPad.Events;
-        using Rocket.Surgery.LaunchPad.Validation;
-        using Rocket.Surgery.LaunchPad.Validation.Rules;
         using Throwaway.Ledger;
 
         namespace Throwaway;
@@ -326,8 +324,6 @@ public class SdkFunctionsTests(string targetFramework)
         public static partial class OnPaymentSettled
         {
             public sealed record Message(PaymentSettled Event) : Received<PaymentSettled>(Event);
-
-            private static void Validate(IValidationBuilder<PaymentSettled> v) => v.Ensure(x => x.What).NotEmpty();
 
             private static async ValueTask<Outcome> Handle(Message message, CancellationToken cancellationToken)
             {
@@ -351,6 +347,8 @@ public class SdkFunctionsTests(string targetFramework)
                     "retry" when message.DeliveryCount == 1 => new Retry { Reason = "later" },
                     "throw" when message.DeliveryCount == 1 => throw new InvalidOperationException("The database is away."),
                     "reject" => new Reject("No such payment") { Description = "It was never made." },
+                    // A received event is never validated: the handler rejects what it can't use.
+                    "" => new Reject("Invalid") { Description = "What" },
                     _ => new Done(),
                 };
             }

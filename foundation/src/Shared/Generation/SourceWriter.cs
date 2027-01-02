@@ -38,7 +38,7 @@ internal sealed class SourceWriter(string? endOfLine = null)
     /// <summary><c>{</c> on a line of its own, below <paramref name="header" /> if there is one; what follows is indented one more.</summary>
     public SourceWriter Open(string? header = null)
     {
-        if (header is not null) Line(header);
+        if (header is { }) Line(header);
         Line("{");
         return Indent();
     }

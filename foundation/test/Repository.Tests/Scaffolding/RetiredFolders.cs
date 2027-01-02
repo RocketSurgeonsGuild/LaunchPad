@@ -55,7 +55,7 @@ internal static class RetiredFolders
     public static IEnumerable<string> Leftovers(IReadOnlyList<(string Old, string New)> folders, IEnumerable<string> tracked) =>
         from file in tracked
         let folder = folders.Where(z => IsIn(file, z.Old)).OrderByDescending(z => z.Old.Length).FirstOrDefault()
-        where folder.Old is not null
+        where folder.Old is { }
         select $"{file} is in {folder.Old}, which moved: run {Script}, which moves it to {folder.New}{file[folder.Old.Length..]}";
 
     private static bool IsIn(string file, string folder) => file.StartsWith($"{folder}/", StringComparison.Ordinal);

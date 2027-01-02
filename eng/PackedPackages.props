@@ -45,10 +45,7 @@
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Spatial" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.StrawberryShake" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Spatial.StrawberryShake" />
-        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Validation.AspNetCore" />
         <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Validation.Blazor" />
-        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Validation.Grpc" />
-        <LaunchPadPackedPackage Include="Rocket.Surgery.LaunchPad.Validation.HotChocolate" />
     </ItemGroup>
     <!-- Not ones an SDK adds: the applications of the tests reference them themselves, as an application does. -->
     <ItemGroup>

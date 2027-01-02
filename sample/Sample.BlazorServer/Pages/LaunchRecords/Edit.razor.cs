@@ -27,7 +27,7 @@ public partial class Edit : ComponentBase
 
     public EditLaunchRecord.RequestViewModel Model { get; set; } = new();
 
-    public Problem? Problem { get; private set; }
+    public IProblemDetailsData? Problem { get; private set; }
 
     /// <summary>Whether the rocket has the launch: the form is offered only then.</summary>
     public bool Found { get; private set; }

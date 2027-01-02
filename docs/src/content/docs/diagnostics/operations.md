@@ -197,7 +197,7 @@ A `Verb` counts on a GraphQL host too, where it says whether the operation is a 
 
 **Error.** A request has validation rules, and its response has no case to answer the failures with. It doesn't matter where the rules are declared: in attributes (where the request says `[Validate]`), in a `Validate` function or validator class, or for a type the request derives from. For a request of another project it is reported at the function that adds the rules.
 
-**To fix it:** make the response a union with an `UnprocessableEntity` or `Problem` case, or remove the rules. See [validation](../../guides/api-generators/#validation).
+**To fix it:** make the response a union with an `UnprocessableEntity` case, or remove the rules. See [validation](../../guides/api-generators/#validation).
 
 ## LPAD1046
 
@@ -219,9 +219,9 @@ A `Verb` counts on a GraphQL host too, where it says whether the operation is a 
 
 ## LPAD1049
 
-**Error.** A member marked `[IdempotencyKey]` isn't a string. The key is whatever text the caller sends.
+**Error.** A request implements `IIdempotent.IdempotencyKey` explicitly, or with a property that isn't public or can't be set. The servers fill the key from what the caller sends.
 
-**To fix it:** make it a `string`.
+**To fix it:** declare `public IdempotencyKey? IdempotencyKey { get; init; }`, or make the request partial and declare no key, which LaunchPad then writes.
 
 ## LPAD1050
 
@@ -231,9 +231,9 @@ A `Verb` counts on a GraphQL host too, where it says whether the operation is a 
 
 ## LPAD1051
 
-**Error.** A request has an idempotency key, and its response can't say that a key was sent again with a different request, or while the first one still runs.
+**Error.** A request has an idempotency key, and its response can't say that a key was sent again with a different request, or while the first one still runs. It is reported at the response where the project declares it, and at the request for a response of another assembly.
 
-**To fix it:** make the response a union with `UnprocessableEntity` and `Conflict` cases, or with a `Problem` case. See [idempotency](../../guides/api-generators/#idempotency).
+**To fix it:** make the response a union with `UnprocessableEntity` and `Conflict` cases. See [idempotency](../../guides/api-generators/#idempotency).
 
 ## LPAD1052
 

@@ -9,7 +9,7 @@
 namespace Rocket.Surgery.LaunchPad.Foundation.Generated;
 
 /// <summary>
-///     Registers, for each request with an <c>[IdempotencyKey]</c> member this assembly declares, the <c>IIdempotentRequest</c> the
+///     Registers, for each request that implements <c>IIdempotent</c> this assembly declares, the <c>IIdempotentRequest</c> the
 ///     idempotency behavior reads its key through and stores its response with. LaunchPad's analyzer writes the registrations.
 /// </summary>
 [global::System.CodeDom.Compiler.GeneratedCode("LaunchPad", "generated"), global::Microsoft.CodeAnalysis.EmbeddedAttribute, global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]

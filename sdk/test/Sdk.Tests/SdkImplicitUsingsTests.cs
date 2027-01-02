@@ -70,7 +70,6 @@ public class SdkImplicitUsingsTests(string targetFramework)
         "HotChocolate.AspNetCore",
         "HotChocolate.Data",
         "Keryx",
-        "Microsoft.Extensions.Caching.Hybrid",
         "Npgsql.EntityFrameworkCore.PostgreSQL",
         "protobuf-net.Grpc.AspNetCore",
         "protobuf-net.Grpc.Reflection",
@@ -83,9 +82,7 @@ public class SdkImplicitUsingsTests(string targetFramework)
         "LaunchPadAsyncApiModuleInitializer",
         "LaunchPadEventHostsJoint",
         "LaunchPadEventsInstrumentationJoint",
-        "LaunchPadHybridCacheIdempotencyStore",
         "LaunchPadIdempotencyBehavior",
-        "LaunchPadIdempotencyStoreCheckJoint",
         "LaunchPadIdempotentRequestsJoint",
         "LaunchPadInboxBehavior",
         "LaunchPadJointDbContextOptionsBuilder",
@@ -214,8 +211,8 @@ public class SdkImplicitUsingsTests(string targetFramework)
                 [DataContract]
                 public sealed record Request(
                     [property: DataMember(Order = 1), NotEmpty] string Name,
-                    [property: DataMember(Order = 2), IdempotencyKey] string? Key
-                ) : IRequest<Result>;
+                    [property: DataMember(Order = 2)] Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey? IdempotencyKey
+                ) : IRequest<Result>, IIdempotent;
 
                 public readonly union Result(RocketModel, NotFound, UnprocessableEntity, Conflict);
 

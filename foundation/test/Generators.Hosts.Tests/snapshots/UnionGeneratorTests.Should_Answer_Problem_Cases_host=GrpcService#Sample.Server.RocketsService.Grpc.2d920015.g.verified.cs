@@ -67,6 +67,7 @@ namespace Sample.Server
             {
                 if (__grpcModelConfigured)
                     return;
+                RuntimeTypeModel.Default.AllowParseableTypes = true;
                 RuntimeTypeModel.Default.MetadataTimeoutMilliseconds = Math.Max(RuntimeTypeModel.Default.MetadataTimeoutMilliseconds, 60000);
                 __ConfigureGrpcType(typeof(global::Sample.Contracts.UpdateRocket.Request), "UpdateRocketRequest");
                 __ConfigureGrpcType(typeof(global::Sample.Contracts.RocketModel), null);
@@ -116,29 +117,9 @@ namespace Sample.Server
                 throw ApiGrpcErrors.Error(StatusCode.NotFound, "NotFound", null, __error1.Detail);
             }
 
-            if (__case is global::Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity __error2)
+            if (__case is global::Rocket.Surgery.LaunchPad.Foundation.Conflict __error2)
             {
-                throw ApiGrpcErrors.Error(StatusCode.InvalidArgument, "UnprocessableEntity", null, global::Rocket.Surgery.LaunchPad.Validation.ValidationErrors.Describe(__error2.Detail, __error2.Errors), global::Rocket.Surgery.LaunchPad.Validation.ValidationErrors.ToUtf8Json(__error2.Errors));
-            }
-
-            if (__case is global::Rocket.Surgery.LaunchPad.Foundation.Unauthorized __error3)
-            {
-                throw ApiGrpcErrors.Error(StatusCode.Unauthenticated, "Unauthorized", null, __error3.Detail);
-            }
-
-            if (__case is global::Rocket.Surgery.LaunchPad.Foundation.Forbidden __error4)
-            {
-                throw ApiGrpcErrors.Error(StatusCode.PermissionDenied, "Forbidden", null, __error4.Detail);
-            }
-
-            if (__case is global::Rocket.Surgery.LaunchPad.Foundation.Conflict __error5)
-            {
-                throw ApiGrpcErrors.Error(StatusCode.FailedPrecondition, "Conflict", null, __error5.Detail);
-            }
-
-            if (__case is global::Rocket.Surgery.LaunchPad.Foundation.Problem __error6)
-            {
-                throw ApiGrpcErrors.Error(StatusCode.Internal, "Problem", null, __error6.Detail);
+                throw ApiGrpcErrors.Error(StatusCode.FailedPrecondition, "Conflict", null, __error2.Detail);
             }
 
             throw new InvalidOperationException("Sample.Contracts.UpdateRocket.Request returned a Sample.Contracts.GetRocketResult that holds none of its cases.");

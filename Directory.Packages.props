@@ -36,6 +36,7 @@
         reference once a release of its package asks for 18.1.2 or later, and this version with the last of them.
     -->
     <PackageVersion Include="YamlDotNet" Version="18.1.2" />
+    <PackageVersion Include="ZiggyCreatures.FusionCache" Version="2.11.0" />
 
         <PackageVersion Include="OpenTelemetry.Instrumentation.Process" Version="1.22.0-rc.1" />
 
@@ -242,7 +243,6 @@
         <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
         <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.1" />
         <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.1" />
-        <PackageVersion Include="Microsoft.Extensions.Caching.Hybrid" Version="11.1.0" />
         <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.1" />
         <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
         <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.1" />

@@ -83,8 +83,8 @@ internal static class InheritFromMembers
     public static bool IsCopiedFromMetadata(IPropertySymbol property) =>
         property is
         {
-            DeclaredAccessibility: Accessibility.Public, IsStatic: false, IsIndexer: false, CanBeReferencedByName: true, GetMethod: not null,
-            SetMethod: not null,
+            DeclaredAccessibility: Accessibility.Public, IsStatic: false, IsIndexer: false, CanBeReferencedByName: true, GetMethod: { },
+            SetMethod: { },
         }
      && !IsCompilerGenerated(property);
 

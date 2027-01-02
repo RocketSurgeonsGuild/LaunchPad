@@ -167,7 +167,7 @@ public class FunctionValidatorGeneratorTests
         );
 
         await result.FinalDiagnostics.Where(static z => z.Id.StartsWith("LPAD", StringComparison.Ordinal)).Select(static z => $"{z.Id}: {z.GetMessage()}")
-                    .Should().BeEquivalentTo(["LPAD3110: Validate declares rules for 'Message', which is the request of a received event; declare them for the event itself"]);
+                    .Should().BeEquivalentTo(["LPAD3110: Validate declares rules for 'Message', which is the request of a received event, which is not validated; answer Reject in its handler"]);
     }
 
     [Test]

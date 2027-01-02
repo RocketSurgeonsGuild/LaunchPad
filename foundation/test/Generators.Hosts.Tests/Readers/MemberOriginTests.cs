@@ -7,7 +7,7 @@ namespace Generators.Hosts.Tests.Readers;
 public class MemberOriginTests : ReaderTest
 {
     private static TypeMember Member(string attributes, string name, params string[] expectedErrors) => TypeMember
-                                                                                                      .Of(Operation(HostKind.MinimalApi, $"public sealed record EditRocket({attributes} string? {name}) : IRequest<RocketModel>; [Operation<EditRocket>] public static partial class Host;", expectedErrors).Request)
+                                                                                                      .Of(Operation(HostKind.MinimalApi, $"public sealed record EditRocket({attributes} {( name == "IdempotencyKey" ? "Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey" : "string" )}? {name}) : IRequest<RocketModel>{( name == "IdempotencyKey" ? ", Rocket.Surgery.LaunchPad.Foundation.IIdempotent" : "" )}; [Operation<EditRocket>] public static partial class Host;", expectedErrors).Request)
                                                                                                       .Single();
 
     // Id is a value of the route in every case.
@@ -48,16 +48,28 @@ public class MemberOriginTests : ReaderTest
 
     // Neither can be taken from the body or the route, but both can be kept from the caller.
     [Test]
-    [Arguments("[property: IfMatch]", BindingSource.Header, true, false)]
-    [Arguments("[property: IfMatch, ApiQuery]", BindingSource.Header, true, false)]
-    [Arguments("[property: IfMatch, ApiIgnore]", BindingSource.Ignored, false, false)]
-    [Arguments("[property: IdempotencyKey, ApiBody]", BindingSource.Header, false, true)]
-    [Arguments("[property: IdempotencyKey, ApiService]", BindingSource.Service, false, false)]
-    public async Task Should_Take_A_Header_With_A_Meaning_From_The_Header(string attributes, object expected, bool isEntityTag, bool isIdempotencyKey)
+    [Arguments("[property: IfMatch]", "Id", BindingSource.Header, true, false)]
+    [Arguments("[property: IfMatch, ApiQuery]", "Id", BindingSource.Header, true, false)]
+    [Arguments("[property: IfMatch, ApiIgnore]", "Id", BindingSource.Ignored, false, false)]
+    [Arguments("[property: ApiBody]", "IdempotencyKey", BindingSource.Header, false, true)]
+    [Arguments("", "IdempotencyKey", BindingSource.Header, false, true)]
+    [Arguments("[property: ApiService]", "IdempotencyKey", BindingSource.Service, false, false)]
+    public async Task Should_Take_A_Header_With_A_Meaning_From_The_Header(string attributes, string name, object expected, bool isEntityTag, bool isIdempotencyKey)
     {
-        var origin = MemberOrigin.Of(Member(attributes, "Id"), ["id"], true);
+        var origin = MemberOrigin.Of(Member(attributes, name), ["id", "idempotencyKey"], true);
 
-        await origin.Should().BeEqualTo(new((BindingSource)expected, isEntityTag, isIdempotencyKey, "id"));
+        await origin.Should().BeEqualTo(new((BindingSource)expected, isEntityTag, isIdempotencyKey, name == "Id" ? "id" : "idempotencyKey"));
+    }
+
+    // The key is the member that implements the interface, so one of that name in a request that doesn't is a member like any other.
+    [Test]
+    public async Task Should_Take_A_Member_Named_As_The_Key_As_Any_Other_Without_The_Interface()
+    {
+        var member = TypeMember
+                    .Of(Operation(HostKind.MinimalApi, "public sealed record EditRocket(string? IdempotencyKey) : IRequest<RocketModel>; [Operation<EditRocket>] public static partial class Host;").Request)
+                    .Single();
+
+        await MemberOrigin.Of(member, [], true).Should().BeEqualTo(new(BindingSource.Body, false, false, null));
     }
 
     [Test]
@@ -66,11 +78,14 @@ public class MemberOriginTests : ReaderTest
     [Arguments("[property: ApiQuery]", BindingSource.Body, false, false)]
     [Arguments("[property: ApiHeader]", BindingSource.Body, false, false)]
     [Arguments("[property: IfMatch]", BindingSource.Body, true, false)]
-    [Arguments("[property: IdempotencyKey]", BindingSource.Body, false, true)]
     [Arguments("[property: ApiService, ApiHeader]", BindingSource.Service, false, false)]
     [Arguments("[property: ApiIgnore, ApiRoute]", BindingSource.Ignored, false, false)]
     public async Task Should_Take_A_Member_From_The_One_Value_Of_Another_Transport(string attributes, object expected, bool isEntityTag, bool isIdempotencyKey) =>
         await MemberOrigin.InOneValue(Member(attributes, "Id")).Should().BeEqualTo(new((BindingSource)expected, isEntityTag, isIdempotencyKey, null));
+
+    [Test]
+    public async Task Should_Take_The_Idempotency_Key_From_The_One_Value_Of_Another_Transport() =>
+        await MemberOrigin.InOneValue(Member("", "IdempotencyKey")).Should().BeEqualTo(new(BindingSource.Body, false, true, null));
 
     [Test]
     [Arguments(BindingSource.Route, true, true)]

@@ -1,8 +1,4 @@
 {
-  "LaunchPadHybridCacheIdempotencyStore": {
-    "lines": 91,
-    "branches": 0
-  },
   "LaunchPadIdempotencyBehavior": {
     "lines": 85,
     "branches": 66
@@ -227,20 +223,8 @@
     "lines": 77,
     "branches": 0
   },
-  "Rocket.Surgery.LaunchPad.Validation.AspNetCore": {
-    "lines": 97,
-    "branches": 89
-  },
   "Rocket.Surgery.LaunchPad.Validation.Blazor": {
     "lines": 98,
     "branches": 86
-  },
-  "Rocket.Surgery.LaunchPad.Validation.Grpc": {
-    "lines": 92,
-    "branches": 85
-  },
-  "Rocket.Surgery.LaunchPad.Validation.HotChocolate": {
-    "lines": 92,
-    "branches": 77
   }
 }

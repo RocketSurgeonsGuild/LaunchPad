@@ -1,6 +1,5 @@
 #nullable enable
 abstract Rocket.Surgery.LaunchPad.Events.Received<TEvent>.<Clone>$() -> Rocket.Surgery.LaunchPad.Events.Received<TEvent>!
-const Rocket.Surgery.LaunchPad.Events.RejectReasons.Invalid = "Invalid" -> string!
 const Rocket.Surgery.LaunchPad.Events.RejectReasons.Refused = "Refused" -> string!
 const Rocket.Surgery.LaunchPad.Events.RejectReasons.UnknownEvent = "UnknownEvent" -> string!
 const Rocket.Surgery.LaunchPad.Events.RejectReasons.Unreadable = "Unreadable" -> string!
@@ -129,10 +128,6 @@ Rocket.Surgery.LaunchPad.Events.Received<TEvent>.Subscription.get -> string?
 Rocket.Surgery.LaunchPad.Events.Received<TEvent>.Subscription.init -> void
 Rocket.Surgery.LaunchPad.Events.Received<TEvent>.Time.get -> System.DateTimeOffset?
 Rocket.Surgery.LaunchPad.Events.Received<TEvent>.Time.init -> void
-Rocket.Surgery.LaunchPad.Events.ReceivedEventRejection
-Rocket.Surgery.LaunchPad.Events.ReceivedEventRejection.Create(Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity! problem) -> Rocket.Surgery.LaunchPad.Events.Outcome
-Rocket.Surgery.LaunchPad.Events.ReceivedEventRejection.ReceivedEventRejection() -> void
-Rocket.Surgery.LaunchPad.Events.ReceivedEventServiceCollectionExtensions
 Rocket.Surgery.LaunchPad.Events.ReceivingInstrumentation
 Rocket.Surgery.LaunchPad.Events.Reject
 Rocket.Surgery.LaunchPad.Events.Reject.<Clone>$() -> Rocket.Surgery.LaunchPad.Events.Reject!
@@ -165,7 +160,6 @@ static Rocket.Surgery.LaunchPad.Events.IncomingEvent.operator !=(Rocket.Surgery.
 static Rocket.Surgery.LaunchPad.Events.IncomingEvent.operator ==(Rocket.Surgery.LaunchPad.Events.IncomingEvent? left, Rocket.Surgery.LaunchPad.Events.IncomingEvent? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.Received<TEvent>.operator !=(Rocket.Surgery.LaunchPad.Events.Received<TEvent>? left, Rocket.Surgery.LaunchPad.Events.Received<TEvent>? right) -> bool
 static Rocket.Surgery.LaunchPad.Events.Received<TEvent>.operator ==(Rocket.Surgery.LaunchPad.Events.Received<TEvent>? left, Rocket.Surgery.LaunchPad.Events.Received<TEvent>? right) -> bool
-static Rocket.Surgery.LaunchPad.Events.ReceivedEventServiceCollectionExtensions.AddReceivedEvent<TEvent, TRequest>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rocket.Surgery.LaunchPad.Events.ReceivingInstrumentation.RecordDelivery(string! eventHost, string! eventName, string! subscription, Rocket.Surgery.LaunchPad.Events.Outcome outcome) -> void
 static Rocket.Surgery.LaunchPad.Events.ReceivingInstrumentation.RecordRepeat(string! eventName, string! subscription) -> void
 static Rocket.Surgery.LaunchPad.Events.ReceivingInstrumentation.SetOutcome(System.Diagnostics.Activity! activity, Rocket.Surgery.LaunchPad.Events.Outcome outcome) -> void

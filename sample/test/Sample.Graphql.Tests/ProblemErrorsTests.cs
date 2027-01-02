@@ -8,7 +8,7 @@ namespace Sample.Graphql.Tests;
 /// </summary>
 public class ProblemErrorsTests
 {
-    public static IEnumerable<Func<(Problem Problem, string Code)>> Cases()
+    public static IEnumerable<Func<(IProblemDetailsData Problem, string Code)>> Cases()
     {
         yield return () => (new NotFound("Rocket 1 was not found"), "NOT_FOUND");
         yield return () => (new Invalid("Bad"), "BAD_USER_INPUT");
@@ -21,7 +21,7 @@ public class ProblemErrorsTests
 
     [Test]
     [MethodDataSource(nameof(Cases))]
-    public async Task Should_Answer_Each_Case_With_Its_Code(Problem problem, string code)
+    public async Task Should_Answer_Each_Case_With_Its_Code(IProblemDetailsData problem, string code)
     {
         var error = ProblemErrors.ToGraphQLException(problem).Errors.Single();
 

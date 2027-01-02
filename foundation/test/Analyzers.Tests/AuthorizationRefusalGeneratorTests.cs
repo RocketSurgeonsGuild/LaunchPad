@@ -35,16 +35,14 @@ public class AuthorizationRefusalGeneratorTests() : GeneratorTest()
         {
             public record RocketModel(string Name);
             public union RocketResult(RocketModel, NotFound, Unauthorized, Forbidden);
-            // Problem holds any refusal, also beside a case for one of them.
-            public union AnyResult(RocketModel, Problem);
-            public union MixedResult(RocketModel, Problem, Forbidden);
+            // Another response, which a request has as a nullable one.
+            public union AnyResult(RocketModel, Unauthorized, Forbidden, Conflict);
             public union HalfResult(RocketModel, Unauthorized);
 
             public static class GetRocket { [RequireScope("a")] public sealed record Request : IRequest<RocketResult>; }
             // The same response again, and one of a request without a rule, which is refused as well.
             public static class EditRocket { public sealed record Request : IRequest<RocketResult>; }
             public static class FindRocket { [RequireSignedIn] public sealed record Request : IRequest<AnyResult?>; }
-            public static class MixRocket { [RequireSignedIn] public sealed record Request : IRequest<MixedResult>; }
             // Nothing is written for a response that can't carry both, a stream, or a request with no response.
             public static class HalfRocket { [RequireSignedIn] public sealed record Request : IRequest<HalfResult>; }
             public static class NameRocket { [RequireSignedIn] public sealed record Request : IRequest<string>; }

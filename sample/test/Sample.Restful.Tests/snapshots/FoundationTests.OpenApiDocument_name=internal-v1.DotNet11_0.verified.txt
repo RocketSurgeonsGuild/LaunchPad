@@ -38,6 +38,7 @@
             ]
           },
           idempotencyKey: {
+            maxLength: 255,
             type: [
               null,
               string
@@ -94,6 +95,7 @@
         description: The operation to create a new rocket record,
         properties: {
           idempotencyKey: {
+            maxLength: 255,
             type: [
               null,
               string

@@ -18,10 +18,9 @@ namespace Rocket.Surgery.LaunchPad.Analyzers.Validation;
 ///         Foundation's <c>LaunchPadValidationResultsJoint</c> template calls. The registrations are written only where that joint is.
 ///     </para>
 ///     <para>
-///         For a response that can't carry the failures (it isn't a union, or the union has neither an <c>UnprocessableEntity</c> nor a
-///         <c>Problem</c> case) nothing is written, and the behavior throws. Where the request has rules, <see cref="ValidatorGenerator" />,
-///         which knows them all, reports it as LPAD1045. The <c>Outcome</c> of a received event carries them as its <c>Reject</c>, which
-///         <c>ReceivedEventRejection</c> of LaunchPad.Events.Consumers makes.
+///         For a response that can't carry the failures (it isn't a union, or the union has no <c>UnprocessableEntity</c>
+///         case) nothing is written, and the behavior throws. Where the request has rules, <see cref="ValidatorGenerator" />,
+///         which knows them all, reports it as LPAD1045.
 ///     </para>
 /// </remarks>
 [Generator]
@@ -29,7 +28,6 @@ public sealed class ValidationResultGenerator : IIncrementalGenerator
 {
     private const string UnprocessableEntity = "Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity";
     private const string ResultInterface = "global::Rocket.Surgery.LaunchPad.Foundation.IUnprocessableEntityResult";
-    private const string Outcome = "global::" + EventNames.Outcome;
     private const string RegistrationNamespace = "Rocket.Surgery.LaunchPad.Foundation.Generated";
     private const string RegistrationJoint = RegistrationNamespace + ".LaunchPadValidationResultsJoint";
 
@@ -100,14 +98,13 @@ public sealed class ValidationResultGenerator : IIncrementalGenerator
         writer.Open("internal static global::Microsoft.Extensions.DependencyInjection.IServiceCollection AddLaunchPadValidationResults(this global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)");
         for (var index = 0; index < responses.Length; index++)
         {
-            writer.Line($"global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<{ResultInterface}<{responses[index].Response}>, {( responses[index].Response == Outcome ? "global::" + EventNames.ReceivedEventRejection : $"Result{index}" )}>(services);");
+            writer.Line($"global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<{ResultInterface}<{responses[index].Response}>, Result{index}>(services);");
         }
 
         writer.Line("return services;");
         writer.Close();
         for (var index = 0; index < responses.Length; index++)
         {
-            if (responses[index].Response == Outcome) continue;
             writer.Line();
             writer.Open($"private sealed class Result{index} : {ResultInterface}<{responses[index].Response}>");
             writer.Line($"public {responses[index].Response} Create(global::{UnprocessableEntity} problem) => new {responses[index].Union}(problem);");

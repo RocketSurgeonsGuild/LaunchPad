@@ -9,18 +9,19 @@
 namespace Rocket.Surgery.LaunchPad.Foundation.Generated;
 
 /// <summary>
-///     Answers a request whose idempotency key it has seen with the response stored for it, in every pipeline of this host, and the handler
-///     does not run (docs/adr/0016-idempotency-is-a-mediator-behavior.md). A request with an <c>[IdempotencyKey]</c> member has an
-///     <c>IIdempotentRequest</c>, which LaunchPad's analyzer writes: the first request with a key runs, and what its handler returned, a
-///     value case or an error case, is stored in the <c>IIdempotencyStore</c> under the operation's name, the caller the
-///     <c>IIdempotencyScope</c> names (none without one) and the key for <c>IdempotencyOptions.Expiration</c>. Until then the key is in use, for
-///     <c>IdempotencyOptions.InUseExpiration</c> at most. A request without a key runs as usual and stores nothing. It runs after validation, so a
-///     request that fails it stores nothing and can be corrected and sent again with the same key; a handler that throws or refuses the caller (a
-///     case that answers 401 or 403) stores nothing either, and releases the key.
+///     Answers a request whose idempotency key it has seen with the response stored for it, and the handler does not run
+///     (docs/adr/0016-idempotency-is-a-mediator-behavior.md). It is in the pipeline of each request of this host that implements
+///     <c>IIdempotent</c> and of no other. Such a request has an <c>IIdempotentRequest</c>, which LaunchPad's analyzer writes: the first request
+///     with a key runs, and what its handler returned, a value case or an error case, is stored in the <c>IIdempotencyStore</c> under the
+///     operation's name, the caller the <c>IIdempotencyScope</c> names and the key for <c>IdempotencyOptions.Expiration</c>. Until then the key
+///     is in use, for <c>IdempotencyOptions.InUseExpiration</c> at most. A request without a key runs as usual and stores nothing. It runs after
+///     validation, so a request that fails it stores nothing and can be corrected and sent again with the same key; a handler that throws or
+///     refuses the caller (a case that answers 401 or 403) stores nothing either, and releases the key.
 /// </summary>
 /// <remarks>
 ///     What it does is compiled code of LaunchPad.Foundation, <c>IdempotencyBehavior</c>. Only this call to it is written into the host, as
-///     Foundation doesn't depend on Keryx.
+///     Foundation doesn't depend on Keryx. Foundation's joints register every service it asks for but the first, which is registered where
+///     the request is declared: a host that applies no joints registers them itself.
 /// </remarks>
 [global::System.CodeDom.Compiler.GeneratedCode("LaunchPad", "generated"), global::Microsoft.CodeAnalysis.EmbeddedAttribute, global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 [global::Keryx.RequestBehavior, global::Keryx.GlobalBehavior, global::Keryx.BehaviorOrder(global::Keryx.Phase.Caching)]
@@ -30,18 +31,18 @@ internal static class LaunchPadIdempotencyBehavior
         TRequest request,
         TNext next,
         global::System.Threading.CancellationToken cancellationToken,
-        global::Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<TRequest, TResponse>? idempotent = null,
-        global::Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore? store = null,
-        global::Microsoft.Extensions.Options.IOptions<global::Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions>? options = null,
-        global::Microsoft.Extensions.Options.IOptions<global::System.Text.Json.JsonSerializerOptions>? json = null,
-        global::Rocket.Surgery.LaunchPad.Foundation.IIdempotencyScope? scope = null,
-        global::Microsoft.Extensions.Logging.ILoggerFactory? loggers = null,
-        global::System.TimeProvider? time = null
+        global::Rocket.Surgery.LaunchPad.Foundation.IIdempotentRequest<TRequest, TResponse> idempotent,
+        global::Rocket.Surgery.LaunchPad.Foundation.IIdempotencyStore store,
+        global::Microsoft.Extensions.Options.IOptions<global::Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions> options,
+        global::Microsoft.Extensions.Options.IOptions<global::System.Text.Json.JsonSerializerOptions> json,
+        global::Rocket.Surgery.LaunchPad.Foundation.IIdempotencyScope scope,
+        global::Microsoft.Extensions.Logging.ILoggerFactory loggers,
+        global::System.TimeProvider time
     )
-        where TRequest : global::Keryx.IRequest<TResponse>
+        where TRequest : global::Keryx.IRequest<TResponse>, global::Rocket.Surgery.LaunchPad.Foundation.IIdempotent
         where TNext : struct, global::Keryx.INext<TResponse>
     {
-        if (idempotent is null || store is null || json is null || idempotent.GetKey(request) is not { } key) return next.InvokeAsync(cancellationToken);
+        if (request.IdempotencyKey is not { } key) return next.InvokeAsync(cancellationToken);
         return global::Rocket.Surgery.LaunchPad.Foundation.IdempotencyBehavior.HandleAsync(
             request,
             key,
@@ -49,9 +50,9 @@ internal static class LaunchPadIdempotencyBehavior
             idempotent,
             store,
             json.Value,
-            options?.Value,
+            options.Value,
             scope,
-            loggers?.CreateLogger("Rocket.Surgery.LaunchPad.Foundation.IdempotencyBehavior"),
+            loggers.CreateLogger("Rocket.Surgery.LaunchPad.Foundation.IdempotencyBehavior"),
             time,
             cancellationToken
         );

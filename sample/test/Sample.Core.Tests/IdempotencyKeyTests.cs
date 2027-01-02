@@ -12,14 +12,14 @@ namespace Sample.Core.Tests;
 
 /// <summary>
 ///     Idempotency keys of the create operations (ADR-0016): a create sent again with its key is answered with the first answer and creates
-///     nothing, and a key sent again with a different request is UnprocessableEntity. The host's default store is HybridCache.
+///     nothing, and a key sent again with a different request is UnprocessableEntity. The host's default store keeps them in FusionCache.
 /// </summary>
 public class IdempotencyKeyTests() : HandleTestHostBase(LogEventLevel.Verbose)
 {
     [Test]
     public async Task Should_Create_One_Rocket_For_Two_Requests_With_The_Same_Key()
     {
-        var request = new CreateRocket.Request { SerialNumber = "12345678901234", Type = RocketType.Falcon9, IdempotencyKey = "create-rocket-1" };
+        var request = new CreateRocket.Request { SerialNumber = "12345678901234", Type = RocketType.Falcon9, IdempotencyKey = new("create-rocket-1") };
 
         var first = await SendAsync(request);
         var second = await SendAsync(request);
@@ -33,9 +33,9 @@ public class IdempotencyKeyTests() : HandleTestHostBase(LogEventLevel.Verbose)
     [Test]
     public async Task Should_Answer_UnprocessableEntity_For_A_Rocket_Key_Sent_With_A_Different_Request()
     {
-        await SendAsync(new CreateRocket.Request { SerialNumber = "12345678901234", Type = RocketType.Falcon9, IdempotencyKey = "create-rocket-2" });
+        await SendAsync(new CreateRocket.Request { SerialNumber = "12345678901234", Type = RocketType.Falcon9, IdempotencyKey = new("create-rocket-2") });
 
-        var reused = await SendAsync(new CreateRocket.Request { SerialNumber = "43210987654321", Type = RocketType.Falcon9, IdempotencyKey = "create-rocket-2" });
+        var reused = await SendAsync(new CreateRocket.Request { SerialNumber = "43210987654321", Type = RocketType.Falcon9, IdempotencyKey = new("create-rocket-2") });
 
         await reused.Value.Should().BeOfType(typeof(UnprocessableEntity));
         await ( await CountAsync(context => context.Rockets) ).Should().BeEqualTo(1);
@@ -91,7 +91,7 @@ public class IdempotencyKeyTests() : HandleTestHostBase(LogEventLevel.Verbose)
             RocketId = rocket.Id,
             ScheduledLaunchDate = Instant.FromUtc(2026, 12, 16, 12, 0).WithOffset(Offset.Zero),
             PayloadWeightKg = 100,
-            IdempotencyKey = key,
+            IdempotencyKey = new(key),
         };
     }
 

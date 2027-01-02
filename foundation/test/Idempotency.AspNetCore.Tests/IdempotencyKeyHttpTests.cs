@@ -14,7 +14,7 @@ namespace Idempotency.AspNetCore.Tests;
 
 /// <summary>
 ///     The <c>Idempotency-Key</c> header over HTTP: the generated Minimal API endpoints and controllers bind it to the request's
-///     <c>[IdempotencyKey]</c> member, and the OpenAPI document lists it.
+///     <c>IIdempotent</c> key, and the OpenAPI document lists it.
 /// </summary>
 public class IdempotencyKeyHttpTests
 {

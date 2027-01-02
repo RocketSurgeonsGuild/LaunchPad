@@ -74,7 +74,7 @@ public static class LaunchPadHealthCheckExtensions
             Predicate = predicate,
             ResultStatusCodes = new Dictionary<HealthStatus, int>(options.ResultStatusCodes),
         };
-        if (responseWriter is not null) healthCheckOptions.ResponseWriter = responseWriter;
+        if (responseWriter is { }) healthCheckOptions.ResponseWriter = responseWriter;
         return healthCheckOptions;
     }
 }

@@ -38,7 +38,8 @@ internal static class KnownNames
     public const string IfMatchAttribute = Namespace + ".IfMatchAttribute";
     public const string ETagAttribute = Namespace + ".ETagAttribute";
     public const string ObsoleteAttribute = "System.ObsoleteAttribute";
-    public const string IdempotencyKeyAttribute = Namespace + ".IdempotencyKeyAttribute";
+    public const string IdempotentInterface = "Rocket.Surgery.LaunchPad.Foundation.IIdempotent";
+    public const string IdempotencyKeyType = "Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey";
 
     public const string ControllerBase = "Microsoft.AspNetCore.Mvc.ControllerBase";
     public const string EndpointRouteBuilder = "Microsoft.AspNetCore.Routing.IEndpointRouteBuilder";

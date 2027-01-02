@@ -45,7 +45,6 @@ public class ServiceIdentityTests
         AsyncServiceScope[] opened = [scopes.CreateAsyncScope(Watcher), scopes.CreateAsyncScope(), application.Services.CreateAsyncScope()];
         // The third is that of a received event.
         var message = new OnLaunchScrubbed.Message(Writes: false);
-        opened[2].ServiceProvider.GetRequiredService<Deliveries>().Delivered = message;
         await opened[2].ServiceProvider.GetRequiredService<ISender>().Send(message);
 
         await ( await Name(opened[0]) ).Should().BeEqualTo("launch-watcher");

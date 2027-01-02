@@ -176,6 +176,6 @@ public class ReceivedEventTests() : EventHostTest()
            .WithGenerator<ServerSentEventsGenerator>()
            .WithGenerator<EventHostsGenerator>()
            .WithAnalyzer<EventHostAnalyzer>()
-           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(EventHostMetadata).Assembly, typeof(IEventPublisher).Assembly, typeof(DbContext).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization).Assembly)
+           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.IProblemDetailsData).Assembly, typeof(EventHostMetadata).Assembly, typeof(IEventPublisher).Assembly, typeof(DbContext).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization).Assembly)
            .AddReferences([.. ( packages ?? [typeof(SenderServiceCollectionExtensions), typeof(SubscriptionServiceCollectionExtensions), typeof(OutboxServiceCollectionExtensions), typeof(InboxServiceCollectionExtensions), typeof(EventReceiver)] ).Select(type => type.Assembly)]);
 }

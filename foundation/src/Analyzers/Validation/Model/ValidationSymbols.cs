@@ -20,7 +20,7 @@ internal static class ValidationSymbols
 
     /// <summary>Whether the project left validation on: <c>LaunchPadEnableValidation</c> is not <c>false</c>.</summary>
     /// <remarks>And references what a generated validator implements.</remarks>
-    public static bool IsEnabled(Compilation compilation) => compilation.Has(Feature.Validation) && compilation.GetTypeByMetadataName(RuntimeNamespace + ".IValidator`1") is not null;
+    public static bool IsEnabled(Compilation compilation) => compilation.Has(Feature.Validation) && compilation.GetTypeByMetadataName(RuntimeNamespace + ".IValidator`1") is { };
     public const string RulesNamespace = RuntimeNamespace + ".Rules";
     public const string DataAnnotationsNamespace = "System.ComponentModel.DataAnnotations";
 
@@ -52,11 +52,11 @@ internal static class ValidationSymbols
         IsRuleAttribute(attribute) || IsDataAnnotation(attribute) || IsValidateNested(attribute) || IsValidateWith(attribute);
 
     public static bool Is(INamedTypeSymbol? type, string @namespace, string name) =>
-        type is not null && type.Name == name && type.ContainingNamespace?.ToDisplayString() == @namespace;
+        type is { } && type.Name == name && type.ContainingNamespace?.ToDisplayString() == @namespace;
 
     public static bool Inherits(INamedTypeSymbol? type, string @namespace, string name)
     {
-        for (var current = type; current is not null; current = current.BaseType)
+        for (var current = type; current is { }; current = current.BaseType)
         {
             if (Is(current, @namespace, name)) return true;
         }
@@ -84,7 +84,7 @@ internal static class ValidationSymbols
         {
             var candidate = member switch
             {
-                IPropertySymbol { IsStatic: false, IsIndexer: false, GetMethod: not null, Name: not "EqualityContract" } => true,
+                IPropertySymbol { IsStatic: false, IsIndexer: false, GetMethod: { }, Name: not "EqualityContract" } => true,
                 IFieldSymbol { IsStatic: false, IsConst: false, IsImplicitlyDeclared: false } => true,
                 _ => false,
             };

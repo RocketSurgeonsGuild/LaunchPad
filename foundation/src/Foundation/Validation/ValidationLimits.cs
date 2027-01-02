@@ -77,7 +77,7 @@ public sealed class ValidationLimits
     /// <returns>What ends the limits.</returns>
     public ValidationLimitsScope Begin()
     {
-        if (Running is not null) return default;
+        if (Running is { }) return default;
         var scope = new Scope(this);
         Ambient.Value = scope;
         return new(scope);
@@ -195,18 +195,4 @@ public sealed class ValidationLimits
             Ambient.Value = null;
         }
     }
-}
-
-/// <summary>
-///     The time <see cref="ValidationLimits.Begin" /> applies the limits for. Dispose it in the method that began them.
-/// </summary>
-[PublicAPI]
-public readonly struct ValidationLimitsScope : IDisposable
-{
-    private readonly ValidationLimits.Scope? _scope;
-
-    internal ValidationLimitsScope(ValidationLimits.Scope scope) => _scope = scope;
-
-    /// <inheritdoc />
-    public void Dispose() => _scope?.End();
 }

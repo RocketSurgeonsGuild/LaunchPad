@@ -14,14 +14,14 @@ public partial class Index : ComponentBase
 
     public OffsetPage<RocketModel>? Rockets { get; private set; }
 
-    public Problem? Problem { get; private set; }
+    public IProblemDetailsData? Problem { get; private set; }
 
     [Inject] private IMediator Mediator { get; set; } = null!;
 
     // the query string changes as the user moves between pages, so the page is loaded whenever the parameters are set
     protected override async Task OnParametersSetAsync()
     {
-        if (( await Mediator.Send(new ListRockets.Request(null, Page)) ).Value.TryGetValue<OffsetPage<RocketModel>>(out var rockets, out var problem))
+        if (( await Mediator.Send(new ListRockets.Request(null, Page)) ).TryGetValue<OffsetPage<RocketModel>>(out var rockets, out var problem))
         {
             Rockets = rockets;
             Problem = null;

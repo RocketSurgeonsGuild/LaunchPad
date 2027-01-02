@@ -12,7 +12,7 @@ public class RocketDeleteModel : RocketViewModel
     public Guid? Version { get; set; }
 
     public async Task<IActionResult> OnPost() =>
-        ( await Mediator.Send(new DeleteRocket.Request(Id) { IfMatch = Version }, HttpContext.RequestAborted) ).Value.TryGetValue<NoContent>(out _, out var problem)
+        ( await Mediator.Send(new DeleteRocket.Request(Id) { IfMatch = Version }, HttpContext.RequestAborted) ).TryGetValue<NoContent>(out _, out var problem)
             ? RedirectToPage("Index")
             : ProblemResult(problem);
 }

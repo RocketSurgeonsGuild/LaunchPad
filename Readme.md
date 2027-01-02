@@ -111,9 +111,6 @@ LaunchPad's own validation is part of `Rocket.Surgery.LaunchPad.Foundation` ([#3
 
 | Package                                          | NuGet             | What it does                                                                                                                                                                                                                 |
 | ------------------------------------------------ | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rocket.Surgery.LaunchPad.Validation.AspNetCore   | not published yet | Validation failures as 422 problem details with codes and placeholder values, and warnings in a response header                                                                                        |
-| Rocket.Surgery.LaunchPad.Validation.Grpc         | not published yet | Validation failures as `InvalidArgument` with the failures in a trailer, and warnings in a trailer of every call                                                                                                             |
-| Rocket.Surgery.LaunchPad.Validation.HotChocolate | not published yet | A rejected request as one GraphQL error with its failures, and warnings as an extension of the result                                                                                                                               |
 | Rocket.Surgery.LaunchPad.Validation.Blazor       | not published yet | A `LaunchPadValidator` component: a form's fields validated one at a time, asynchronously where a rule waits, and the whole model on submit. Components that show the warnings |
 
 ## Contributing

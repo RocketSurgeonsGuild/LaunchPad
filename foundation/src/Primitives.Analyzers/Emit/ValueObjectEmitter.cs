@@ -40,7 +40,7 @@ internal static class ValueObjectEmitter
         writer.Line("/// <summary>The code <c>INVARIANT</c>.</summary>");
         writer.Line("public const string Invariant = \"INVARIANT\";");
         if (model.Kind == "Money") writer.Line("/// <summary>The code <c>CURRENCY</c>.</summary>").Line("public const string Currency = \"CURRENCY\";");
-        if (model.Range is not null || model.Kind is "DateRange" or "TimeRange") writer.Line("/// <summary>The code <c>RANGE</c>.</summary>").Line("public const string Range = \"RANGE\";");
+        if (model.Range is { } || model.Kind is "DateRange" or "TimeRange") writer.Line("/// <summary>The code <c>RANGE</c>.</summary>").Line("public const string Range = \"RANGE\";");
         writer.Close();
         writer.Line();
         writer.Line("/// <summary>");
@@ -118,7 +118,7 @@ internal static class ValueObjectEmitter
         writer.Open();
         // A domain primitive the value object holds must hold a value itself, unless the member is nullable: a default struct or a null class
         // would pass here and fail when it is written.
-        foreach (var member in model.Members.Where(static z => z is { PrimitiveValue: not null, IsNullable: false }))
+        foreach (var member in model.Members.Where(static z => z is { PrimitiveValue: { }, IsNullable: false }))
         {
             var missing = member.IsValueType ? $"value.{member.Identifier}.IsDefault" : $"value.{member.Identifier} is null";
             writer.Line($"if ({missing}) return {Names.NewError("INVARIANT", $"\"{model.Name}.{member.Name} must have a value.\"")};");
@@ -312,7 +312,7 @@ internal static class ValueObjectEmitter
         writer.Open();
         // A struct is written as its values even when they are all default (a TimeRange from midnight to midnight is a value), except when
         // it holds a domain primitive that can't be written without a value: then the default struct is null.
-        if (model.IsStruct && members.Any(static z => z is { PrimitiveValue: not null, IsNullable: false }))
+        if (model.IsStruct && members.Any(static z => z is { PrimitiveValue: { }, IsNullable: false }))
         {
             writer.Line("if (value.IsDefault)");
             writer.Open();

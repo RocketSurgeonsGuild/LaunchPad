@@ -16,7 +16,7 @@ public readonly record struct PrimitiveError(string? Code, string? Message)
     /// <summary>
     ///     Whether this is an error.
     /// </summary>
-    public bool IsError => Code is not null;
+    public bool IsError => Code is { };
 
     /// <summary>
     ///     Creates an error.

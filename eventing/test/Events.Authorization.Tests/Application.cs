@@ -34,8 +34,6 @@ internal static class Application
         builder.Services.AddAuthorization();
         builder.Services.AddJsonTypeInfoResolver(EventsJsonContext.Default);
         builder.Services.AddSingleton<Orders>().AddScoped<CurrentCaller>();
-        // As the code of a host that receives them does.
-        builder.Services.AddReceivedEvent<PaymentSettled, OnPaymentSettled.Message>().AddReceivedEvent<Launched, OnLaunched.Message>();
         configure?.Invoke(builder);
         var app = await builder.ConfigureDovetail(Cancellation);
         ( map ?? MapHosts )(app);

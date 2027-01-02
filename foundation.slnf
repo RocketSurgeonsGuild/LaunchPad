@@ -14,7 +14,6 @@
       "foundation\\src\\Primitives.Analyzers\\Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj",
       "foundation\\src\\Primitives\\Rocket.Surgery.LaunchPad.Primitives.csproj",
       "foundation\\src\\Spatial\\Rocket.Surgery.LaunchPad.Spatial.csproj",
-      "foundation\\src\\Validation.AspNetCore\\Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj",
       "foundation\\src\\Validation.Blazor\\Rocket.Surgery.LaunchPad.Validation.Blazor.csproj",
       "foundation\\test\\Api\\Aot\\Authorization.Aot\\Authorization.Aot.csproj",
       "foundation\\test\\AspNetCore.Mvc.Tests\\AspNetCore.Mvc.Tests.csproj",
@@ -37,7 +36,6 @@
       "foundation\\test\\RequestLogging.Tests\\RequestLogging.Tests.csproj",
       "foundation\\test\\Spatial.Tests\\Spatial.Tests.csproj",
       "foundation\\test\\TestSupport\\TestSupport.csproj",
-      "foundation\\test\\Validation.AspNetCore.Tests\\Validation.AspNetCore.Tests.csproj",
       "foundation\\test\\Validation.Blazor.Tests\\Validation.Blazor.Tests.csproj",
       "foundation\\test\\Validation.Tests.Contracts\\Validation.Tests.Contracts.csproj",
       "foundation\\test\\Validation.Tests\\Validation.Tests.csproj"

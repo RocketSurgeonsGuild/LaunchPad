@@ -82,11 +82,7 @@ public static partial class RocketsEndpoints
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(400, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(404, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(422, typeof(ProblemDetails), new string[] { "application/problem+json" }));
-            endpoint.WithMetadata(new ProducesResponseTypeMetadata(401, typeof(ProblemDetails), new string[] { "application/problem+json" }));
-            endpoint.WithMetadata(new ProducesResponseTypeMetadata(403, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithMetadata(new ProducesResponseTypeMetadata(409, typeof(ProblemDetails), new string[] { "application/problem+json" }));
-            endpoint.WithMetadata(new ProducesResponseTypeMetadata(412, typeof(ProblemDetails), new string[] { "application/problem+json" }));
-            endpoint.WithMetadata(new ProducesResponseTypeMetadata(500, typeof(ProblemDetails), new string[] { "application/problem+json" }));
             endpoint.WithName("LaunchRocket");
             endpoint.WithGroupName("internal");
             endpoint.DisableCookieRedirect();
@@ -102,7 +98,7 @@ public static partial class RocketsEndpoints
         var __wire = __body;
         __wire = __wire with
         {
-            IdempotencyKey = @idempotencyKey
+            IdempotencyKey = (@idempotencyKey is null ? default(global::Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey?) : new global::Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey(@idempotencyKey))
         };
         var __request = __wire;
         var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
@@ -141,13 +137,13 @@ public static partial class RocketsEndpoints
     /// <summary>Customises the generated <c>CreateRocket</c> endpoint. Implement it in your part of <see cref="RocketsEndpoints" />.</summary>
     static partial void ConfigureCreateRocket(IEndpointConventionBuilder endpoint);
     /// <summary>Handles <c>POST /api/rockets/{id}/launch</c>.</summary>
-    private static async Task<Results<Ok<global::Sample.Contracts.RocketModel>, ProblemHttpResult>> __LaunchRocket([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "Idempotency-Key")] string? @key, [FromBody] global::Sample.Contracts.LaunchRocket.Request __body, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
+    private static async Task<Results<Ok<global::Sample.Contracts.RocketModel>, ProblemHttpResult>> __LaunchRocket([FromRoute(Name = "id")] Guid @id, [FromHeader(Name = "Idempotency-Key")] string? @idempotencyKey, [FromBody] global::Sample.Contracts.LaunchRocket.Request __body, [FromServices] global::Keryx.ISender __sender, CancellationToken __cancellationToken)
     {
         var __wire = __body;
         __wire = __wire with
         {
             Id = @id,
-            Key = @key
+            IdempotencyKey = (@idempotencyKey is null ? default(global::Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey?) : new global::Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey(@idempotencyKey))
         };
         var __request = __wire;
         var __response = await __sender.Send(__request, __cancellationToken).ConfigureAwait(false);
@@ -162,39 +158,14 @@ public static partial class RocketsEndpoints
             return ApiProblems.Problem(404, "NotFound", "$detail", __error0.Detail, "$title", __error0.Title, "$type", __error0.Link, "$instance", __error0.Instance, "$properties", __error0.Properties);
         }
 
-        if (__case is global::Rocket.Surgery.LaunchPad.Foundation.Invalid __error1)
+        if (__case is global::Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity __error1)
         {
-            return ApiProblems.Problem(400, "Invalid", "$detail", __error1.Detail, "$title", __error1.Title, "$type", __error1.Link, "$instance", __error1.Instance, "$properties", __error1.Properties, "errors", __error1.Errors);
+            return ApiProblems.Problem(422, "UnprocessableEntity", "$detail", __error1.Detail, "$title", __error1.Title, "$type", __error1.Link, "$instance", __error1.Instance, "$properties", __error1.Properties, "errors", __error1.Errors);
         }
 
-        if (__case is global::Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity __error2)
+        if (__case is global::Rocket.Surgery.LaunchPad.Foundation.Conflict __error2)
         {
-            return ApiProblems.Problem(422, "UnprocessableEntity", "$detail", __error2.Detail, "$title", __error2.Title, "$type", __error2.Link, "$instance", __error2.Instance, "$properties", __error2.Properties, "errors", __error2.Errors);
-        }
-
-        if (__case is global::Rocket.Surgery.LaunchPad.Foundation.Unauthorized __error3)
-        {
-            return ApiProblems.Problem(401, "Unauthorized", "$detail", __error3.Detail, "$title", __error3.Title, "$type", __error3.Link, "$instance", __error3.Instance, "$properties", __error3.Properties);
-        }
-
-        if (__case is global::Rocket.Surgery.LaunchPad.Foundation.Forbidden __error4)
-        {
-            return ApiProblems.Problem(403, "Forbidden", "$detail", __error4.Detail, "$title", __error4.Title, "$type", __error4.Link, "$instance", __error4.Instance, "$properties", __error4.Properties);
-        }
-
-        if (__case is global::Rocket.Surgery.LaunchPad.Foundation.Conflict __error5)
-        {
-            return ApiProblems.Problem(409, "Conflict", "$detail", __error5.Detail, "$title", __error5.Title, "$type", __error5.Link, "$instance", __error5.Instance, "$properties", __error5.Properties);
-        }
-
-        if (__case is global::Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed __error6)
-        {
-            return ApiProblems.Problem(412, "PreconditionFailed", "$detail", __error6.Detail, "$title", __error6.Title, "$type", __error6.Link, "$instance", __error6.Instance, "$properties", __error6.Properties);
-        }
-
-        if (__case is global::Rocket.Surgery.LaunchPad.Foundation.Problem __error7)
-        {
-            return ApiProblems.Problem(500, "Problem", "$detail", __error7.Detail, "$title", __error7.Title, "$type", __error7.Link, "$instance", __error7.Instance, "$properties", __error7.Properties);
+            return ApiProblems.Problem(409, "Conflict", "$detail", __error2.Detail, "$title", __error2.Title, "$type", __error2.Link, "$instance", __error2.Instance, "$properties", __error2.Properties);
         }
 
         throw new InvalidOperationException("Sample.Contracts.LaunchRocket.Request returned a Sample.Contracts.LaunchRocketResult that holds none of its cases.");
@@ -221,13 +192,13 @@ public static partial class RocketsEndpoints
             return;
         }
 
-        string? __raw_Key = httpContext.Request.Headers["Idempotency-Key"];
-        var @key = string.IsNullOrEmpty(__raw_Key) ? null : __raw_Key;
+        string? __raw_IdempotencyKey = httpContext.Request.Headers["Idempotency-Key"];
+        var @idempotencyKey = string.IsNullOrEmpty(__raw_IdempotencyKey) ? null : __raw_IdempotencyKey;
         var(__read, __body) = await ApiBinding.ReadBodyAsync<global::Sample.Contracts.LaunchRocket.Request>(httpContext, __cancellationToken).ConfigureAwait(false);
         if (!__read)
             return;
         var __sender = httpContext.RequestServices.GetRequiredService<global::Keryx.ISender>();
-        var __result = await __LaunchRocket(@id, @key, __body, __sender, __cancellationToken).ConfigureAwait(false);
+        var __result = await __LaunchRocket(@id, @idempotencyKey, __body, __sender, __cancellationToken).ConfigureAwait(false);
         await __result.ExecuteAsync(httpContext).ConfigureAwait(false);
     }
 

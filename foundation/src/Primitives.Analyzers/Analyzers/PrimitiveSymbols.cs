@@ -214,7 +214,7 @@ internal static class PrimitiveSymbols
     public static Func<ITypeSymbol?, bool> CreateDomainPrimitiveCache()
     {
         var cache = new ConcurrentDictionary<ITypeSymbol, bool>(SymbolEqualityComparer.Default);
-        return type => type is not null && cache.GetOrAdd(type, IsDomainPrimitive);
+        return type => type is { } && cache.GetOrAdd(type, IsDomainPrimitive);
     }
 
     /// <summary>
@@ -245,7 +245,7 @@ internal static class PrimitiveSymbols
     public static Func<ITypeSymbol?, bool> CreateStringPrimitiveCache()
     {
         var cache = new ConcurrentDictionary<ITypeSymbol, bool>(SymbolEqualityComparer.Default);
-        return type => type is not null && cache.GetOrAdd(type, IsStringPrimitive);
+        return type => type is { } && cache.GetOrAdd(type, IsStringPrimitive);
     }
 
     /// <summary>
@@ -306,7 +306,7 @@ internal static class PrimitiveSymbols
 
     private static bool DerivesFrom(INamedTypeSymbol? type, string baseName)
     {
-        for (var current = type; current is not null; current = current.BaseType)
+        for (var current = type; current is { }; current = current.BaseType)
         {
             if (current.Name == baseName && current.Arity == 0 && IsPrimitivesNamespace(current.ContainingNamespace)) return true;
         }

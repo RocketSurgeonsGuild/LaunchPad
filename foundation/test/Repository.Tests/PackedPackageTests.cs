@@ -78,6 +78,6 @@ public class PackedPackageTests
         XDocument
            .Parse(RepositoryFiles.Read(RepositoryFiles.SolutionProjects.Single(z => Path.GetFileNameWithoutExtension(z) == package)))
            .Descendants("ProjectReference")
-           .Where(z => (string?)z.Attribute("Include") is not null && !string.Equals((string?)z.Attribute("PrivateAssets"), "all", StringComparison.OrdinalIgnoreCase))
+           .Where(z => (string?)z.Attribute("Include") is { } && !string.Equals((string?)z.Attribute("PrivateAssets"), "all", StringComparison.OrdinalIgnoreCase))
            .Select(z => Path.GetFileNameWithoutExtension(( (string)z.Attribute("Include")! ).Replace('\\', '/')));
 }

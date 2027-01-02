@@ -168,7 +168,6 @@ public class ReceivingTests(PostgreSql postgreSql)
 
     // None of these can be handled at any later delivery, and no handler sees them.
     [Test]
-    [Arguments("Invalid", "Pad: ", """{"rocketId":"00000000-0000-0000-0000-000000000000","pad":"","window":"primary"}""", "RocketLaunched")]
     [Arguments("Unreadable", "JsonException", "<launched/>", "RocketLaunched")]
     [Arguments("Unreadable", "The body of the message is null.", "null", "RocketLaunched")]
     [Arguments("Unreadable", "JsonException", "", "RocketLaunched")]
@@ -189,7 +188,7 @@ public class ReceivingTests(PostgreSql postgreSql)
         await host.StopAsync(Cancellation);
     }
 
-    // CountdownHeld has no validator, and its handler is in a library.
+    // Its handler is in a library.
     [Test]
     public async Task Should_Handle_An_Event_Without_Rules_In_A_Library()
     {

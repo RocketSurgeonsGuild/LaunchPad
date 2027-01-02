@@ -23,7 +23,7 @@ public class RocketViewModel : PageModel
 
     public virtual async Task<IActionResult> OnGet()
     {
-        if (!( await Mediator.Send(new GetRocket.Request(Id), HttpContext.RequestAborted) ).Value.TryGetValue<RocketModel>(out var rocket, out var problem))
+        if (!( await Mediator.Send(new GetRocket.Request(Id), HttpContext.RequestAborted) ).TryGetValue<RocketModel>(out var rocket, out var problem))
         {
             return ProblemResult(problem);
         }
@@ -35,7 +35,7 @@ public class RocketViewModel : PageModel
     /// <summary>
     ///     Answers a problem that leaves nothing to show with its HTTP status, and sends a visitor who may not do it to the sign-in page.
     /// </summary>
-    private protected IActionResult ProblemResult(Problem problem) => this.Refusal(problem) ?? StatusCode(
+    private protected IActionResult ProblemResult(IProblemDetailsData problem) => this.Refusal(problem) ?? StatusCode(
         problem switch
         {
             NotFoundProblem => StatusCodes.Status404NotFound,

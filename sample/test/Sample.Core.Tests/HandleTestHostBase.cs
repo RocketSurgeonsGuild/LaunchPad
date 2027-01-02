@@ -52,7 +52,7 @@ public abstract class HandleTestHostBase(LogEventLevel logLevel) : ContainerTest
     [After(Test)]
     public async Task CloseConnectionAsync()
     {
-        if (_connection is not null)
+        if (_connection is { })
         {
             await _connection.DisposeAsync();
         }

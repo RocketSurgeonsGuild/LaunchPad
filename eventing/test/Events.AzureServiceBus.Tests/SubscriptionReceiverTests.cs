@@ -241,7 +241,6 @@ public partial class SubscriptionReceiverTests
         services.Configure<JsonSerializerOptions>(options => options.TypeInfoResolverChain.Add(EventsContext.Default));
 
         services.AddEventHost(new("LaunchReceipts", [new() { EventType = typeof(RocketLaunched), Name = "RocketLaunched", DocumentName = "internal", Direction = EventDirection.Receive }]));
-        services.AddReceivedEvent<RocketLaunched, OnRocketLaunched.Message>();
         services.AddInboxEvent<LaunchContext, OnRocketLaunched.Message>("launch-control", "RocketLaunched");
         services.AddAzureServiceBusSubscription("RocketLaunched", "launch-control", "Tests.LaunchEvents", static _ => new Handler());
 

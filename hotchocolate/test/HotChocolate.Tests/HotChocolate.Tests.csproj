@@ -7,8 +7,6 @@
         <PackageReference Include="Joinery.Dovetail.Hosting" />
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <ProjectReference Include="..\..\src\HotChocolate\Rocket.Surgery.LaunchPad.HotChocolate.csproj" />
-        <!-- The errors of an invalid request, which the SDK gives every application with a GraphQL server. -->
-        <ProjectReference Include="..\..\src\Validation.HotChocolate\Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj" />
     </ItemGroup>
     <ItemGroup>
         <Compile Include="$(SharedTests)JointContext.cs" LinkBase="Shared" />

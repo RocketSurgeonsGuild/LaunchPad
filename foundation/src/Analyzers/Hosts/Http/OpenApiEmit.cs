@@ -36,7 +36,7 @@ internal static class OpenApiEmit
     public const string MarkerTool = "Rocket.Surgery.LaunchPad.Api";
 
     /// <summary>What a request that breaks its rules is answered with, where its response has no case for that.</summary>
-    public const string ThrownFailures = "Rocket.Surgery.LaunchPad.Validation.AspNetCore.ValidationFailedProblemDetails";
+    public const string ThrownFailures = "Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedProblemDetails";
 
     private const string Manifest = "Rocket.Surgery.LaunchPad.Validation.ValidationManifest";
     private const string Operation = "operation";
@@ -86,7 +86,7 @@ internal static class OpenApiEmit
 
     // The failures of the request's rules are thrown: a stream has no response yet, and another response may have no case for them.
     private static bool MayThrowFailures(HttpHost host, HttpOperation operation) =>
-        host.AnswersThrownFailures && ( operation.Kind is MediatorRequestShape.Stream || operation.Union?.Errors.Any(e => e.Name is "UnprocessableEntity" or "Problem") is not true );
+        host.AnswersThrownFailures && ( operation.Kind is MediatorRequestShape.Stream || operation.Union?.Errors.Any(e => e.Name is "UnprocessableEntity") is not true );
 
     // The route, query and header members that parse to an enum: their parameters reference the enum's schema.
     private static IEnumerable<MemberModel> EnumParameters(HttpOperation operation) =>

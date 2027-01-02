@@ -17,14 +17,12 @@
       "hotchocolate\\src\\NodaTime.StrawberryShake\\Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.csproj",
       "hotchocolate\\src\\Spatial.StrawberryShake\\Rocket.Surgery.LaunchPad.Spatial.StrawberryShake.csproj",
       "hotchocolate\\src\\StrawberryShake\\Rocket.Surgery.LaunchPad.StrawberryShake.csproj",
-      "hotchocolate\\src\\Validation.HotChocolate\\Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj",
       "hotchocolate\\test\\Authorization.HotChocolate.Tests\\Authorization.HotChocolate.Tests.csproj",
       "hotchocolate\\test\\HotChocolate.Tests\\HotChocolate.Tests.csproj",
       "hotchocolate\\test\\NodaTime.HotChocolate.Tests\\NodaTime.HotChocolate.Tests.csproj",
       "hotchocolate\\test\\NodaTime.StrawberryShake.Tests\\NodaTime.StrawberryShake.Tests.csproj",
       "hotchocolate\\test\\Spatial.StrawberryShake.Tests\\Spatial.StrawberryShake.Tests.csproj",
-      "hotchocolate\\test\\StrawberryShake.Tests\\StrawberryShake.Tests.csproj",
-      "hotchocolate\\test\\Validation.HotChocolate.Tests\\Validation.HotChocolate.Tests.csproj"
+      "hotchocolate\\test\\StrawberryShake.Tests\\StrawberryShake.Tests.csproj"
     ]
   }
 }

@@ -66,7 +66,7 @@ public class AuthorizationAnalyzerTests
     // LPAD6002: what a refusal can't be said with.
     [Arguments("static class A { [RequireSignedIn] public sealed record Request : IRequest<Launch>; }", "LPAD6002 Request")]
     [Arguments("union Half(Launch, Unauthorized); static class A { [RequireSignedIn] public sealed record Request : IRequest<Half>; }", "LPAD6002 Request")]
-    [Arguments("union Any(Launch, Problem); static class A { [RequireSignedIn] public sealed record Request : IRequest<Any?>; }", "")]
+    [Arguments("union Any(Launch, Unauthorized, Forbidden); static class A { [RequireSignedIn] public sealed record Request : IRequest<Any?>; }", "")]
     [Arguments("[RequireSignedIn] abstract record Base; static class A { public sealed record Request : Base, IRequest<int?>; }", "LPAD6002 Request")]
     [Arguments("[System.Runtime.CompilerServices.Union] sealed class Hand : System.Runtime.CompilerServices.IUnion { public Hand(Unauthorized value) => Value = value; public Hand(Forbidden value) => Value = value; public object? Value { get; } public required string Name { get; init; } } static class A { [RequireSignedIn] public sealed record Request : IRequest<Hand>; }", "LPAD6002 Request")]
     [Arguments("[System.Runtime.CompilerServices.Union] sealed class Hand : System.Runtime.CompilerServices.IUnion { [System.Diagnostics.CodeAnalysis.SetsRequiredMembers] public Hand(Unauthorized value) => Value = value; [System.Diagnostics.CodeAnalysis.SetsRequiredMembers] public Hand(Forbidden value) => Value = value; public object? Value { get; } public required string Name { get; init; } } static class A { [RequireSignedIn] public sealed record Request : IRequest<Hand>; }", "")]

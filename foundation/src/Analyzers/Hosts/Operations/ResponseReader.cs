@@ -57,9 +57,7 @@ internal static class ResponseReader
             // Every other case is an error case, and one that isn't recognisable as such has no status (LPAD1028).
             var valueCase = UnionResults.ValueCase(cases);
             var errors = new List<UnionCaseModel>();
-            // A Problem case stands for each standard problem case, then itself.
             errorCases = [.. cases.Where(c => !SymbolEqualityComparer.IncludeNullability.Equals(c, valueCase))
-                                  .SelectMany(UnionResults.Expand)
                                   .Distinct<ITypeSymbol>(SymbolEqualityComparer.Default)];
             foreach (var errorCase in errorCases)
             {

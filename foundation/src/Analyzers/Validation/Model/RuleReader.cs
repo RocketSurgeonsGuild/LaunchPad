@@ -172,9 +172,9 @@ internal sealed class RuleReader
             with?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             TargetReader.IsPublic(with ?? named),
             ReferencedValidators.For(_model.Compilation).Reaches(named, with),
-            item is not null,
+            item is { },
             ValidationSymbols.CanBeNull(context.Type),
-            item is not null && ValidationSymbols.CanBeNull(item)
+            item is { } && ValidationSymbols.CanBeNull(item)
         );
     }
 
@@ -245,7 +245,7 @@ internal sealed class RuleReader
     {
         if (attribute.ConstructorArguments is not [{ Value: string name }]) return;
         var candidates = new List<IMethodSymbol>();
-        for (var current = _type; current is not null; current = current.BaseType)
+        for (var current = _type; current is { }; current = current.BaseType)
         {
             AddPredicates(candidates, current, name);
         }
@@ -369,7 +369,7 @@ internal sealed class RuleReader
 
     private static (string Container, string Method)? RuleMethod(INamedTypeSymbol attribute)
     {
-        for (var current = attribute; current is not null; current = current.BaseType)
+        for (var current = attribute; current is { }; current = current.BaseType)
         {
             foreach (var candidate in current.GetAttributes())
             {

@@ -27,7 +27,7 @@ public sealed class RemoveNormalizationCodeFix : CodeFixProvider
         foreach (var diagnostic in context.Diagnostics)
         {
             // [LowerCase], then [UpperCase].
-            if (diagnostic.AdditionalLocations is not [{ SourceTree: not null } lowerCase, { SourceTree: not null } upperCase]) continue;
+            if (diagnostic.AdditionalLocations is not [{ SourceTree: { } } lowerCase, { SourceTree: { } } upperCase]) continue;
             Register(context, diagnostic, "Remove [LowerCase]", lowerCase);
             Register(context, diagnostic, "Remove [UpperCase]", upperCase);
         }

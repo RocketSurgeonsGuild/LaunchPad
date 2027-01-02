@@ -45,8 +45,6 @@ public sealed class Application(ServiceProvider services, LogMessages log) : IAs
         services.AddSingleton<Handled>();
         services.AddScoped<ScopeCaller>();
         services.AddScoped<ICallerProvider>(provider => provider.GetRequiredService<ScopeCaller>());
-        services.AddScoped<Deliveries>();
-        services.AddScoped<IDeliveries>(provider => provider.GetRequiredService<Deliveries>());
         services.AddScoped<CurrentUser>();
         services.Configure<AuthorizationOptions>(options => options.AddPolicy("Crew", policy => policy.RequireClaim("crew")));
         services.AddJsonTypeInfoResolver(AuthorizationJsonContext.Default);

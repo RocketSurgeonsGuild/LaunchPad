@@ -69,8 +69,7 @@ internal static class FeatureUses
         if (EventNames.EventHost(type) is { }) yield return EventNames.TransportOf(type) is EventTransportKind.AzureServiceBus ? Feature.Events | Feature.EventsAzureServiceBus : Feature.Events;
     }
 
-    private static bool HasKey(INamedTypeSymbol type) =>
-        type.GetMembers().OfType<IPropertySymbol>().Any(static property => property.MayHave("IdempotencyKey") && property.GetAttributes().Any(static a => a.AttributeClass.Is(KnownNames.IdempotencyKeyAttribute)));
+    private static bool HasKey(INamedTypeSymbol type) => IdempotencyKeyMember.IsIdempotent(type);
 
     private static bool DeclaresRules(INamedTypeSymbol type) =>
         ValidationSymbols.IsValidated(type)

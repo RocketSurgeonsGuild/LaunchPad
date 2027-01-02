@@ -34,12 +34,12 @@ public class AccessTests() : HandleTestHostBase(LogEventLevel.Warning)
     }
 
     public static IEnumerable<Type> Requests() =>
-        typeof(Scopes).Assembly.GetTypes().Where(static type => type is { IsAbstract: false } && type.GetInterfaces().Any(static z => Name(z) is not null));
+        typeof(Scopes).Assembly.GetTypes().Where(static type => type is { IsAbstract: false } && type.GetInterfaces().Any(static z => Name(z) is { }));
 
     /// <summary>Sends a request nobody filled in: the access rules are asked before anything reads it.</summary>
     private async Task<string> Refusal(AsyncServiceScope scope, Type type)
     {
-        var contract = type.GetInterfaces().First(static z => Name(z) is not null);
+        var contract = type.GetInterfaces().First(static z => Name(z) is { });
         var send = typeof(AccessTests).GetMethod(Name(contract)!, BindingFlags.NonPublic | BindingFlags.Static)!;
         if (contract.IsGenericType) send = send.MakeGenericMethod(contract.GetGenericArguments());
         return await (Task<string>)send.Invoke(null, [scope.ServiceProvider.GetRequiredService<IMediator>(), RuntimeHelpers.GetUninitializedObject(type), TestContext.CancellationToken])!;

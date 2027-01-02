@@ -126,8 +126,6 @@ internal sealed partial class EventReceiver<TEvent, TRequest>(
         await using (scope.ConfigureAwait(false))
         {
             var delivered = request(received, incoming);
-            // Nothing was delivered where it isn't registered, and an application that checks who sends a request refuses the event.
-            if (scope.ServiceProvider.GetService<Deliveries>() is { } deliveries) deliveries.Delivered = delivered;
             try
             {
                 return await scope.ServiceProvider.GetRequiredService<ISender>().Send(delivered, cancellationToken).ConfigureAwait(false);

@@ -53,7 +53,7 @@ public partial class WellKnownGrpcTypesMapper
 
     // proto3 has no null string: an empty idempotency key is none, so the request runs as usual.
     [UserMapping(Default = false)]
-    public static string? MapIdempotencyKey(string key) => key.Length == 0 ? null : key;
+    public static Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey? MapIdempotencyKey(string key) => key.Length == 0 ? null : new Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey(key);
 
     public static partial RocketType MapRocketType(Core.Domain.RocketType request);
     public static partial Core.Domain.RocketType MapRocketType(RocketType request);

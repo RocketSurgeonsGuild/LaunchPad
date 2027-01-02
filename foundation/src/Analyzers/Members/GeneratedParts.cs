@@ -3,6 +3,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
+
 namespace Rocket.Surgery.LaunchPad.Analyzers.Members;
 
 /// <summary>
@@ -43,6 +45,7 @@ internal static class GeneratedParts
         {
             if (current.MayHave("InheritFrom", "Mutable") && current.GetAttributes().Any(static z => InheritFromMembers.IsInheritFrom(z) || MutableMembers.IsMutable(z))) return true;
             if (current.Interfaces.Any(static z => TrackingInterfaces.IsPropertyTracking(z) || TrackingInterfaces.IsOptionalTracking(z))) return true;
+            if (IdempotencyKeyMember.NeedsKey(current)) return true;
         }
 
         return false;
@@ -57,6 +60,7 @@ internal static class GeneratedParts
         .. PropertyTrackingGenerator.PartsOf(type, compilation, cancellationToken),
         .. GraphqlOptionalPropertyTrackingGenerator.PartsOf(type, compilation, cancellationToken),
         .. MutableGenerator.PartOf(type, compilation, cancellationToken) is { } part ? [part] : Array.Empty<string>(),
+        .. IdempotentRequestGenerator.KeyPartOf(type) is { } key ? [key] : Array.Empty<string>(),
     ];
 
     private static Compilation AddParts(Compilation compilation, CancellationToken cancellationToken)

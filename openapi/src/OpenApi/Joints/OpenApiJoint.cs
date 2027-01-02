@@ -37,7 +37,7 @@ public sealed class OpenApiJoint : IServiceJoint
             {
                 // They share the type that takes the place of their own, so none of them has a schema of that name.
                 var createSchemaReferenceId = options.CreateSchemaReferenceId;
-                options.CreateSchemaReferenceId = type => UndeclaredParameterTypes.Describe(type) ? null : createSchemaReferenceId(type);
+                options.CreateSchemaReferenceId = type => UndeclaredParameterTypes.Describe(type) || IdempotencyKeySchemaFilter.Describes(type.Type) ? null : createSchemaReferenceId(type);
                 // Last, after the transformer in which the application declares its security schemes.
                 options.AddDocumentTransformer<SecurityRequirementFilter>();
             }
@@ -51,6 +51,7 @@ public sealed class OpenApiJoint : IServiceJoint
                                                       : OpenApiOptions.CreateDefaultSchemaReferenceId(type);
                                                   options.AddSchemaTransformer<UndeclaredParameterFilter>();
                                                   options.AddSchemaTransformer<AssignedSchemaFilter>();
+                                                  options.AddSchemaTransformer<IdempotencyKeySchemaFilter>();
                                                   options.AddSchemaTransformer<ProblemDetailsSchemaFilter>();
                                                   options.AddSchemaTransformer<FileSchemaFilter>();
                                                   options.AddOperationTransformer<PathParameterFilter>();

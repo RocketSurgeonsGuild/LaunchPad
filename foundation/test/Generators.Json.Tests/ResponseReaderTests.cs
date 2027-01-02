@@ -46,7 +46,7 @@ public partial class ResponseReaderTests() : GeneratorTest()
         // The value of the union, though it has what a problem has: no name or attribute says that it is an error.
         yield return () => new(
             "a union whose value has problem data", "IRequest<Result>",
-            "public sealed record OutOfFuel(string? Title, string? Link, string? Instance) : IProblemDetailsData { public System.Collections.Generic.IDictionary<string, object?> Properties { get; } = new System.Collections.Generic.Dictionary<string, object?>(); } public union Result(OutOfFuel, NotFound);",
+            "public sealed record OutOfFuel(string? Detail, string? Title, string? Link, string? Instance) : IProblemDetailsData { public System.Collections.Generic.IDictionary<string, object?> Properties { get; } = new System.Collections.Generic.Dictionary<string, object?>(); } public union Result(OutOfFuel, NotFound);",
             "OutOfFuel", ["OutOfFuel"], "NotFound"
         );
         // One case is no choice: every reader takes the type as a plain response, which is written as it is.

@@ -21,8 +21,8 @@ internal static class GrpcUnionExtensions
     public static T ValueOrStatus<T>(this object? value) =>
         value.TryGetValue<T>(out var result, out var problem) ? result : throw ToRpcException(problem);
 
-    // As the generated services answer: the name of the case in a trailer, and the failures of a request in the trailer Validation.Grpc uses too.
-    private static RpcException ToRpcException(Problem problem)
+    // As the generated services answer: the name of the case in a trailer, and the failures of a request in the trailer LaunchPad.Grpc's ValidationInterceptor uses too.
+    private static RpcException ToRpcException(IProblemDetailsData problem)
     {
         var errors = problem switch
         {
@@ -35,7 +35,7 @@ internal static class GrpcUnionExtensions
         return new(new(StatusCodeOf(problem), ValidationErrors.Describe(problem.Message(), errors) ?? ""), trailers);
     }
 
-    private static StatusCode StatusCodeOf(Problem problem) => problem switch
+    private static StatusCode StatusCodeOf(IProblemDetailsData problem) => problem switch
     {
         NotFound => StatusCode.NotFound,
         Invalid or UnprocessableEntity => StatusCode.InvalidArgument,

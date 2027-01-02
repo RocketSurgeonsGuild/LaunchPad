@@ -73,7 +73,7 @@ public sealed class ExceptionTypeAnalyzer : DiagnosticAnalyzer
         }
 
         var derives = false;
-        for (var current = type.BaseType; current is not null; current = current.BaseType)
+        for (var current = type.BaseType; current is { }; current = current.BaseType)
         {
             if (current is { Name: "Exception", ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true } })
             {

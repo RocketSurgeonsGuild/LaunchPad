@@ -15,7 +15,7 @@ public partial class Delete : ComponentBase
 
     public RocketModel? Model { get; set; }
 
-    public Problem? Problem { get; private set; }
+    public IProblemDetailsData? Problem { get; private set; }
 
     [Inject] private NavigationManager NavigationManager { get; set; } = null!;
 
@@ -23,14 +23,14 @@ public partial class Delete : ComponentBase
 
     protected override async Task OnInitializedAsync()
     {
-        if (( await Mediator.Send(new GetRocket.Request(Id)) ).Value.TryGetValue<RocketModel>(out var model, out var problem)) Model = model;
+        if (( await Mediator.Send(new GetRocket.Request(Id)) ).TryGetValue<RocketModel>(out var model, out var problem)) Model = model;
         else Problem = problem;
     }
 
     public async Task Save()
     {
         // the version of the rocket the page shows: a rocket changed since is not deleted
-        if (!( await Mediator.Send(new DeleteRocket.Request(Id) { IfMatch = Model?.Version }) ).Value.TryGetValue<NoContent>(out _, out var problem))
+        if (!( await Mediator.Send(new DeleteRocket.Request(Id) { IfMatch = Model?.Version }) ).TryGetValue<NoContent>(out _, out var problem))
         {
             Problem = problem;
             return;

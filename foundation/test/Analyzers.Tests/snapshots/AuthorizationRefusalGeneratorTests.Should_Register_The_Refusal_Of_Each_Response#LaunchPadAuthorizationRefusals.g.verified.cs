@@ -17,24 +17,17 @@ internal static class LaunchPadAuthorizationRefusals
     internal static global::Microsoft.Extensions.DependencyInjection.IServiceCollection AddLaunchPadAuthorizationRefusals(this global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)
     {
         global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<global::Rocket.Surgery.LaunchPad.Authorization.IAuthorizationRefusal<global::Sample.Core.AnyResult?>, Refusal0>(services);
-        global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<global::Rocket.Surgery.LaunchPad.Authorization.IAuthorizationRefusal<global::Sample.Core.MixedResult>, Refusal1>(services);
-        global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<global::Rocket.Surgery.LaunchPad.Authorization.IAuthorizationRefusal<global::Sample.Core.RocketResult>, Refusal2>(services);
+        global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<global::Rocket.Surgery.LaunchPad.Authorization.IAuthorizationRefusal<global::Sample.Core.RocketResult>, Refusal1>(services);
         return services;
     }
 
     private sealed class Refusal0 : global::Rocket.Surgery.LaunchPad.Authorization.IAuthorizationRefusal<global::Sample.Core.AnyResult?>
     {
-        public global::Sample.Core.AnyResult? Create(global::Rocket.Surgery.LaunchPad.Foundation.Unauthorized problem) => new global::Sample.Core.AnyResult((global::Rocket.Surgery.LaunchPad.Foundation.Problem)problem);
-        public global::Sample.Core.AnyResult? Create(global::Rocket.Surgery.LaunchPad.Foundation.Forbidden problem) => new global::Sample.Core.AnyResult((global::Rocket.Surgery.LaunchPad.Foundation.Problem)problem);
+        public global::Sample.Core.AnyResult? Create(global::Rocket.Surgery.LaunchPad.Foundation.Unauthorized problem) => new global::Sample.Core.AnyResult((global::Rocket.Surgery.LaunchPad.Foundation.Unauthorized)problem);
+        public global::Sample.Core.AnyResult? Create(global::Rocket.Surgery.LaunchPad.Foundation.Forbidden problem) => new global::Sample.Core.AnyResult((global::Rocket.Surgery.LaunchPad.Foundation.Forbidden)problem);
     }
 
-    private sealed class Refusal1 : global::Rocket.Surgery.LaunchPad.Authorization.IAuthorizationRefusal<global::Sample.Core.MixedResult>
-    {
-        public global::Sample.Core.MixedResult Create(global::Rocket.Surgery.LaunchPad.Foundation.Unauthorized problem) => new global::Sample.Core.MixedResult((global::Rocket.Surgery.LaunchPad.Foundation.Problem)problem);
-        public global::Sample.Core.MixedResult Create(global::Rocket.Surgery.LaunchPad.Foundation.Forbidden problem) => new global::Sample.Core.MixedResult((global::Rocket.Surgery.LaunchPad.Foundation.Forbidden)problem);
-    }
-
-    private sealed class Refusal2 : global::Rocket.Surgery.LaunchPad.Authorization.IAuthorizationRefusal<global::Sample.Core.RocketResult>
+    private sealed class Refusal1 : global::Rocket.Surgery.LaunchPad.Authorization.IAuthorizationRefusal<global::Sample.Core.RocketResult>
     {
         public global::Sample.Core.RocketResult Create(global::Rocket.Surgery.LaunchPad.Foundation.Unauthorized problem) => new global::Sample.Core.RocketResult((global::Rocket.Surgery.LaunchPad.Foundation.Unauthorized)problem);
         public global::Sample.Core.RocketResult Create(global::Rocket.Surgery.LaunchPad.Foundation.Forbidden problem) => new global::Sample.Core.RocketResult((global::Rocket.Surgery.LaunchPad.Foundation.Forbidden)problem);

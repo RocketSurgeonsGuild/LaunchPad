@@ -70,7 +70,7 @@
         />
         <!--
             Idempotency keys (docs/adr/0016-idempotency-is-a-mediator-behavior.md): the analyzer writes AddLaunchPadIdempotentRequests, which
-            registers what the idempotency behavior reads the key of each request with an [IdempotencyKey] member through, where the requests
+            registers what the idempotency behavior stores the response of each request that implements IIdempotent with, where the requests
             are declared.
         -->
         <_LaunchPadFoundationTemplate
@@ -105,18 +105,10 @@
         <_LaunchPadFoundationKeryxHostTemplate Include="@(_LaunchPadFoundationValidatorBehaviorTemplate)" />
         <!--
             The idempotency behavior, in the Caching phase, after validation: a request whose key it has seen is answered with the stored
-            response. It stores in the IIdempotencyStore the application registers, or in HybridCache where the host references it.
+            response. It is only in the pipeline of a request that implements IIdempotent, and stores in the IIdempotencyStore the
+            application registers, or in the FusionCache that Foundation's IdempotencyStoreJoint registers.
         -->
         <_LaunchPadFoundationIdempotencyTemplate Include="LaunchPadIdempotencyBehavior" References="Keryx" />
-        <_LaunchPadFoundationIdempotencyTemplate
-            Include="LaunchPadHybridCacheIdempotencyStore"
-            References="Keryx;Microsoft.Extensions.Caching.Hybrid;Microsoft.Extensions.DependencyInjection.Abstractions"
-        />
-        <!-- And says in the log of an application that has neither that its keys do nothing. -->
-        <_LaunchPadFoundationIdempotencyTemplate
-            Include="LaunchPadIdempotencyStoreCheckJoint"
-            References="Keryx;Microsoft.Extensions.Hosting.Abstractions;Microsoft.Extensions.DependencyInjection.Abstractions"
-        />
         <_LaunchPadFoundationKeryxHostTemplate Include="@(_LaunchPadFoundationIdempotencyTemplate)" />
         <!--
             Handles each received event once, through the IEventInbox an event host registers for it: in the Caching phase, after validation. It

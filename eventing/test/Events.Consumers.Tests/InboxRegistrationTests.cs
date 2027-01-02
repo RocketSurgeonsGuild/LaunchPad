@@ -2,7 +2,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 using Rocket.Surgery.LaunchPad.Events;
-using Rocket.Surgery.LaunchPad.Validation;
 
 namespace Events.Consumers.Tests;
 
@@ -21,18 +20,6 @@ public class InboxRegistrationTests
         await using var provider = services.BuildServiceProvider();
         await provider.GetServices<IInboxCleaner>().Select(cleaner => cleaner.Inbox).Should().BeEquivalentTo(["launches", "rockets"]);
         await provider.GetServices<IHostedService>().Select(service => service.GetType()).Should().BeEquivalentTo([typeof(InboxMonitorService), typeof(InboxBackgroundService)]);
-    }
-
-    // A second validator would check the rules of the event twice, and report each failure twice.
-    [Test]
-    public async Task Should_Validate_A_Received_Event_Once()
-    {
-        var services = Services();
-
-        services.AddReceivedEvent<Launched, OnLaunched.Message>().AddReceivedEvent<Launched, OnLaunched.Message>().AddReceivedEvent<Scrubbed, OnScrubbed.Message>();
-
-        await services.Count(service => service.ServiceType == typeof(IValidator<OnLaunched.Message>)).Should().BeEqualTo(1);
-        await services.Count(service => service.ServiceType == typeof(IValidator<OnScrubbed.Message>)).Should().BeEqualTo(1);
     }
 
     // Exactly as many as it deletes at once can have more behind them, and fewer can't.

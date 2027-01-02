@@ -144,7 +144,7 @@ public sealed class ValidationOpenApiSchemaTransformer(IEnumerable<ValidationMan
         if (!typeof(ProblemDetails).IsAssignableFrom(typeInfo.Type)) return;
         RequireIfPresent(schema, "type");
         RequireIfPresent(schema, "title");
-        // ASP.NET Core's and those of Rocket.Surgery.LaunchPad.Validation.AspNetCore, which this package doesn't reference: both always have them.
+        // ASP.NET Core's and those of Rocket.Surgery.LaunchPad.AspNetCore, which this package doesn't reference: both always have them.
         // One that is left out where it is empty can't be required.
         if (typeInfo.Properties.Any(static z => z is { Name: "errors", IsGetNullable: false, ShouldSerialize: null })) RequireIfPresent(schema, "errors");
     }

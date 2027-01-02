@@ -15,7 +15,7 @@ Someone who works on an area finds its code and its tests in one place. CI, the 
 
 ## Where a package goes that joins two technologies
 
-It goes with the technology it integrates, not with the feature of LaunchPad it brings there. `Validation.HotChocolate`, `NodaTime.HotChocolate` and `Authorization.HotChocolate` are in `hotchocolate`, and `Validation.Grpc` is in `grpc`. In `foundation`, `Validation.HotChocolate` would sit below the area it is about, and the first reference to `HotChocolate` would make the two depend on each other.
+It goes with the technology it integrates, not with the feature of LaunchPad it brings there. `NodaTime.HotChocolate` and `Authorization.HotChocolate` are in `hotchocolate`. In `foundation`, `Authorization.HotChocolate` would sit below the area it is about, and the first reference to `HotChocolate` would make the two depend on each other.
 
 An integration with ASP.NET Core or Blazor is in `foundation`, as those have no area of their own. An event transport is in `eventing`, whatever it is built on.
 

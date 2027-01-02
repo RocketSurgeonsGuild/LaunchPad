@@ -89,6 +89,6 @@ public class BackgroundWorkTests
         Task<string> Get(string path, string? user) => app.Client(user).GetStringAsync(path, Application.Cancellation);
 
         static async Task<string> Saved(ISender sender) =>
-            ( await sender.Send(new SaveNote.Request("Ready to launch") { Key = "note-1", }) ).Value is Note note ? $"{note.By} {note.Id}" : "something else";
+            ( await sender.Send(new SaveNote.Request("Ready to launch") { IdempotencyKey = new("note-1"), }) ).Value is Note note ? $"{note.By} {note.Id}" : "something else";
     }
 }

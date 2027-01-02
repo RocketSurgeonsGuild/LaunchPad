@@ -53,9 +53,6 @@ public static class RejectReasons
     /// <summary>The message carries another event than the one the subscription is for, or doesn't say which.</summary>
     public const string UnknownEvent = "UnknownEvent";
 
-    /// <summary>The event doesn't meet the rules of its validator.</summary>
-    public const string Invalid = "Invalid";
-
     /// <summary>
     ///     A request the handler sent was refused, as its caller may not send it, or the event itself was. The handler let the
     ///     <see cref="Foundation.NotAuthenticatedException" /> or <see cref="Foundation.NotAuthorizedException" /> through.

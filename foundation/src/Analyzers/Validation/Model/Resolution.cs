@@ -51,10 +51,10 @@ internal sealed class MergedModel(TargetModel target)
     public ResolutionState State { get; set; }
 
     /// <summary>Whether a validator is written: the type has rules, or is something that has.</summary>
-    public bool WillEmit => Resolved.Count > 0 || Sources.Count > 0 || Mutable is not null;
+    public bool WillEmit => Resolved.Count > 0 || Sources.Count > 0 || Mutable is { };
 
     /// <summary>Whether the validator can't outlive a scope: it, or a validator it holds, takes services.</summary>
-    public bool IsScoped => NeedsInstance || Mutable is not null || InstanceSources.Any();
+    public bool IsScoped => NeedsInstance || Mutable is { } || InstanceSources.Any();
 
     /// <summary>Whether the validator can be public: the type is, and so is everything its constructor takes.</summary>
     public bool IsPublic =>
@@ -119,18 +119,18 @@ internal sealed class ResolvedMember(string name, string type)
     public bool NeedsInstance { get; set; }
 
     /// <summary>Whether a rule of the member waits, as things stand: one of its own, or one of a rule method it calls.</summary>
-    public bool Waits => Nested is not null || Contributed.Any(static z => z.Member.IsAsync) || Carried.Any(static z => z.Member.IsAsync);
+    public bool Waits => Nested is { } || Contributed.Any(static z => z.Member.IsAsync) || Carried.Any(static z => z.Member.IsAsync);
 
     /// <summary>Whether the method reads what the validator was made with, as things stand.</summary>
     public bool ReadsInstance => TakesServices || Carried.Any(static z => !z.Member.IsStatic);
 
     /// <summary>Whether what is declared for the member here takes a service, a class validator or the validator of the member.</summary>
     public bool TakesServices =>
-        Nested is not null || Contributed.Any(static z => z.Contributor.IsClass || z.Contributor.Dependencies.Any(static d => !d.IsCancellationToken));
+        Nested is { } || Contributed.Any(static z => z.Contributor.IsClass || z.Contributor.Dependencies.Any(static d => !d.IsCancellationToken));
 
     public bool ReadsValue => Name.Length == 0 || Attributes is { ReadsValue: true } || Contributed.Any(static z => z.Member.ReadsValue);
 
-    public NestedModel? Nested => Attributes?.Nested ?? Contributed.Select(static z => z.Member.Nested).FirstOrDefault(static z => z is not null);
+    public NestedModel? Nested => Attributes?.Nested ?? Contributed.Select(static z => z.Member.Nested).FirstOrDefault(static z => z is { });
 
     public IEnumerable<string> Rules =>
         ( Attributes?.Rules.Select(static z => z.Manifest) ?? [] )
@@ -335,7 +335,7 @@ internal sealed class Resolver
         if (model.Links?.Mutable is { } mutable)
         {
             _byType.TryGetValue(mutable.Type, out var target);
-            if (target is not null) Structure(target);
+            if (target is { }) Structure(target);
             if (mutable.IsValidated || target is { WillEmit: true })
             {
                 model.Mutable = mutable;
@@ -348,7 +348,7 @@ internal sealed class Resolver
                         // A rule that reads the whole value is left to the validation of the whole view model.
                         if (rule.Member.Length == 0 || !members.TryGetValue(rule.Member, out var type)) continue;
                         model.MutableRules.Add(rule);
-                        if (Refusal(rule, "", type, members.ContainsKey) is not null) continue;
+                        if (Refusal(rule, "", type, members.ContainsKey) is { }) continue;
                         if (!model.MutableMembers.TryGetValue(rule.Member, out var calls)) model.MutableMembers.Add(rule.Member, calls = []);
                         calls.Add(new(source, rule));
                     }
@@ -408,7 +408,7 @@ internal sealed class Resolver
 
         var isAsync = declaredAsync
          || model.Sources.Any(static z => z.DeclaredAsync)
-         || model.Mutable is not null;
+         || model.Mutable is { };
         if (isAsync && !model.IsAsync) changed = model.IsAsync = true;
 
         var instance = model.Resolved.Any(static z => z.NeedsInstance);

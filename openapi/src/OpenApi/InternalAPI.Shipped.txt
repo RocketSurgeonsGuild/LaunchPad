@@ -14,6 +14,9 @@ Rocket.Surgery.LaunchPad.OpenApi.FileSchemaFilter
 Rocket.Surgery.LaunchPad.OpenApi.FileSchemaFilter.FileSchemaFilter() -> void
 Rocket.Surgery.LaunchPad.OpenApi.FileSchemaFilter.TransformAsync(Microsoft.OpenApi.OpenApiSchema! schema, Microsoft.AspNetCore.OpenApi.OpenApiSchemaTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.OpenApi.GeneratedEndpoints
+Rocket.Surgery.LaunchPad.OpenApi.IdempotencyKeySchemaFilter
+Rocket.Surgery.LaunchPad.OpenApi.IdempotencyKeySchemaFilter.IdempotencyKeySchemaFilter() -> void
+Rocket.Surgery.LaunchPad.OpenApi.IdempotencyKeySchemaFilter.TransformAsync(Microsoft.OpenApi.OpenApiSchema! schema, Microsoft.AspNetCore.OpenApi.OpenApiSchemaTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Rocket.Surgery.LaunchPad.OpenApi.LocationHeaderFilter
 Rocket.Surgery.LaunchPad.OpenApi.LocationHeaderFilter.LocationHeaderFilter() -> void
 Rocket.Surgery.LaunchPad.OpenApi.LocationHeaderFilter.TransformAsync(Microsoft.OpenApi.OpenApiOperation! operation, Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
@@ -52,6 +55,7 @@ Rocket.Surgery.LaunchPad.OpenApi.UndeclaredParameterTypes.GetTypeInfo(System.Typ
 Rocket.Surgery.LaunchPad.OpenApi.UndeclaredParameterTypes.UndeclaredParameterTypes() -> void
 static Rocket.Surgery.LaunchPad.OpenApi.AssignedSchemaFilter.Nullable(Microsoft.OpenApi.IOpenApiSchema! value) -> Microsoft.OpenApi.IOpenApiSchema!
 static Rocket.Surgery.LaunchPad.OpenApi.GeneratedEndpoints.IsGenerated(this Microsoft.AspNetCore.OpenApi.OpenApiOperationTransformerContext! context) -> bool
+static Rocket.Surgery.LaunchPad.OpenApi.IdempotencyKeySchemaFilter.Describes(System.Type! type) -> bool
 static Rocket.Surgery.LaunchPad.OpenApi.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rocket.Surgery.LaunchPad.OpenApi.ResponseHeaders.Add(Microsoft.OpenApi.OpenApiOperation! operation, string! status, string! name, string! description) -> void
 static Rocket.Surgery.LaunchPad.OpenApi.UndeclaredParameterTypes.Describe(System.Text.Json.Serialization.Metadata.JsonTypeInfo! typeInfo) -> bool

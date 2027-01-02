@@ -1,8 +1,8 @@
 namespace Rocket.Surgery.LaunchPad.Foundation;
 
 /// <summary>
-///     Where the idempotency behavior keeps the response of each request it has answered, by its key. A Keryx host that references HybridCache
-///     gets one that keeps them in HybridCache; an application registers its own to keep them elsewhere, for example in the same transaction as
+///     Where the idempotency behavior keeps the response of each request it has answered, by its key. Every application
+///     gets one that keeps them in FusionCache; an application registers its own to keep them elsewhere, for example in the same transaction as
 ///     its own data, and it replaces the default.
 /// </summary>
 /// <remarks>

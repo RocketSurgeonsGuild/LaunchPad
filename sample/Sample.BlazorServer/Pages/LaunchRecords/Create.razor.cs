@@ -21,9 +21,9 @@ public partial class Create : ComponentBase
     ///     The form, with one idempotency key for as long as it is shown: a form submitted twice schedules one launch, and the second submit is
     ///     answered as the first was.
     /// </summary>
-    public CreateLaunchRecord.RequestViewModel Model { get; set; } = new() { IdempotencyKey = Guid.NewGuid().ToString() };
+    public CreateLaunchRecord.RequestViewModel Model { get; set; } = new() { IdempotencyKey = new(Guid.NewGuid().ToString()) };
 
-    public Problem? Problem { get; private set; }
+    public IProblemDetailsData? Problem { get; private set; }
 
     [Inject]
     private NavigationManager NavigationManager { get; set; } = null!;

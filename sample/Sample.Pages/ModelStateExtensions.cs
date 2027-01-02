@@ -11,7 +11,7 @@ internal static class ModelStateExtensions
     /// <param name="modelState">The page's model state.</param>
     /// <param name="problem">The problem.</param>
     /// <param name="model">The name of the property the form binds to, which the names of its fields start with.</param>
-    public static void AddProblem(this ModelStateDictionary modelState, Problem problem, string model)
+    public static void AddProblem(this ModelStateDictionary modelState, IProblemDetailsData problem, string model)
     {
         if (problem is not UnprocessableEntity { Errors.Count: > 0 } rejected)
         {

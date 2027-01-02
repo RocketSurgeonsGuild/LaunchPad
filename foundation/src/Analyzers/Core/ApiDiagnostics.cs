@@ -289,10 +289,10 @@ internal static class ApiDiagnostics
         helpLinkUri: HelpLinks.Of("LPAD1050")
     );
 
-    public static readonly DiagnosticDescriptor IdempotencyKeyNotString = new(
+    public static readonly DiagnosticDescriptor IdempotencyKeyNotSettable = new(
         "LPAD1049",
-        "Idempotency key member is not a string",
-        "{0}.{1} is marked [IdempotencyKey], but it is a {2}: an idempotency key is the opaque string the caller sends, so declare the member as a string",
+        "Idempotency key is not a public property",
+        "{0} implements IIdempotent.IdempotencyKey, but not with a public property that can be set: the servers fill the key from what the caller sends, so declare 'public IdempotencyKey? IdempotencyKey {{ get; init; }}', or make the request partial and declare none",
         Category,
         DiagnosticSeverity.Error,
         true,
@@ -301,8 +301,8 @@ internal static class ApiDiagnostics
 
     public static readonly DiagnosticDescriptor IdempotentRequestWithoutCases = new(
         "LPAD1051",
-        "Request with an idempotency key cannot answer a misused key",
-        "{0} has an idempotency key, but its response {1} cannot answer a key sent again with a different request (UnprocessableEntity) or a key whose first request is still running (Conflict): make it a union with both cases, or with a Problem case",
+        "Response of a request with an idempotency key cannot answer a misused key",
+        "{1} is the response of {0}, which has an idempotency key, but it cannot answer a key sent again with a different request (UnprocessableEntity) or a key whose first request is still running (Conflict): make it a union with both cases",
         Category,
         DiagnosticSeverity.Error,
         true,

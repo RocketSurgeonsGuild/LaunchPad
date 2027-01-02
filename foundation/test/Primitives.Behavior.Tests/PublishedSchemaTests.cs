@@ -216,8 +216,8 @@ public class PublishedSchemaTests
             {
                 var written = Written(type, json, options);
                 // The document describes a value as it is written, after the normalizations.
-                if (schema.Validate($$"""{"{{type.Name}}":{{written ?? json}}}""") == written is not null) continue;
-                disagreements.Add(new(type, json, written is not null));
+                if (schema.Validate($$"""{"{{type.Name}}":{{written ?? json}}}""") == written is { }) continue;
+                disagreements.Add(new(type, json, written is { }));
             }
         }
 

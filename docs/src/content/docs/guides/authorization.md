@@ -39,7 +39,7 @@ public static partial class GetRocket
 ```
 
 The rule belongs to the request, so it holds over HTTP, gRPC and GraphQL, on a page and in a worker. A response needs the `Unauthorized` and
-`Forbidden` cases, or `Problem`, and the build says where they are missing.
+`Forbidden` cases, and the build says where they are missing.
 
 **A library states the rules of its own requests.** The applications that use it can't add one, and they are told about each request it left open.
 

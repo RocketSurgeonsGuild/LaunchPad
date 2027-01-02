@@ -301,8 +301,6 @@ The handler is that of a request derived from `Received<TEvent>`. It answers wha
 using Keryx;
 
 using Rocket.Surgery.LaunchPad.Events;
-using Rocket.Surgery.LaunchPad.Validation;
-using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 using Sample.Events;
 
@@ -311,9 +309,6 @@ namespace Sample.Tracking;
 public static partial class OnRocketLaunched
 {
     public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event);
-
-    // An event that breaks a rule goes to the dead-letter queue, and the handler never sees it.
-    private static void Validate(IValidationBuilder<RocketLaunched> v) => v.Ensure(x => x.Rocket).NotEmpty();
 
     // The inbox has begun a transaction when this runs, and commits it when the answer is Done.
     private static async ValueTask<Outcome> Handle(
@@ -325,7 +320,9 @@ public static partial class OnRocketLaunched
     )
     {
         var launch = message.Event;
-        // No later delivery would change this, so the event goes to the dead-letter queue at once.
+        // The event is its producer's, so nothing validates it on the way in: the handler says what it can't use. No later delivery would change
+        // either of these, so the event goes to the dead-letter queue at once.
+        if (launch.Rocket is "") return new Reject("NoRocket") { Description = "The launch names no rocket." };
         if (GroundStation.ForPad(launch.Pad) is not { } station) return new Reject("UnknownPad") { Description = $"No ground station tracks pad {launch.Pad}." };
 
         var now = time.GetUtcNow();
@@ -630,8 +627,8 @@ it; the `id` of an event there is `messaging.message.id` on the spans. An applic
 
 ## Test a handler
 
-A test needs no broker. `EventReceiver` hands an event to its handler as a delivery does: it reads the JSON, opens a service scope, and the validation, the
-inbox and the handler run:
+A test needs no broker. `EventReceiver` hands an event to its handler as a delivery does: it reads the JSON, opens a service scope, and the inbox and the
+handler run:
 
 ```csharp
 var receiver = EventReceiver.Create<RocketLaunched, OnRocketLaunched.Message>(
@@ -651,8 +648,7 @@ var outcome = await receiver.ReceiveAsync(
 - **The same `Id` twice is a repeat**, so the inbox lets the handler run once. Give each event of a test its own.
 - **Give it events of your own only.** The handler runs as the [service its request names](../../concepts/events/#who-a-handler-is), so never call it with what a
   user sent.
-- **Don't send the request yourself.** It would skip reading the event and the scope of its own, and an application with
-  [access rules](../../concepts/authorization/) refuses a received event that wasn't delivered.
+- **Don't send the request yourself.** It would skip reading the event, the scope of its own and what a delivery's outcome is made of.
 
 ## What is promised, and what isn't
 

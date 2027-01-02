@@ -41,7 +41,7 @@ The rest follows from one principle: **it fails closed**. Whatever is missing (a
 ## Consequences
 
 - Every request of an application that uses the package states a rule, those of its test projects included, and so do the requests of the libraries it references. An application can't state or change the rules of a library's request: one without a rule stays refused until the library states it.
-- The response of a request that can be refused has the cases `Unauthorized` and `Forbidden`, or `Problem`. Streams and requests with no response throw instead ([ADR-0014](0014-a-stream-reports-a-failure-by-throwing.md)).
+- The response of a request that can be refused has the cases `Unauthorized` and `Forbidden`. Streams and requests with no response throw instead ([ADR-0014](0014-a-stream-reports-a-failure-by-throwing.md)).
 - Code that opens a service scope within a request says whose it is, or its requests are refused. Existing code that does this has to change.
 - Keryx creates a handler's services before the check runs, so their constructors can't depend on there being a caller.
 - An application's own behaviors, such as its audit log, don't see a refused request. LaunchPad logs and counts refusals itself.

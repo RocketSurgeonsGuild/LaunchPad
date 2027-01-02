@@ -19,3 +19,7 @@ The mediator-agnostic API generators ship as one package, `Rocket.Surgery.Launch
 Since [ADR 0011](0011-primitives-is-a-port-of-dotnet-domain-primitives.md), Primitives is the domain primitives package: its templates describe domain primitives, to OpenTelemetry as well as to OpenAPI, HotChocolate and EF Core. The decision stands; the text below is kept as it was decided.
 
 `Rocket.Surgery.LaunchPad.Primitives`, the strong types package, ships the Joints that describe strong types to OpenAPI, HotChocolate and EF Core as templates, not as integration packages, so it depends on none of those libraries ([ADR 0008](0008-primitives-is-an-independent-strong-types-package.md)).
+
+## Amendment (2027-01-01): a transport's own package answers a failed validation
+
+The decision stands for third-party technologies. It no longer covers LaunchPad's validation over ASP.NET Core, gRPC and HotChocolate: validation is part of Foundation, which the package of each of those transports references already, so `Validation.AspNetCore`, `Validation.Grpc` and `Validation.HotChocolate` were merged into `Rocket.Surgery.LaunchPad.AspNetCore`, `.Grpc` and `.HotChocolate` ([ADR 0013](0013-launchpad-owns-validation.md)). `Validation.Blazor` stays a package.

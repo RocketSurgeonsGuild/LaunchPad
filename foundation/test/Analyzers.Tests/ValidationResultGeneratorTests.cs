@@ -47,12 +47,13 @@ public class ValidationResultGeneratorTests() : GeneratorTest()
                 public object? Value { get; }
             }
 
-            // Any standard problem, UnprocessableEntity among them.
+            // Another union with the case, among others.
             [System.Runtime.CompilerServices.Union]
             public readonly struct AnyResult : System.Runtime.CompilerServices.IUnion
             {
                 public AnyResult(RocketModel value) => Value = value;
-                public AnyResult(Problem value) => Value = value;
+                public AnyResult(NotFound value) => Value = value;
+                public AnyResult(UnprocessableEntity value) => Value = value;
                 public object? Value { get; }
             }
 
@@ -113,9 +114,9 @@ public class ValidationResultGeneratorTests() : GeneratorTest()
         await Verify(result);
     }
 
-    // The outcome of a received event has its Reject case for the failures, which LaunchPad makes itself.
+    // A received event is not validated, and its outcome has no case for the failures of a request that answers with one.
     [Test]
-    public async Task Should_Reject_A_Received_Event_That_Is_Not_Valid()
+    public async Task Should_Write_Nothing_For_The_Outcome_Of_A_Received_Event()
     {
         var result = await Validation
                           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Events.Outcome), typeof(Rocket.Surgery.LaunchPad.Events.Received<>))

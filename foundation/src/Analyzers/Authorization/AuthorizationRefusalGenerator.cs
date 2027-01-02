@@ -88,7 +88,7 @@ public sealed class AuthorizationRefusalGenerator : IIncrementalGenerator
             var (response, union, unauthorized, forbidden) = refusals[index];
             writer.Line();
             writer.Open($"private sealed class Refusal{index} : {RefusalInterface}<{response}>");
-            // The cast picks the case's constructor: Problem holds either case, in a union that has it beside one of them too.
+            // The cast picks the case's constructor.
             writer.Line($"public {response} Create(global::{AccessStatements.Unauthorized} problem) => new {union}(({unauthorized})problem);");
             writer.Line($"public {response} Create(global::{AccessStatements.Forbidden} problem) => new {union}(({forbidden})problem);");
             writer.Close();

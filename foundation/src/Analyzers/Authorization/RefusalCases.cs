@@ -13,10 +13,9 @@ internal sealed record RefusalCases(INamedTypeSymbol Union, string? Unauthorized
     /// <summary>The cases of a response, or null when it isn't a union.</summary>
     public static RefusalCases? Read(ITypeSymbol response)
     {
-        if (!UnionResults.TryRead(response, out var union, out var cases, out _) || !CanBeMade(union)) return null;
-        var problem = Case(UnionResults.Problem);
-        return new(union, Case(AccessStatements.Unauthorized) ?? problem, Case(AccessStatements.Forbidden) ?? problem);
-
+        return !UnionResults.TryRead(response, out var union, out var cases, out _) || !CanBeMade(union)
+            ? null
+            : new(union, Case(AccessStatements.Unauthorized), Case(AccessStatements.Forbidden));
         string? Case(string name) => cases.Any(c => c.Is(name)) ? "global::" + name : null;
     }
 

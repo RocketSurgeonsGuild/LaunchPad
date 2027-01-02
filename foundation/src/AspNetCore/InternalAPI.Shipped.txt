@@ -1,5 +1,7 @@
 #nullable enable
 const Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckKestrelSetup.DefaultAddress = "http://localhost:5000" -> string!
+const Rocket.Surgery.LaunchPad.AspNetCore.ValidationNoticesStartupFilter.HeaderName = "Validation-Notices" -> string!
+override Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedJsonContext.GetTypeInfo(System.Type! type) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
 Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo
 Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.AspNetCore.AssemblyInfo.Strings
@@ -9,6 +11,13 @@ Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckKestrelSetup.HealthC
 Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckPortStartupFilter
 Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckPortStartupFilter.Configure(System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder!>! next) -> System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder!>!
 Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckPortStartupFilter.HealthCheckPortStartupFilter(Microsoft.Extensions.Options.IOptions<Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.LaunchPadHealthCheckOptions!>! options) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationProblemDetailsJoint.ValidationFailedExceptionFilter
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationProblemDetailsJoint.ValidationFailedExceptionFilter.OnException(Microsoft.AspNetCore.Mvc.Filters.ExceptionContext! context) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationProblemDetailsJoint.ValidationFailedExceptionFilter.ValidationFailedExceptionFilter() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationProblemDetailsJoint.ValidationFailedProblemDetailsWriter
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationProblemDetailsJoint.ValidationFailedProblemDetailsWriter.CanWrite(Microsoft.AspNetCore.Http.ProblemDetailsContext! context) -> bool
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationProblemDetailsJoint.ValidationFailedProblemDetailsWriter.ValidationFailedProblemDetailsWriter() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationProblemDetailsJoint.ValidationFailedProblemDetailsWriter.WriteAsync(Microsoft.AspNetCore.Http.ProblemDetailsContext! context) -> System.Threading.Tasks.ValueTask
 Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.FileTypes
 Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.FileTypes.FileTypes() -> void
 Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.FileTypes.GetTypeInfo(System.Type! type, System.Text.Json.JsonSerializerOptions! options) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
@@ -16,6 +25,12 @@ Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.IScopeChallengeMetadata
 Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.IScopeChallengeMetadata.NamesScopes.get -> bool
 Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder
 Rocket.Surgery.LaunchPad.AspNetCore.OptionaryConfigurationOptions
+Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedJsonContext
+Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedJsonContext.ValidationFailedJsonContext() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedJsonContext.ValidationFailedJsonContext(System.Text.Json.JsonSerializerOptions! options) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.ValidationNoticesStartupFilter
+Rocket.Surgery.LaunchPad.AspNetCore.ValidationNoticesStartupFilter.Configure(System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder!>! next) -> System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder!>!
+Rocket.Surgery.LaunchPad.AspNetCore.ValidationNoticesStartupFilter.ValidationNoticesStartupFilter() -> void
 static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckKestrelSetup.AppendAddress(Microsoft.Extensions.Configuration.IConfiguration! configuration, int port) -> string!
 static Rocket.Surgery.LaunchPad.AspNetCore.HealthChecks.HealthCheckPortStartupFilter.IsBound(Microsoft.AspNetCore.Http.Features.IFeatureCollection! serverFeatures, int port) -> bool
 static Rocket.Surgery.LaunchPad.AspNetCore.OpenApi.FileTypes.IsFile(System.Type! type) -> bool
@@ -33,3 +48,14 @@ static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.ParseEnum<T>(string! 
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.ParseInt(string! value, string? path) -> int
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryBinder.TryGetConfigurationValue(Microsoft.Extensions.Configuration.IConfiguration! configuration, string! key, out string? value) -> bool
 static Rocket.Surgery.LaunchPad.AspNetCore.OptionaryConfigurationOptions.AddOptionaryConfigurationOptions(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedJsonContext.Default.get -> Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedJsonContext!
+~Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedJsonContext.IDictionaryStringObject.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IDictionary<string, object>>
+~Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedJsonContext.Int32.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<int>
+~Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedJsonContext.IReadOnlyDictionaryStringString.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyDictionary<string, string>>
+~Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedJsonContext.IReadOnlyDictionaryStringValidationErrorArray.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyDictionary<string, Rocket.Surgery.LaunchPad.Foundation.ValidationError[]>>
+~Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedJsonContext.NullableInt32.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<int?>
+~Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedJsonContext.Object.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<object>
+~Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedJsonContext.String.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<string>
+~Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedJsonContext.ValidationError.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Foundation.ValidationError>
+~Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedJsonContext.ValidationErrorArray.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.Foundation.ValidationError[]>
+~Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedJsonContext.ValidationFailedProblemDetails.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedProblemDetails>

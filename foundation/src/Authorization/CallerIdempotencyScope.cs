@@ -33,8 +33,8 @@ internal sealed class CallerIdempotencyScope : IIdempotencyScope
     {
         string?[] identities = [.. CallerClaims.Authenticated(caller).Select(User)];
         return identities.Length == 0 ? IdempotencyCaller.Anonymous
-            : Array.TrueForAll(identities, static identity => identity is not null) ? IdempotencyCaller.Named(string.Join(';', identities))
-            : IdempotencyCaller.Unknown;
+            : Array.TrueForAll(identities, static identity => identity is { }) ? IdempotencyCaller.Named(string.Join(';', identities))
+                                                                                 : IdempotencyCaller.Unknown;
     }
 
     private static string? User(ClaimsIdentity identity)

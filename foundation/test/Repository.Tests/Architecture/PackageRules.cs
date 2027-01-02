@@ -82,7 +82,6 @@ internal static class PackageRules
         new($"{LaunchPad}.Spatial", "foundation", References("spatial types are supported without the rest of LaunchPad", "Joinery.Dovetail", "Joinery.Dovetail.Serilog", "NetTopologySuite", "NetTopologySuite.IO.GeoJSON4STJ")),
         new($"{LaunchPad}.Primitives", "foundation", References("domain primitives depend on no other package but their own generator (ADR-0008)", $"{LaunchPad}.Primitives.Analyzers")),
         new($"{LaunchPad}.Primitives.Analyzers", "foundation", References("an analyzer runs in any project")),
-        new($"{LaunchPad}.Validation.AspNetCore", "foundation", Web),
         new($"{LaunchPad}.Validation.Blazor", "foundation"),
 
         new(Events, "eventing", NeitherDirection),
@@ -103,7 +102,6 @@ internal static class PackageRules
         new($"{Consumers}.EntityFramework", "eventing", Receives, With($"{Events}.EntityFramework")),
 
         new($"{LaunchPad}.Grpc", "grpc", Web),
-        new($"{LaunchPad}.Validation.Grpc", "grpc", Web),
 
         new($"{LaunchPad}.HotChocolate", "hotchocolate", Web),
         new($"{LaunchPad}.Authorization.HotChocolate", "hotchocolate", Web),
@@ -111,7 +109,6 @@ internal static class PackageRules
         new($"{LaunchPad}.NodaTime.StrawberryShake", "hotchocolate"),
         new($"{LaunchPad}.Spatial.StrawberryShake", "hotchocolate"),
         new($"{LaunchPad}.StrawberryShake", "hotchocolate"),
-        new($"{LaunchPad}.Validation.HotChocolate", "hotchocolate", Web),
 
         new($"{LaunchPad}.OpenApi", "openapi", Web),
         new($"{LaunchPad}.Scalar", "openapi", Web, With($"{LaunchPad}.OpenApi")),

@@ -125,7 +125,7 @@ public class FailureTransportTests
         string? message;
         if (service == "graphql")
         {
-            var error = ( await Query(app, $$"""bookCargo(request: { name: "taken", key: {{JsonSerializer.Serialize(key)}} }) { name }""") )["errors"]!.AsArray().Single()!;
+            var error = ( await Query(app, $$"""bookCargo(request: { name: "taken", idempotencyKey: {{JsonSerializer.Serialize(key)}} }) { name }""") )["errors"]!.AsArray().Single()!;
             message = error["message"]!.GetValue<string>();
             await Text(error["extensions"]!["case"]).Should().BeEqualTo("\"UnprocessableEntity\"");
         }
@@ -183,7 +183,7 @@ public class FailureTransportTests
         // The second one is replayed.
         foreach (var _ in new[] { 1, 2 })
         {
-            var extensions = ( await Query(app, $$"""bookCargo(request: { name: "{{name}}", key: "one" }) { name }""") )["errors"]!.AsArray().Single()!["extensions"]!;
+            var extensions = ( await Query(app, $$"""bookCargo(request: { name: "{{name}}", idempotencyKey: "one" }) { name }""") )["errors"]!.AsArray().Single()!["extensions"]!;
             await extensions["code"]!.GetValue<string>().Should().BeEqualTo(code);
             await extensions["case"]!.GetValue<string>().Should().BeEqualTo(@case);
             await Text(extensions["errors"]).Should().BeEqualTo(errors);

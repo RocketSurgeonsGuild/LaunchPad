@@ -15,7 +15,7 @@ service Cargo {
 }
 
 message LoadCargoRequest { string name = 1; int32 crew = 2; }
-message BookCargoRequest { string name = 1; string key = 2; }
+message BookCargoRequest { string name = 1; string idempotency_key = 2; }
 message TrackCargoRequest { string name = 1; int32 crew = 2; }
 message DropCargoRequest { string name = 1; int32 crew = 2; }
 message CraftReply { string name = 1; }

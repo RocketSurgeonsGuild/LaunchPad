@@ -26,7 +26,7 @@ internal static class GrpcEmit
 
     /// <summary>
     ///     What the generated helpers take of an error case after its status, name and message: its detail and, for a case with the failures of a
-    ///     request, those: in the detail for a person, and as the JSON of the trailer <c>Validation.Grpc</c> answers a thrown failure with.
+    ///     request, those: in the detail for a person, and as the JSON of the trailer <c>ValidationInterceptor</c> answers a thrown failure with.
     /// </summary>
     public static IEnumerable<CodeExpression> Details(UnionCaseModel error, CodeExpression value)
     {
@@ -171,6 +171,8 @@ internal static class GrpcEmit
                             new[]
                                 {
                                     If(Id("__grpcModelConfigured"), Return()),
+                                    // An idempotency key travels as its text: protobuf-net writes a type it knows only by Parse(string) and ToString() as a string.
+                                    Statement(Assign(Member(model, "AllowParseableTypes"), True)),
                                     Statement(Assign(Member(model, "MetadataTimeoutMilliseconds"), Invoke(Member("global::System.Math", "Max"), Member(model, "MetadataTimeoutMilliseconds"), Literal(ModelTimeout)))),
                                 }
                                .Concat(types.Select(t => Statement(Invoke(Id("__ConfigureGrpcType"), TypeOf(Type(t.Type)), t.Name is { } name ? Literal(name) : Null))))

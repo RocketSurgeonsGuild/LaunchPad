@@ -15,7 +15,7 @@ internal class GraphqlErrorFilter : IErrorFilter
 {
     public IError OnError(IError error)
     {
-        // Rocket.Surgery.LaunchPad.Validation.HotChocolate adds the failures and the name of the case to this one.
+        // ValidationErrorFilter adds the failures and the name of the case to this one.
         if (error.Exception is ValidationFailedException validation) return error.WithMessage(Message(validation.Message)).WithCode("BAD_USER_INPUT");
         if (error.Exception is not IProblemDetailsData data) return error;
 

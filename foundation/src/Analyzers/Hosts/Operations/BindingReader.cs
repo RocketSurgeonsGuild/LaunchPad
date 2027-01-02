@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Rocket.Surgery.LaunchPad.Analyzers.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations;
 
@@ -43,10 +44,11 @@ internal static class BindingReader
             }
 
             var name = WireName.Of(member, origin);
-            var (isReadable, isCollection) = origin.IsEntityTag ? (true, false) : TextValues.Read(member.Type, origin.Source == BindingSource.Query);
+            var keyType = origin is { IsIdempotencyKey: true, Source: BindingSource.Header } ? IdempotencyKeyMember.KeyType(member.Type) : null;
+            var (isReadable, isCollection) = origin.IsEntityTag || keyType is { } ? (true, false) : TextValues.Read(member.Type, origin.Source == BindingSource.Query);
             if (!CanBind(operation, wireType, member, address, origin, name, isReadable)) succeeded = false;
             var model = Model(operation, member, origin, name.Name, isCollection) with { IsRequired = member.Symbol.IsRequired && !setsRequired };
-            bound.Add(origin.IsEntityTag ? AsEntityTag(model, member, entityTag, entityTagType, entityTagCount) : model);
+            bound.Add(origin.IsEntityTag ? AsEntityTag(model, member, entityTag, entityTagType, entityTagCount) : keyType is { } ? AsIdempotencyKey(model, keyType) : model);
         }
 
         return CanMake(operation, wireType, bound, hasBody, supportsWith) && succeeded ? new(bound, supportsWith) : null;
@@ -123,6 +125,19 @@ internal static class BindingReader
             ParameterDefault: member.Parameter is { } parameter ? ParameterDefault.Of(parameter) : null
         );
     }
+
+    // The key's header is bound as optional text, so the OpenAPI document describes it as a string and no text is refused before the idempotency
+    // behavior answers for it.
+    private static MemberModel AsIdempotencyKey(MemberModel model, ITypeSymbol keyType) => model with
+    {
+        Type = "string?",
+        TypeWithoutNullable = "string",
+        IsNullable = true,
+        ParseKind = ParseKind.String,
+        ParseType = "string",
+        KeyType = NotNull(keyType),
+        DefaultIsNull = false,
+    };
 
     // An entity tag's header is bound as text whatever the member's type, so the OpenAPI document describes it as a string. It is bound as
     // optional text even for a member that isn't nullable: the server answers 428, not the binder's 400, when it is missing.

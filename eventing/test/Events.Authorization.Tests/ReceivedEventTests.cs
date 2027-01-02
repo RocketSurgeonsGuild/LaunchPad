@@ -48,16 +48,16 @@ public class ReceivedEventTests
         await Assert.That(async () => await Receive(app, "broken")).Throws<TimeoutException>();
     }
 
+    // Nothing asks who sends it, so an application never makes one of what a caller sent.
     [Test]
-    public async Task Should_Refuse_An_Event_That_Something_Else_Sends()
+    public async Task Should_Run_An_Event_That_The_Application_Sends_Itself()
     {
         using var logs = new TestLogs();
         await using var app = await Application.Start(builder => builder.Logging.AddProvider(logs));
         await using var scope = app.Services.CreateAsyncScope();
-        await Assert.That(async () => await scope.ServiceProvider.GetRequiredService<ISender>().Send(new OnPaymentSettled.Message(new("1")) { Id = "1" }, Application.Cancellation)).Throws<NotAuthorizedException>();
-        await app.Services.GetRequiredService<Orders>().Handled.Should().BeEqualTo(0);
-        // And not for the rule it doesn't state.
-        await logs.Of(LogLevel.Error).Single().Should().Contain("not_delivered");
+        await scope.ServiceProvider.GetRequiredService<ISender>().Send(new OnPaymentSettled.Message(new("1")) { Id = "1" }, Application.Cancellation);
+        await app.Services.GetRequiredService<Orders>().Handled.Should().BeEqualTo(1);
+        await logs.Of(LogLevel.Error).Should().BeEmpty();
     }
 
     // The inbox sees the exception and rolls back what the handler did, and only then is it a rejection.

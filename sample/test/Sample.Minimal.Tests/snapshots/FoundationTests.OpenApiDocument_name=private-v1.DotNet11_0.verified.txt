@@ -2339,6 +2339,7 @@
             $ref: #/components/schemas/OffsetDateTime
           },
           idempotencyKey: {
+            maxLength: 255,
             type: [
               null,
               string
@@ -2374,6 +2375,7 @@
             $ref: #/components/schemas/RocketType
           },
           idempotencyKey: {
+            maxLength: 255,
             type: [
               null,
               string
