@@ -10,7 +10,6 @@
       "foundation\\src\\Hosting\\Rocket.Surgery.LaunchPad.Hosting.csproj",
       "foundation\\src\\Primitives.Analyzers\\Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj",
       "foundation\\src\\Primitives\\Rocket.Surgery.LaunchPad.Primitives.csproj",
-      "foundation\\src\\Validation.AspNetCore\\Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj",
       "openapi\\src\\OpenApi\\Rocket.Surgery.LaunchPad.OpenApi.csproj",
       "openapi\\src\\Scalar\\Rocket.Surgery.LaunchPad.Scalar.csproj",
       "openapi\\test\\OpenApi.Tests\\OpenApi.Tests.csproj",

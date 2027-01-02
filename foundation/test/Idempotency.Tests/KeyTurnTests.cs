@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 
-using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.DependencyInjection;
 
 using Rocket.Surgery.LaunchPad.Foundation;
 
@@ -11,12 +12,13 @@ public class KeyTurnTests
 {
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
-    // HybridCache can't add an entry only where there is none, so two at once could both begin.
+    // A cache can't add an entry only where there is none, so two at once could both begin.
     [Test]
     public async Task Should_Let_One_In_At_A_Time_However_Many_Came_And_Went()
     {
         var cache = new WaitingCache();
-        var store = new HybridCacheIdempotencyStore(cache);
+        await using var services = await IdempotencyBehaviorTests.Services(s => s.AddSingleton<IDistributedCache>(cache));
+        var store = services.GetRequiredService<IIdempotencyStore>();
 
         // Each call runs up to the cache, or to where it waits for its turn, before it returns.
         List<Task> reads = [Read(), Read(), Read()];
@@ -39,7 +41,8 @@ public class KeyTurnTests
     public async Task Should_Not_Wait_For_Another_Key()
     {
         var cache = new WaitingCache();
-        var store = new HybridCacheIdempotencyStore(cache);
+        await using var services = await IdempotencyBehaviorTests.Services(s => s.AddSingleton<IDistributedCache>(cache));
+        var store = services.GetRequiredService<IIdempotencyStore>();
 
         Task[] reads = [store.GetAsync("one", Cancellation).AsTask(), store.GetAsync("two", Cancellation).AsTask()];
 
@@ -54,7 +57,8 @@ public class KeyTurnTests
     public async Task Should_Keep_Nothing_Of_A_Key_That_Nobody_Uses()
     {
         var cache = new WaitingCache();
-        var store = new HybridCacheIdempotencyStore(cache);
+        await using var services = await IdempotencyBehaviorTests.Services(s => s.AddSingleton<IDistributedCache>(cache));
+        var store = services.GetRequiredService<IIdempotencyStore>();
         var keys = Enumerable.Range(0, 3).Select(_ => Use(store, cache)).ToArray();
 
         for (var turn = 0; turn < 50 && keys.Any(static key => key.IsAlive); turn++)
@@ -70,7 +74,7 @@ public class KeyTurnTests
 
     // Not async, as a state machine would hold the key. One reads, and one that waits for it goes away.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static WeakReference Use(HybridCacheIdempotencyStore store, WaitingCache cache)
+    private static WeakReference Use(IIdempotencyStore store, WaitingCache cache)
     {
         var key = Guid.NewGuid().ToString();
         using var caller = new CancellationTokenSource();
@@ -92,8 +96,8 @@ public class KeyTurnTests
         return new(key);
     }
 
-    /// <summary>A cache that is empty, and answers a read when the test says so.</summary>
-    private sealed class WaitingCache : HybridCache
+    /// <summary>A distributed cache that is empty, and answers the read of an entry when the test says so.</summary>
+    private sealed class WaitingCache : IDistributedCache
     {
         private readonly SemaphoreSlim _answers = new(0);
         private readonly SemaphoreSlim _entered = new(0);
@@ -111,27 +115,31 @@ public class KeyTurnTests
 
         public void LetGo() => _answers.Release();
 
-        public override async ValueTask<T> GetOrCreateAsync<TState, T>(
-            string key,
-            TState state,
-            Func<TState, CancellationToken, ValueTask<T>> factory,
-            HybridCacheEntryOptions? options = null,
-            IEnumerable<string>? tags = null,
-            CancellationToken cancellationToken = default
-        )
+        public async Task<byte[]?> GetAsync(string key, CancellationToken token = default)
         {
+            // Whatever else the cache keeps for itself is answered at once. It writes a version in front of a key.
+            if (!key.Contains("launchpad-idempotency:", StringComparison.Ordinal)) return null;
             Most = Math.Max(Most, Interlocked.Increment(ref _inside));
             Interlocked.Increment(ref _count);
             _entered.Release();
-            await _answers.WaitAsync(cancellationToken);
-            Interlocked.Decrement(ref _inside);
-            return default!;
+            try
+            {
+                await _answers.WaitAsync(token);
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _inside);
+            }
+
+            return null;
         }
 
-        public override ValueTask SetAsync<T>(string key, T value, HybridCacheEntryOptions? options = null, IEnumerable<string>? tags = null, CancellationToken cancellationToken = default) => default;
-
-        public override ValueTask RemoveAsync(string key, CancellationToken cancellationToken = default) => default;
-
-        public override ValueTask RemoveByTagAsync(string tag, CancellationToken cancellationToken = default) => default;
+        public Task SetAsync(string key, byte[] value, DistributedCacheEntryOptions options, CancellationToken token = default) => Task.CompletedTask;
+        public Task RemoveAsync(string key, CancellationToken token = default) => Task.CompletedTask;
+        public Task RefreshAsync(string key, CancellationToken token = default) => Task.CompletedTask;
+        public byte[]? Get(string key) => throw new NotSupportedException();
+        public void Set(string key, byte[] value, DistributedCacheEntryOptions options) => throw new NotSupportedException();
+        public void Remove(string key) => throw new NotSupportedException();
+        public void Refresh(string key) => throw new NotSupportedException();
     }
 }

@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 
 using Rocket.Surgery.LaunchPad.Events;
 using Rocket.Surgery.LaunchPad.Tests;
+using Rocket.Surgery.LaunchPad.Validation;
 
 namespace Events.Consumers.Tests;
 
@@ -69,7 +70,6 @@ public class EventReceiverTests
     [Test]
     [Arguments("Launched", """{"pad":""", RejectReasons.Unreadable)]
     [Arguments("Launched", "null", RejectReasons.Unreadable)]
-    [Arguments("Launched", """{"pad":""}""", RejectReasons.Invalid)]
     [Arguments("Scrubbed", """{"reason":"weather"}""", RejectReasons.UnknownEvent)]
     [Arguments(null, """{"pad":"39A"}""", RejectReasons.UnknownEvent)]
     public async Task Should_Reject_What_Can_Never_Be_Handled(string? name, string body, string reason)
@@ -83,15 +83,17 @@ public class EventReceiverTests
         await services.GetRequiredService<Deliveries>().Handled.Should().BeEmpty();
     }
 
+    // The event is its producer's: the rules this application has for the type are not asked, and the handler says what it can't use.
     [Test]
-    public async Task Should_Not_Need_Rules_For_An_Event()
+    public async Task Should_Not_Validate_A_Received_Event()
     {
         await using var services = Services();
-        var receiver = EventReceiver.Create<Scrubbed, OnScrubbed.Message>(services, nameof(Scrubbed), static (e, incoming) => new(e) { Id = incoming.Id });
+        await ( await services.GetRequiredService<IValidator<Launched>>().ValidateAsync(new(""), Cancellation) ).IsValid.Should().BeFalse();
 
-        var outcome = await receiver.ReceiveAsync(Incoming("""{"reason":""}""") with { Name = nameof(Scrubbed) }, Cancellation);
+        var outcome = await Receiver(services).ReceiveAsync(Incoming("""{"pad":""}"""), Cancellation);
 
         await ( outcome.Value is Done ).Should().BeTrue();
+        await services.GetRequiredService<Deliveries>().Handled.Single().Message.Event.Pad.Should().BeEmpty();
     }
 
     // The inbox of another subscription has nothing to say about it, and a rejected event isn't recorded.
@@ -102,7 +104,7 @@ public class EventReceiverTests
         await using var services = Services(collection => collection.AddSingleton<IEventInbox<OnLaunched.Message>>(control).AddSingleton<IEventInbox<OnLaunched.Message>>(crew));
         var receiver = Receiver(services);
 
-        await receiver.ReceiveAsync(Incoming("""{"pad":""}"""), Cancellation);
+        await receiver.ReceiveAsync(Incoming("""{"pad":"""), Cancellation);
         for (var i = 0; i < 2; i++) await ( ( await receiver.ReceiveAsync(Incoming("""{"pad":"39A"}"""), Cancellation) ).Value is Done ).Should().BeTrue();
         await receiver.ReceiveAsync(Incoming("""{"pad":"39A"}""") with { Id = "2" }, Cancellation);
 
@@ -258,7 +260,6 @@ public class EventReceiverTests
         services.AddKeryx();
         services.AddEventsConsumersTestsValidators();
         services.AddSingleton<Deliveries>().AddScoped<Delivery>();
-        services.AddReceivedEvent<Launched, OnLaunched.Message>().AddReceivedEvent<Scrubbed, OnScrubbed.Message>();
         services.Configure<JsonSerializerOptions>(
             options =>
             {

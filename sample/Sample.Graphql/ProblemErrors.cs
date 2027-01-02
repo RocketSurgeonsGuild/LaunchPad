@@ -21,7 +21,7 @@ public static class ProblemErrors
 
     /// <summary>The GraphQL error of <paramref name="problem" />.</summary>
     /// <param name="problem">The error case.</param>
-    public static GraphQLException ToGraphQLException(Problem problem)
+    public static GraphQLException ToGraphQLException(IProblemDetailsData problem)
     {
         ArgumentNullException.ThrowIfNull(problem);
         var error = ErrorBuilder.New().SetMessage(problem.Message()).SetCode(Code(problem)).SetExtension("case", problem.GetType().Name);
@@ -35,7 +35,7 @@ public static class ProblemErrors
         return new(error.Build());
     }
 
-    private static string Code(Problem problem) => problem switch
+    private static string Code(IProblemDetailsData problem) => problem switch
     {
         NotFound => "NOT_FOUND",
         Unauthorized => "UNAUTHENTICATED",

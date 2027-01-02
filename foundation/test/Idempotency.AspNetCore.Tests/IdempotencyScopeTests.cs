@@ -60,8 +60,8 @@ public class IdempotencyScopeTests
     {
         await using var services = await Services();
 
-        var alice = await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-1" }, "alice");
-        var bob = await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-1" }, "bob");
+        var alice = await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-1") }, "alice");
+        var bob = await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-1") }, "bob");
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(2);
         await ( bob.Value as Launch ).Should().NotBeEqualTo(alice.Value as Launch);
@@ -72,8 +72,8 @@ public class IdempotencyScopeTests
     {
         await using var services = await Services();
 
-        var first = await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-2" }, "alice");
-        var second = await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-2" }, "alice");
+        var first = await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-2") }, "alice");
+        var second = await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-2") }, "alice");
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
         await ( second.Value as Launch ).Should().BeEqualTo(first.Value as Launch);
@@ -84,9 +84,9 @@ public class IdempotencyScopeTests
     {
         await using var services = await Services();
 
-        var first = await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-3" }, null);
-        var second = await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-3" }, null);
-        var alice = await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-3" }, "alice");
+        var first = await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-3") }, null);
+        var second = await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-3") }, null);
+        var alice = await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-3") }, "alice");
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(2);
         await ( second.Value as Launch ).Should().BeEqualTo(first.Value as Launch);
@@ -98,8 +98,8 @@ public class IdempotencyScopeTests
     {
         await using var services = await Services();
 
-        await Send(services, new LaunchRocket.Request("Falcon") { Key = "b:c" }, "a");
-        await Send(services, new LaunchRocket.Request("Falcon") { Key = "c" }, "a:b");
+        await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("b:c") }, "a");
+        await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("c") }, "a:b");
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(2);
     }
@@ -108,7 +108,7 @@ public class IdempotencyScopeTests
     public async Task Should_Keep_Users_Apart_Whose_Tokens_Have_Only_A_Subject()
     {
         await using var services = await Services();
-        var request = new LaunchRocket.Request("Falcon") { Key = "launch-5" };
+        var request = new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-5") };
         ClaimsPrincipal[] users =
         [
             User(new Claim("sub", "alice")),
@@ -133,7 +133,7 @@ public class IdempotencyScopeTests
     {
         var store = new RecordingStore();
         await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store));
-        var request = new LaunchRocket.Request("Falcon") { Key = "launch-6" };
+        var request = new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-6") };
         ClaimsPrincipal[] callers =
         [
             User(new Claim(ClaimTypes.Name, "alice")),
@@ -159,14 +159,14 @@ public class IdempotencyScopeTests
         await store.Asked.Should().BeEqualTo(0);
         await store.Entries.Count.Should().BeEqualTo(0);
         // Without a key nothing is stored, and nobody has to know who it is.
-        await ( ( await SendAs(services, request with { Key = null }, callers[0]) ).Value as Launch ).Should().NotBeNull();
+        await ( ( await SendAs(services, request with { IdempotencyKey = null }, callers[0]) ).Value as Launch ).Should().NotBeNull();
     }
 
     [Test]
     public async Task Should_Not_Count_An_Identity_That_Is_Not_Authenticated()
     {
         await using var services = await Services();
-        var request = new LaunchRocket.Request("Falcon") { Key = "launch-7" };
+        var request = new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-7") };
 
         // Only the ID of the second is proven.
         var alice = await SendAs(services, request, new ClaimsPrincipal([new ClaimsIdentity([new Claim("sub", "mallory")]), SignedIn(new Claim("sub", "alice"))]));
@@ -184,7 +184,7 @@ public class IdempotencyScopeTests
         var scope = new OwnScope();
         var store = new RecordingStore();
         await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store).AddSingleton<IIdempotencyScope>(scope));
-        var request = new LaunchRocket.Request("Falcon") { Key = "launch-8" };
+        var request = new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-8") };
 
         // What a scope says that found no name, one that no store can tell from another, and what one says that forgot to say anything.
         foreach (var unknown in new[] { IdempotencyCaller.Unknown, IdempotencyCaller.Named(null), IdempotencyCaller.Named(" "), IdempotencyCaller.Named("\ud800"), default })
@@ -210,7 +210,7 @@ public class IdempotencyScopeTests
     public async Task Should_Keep_The_Users_Of_One_Client_Apart_In_The_Documented_Scope(string id)
     {
         await using var services = await Services(s => s.AddSingleton<IIdempotencyScope, ClientIdempotencyScope>());
-        var request = new LaunchRocket.Request("Falcon") { Key = "launch-9" };
+        var request = new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-9") };
         ClaimsPrincipal[] callers =
         [
             User(new Claim(id, "alice"), new Claim("client_id", "web")),
@@ -236,7 +236,7 @@ public class IdempotencyScopeTests
     public async Task Should_Keep_Users_Of_Two_Schemes_Apart_Whose_Ids_Have_No_Issuer()
     {
         await using var services = await Services();
-        var request = new LaunchRocket.Request("Falcon") { Key = "launch-10" };
+        var request = new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-10") };
 
         await SendAs(services, request, new(new ClaimsIdentity([new(ClaimTypes.NameIdentifier, "1")], "Identity.Application")));
         await SendAs(services, request, new(new ClaimsIdentity([new(ClaimTypes.NameIdentifier, "1")], "ApiKey")));
@@ -258,8 +258,8 @@ public class IdempotencyScopeTests
         // Both users belong to one tenant, and the application scopes keys to the tenant.
         await using var services = await Services(s => s.AddSingleton<IIdempotencyScope>(new TenantScope("rockets-inc")));
 
-        var alice = await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-4" }, "alice");
-        var bob = await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-4" }, "bob");
+        var alice = await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-4") }, "alice");
+        var bob = await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-4") }, "bob");
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
         await ( bob.Value as Launch ).Should().BeEqualTo(alice.Value as Launch);

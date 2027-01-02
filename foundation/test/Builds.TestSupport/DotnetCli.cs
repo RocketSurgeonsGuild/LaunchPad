@@ -74,7 +74,7 @@ public static class DotnetCli
             psi.Environment.Remove(name);
         }
 
-        if (environment is not null)
+        if (environment is { })
         {
             foreach (var (name, value) in environment)
             {

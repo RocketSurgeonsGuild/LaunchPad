@@ -127,7 +127,7 @@ public class EntityFrameworkModelTests
         bool Generated<T>()
         {
             var key = application.Model.FindEntityType(typeof(T))!.FindPrimaryKey()!.Properties.Single();
-            return key.ValueGenerated == ValueGenerated.OnAdd && key.GetValueGeneratorFactory() is not null;
+            return key.ValueGenerated == ValueGenerated.OnAdd && key.GetValueGeneratorFactory() is { };
         }
     }
 

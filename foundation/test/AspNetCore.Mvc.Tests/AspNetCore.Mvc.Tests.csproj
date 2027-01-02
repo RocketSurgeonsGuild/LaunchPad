@@ -8,7 +8,6 @@
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\src\AspNetCore.Mvc\Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" IncludeAssets="all" />
-        <ProjectReference Include="..\..\src\Validation.AspNetCore\Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" IncludeAssets="all" />
         <PackageReference Include="Joinery.Dovetail.Hosting" />
         <PackageReference Include="Keryx" />
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" />

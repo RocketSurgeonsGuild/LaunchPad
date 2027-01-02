@@ -94,7 +94,7 @@ write a validator for, or not all of it.
 
 **Error.** A `Validate` function is for a type that no validator is written for, such as a type parameter, an enum or a `Received<TEvent>` request.
 
-**To fix it:** declare the rules for the type that has the values. For a received event that is the event.
+**To fix it:** declare the rules for the type that has the values. A received event is not validated: its handler answers `Reject` for one it can't use.
 
 ## LPAD3111
 

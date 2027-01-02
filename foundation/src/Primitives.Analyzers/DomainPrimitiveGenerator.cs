@@ -41,10 +41,10 @@ public sealed class DomainPrimitiveGenerator : IIncrementalGenerator
                                    static (node, _) => node is RecordDeclarationSyntax { AttributeLists.Count: > 0 } or ClassDeclarationSyntax { AttributeLists.Count: > 0 },
                                    static (syntax, cancellationToken) => Read(syntax, cancellationToken)
                                )
-                              .Where(static z => z is not null)
+                              .Where(static z => z is { })
                               .Select(static (read, _) => read!);
         // The settings, which only adjust a model, are combined in after.
-        var primitives = readings.Where(static z => z.Model is not null)
+        var primitives = readings.Where(static z => z.Model is { })
                                  .Select(static (read, _) => read.Model!)
                                  .WithTrackingName("DomainPrimitiveModels")
                                  .Combine(settings)

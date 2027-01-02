@@ -81,7 +81,7 @@ public sealed partial class EventDeliveryHandler(IOptions<AzureServiceBusOptions
                     break;
                 case Reject reject:
                     LogRejected(subscription.Topic, incoming.Id, reject.Reason, reject.Description);
-                    await delivery.DeadLetterAsync(Shortened(reject.Reason)!, Shortened(reject.Description)).ConfigureAwait(false);
+                    await delivery.DeadLetterAsync(Shortened(reject.Reason), Shortened(reject.Description)).ConfigureAwait(false);
                     break;
                 default:
                     break;
@@ -153,6 +153,7 @@ public sealed partial class EventDeliveryHandler(IOptions<AzureServiceBusOptions
         }
     }
 
+    [return: NotNullIfNotNull(nameof(text))]
     private static string? Shortened(string? text) => text is { Length: > MaxReason } ? text[..MaxReason] : text;
 
     [LoggerMessage(LogLevel.Warning, "The handler of {EventName} ({CloudEventId}) was cancelled, as the application stops; the event is delivered again")]

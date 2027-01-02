@@ -11,7 +11,7 @@ internal static class RefusalExtensions
     ///     Sends a visitor whose request was refused to the sign-in page, or answers <see langword="null" /> where <paramref name="problem" /> is
     ///     another one. ASP.NET Core reads no authorization attribute on a page's handler, so each page asks when the mediator answers.
     /// </summary>
-    public static IActionResult? Refusal(this PageModel page, Problem problem) =>
+    public static IActionResult? Refusal(this PageModel page, IProblemDetailsData problem) =>
         problem switch
         {
             Unauthorized => page.Challenge(),

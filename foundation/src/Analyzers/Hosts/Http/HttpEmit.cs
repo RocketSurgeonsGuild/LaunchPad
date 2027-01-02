@@ -86,7 +86,10 @@ internal static class HttpEmit
     {
         // An [IfMatch] member arrives as the header's text: the request gets the entity tag without its quotes, converted to its type.
         CodeExpression Bound(MemberModel member) =>
-            member.IsEntityTag && generatedNamespace is { } ? EntityTagValue(member, generatedNamespace) : Id(Parameter(member));
+            member.IsEntityTag && generatedNamespace is { } ? EntityTagValue(member, generatedNamespace)
+            // The key arrives as the header's text, and no header is no key.
+            : member.KeyType is { } key ? new CodeLiteral($"({Parameter(member)} is null ? default({key}?) : new {key}({Parameter(member)}))")
+            : Id(Parameter(member));
 
         var bound = operation.Members.Where(m => m.Source is BindingSource.Route or BindingSource.Header || !operation.HasBody && m.Source is BindingSource.Query or BindingSource.Service).ToArray();
         if (operation.HasBody)

@@ -54,8 +54,8 @@ internal sealed record FunctionTarget(INamedTypeSymbol Type, bool IsClassValidat
     private static DiagnosticInfo? ProblemOfKind(ITypeSymbol type, Location location)
     {
         var reason = type is not INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct or TypeKind.Interface } ? "which is not a class, a struct, a record or an interface"
-            // LaunchPad's own validator of every received request runs the event's, whatever else is registered.
-            : type.AllInterfaces.Any(static z => z is { Name: "IReceivedEvent" } && z.ContainingNamespace.ToDisplayString() == "Rocket.Surgery.LaunchPad.Events") ? "which is the request of a received event; declare them for the event itself"
+            // The event is its producer's: LaunchPad validates nothing of a received one, and its Outcome has no case for the failures.
+            : type.AllInterfaces.Any(static z => z is { Name: "IReceivedEvent" } && z.ContainingNamespace.ToDisplayString() == "Rocket.Surgery.LaunchPad.Events") ? "which is the request of a received event, which is not validated; answer Reject in its handler"
             : null;
         return reason is null ? null : DiagnosticInfo.Create(Diagnostics.TargetNotSupported, location, NameOf(type), reason);
     }

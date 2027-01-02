@@ -42,12 +42,13 @@ internal static class LimitedText
     /// <param name="more">The line for a list that has none.</param>
     /// <param name="maxSize">The most bytes there may be.</param>
     /// <returns>The text, or <see langword="null" /> where there is nothing.</returns>
+    [return: NotNullIfNotNull(nameof(text))]
     public static string? Lines(string? text, IReadOnlyList<(string Line, bool IsMore)> lines, string more, int maxSize)
     {
         if (lines.Count == 0) return text is null ? null : Shorten(text, maxSize);
         var newLine = Encoded("\n");
         var used = 0;
-        if (text is not null)
+        if (text is { })
         {
             if (Encoded(text) + lines.Sum(z => newLine + Encoded(z.Line)) > maxSize) text = Shorten(text, maxSize / 2);
             used = Encoded(text) + newLine;

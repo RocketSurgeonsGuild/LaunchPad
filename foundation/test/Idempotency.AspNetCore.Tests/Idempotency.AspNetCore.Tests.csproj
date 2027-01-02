@@ -23,7 +23,5 @@
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <!-- Makes this test project a Keryx host: it gets the mediator and Foundation's behaviors. -->
         <PackageReference Include="Keryx" />
-        <!-- Writes the HybridCache store template into the host. -->
-        <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
     </ItemGroup>
 </Project>

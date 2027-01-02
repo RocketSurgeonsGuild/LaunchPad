@@ -44,7 +44,7 @@ internal static class ValueObjectReader
     private static EquatableArray<MemberInfo> Declared(DeclaredPrimitive declaration) =>
         declaration.Type.GetMembers()
                    .OfType<IPropertySymbol>()
-                   .Where(static p => p is { IsStatic: false, IsIndexer: false, IsImplicitlyDeclared: false } && p.Name != "EqualityContract" && p.SetMethod is not null)
+                   .Where(static p => p is { IsStatic: false, IsIndexer: false, IsImplicitlyDeclared: false } && p.Name != "EqualityContract" && p.SetMethod is { })
                    .Select(p => Of(p.Name, p.Type, declaration.Compilation))
                    .ToEquatableArray();
 

@@ -85,7 +85,7 @@ public static partial class DropCargo
 public static partial class BookCargo
 {
     [DataContract]
-    public sealed record Request([property: DataMember(Order = 1)] string Name, [property: DataMember(Order = 2), IdempotencyKey] string? Key) : IRequest<CargoResult>
+    public sealed record Request([property: DataMember(Order = 1)] string Name, [property: DataMember(Order = 2)] IdempotencyKey? IdempotencyKey) : IRequest<CargoResult>, IIdempotent
     {
         private Request() : this("", null) { }
     }

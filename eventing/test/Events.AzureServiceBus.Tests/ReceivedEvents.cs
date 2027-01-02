@@ -4,8 +4,6 @@ using Events.AzureServiceBus.Tests.Handlers;
 using Events.Producers.ServerSentEvents.Tests.Contracts;
 using Keryx;
 using Rocket.Surgery.LaunchPad.Events;
-using Rocket.Surgery.LaunchPad.Validation;
-using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 namespace Events.AzureServiceBus.Tests;
 
@@ -18,12 +16,10 @@ namespace Events.AzureServiceBus.Tests;
 [Receives<CountdownHeld>]
 public static partial class LaunchReceipts;
 
-/// <summary>The rules of an event of another assembly: those of the application that receives it.</summary>
+/// <summary>The request and the handler of an event of another assembly.</summary>
 public static partial class OnRocketLaunched
 {
     public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event);
-
-    private static void Validate(IValidationBuilder<RocketLaunched> v) => v.Ensure(x => x.Pad).NotEmpty();
 
     // It sends a request, and that publishes an event: both are a part of the trace the received event is in.
     private static async ValueTask<Outcome> Handle(Message message, Handling handling, Holds holds, LaunchContext context, ISender sender, CancellationToken cancellationToken)

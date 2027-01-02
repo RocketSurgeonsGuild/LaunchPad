@@ -18,7 +18,7 @@ internal static class CallerClaims
 
     private const int MaxIdLength = 256;
 
-    public static bool IsSignedIn(ClaimsPrincipal? caller) => caller is not null && Authenticated(caller).Any();
+    public static bool IsSignedIn(ClaimsPrincipal? caller) => caller is { } && Authenticated(caller).Any();
 
     public static bool IsScope(Claim claim) => ScopeClaims.Contains(claim.Type, StringComparer.OrdinalIgnoreCase);
 

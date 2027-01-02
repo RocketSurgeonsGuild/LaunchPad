@@ -71,7 +71,7 @@ public sealed class PrimitivesReferenceAnalyzer : DiagnosticAnalyzer
         var compilation = context.Compilation;
         var options = context.Options.AnalyzerConfigOptionsProvider.GlobalOptions;
         if (!ProjectKind.IsApplication(compilation, options) || ProjectKind.IsTestProject(options)) return;
-        if (compilation.Assembly.GetTypeByMetadataName(Registry) is not null) return;
+        if (compilation.Assembly.GetTypeByMetadataName(Registry) is { }) return;
 
         var references = compilation.SourceModule.ReferencedAssemblySymbols;
         if (references.FirstOrDefault(static a => a.Name == PrimitivesAssembly)?.GetTypeByMetadataName(DomainPrimitive) is not { } domainPrimitive) return;

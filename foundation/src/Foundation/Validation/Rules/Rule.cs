@@ -16,7 +16,7 @@ public static class Rule
 {
     /// <summary>The value is not <see langword="null" />.</summary>
     [RuleDefaults("NotNull", "{Name} is required")]
-    public static bool NotNull<T>(T value) => value is not null;
+    public static bool NotNull<T>(T value) => value is { };
 
     /// <summary>The value is <see langword="null" />.</summary>
     [RuleDefaults("Null", "{Name} must not be set")]

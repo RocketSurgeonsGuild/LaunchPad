@@ -15,7 +15,7 @@ namespace Authorization.Tests;
 public class IdempotencyCallerTests
 {
     private const string Issuer = "https://issuer.test";
-    private static readonly SaveNote.Request Request = new("Ready to launch") { Key = "note-1", };
+    private static readonly SaveNote.Request Request = new("Ready to launch") { IdempotencyKey = new("note-1"), };
 
     private static async Task<(Application Application, RecordingStore Store)> Create(Action<IServiceCollection>? configure = null)
     {
@@ -147,7 +147,7 @@ public class IdempotencyCallerTests
         await store.Entries.Count.Should().BeEqualTo(0);
         await store.Asked.Should().BeEqualTo(0);
         // Without a key nothing is stored, and nobody has to know who it is.
-        await ( await Save(application, callers[0], Request with { Key = null }) ).By.Should().BeEqualTo("alice");
+        await ( await Save(application, callers[0], Request with { IdempotencyKey = null }) ).By.Should().BeEqualTo("alice");
     }
 
     [Test]
@@ -179,7 +179,7 @@ public class IdempotencyCallerTests
         await scope.DisposeAsync();
 
         await Assert.That(async () => await sender.Send(Request)).Throws<InvalidOperationException>();
-        await ( (Note)( await sender.Send(Request with { Key = null }) ).Value! ).By.Should().BeEqualTo("nobody");
+        await ( (Note)( await sender.Send(Request with { IdempotencyKey = null }) ).Value! ).By.Should().BeEqualTo("nobody");
         await store.Entries.Values.Should().HaveSingleItem();
         await hers.By.Should().BeEqualTo("alice");
     }
@@ -193,7 +193,7 @@ public class IdempotencyCallerTests
         await Assert.That(async () => await Save(application, null)).Throws<InvalidOperationException>();
         await application.Handled.Should().BeEqualTo(0);
         await store.Asked.Should().BeEqualTo(0);
-        await ( await Save(application, null, Request with { Key = null }) ).By.Should().BeEqualTo("nobody");
+        await ( await Save(application, null, Request with { IdempotencyKey = null }) ).By.Should().BeEqualTo("nobody");
     }
 
     [Test]

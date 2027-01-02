@@ -77,7 +77,7 @@ internal static class SingleValueEmitter
     private sealed record ClockInfo(string Type, string Name, string Default);
 
     private static ClockInfo? Clock(PrimitiveModel model) =>
-        model.Dates is not { } dates || !( dates.PastOnly || dates.FutureOnly || dates.MaxAge is not null ) || Now(model.Value!, "clock") is null
+        model.Dates is not { } dates || !( dates.PastOnly || dates.FutureOnly || dates.MaxAge is { } ) || Now(model.Value!, "clock") is null
             ? null
             : model.Value!.IsNodaTime
                 ? new("global::NodaTime.IClock", "clock", "global::NodaTime.SystemClock.Instance")
@@ -190,13 +190,13 @@ internal static class SingleValueEmitter
                 codes.Add(regex.Error.Code);
             }
 
-            if (strings.AllowedSchemes.Length > 0 || strings.Registry is not null) codes.Add(model.KindError is { Code.Length: > 0 } k ? k.Code : "FORMAT");
+            if (strings.AllowedSchemes.Length > 0 || strings.Registry is { }) codes.Add(model.KindError is { Code.Length: > 0 } k ? k.Code : "FORMAT");
         }
 
         if (model.Range is { } range) codes.Add(range.Error.Code);
         if (model.Dates is { } dates) codes.Add(dates.Error.Code);
         if (model.Value.IsFloatingPoint) codes.Add(model.Range?.Error.Code ?? "RANGE");
-        if (model.Scale is not null) codes.Add("SCALE");
+        if (model.Scale is { }) codes.Add("SCALE");
         if (model.Shape == PrimitiveShape.StrongId && model.RejectEmpty) codes.Add("EMPTY");
 
         writer.Line("/// <summary>The codes of the errors this domain primitive reports.</summary>");

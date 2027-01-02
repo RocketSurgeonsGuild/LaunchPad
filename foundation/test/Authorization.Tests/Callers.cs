@@ -1,7 +1,6 @@
 using System.Security.Claims;
 
 using Rocket.Surgery.LaunchPad.Authorization;
-using Rocket.Surgery.LaunchPad.Foundation;
 
 namespace Authorization.Tests;
 
@@ -16,12 +15,6 @@ public sealed class ScopeCaller : ICallerProvider
         Asked++;
         return new(User);
     }
-}
-
-/// <summary>What Events.Consumers keeps for each delivery.</summary>
-public sealed class Deliveries : IDeliveries
-{
-    public IDeliveredRequest? Delivered { get; set; }
 }
 
 public static class Callers

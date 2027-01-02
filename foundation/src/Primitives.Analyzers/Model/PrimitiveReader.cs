@@ -74,7 +74,7 @@ internal static class PrimitiveReader
 
     private static bool DerivesFrom(INamedTypeSymbol? type, string name)
     {
-        for (var current = type?.BaseType; current is not null; current = current.BaseType)
+        for (var current = type?.BaseType; current is { }; current = current.BaseType)
         {
             if (current.Name == name && current.ContainingNamespace?.ToDisplayString() == Namespace) return true;
         }
@@ -239,7 +239,7 @@ internal static class PrimitiveReader
     /// </summary>
     public static bool IsSmartEnum(ITypeSymbol type, Compilation compilation) =>
         type is INamedTypeSymbol named
-     && PrimitiveValueOf(named, compilation) is not null
+     && PrimitiveValueOf(named, compilation) is { }
      && ( named.GetAttributes().FirstOrDefault(z => IsPrimitiveAttribute(z.AttributeClass)) is { AttributeClass: { } attribute }
             ? KindOf(attribute) == "SmartEnum"
             : named.GetMembers("TryFromName").OfType<IMethodSymbol>().Any(static z => z is { IsStatic: true, DeclaredAccessibility: Accessibility.Public, Parameters: [{ Type.SpecialType: SpecialType.System_String }, { Type.SpecialType: SpecialType.System_Boolean }, { RefKind: RefKind.Out }] }) );

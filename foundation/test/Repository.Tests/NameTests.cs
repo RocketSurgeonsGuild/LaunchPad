@@ -36,7 +36,7 @@ public class NameTests
     [Arguments(NameUse.Package, "Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus", "Rocket.Surgery.LaunchPad.Detection.Events.targets")]
     [Arguments(NameUse.Assembly, "Rocket.Surgery.LaunchPad.Foundation", "JsonContextManifest.cs")]
     [Arguments(NameUse.Assembly, "Rocket.Surgery.LaunchPad.NodaTime", "PrimitiveSymbols.cs")]
-    [Arguments(NameUse.Type, "Rocket.Surgery.LaunchPad.Foundation.PreconditionFailed", "UnionResults.cs")]
+    [Arguments(NameUse.Type, "Rocket.Surgery.LaunchPad.Foundation.IProblemDetailsData", "UnionResults.cs")]
     [Arguments(NameUse.ShortType, "JsonContextTypeAttribute", "JsonContextManifest.cs")]
     [Arguments(NameUse.ShortType, "SystemJsonTextJoint", "JsonOptionsUsage.cs")]
     [Arguments(NameUse.ShortType, "NotEmptyAttribute", "SchemaRules.cs")]
@@ -118,7 +118,7 @@ public class NameTests
     [
         .. from lookup in lookups.Distinct()
            let missing = Known.Value.Missing(lookup)
-           where missing is not null
+           where missing is { }
            select $"{lookup.File}:{lookup.Line}: {lookup.Where} looks up {Kind(lookup.Use)}{lookup.Name}: {missing}",
     ];
 

@@ -97,7 +97,7 @@ public sealed class RulesAnalyzer : DiagnosticAnalyzer
                 var compilation = start.Compilation;
                 var seesLaunchPadNodaTime = compilation.AssemblyName == PrimitiveSymbols.LaunchPadNodaTimeAssembly
                  || compilation.ReferencedAssemblyNames.Any(a => a.Name == PrimitiveSymbols.LaunchPadNodaTimeAssembly);
-                var hasGeneratedRegex = compilation.GetTypeByMetadataName("System.Text.RegularExpressions.GeneratedRegexAttribute") is not null;
+                var hasGeneratedRegex = compilation.GetTypeByMetadataName("System.Text.RegularExpressions.GeneratedRegexAttribute") is { };
                 start.RegisterSymbolAction(c => Analyze(c, notEmptyByDefault, seesLaunchPadNodaTime, settings, hasGeneratedRegex), SymbolKind.NamedType);
             }
         );
@@ -159,7 +159,7 @@ public sealed class RulesAnalyzer : DiagnosticAnalyzer
         if (!Applies(primitive, rule, NameOf(rule), out _)) return;
         var published = PublishedPattern.Read(pattern);
         if (published.Problem is { } unpublished) ReportNotPublished(context, rule, pattern, unpublished);
-        if (hasGeneratedRegex && CanBeGenerated(primitive, rule) && GeneratedRegexes.Rewrite(published) is not null)
+        if (hasGeneratedRegex && CanBeGenerated(primitive, rule) && GeneratedRegexes.Rewrite(published) is { })
         {
             context.ReportDiagnostic(Diagnostic.Create(AnalyzerDiagnostics.UseGeneratedRegex, PrimitiveSymbols.AttributeLocation(rule, primitive.Type, context.CancellationToken), primitive.Type.Name));
         }

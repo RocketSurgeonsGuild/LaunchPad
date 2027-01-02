@@ -18,12 +18,12 @@ public partial class View : ComponentBase
     /// <summary>The launches of the rocket, each with a link to its edit form.</summary>
     public IReadOnlyList<LaunchRecordModel> LaunchRecords { get; set; } = [];
 
-    public Problem? Problem { get; private set; }
+    public IProblemDetailsData? Problem { get; private set; }
     [Inject] private IMediator Mediator { get; set; } = null!;
 
     protected override async Task OnInitializedAsync()
     {
-        if (( await Mediator.Send(new GetRocket.Request(Id)) ).Value.TryGetValue<RocketModel>(out var model, out var problem))
+        if (( await Mediator.Send(new GetRocket.Request(Id)) ).TryGetValue<RocketModel>(out var model, out var problem))
         {
             Model = model;
             LaunchRecords = await Mediator.Stream(new GetRocketLaunchRecords.Request { Id = Id, }).ToListAsync();

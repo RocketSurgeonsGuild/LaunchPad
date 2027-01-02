@@ -168,7 +168,7 @@ New in 2.0:
 - `NodaTime`, `NodaTime.HotChocolate` and `NodaTime.StrawberryShake`: [NodaTime support moved out of Foundation](#nodatime-is-a-package-of-its-own).
 - `Primitives.Analyzers`: the generator and analyzers of `Primitives`.
 - `Scalar`: the OpenAPI documents and the Scalar viewer.
-- `Validation.AspNetCore`, `Validation.Blazor`, `Validation.Grpc` and `Validation.HotChocolate`: the transports of LaunchPad's validation.
+- `Validation.Blazor`: LaunchPad's validation in Blazor forms. `AspNetCore`, `Grpc` and `HotChocolate` answer a rejected request themselves.
 - `Sdk`, `Sdk.Console`, `Sdk.Web`, `Sdk.Worker`, `Sdk.Razor`, `Sdk.BlazorWebAssembly`, `Sdk.WebAssembly` and `Sdk.WindowsDesktop`: the
   [LaunchPad SDKs](../../concepts/launchpad-sdk/).
 
@@ -239,7 +239,7 @@ HTTP, a status with the case in the trailers over gRPC, an error with its code o
   `public readonly union Result(RocketModel, NotFound, UnprocessableEntity);`
   ([ADR-0010](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0010-net11-only-and-native-unions.md)).
 - Foundation has the standard error cases: `NotFound`, `Invalid`, `UnprocessableEntity`, `Unauthorized`, `Forbidden`, `Conflict` and
-  `PreconditionFailed`, and their base `Problem`. A case of your own gets its status from its name or from `[ApiError]`.
+  `PreconditionFailed`. A case of your own gets its status from its name or from `[ApiError]`.
 - Return the case where 1.x threw: `throw new NotFoundException()` becomes `return new NotFound("...")`, and a `NotAuthorizedException`
   becomes `Forbidden`.
 - An operation that answers once does not report a failure by throwing: an exception LaunchPad doesn't know is an unexpected error, 500 over
@@ -309,8 +309,7 @@ On ASP.NET Core:
   ([ADR-0025](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0025-openapi-is-a-package-of-its-own.md)). The SDK adds it, and
   `LaunchPadEnableOpenApi` set to `false` leaves it out. An application that references `Rocket.Surgery.LaunchPad.AspNetCore` without the SDK
   no longer gets OpenAPI with it: add the package, or `AddOpenApi()` doesn't compile. Add it to each library that declares HTTP hosts too, or
-  the documents don't describe its operations, as LPAD1061 warns. Its documents state the rules of the application's validators without
-  `Rocket.Surgery.LaunchPad.Validation.AspNetCore` too.
+  the documents don't describe its operations, as LPAD1061 warns. Its documents state the rules of the application's validators.
 - Problem details come from ASP.NET Core's own `IProblemDetailsService`, not Hellang.Middleware.ProblemDetails: replace
   `app.UseProblemDetails()` with `app.UseExceptionHandler()`.
 - A controller with `[ApiController]` answers 400 for what MVC can't read, and for an invalid model of an action you wrote, as in any
@@ -419,7 +418,7 @@ longer referenced or supported.
   rules are attributes, a `Validate` function, a class validator or those of a class or interface the request derives from. Make the response
   a union with an `UnprocessableEntity` case. Where you turn the error off, a request with errors throws `ValidationFailedException`, which
   each transport answers as a validation failure (over HTTP where the application calls `UseExceptionHandler()`).
-- The transports are packages the SDK adds: `Validation.AspNetCore`, `Validation.Grpc`, `Validation.HotChocolate` and `Validation.Blazor`.
+- Each transport's package answers a rejected request: `AspNetCore`, `Grpc` and `HotChocolate`. The SDK adds `Validation.Blazor` for forms.
 - The OpenAPI documents state the rules as they are checked: a member with `[NotNull]` or `[NotEmpty]` is required and never `null`, so a
   generated client may type it otherwise than before.
 - `LaunchPadEnableValidation=false` turns it off in a project.

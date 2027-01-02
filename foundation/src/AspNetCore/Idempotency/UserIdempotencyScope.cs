@@ -47,7 +47,7 @@ public sealed class UserIdempotencyScope(IHttpContextAccessor accessor) : IIdemp
         if (identities.Length == 0) return IdempotencyCaller.Anonymous;
 
         var ids = Array.ConvertAll(identities, Id);
-        return Array.TrueForAll(ids, static id => id is not null) ? IdempotencyCaller.Named(string.Join(';', ids)) : IdempotencyCaller.Unknown;
+        return Array.TrueForAll(ids, static id => id is { }) ? IdempotencyCaller.Named(string.Join(';', ids)) : IdempotencyCaller.Unknown;
     }
 
     private static bool IsConnection(HttpContext http) =>

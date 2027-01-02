@@ -62,6 +62,7 @@ public partial class LaunchesService : ILaunchesServiceContract
         {
             if (__grpcModelConfigured)
                 return;
+            RuntimeTypeModel.Default.AllowParseableTypes = true;
             RuntimeTypeModel.Default.MetadataTimeoutMilliseconds = Math.Max(RuntimeTypeModel.Default.MetadataTimeoutMilliseconds, 60000);
             __ConfigureGrpcType(typeof(global::Sample.Contracts.StartLaunch.Request), "StartLaunchRequest");
             __ConfigureGrpcType(typeof(global::Sample.Contracts.StartLaunch.Response), "StartLaunchResponse");

@@ -13,18 +13,18 @@ public class BindingReaderTests : ReaderTest
     }
 
     private static OperationContext Edit(string members, string settings = "Verb = \"PUT\"", params string[] expectedErrors) =>
-        Operation(HostKind.MinimalApi, $"public sealed record EditRocket({members}) : IRequest<RocketModel>; [Operation<EditRocket>({settings})] public static partial class Host;", expectedErrors);
+        Operation(HostKind.MinimalApi, $"public sealed record EditRocket({members}) : IRequest<RocketModel>{( members.Contains(" IdempotencyKey") ? ", Rocket.Surgery.LaunchPad.Foundation.IIdempotent" : "" )}; [Operation<EditRocket>({settings})] public static partial class Host;", expectedErrors);
 
     // An attribute wins, then a value of the route; then the verb decides between the body and the query string.
     [Test]
-    [Arguments("PUT", "Id:Route:id Name:Body:name Page:Query:page Tenant:Header:X-Tenant Tag:Header:If-Match Key:Header:Idempotency-Key Clock:Service:clock Note:Ignored:note")]
-    [Arguments("GET", "Id:Route:id Name:Query:name Page:Query:page Tenant:Header:X-Tenant Tag:Header:If-Match Key:Header:Idempotency-Key Clock:Service:clock Note:Ignored:note")]
+    [Arguments("PUT", "Id:Route:id Name:Body:name Page:Query:page Tenant:Header:X-Tenant Tag:Header:If-Match IdempotencyKey:Header:Idempotency-Key Clock:Service:clock Note:Ignored:note")]
+    [Arguments("GET", "Id:Route:id Name:Query:name Page:Query:page Tenant:Header:X-Tenant Tag:Header:If-Match IdempotencyKey:Header:Idempotency-Key Clock:Service:clock Note:Ignored:note")]
     public async Task Should_Say_Where_Each_Member_Comes_From(string verb, string expected)
     {
         var operation = Edit(
             """
             int Id, string Name, [property: ApiQuery] int Page, [property: ApiHeader(Name = "X-Tenant")] string Tenant, [property: IfMatch] string? Tag,
-            [property: IdempotencyKey] string Key, [property: ApiService] System.TimeProvider Clock, [property: ApiIgnore] string? Note
+            Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey? IdempotencyKey, [property: ApiService] System.TimeProvider Clock, [property: ApiIgnore] string? Note
             """,
             $"Verb = \"{verb}\", Route = \"{{id}}\""
         );
@@ -99,13 +99,13 @@ public class BindingReaderTests : ReaderTest
     [Arguments("[ApiHeader] public RocketModel? Rocket { get; set; }", "LPAD1005")]
     [Arguments("[ApiHeader] public string? Tenant { get; init; }", "LPAD1006")]
     [Arguments("[IfMatch] public string? Tag { get; init; }", "LPAD1006")]
-    [Arguments("[IdempotencyKey] public string? Key { get; init; }", "LPAD1006")]
+    [Arguments("public Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey? IdempotencyKey { get; init; }", "LPAD1006")]
     public async Task Should_Leave_Out_Where_Http_Binds_A_Member_From_On_Another_Transport(string member, string overHttp)
     {
         const string Settings = "(Verb = \"PUT\", Route = \"rockets\")";
         await Made("class", member, Settings, overHttp);
 
-        var operation = Operation(HostKind.GrpcService, $"public sealed class ChangeRocket : IRequest<RocketModel> {{ {member} }} [Operation<ChangeRocket>] public partial class Host;");
+        var operation = Operation(HostKind.GrpcService, $"public sealed class ChangeRocket{( member.Contains(" IdempotencyKey") ? " : IRequest<RocketModel>, Rocket.Surgery.LaunchPad.Foundation.IIdempotent" : " : IRequest<RocketModel>" )} {{ {member} }} [Operation<ChangeRocket>] public partial class Host;");
         var binding = await Read(operation, isHttp: false).Should().NotBeNull();
 
         await binding!.Members.Single().Source.Should().BeEqualTo(BindingSource.Body);
@@ -143,7 +143,7 @@ public class BindingReaderTests : ReaderTest
 
     private static async Task Made(string kind, string members, string settings, string expected)
     {
-        var operation = Operation(HostKind.MinimalApi, $"public sealed {kind} ChangeRocket : IRequest<RocketModel> {{ {members} }} [Operation<ChangeRocket>{settings}] public static partial class Host;");
+        var operation = Operation(HostKind.MinimalApi, $"public sealed {kind} ChangeRocket{( members.Contains(" IdempotencyKey") ? " : IRequest<RocketModel>, Rocket.Surgery.LaunchPad.Foundation.IIdempotent" : " : IRequest<RocketModel>" )} {{ {members} }} [Operation<ChangeRocket>{settings}] public static partial class Host;");
 
         await ( Read(operation) is null ).Should().BeEqualTo(expected.Length > 0);
         await Reported(operation).Should().BeEqualTo(expected);

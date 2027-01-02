@@ -34,7 +34,7 @@ public static partial class RenamePayload
     {
         var userId = await callers.GetUserIdAsync(cancellationToken);
         // Somebody else's payload is not there: a Forbidden would say that it exists.
-        return userId is not null && payloads.TryGetValue(request.Id, out var payload) && payload.OwnerId == userId
+        return userId is { } && payloads.TryGetValue(request.Id, out var payload) && payload.OwnerId == userId
             ? payloads[request.Id] = payload with { Name = request.Name }
             : new NotFound($"Payload {request.Id} was not found");
     }

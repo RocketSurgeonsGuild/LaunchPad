@@ -80,7 +80,7 @@ internal static class Clients
                 case "load":
                     return await Trailers(client.LoadCargoAsync(new() { Name = name, Crew = crew }, cancellationToken: Cancellation));
                 case "book":
-                    return await Trailers(client.BookCargoAsync(new() { Name = name, Key = key ?? "" }, cancellationToken: Cancellation));
+                    return await Trailers(client.BookCargoAsync(new() { Name = name, IdempotencyKey = new(key ?? "") }, cancellationToken: Cancellation));
                 case "drop":
                     return await Trailers(client.DropCargoAsync(new() { Name = name, Crew = crew }, cancellationToken: Cancellation));
                 default:

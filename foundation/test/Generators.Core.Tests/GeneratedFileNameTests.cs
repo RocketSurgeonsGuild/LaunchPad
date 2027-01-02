@@ -138,7 +138,7 @@ public class GeneratedFileNameTests
         $"[EventHost(EventTransport.{transport}, Group = \"g{index}\")] [Sends<Held>] public static partial class {name};";
 
     private static string Response(string name, int index) =>
-        $"public union {name}(Model, NotFound, Unauthorized, Forbidden, UnprocessableEntity, Conflict); public sealed record Ask{index}([property: NotEmpty] string Name, [property: IdempotencyKey] string? Key) : IRequest<{name}>;";
+        $"public union {name}(Model, NotFound, Unauthorized, Forbidden, UnprocessableEntity, Conflict); public sealed record Ask{index}([property: NotEmpty] string Name, Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey? IdempotencyKey) : IRequest<{name}>, Rocket.Surgery.LaunchPad.Foundation.IIdempotent;";
 
     private static readonly Case[] Table =
         [

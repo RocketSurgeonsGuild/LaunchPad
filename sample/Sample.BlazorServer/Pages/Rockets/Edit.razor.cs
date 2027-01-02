@@ -15,7 +15,7 @@ public partial class Edit : ComponentBase
 
     public EditRocket.RequestViewModel Model { get; set; } = new();
 
-    public Problem? Problem { get; private set; }
+    public IProblemDetailsData? Problem { get; private set; }
 
     [Inject]
     private NavigationManager NavigationManager { get; set; } = null!;
@@ -25,7 +25,7 @@ public partial class Edit : ComponentBase
 
     protected override async Task OnInitializedAsync()
     {
-        if (( await Mediator.Send(new GetRocket.Request(Id)) ).Value.TryGetValue<RocketModel>(out var rocket, out var problem))
+        if (( await Mediator.Send(new GetRocket.Request(Id)) ).TryGetValue<RocketModel>(out var rocket, out var problem))
         {
             Model = EditRocket.MapRequest(rocket);
         }
@@ -37,7 +37,7 @@ public partial class Edit : ComponentBase
 
     public async Task Save()
     {
-        if (!( await Mediator.Send(Model.ToImmutable() with { Id = Id, }) ).Value.TryGetValue<RocketModel>(out _, out var problem))
+        if (!( await Mediator.Send(Model.ToImmutable() with { Id = Id, }) ).TryGetValue<RocketModel>(out _, out var problem))
         {
             Problem = problem;
             return;

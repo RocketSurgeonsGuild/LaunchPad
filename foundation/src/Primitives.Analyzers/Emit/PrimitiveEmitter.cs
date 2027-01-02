@@ -16,7 +16,7 @@ internal static class PrimitiveEmitter
         writer.Line("#nullable enable");
         writer.Line("#pragma warning disable CS1591, CS0618, CS0612");
         writer.Line();
-        if (model.Namespace is not null) writer.Open($"namespace {model.Namespace}");
+        if (model.Namespace is { }) writer.Open($"namespace {model.Namespace}");
         foreach (var containing in model.ContainingTypes)
         {
             writer.Open(containing);
@@ -47,7 +47,7 @@ internal static class PrimitiveEmitter
             writer.Close();
         }
 
-        if (model.Namespace is not null) writer.Close();
+        if (model.Namespace is { }) writer.Close();
         return writer.ToString();
     }
 

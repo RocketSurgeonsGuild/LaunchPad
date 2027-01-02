@@ -379,7 +379,7 @@ public partial class ValidationLimitsTests
         ValidationError[] errors = [new("A", new('a', 100)), new("B", new('b', 100)), new("C", new('c', 100))];
 
         var expected = errors.Take(lines).Select(static z => z.Message);
-        if (detail is not null) expected = expected.Prepend(detail);
+        if (detail is { }) expected = expected.Prepend(detail);
         if (lines < errors.Length) expected = expected.Append("There are more failures than are listed here");
         await ValidationErrors.Describe(detail, new Dictionary<string, ValidationError[]> { [""] = errors }).Should().BeEqualTo(string.Join('\n', expected));
     }

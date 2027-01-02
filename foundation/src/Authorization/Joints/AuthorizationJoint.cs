@@ -41,7 +41,7 @@ public sealed class AuthorizationJoint : IServiceJoint
                 provider.GetRequiredService<ILoggerFactory>()
             )
         );
-        services.TryAddSingleton<IIdempotencyScope, CallerIdempotencyScope>();
+        services.TryAddIdempotencyScope<CallerIdempotencyScope>();
         // Hosted services start in the order they are registered in, and this one comes before the application's own.
         if (services.All(service => service.ImplementationType != typeof(AuthorizationSelfTest))) services.Insert(0, ServiceDescriptor.Singleton<IHostedService, AuthorizationSelfTest>());
     }

@@ -20,9 +20,10 @@ public class IdempotencyKeyRuleTests
         static () => "launch\n1",
         static () => "launch\0",
         static () => "\u007f",
-        static () => "launch\u0085",
+        // White space around a key is not part of it, a line break included.
+        static () => "launch\u0085!",
         static () => "launch\ud83d",
-        static () => "\ud83d\ude80\n",
+        static () => "\ud83d\ude80\n!",
     ];
 
     [Test]
@@ -32,8 +33,8 @@ public class IdempotencyKeyRuleTests
         var store = new RecordingStore();
         await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store));
 
-        var refused = await Send(services, new LaunchRocket.Request("Falcon") { Key = key });
-        var problem = await Send(services, new ScrubLaunch.Request("Falcon") { Key = key });
+        var refused = await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new(key) });
+        var problem = await Send(services, new ScrubLaunch.Request("Falcon") { IdempotencyKey = new(key) });
 
         await ( refused.Value as UnprocessableEntity )!.Detail.Should().Contain("idempotency key");
         await ( problem.Value as UnprocessableEntity )!.Detail.Should().BeEqualTo(( refused.Value as UnprocessableEntity )!.Detail);
@@ -50,8 +51,8 @@ public class IdempotencyKeyRuleTests
         var store = new RecordingStore();
         await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store));
 
-        var first = await Send(services, new LaunchRocket.Request("Falcon") { Key = key });
-        var second = await Send(services, new LaunchRocket.Request("Falcon") { Key = key });
+        var first = await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new(key) });
+        var second = await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new(key) });
 
         await ( second.Value as Launch ).Should().BeEqualTo(first.Value as Launch);
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
@@ -65,8 +66,8 @@ public class IdempotencyKeyRuleTests
         var store = new RecordingStore();
         await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store));
 
-        await Send(services, new LaunchRocket.Request("Falcon") { Key = "" });
-        await Send(services, new LaunchRocket.Request("Starship") { Key = "" });
+        await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("") });
+        await Send(services, new LaunchRocket.Request("Starship") { IdempotencyKey = new("") });
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(2);
         await store.Entries.Count.Should().BeEqualTo(0);
@@ -77,7 +78,7 @@ public class IdempotencyKeyRuleTests
     public async Task Should_Take_The_Longest_Key_With_Any_Operation_And_Caller([Matrix(1, 5000)] int operation, [Matrix(1, 5000)] int caller)
     {
         await using var services = await Services(s => Lengthen(s, operation, caller));
-        var request = new LaunchRocket.Request("Falcon") { Key = new('ü', 255) };
+        var request = new LaunchRocket.Request("Falcon") { IdempotencyKey = new(new string('ü', 255)) };
 
         var first = await Send(services, request);
         var second = await Send(services, request);
@@ -95,10 +96,10 @@ public class IdempotencyKeyRuleTests
         var scope = (LongScope)services.GetRequiredService<IIdempotencyScope>();
         var key = new string('k', 254);
 
-        await Send(services, new LaunchRocket.Request("Falcon") { Key = key + "1" });
-        await Send(services, new LaunchRocket.Request("Falcon") { Key = key + "2" });
+        await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new(key + "1") });
+        await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new(key + "2") });
         scope.End = "b";
-        await Send(services, new LaunchRocket.Request("Falcon") { Key = key + "1" });
+        await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new(key + "1") });
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(3);
         await store.Entries.Keys.Max(static z => z.Length).Should().BeLessThanOrEqualTo(450);
@@ -114,7 +115,7 @@ public class IdempotencyKeyRuleTests
         await using var services = await Services(s => Lengthen(s, 100, 93).AddSingleton<IIdempotencyStore>(store));
         var key = new string('k', length);
 
-        await Send(services, new LaunchRocket.Request("Falcon") { Key = key });
+        await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new(key) });
 
         var full = $"{new string('o', 100)}@{new string('c', 93)}a:{key}";
         await full.Length.Should().BeEqualTo(fits ? 450 : 451);
@@ -145,7 +146,6 @@ public class IdempotencyKeyRuleTests
     private sealed class LongNamed(IIdempotentRequest<LaunchRocket.Request, LaunchRocket.Result> inner, string operation) : IIdempotentRequest<LaunchRocket.Request, LaunchRocket.Result>
     {
         public string Operation => operation;
-        public string? GetKey(LaunchRocket.Request request) => inner.GetKey(request);
         public string Hash(LaunchRocket.Request request, JsonSerializerOptions options) => inner.Hash(request, options);
         public LaunchRocket.Result KeyReused(UnprocessableEntity problem) => inner.KeyReused(problem);
         public LaunchRocket.Result KeyInUse(Conflict problem) => inner.KeyInUse(problem);

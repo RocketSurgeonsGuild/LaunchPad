@@ -32,7 +32,6 @@ internal static class EventNames
     /// <summary>The union a handler of a received event answers, and what makes the rejection of an invalid event.</summary>
     public const string Outcome = Namespace + ".Outcome";
 
-    public const string ReceivedEventRejection = Namespace + ".ReceivedEventRejection";
 
     /// <summary>The package an event host over server-sent events needs, and the type that says it is referenced.</summary>
     public const string ServerSentEventsPackage = "Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents";

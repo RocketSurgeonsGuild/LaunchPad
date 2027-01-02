@@ -9,9 +9,11 @@
 # the new path of its line, so that no new path is in an old folder.
 
 src/Grpc -> grpc/src/Grpc
-src/Validation.Grpc -> grpc/src/Validation.Grpc
+src/Validation.Grpc -> grpc/src/Grpc
+grpc/src/Validation.Grpc -> grpc/src/Grpc
 test/Grpc.Tests -> grpc/test/Grpc.Tests
-test/Validation.Grpc.Tests -> grpc/test/Validation.Grpc.Tests
+test/Validation.Grpc.Tests -> grpc/test/Grpc.Tests/Joints
+grpc/test/Validation.Grpc.Tests -> grpc/test/Grpc.Tests/Joints
 src/Scalar -> openapi/src/Scalar
 test/Scalar.Tests -> openapi/test/Scalar.Tests
 test/Scalar.Tests.Contributor -> openapi/test/Scalar.Tests.Contributor
@@ -21,11 +23,13 @@ src/NodaTime.HotChocolate -> hotchocolate/src/NodaTime.HotChocolate
 src/NodaTime.StrawberryShake -> hotchocolate/src/NodaTime.StrawberryShake
 src/StrawberryShake -> hotchocolate/src/StrawberryShake
 src/StrawberryShake.Spatial -> hotchocolate/src/Spatial.StrawberryShake
-src/Validation.HotChocolate -> hotchocolate/src/Validation.HotChocolate
+src/Validation.HotChocolate -> hotchocolate/src/HotChocolate
+hotchocolate/src/Validation.HotChocolate -> hotchocolate/src/HotChocolate
 test/Authorization.HotChocolate.Tests -> hotchocolate/test/Authorization.HotChocolate.Tests
 test/Graphql.Tests -> hotchocolate/test/HotChocolate.Tests
 test/NodaTime.Graphql.Tests -> hotchocolate/test/NodaTime.HotChocolate.Tests
-test/Validation.HotChocolate.Tests -> hotchocolate/test/Validation.HotChocolate.Tests
+test/Validation.HotChocolate.Tests -> hotchocolate/test/HotChocolate.Tests
+hotchocolate/test/Validation.HotChocolate.Tests -> hotchocolate/test/HotChocolate.Tests
 src/AsyncApi -> eventing/src/Events.AsyncApi
 src/AzureFunctions.Events -> eventing/src/Events.Producers.AzureFunctions
 src/AzureServiceBus -> eventing/src/Events.AzureServiceBus
@@ -77,6 +81,10 @@ foundation/test/Extensions.Tests -> foundation/test/Foundation.Tests
 foundation/test/Spatial.Serilog.Tests -> foundation/test/Spatial.Tests
 foundation/test/NodaTime.Serilog.Tests -> foundation/test/NodaTime.Tests
 foundation/test/Serilog.AspNetCore.Tests -> foundation/test/RequestLogging.Tests
+src/Validation.AspNetCore -> foundation/src/AspNetCore
+foundation/src/Validation.AspNetCore -> foundation/src/AspNetCore
+test/Validation.AspNetCore.Tests -> foundation/test/AspNetCore.Tests/Validation
+foundation/test/Validation.AspNetCore.Tests -> foundation/test/AspNetCore.Tests/Validation
 test/Extensions.Tests -> foundation/test/Foundation.Tests
 test/Spatial.Serilog.Tests -> foundation/test/Spatial.Tests
 test/NodaTime.Serilog.Tests -> foundation/test/NodaTime.Tests

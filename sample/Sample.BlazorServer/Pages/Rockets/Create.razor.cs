@@ -12,9 +12,9 @@ public partial class Create : ComponentBase
     ///     The form, with one idempotency key for as long as it is shown: a form submitted twice creates one rocket, and the second submit is
     ///     answered as the first was.
     /// </summary>
-    public CreateRocket.RequestViewModel Model { get; set; } = new() { IdempotencyKey = Guid.NewGuid().ToString() };
+    public CreateRocket.RequestViewModel Model { get; set; } = new() { IdempotencyKey = new(Guid.NewGuid().ToString()) };
 
-    public Problem? Problem { get; private set; }
+    public IProblemDetailsData? Problem { get; private set; }
 
     [Inject] private NavigationManager NavigationManager { get; set; } = null!;
 
@@ -22,7 +22,7 @@ public partial class Create : ComponentBase
 
     public async Task Save()
     {
-        if (!( await Mediator.Send(Model.ToImmutable()) ).Value.TryGetValue<CreateRocket.Response>(out _, out var problem))
+        if (!( await Mediator.Send(Model.ToImmutable()) ).TryGetValue<CreateRocket.Response>(out _, out var problem))
         {
             Problem = problem;
             return;

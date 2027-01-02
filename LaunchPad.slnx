@@ -112,7 +112,6 @@
     <Project Path="foundation/src/Primitives.Analyzers/Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj" />
     <Project Path="foundation/src/Primitives/Rocket.Surgery.LaunchPad.Primitives.csproj" />
     <Project Path="foundation/src/Spatial/Rocket.Surgery.LaunchPad.Spatial.csproj" />
-    <Project Path="foundation/src/Validation.AspNetCore/Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" />
     <Project Path="foundation/src/Validation.Blazor/Rocket.Surgery.LaunchPad.Validation.Blazor.csproj" />
   </Folder>
   <Folder Name="/foundation/test/">
@@ -147,7 +146,6 @@
     <Project Path="foundation/test/RequestLogging.Tests/RequestLogging.Tests.csproj" />
     <Project Path="foundation/test/Spatial.Tests/Spatial.Tests.csproj" />
     <Project Path="foundation/test/Validation.Analyzers.Tests/Validation.Analyzers.Tests.csproj" />
-    <Project Path="foundation/test/Validation.AspNetCore.Tests/Validation.AspNetCore.Tests.csproj" />
     <Project Path="foundation/test/Validation.Blazor.Tests/Validation.Blazor.Tests.csproj" />
     <Project Path="foundation/test/Validation.Tests.Contracts/Validation.Tests.Contracts.csproj" />
     <Project Path="foundation/test/Validation.Tests/Validation.Tests.csproj" />
@@ -184,11 +182,9 @@
   <Folder Name="/grpc/" />
   <Folder Name="/grpc/src/">
     <Project Path="grpc/src/Grpc/Rocket.Surgery.LaunchPad.Grpc.csproj" />
-    <Project Path="grpc/src/Validation.Grpc/Rocket.Surgery.LaunchPad.Validation.Grpc.csproj" />
   </Folder>
   <Folder Name="/grpc/test/">
     <Project Path="grpc/test/Grpc.Tests/Grpc.Tests.csproj" />
-    <Project Path="grpc/test/Validation.Grpc.Tests/Validation.Grpc.Tests.csproj" />
   </Folder>
   <Folder Name="/hotchocolate/" />
   <Folder Name="/hotchocolate/src/">
@@ -196,7 +192,6 @@
     <Project Path="hotchocolate/src/HotChocolate/Rocket.Surgery.LaunchPad.HotChocolate.csproj" />
     <Project Path="hotchocolate/src/NodaTime.HotChocolate/Rocket.Surgery.LaunchPad.NodaTime.HotChocolate.csproj" />
     <Project Path="hotchocolate/src/NodaTime.StrawberryShake/Rocket.Surgery.LaunchPad.NodaTime.StrawberryShake.csproj" />
-    <Project Path="hotchocolate/src/Validation.HotChocolate/Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj" />
     <Project Path="hotchocolate/src/Spatial.StrawberryShake/Rocket.Surgery.LaunchPad.Spatial.StrawberryShake.csproj" />
     <Project Path="hotchocolate/src/StrawberryShake/Rocket.Surgery.LaunchPad.StrawberryShake.csproj" />
   </Folder>
@@ -207,7 +202,6 @@
     <Project Path="hotchocolate/test/NodaTime.StrawberryShake.Tests/NodaTime.StrawberryShake.Tests.csproj" />
     <Project Path="hotchocolate/test/Spatial.StrawberryShake.Tests/Spatial.StrawberryShake.Tests.csproj" />
     <Project Path="hotchocolate/test/StrawberryShake.Tests/StrawberryShake.Tests.csproj" />
-    <Project Path="hotchocolate/test/Validation.HotChocolate.Tests/Validation.HotChocolate.Tests.csproj" />
   </Folder>
   <Folder Name="/openapi/" />
   <Folder Name="/openapi/src/">

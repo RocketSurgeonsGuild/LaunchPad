@@ -572,8 +572,8 @@ builder.Services.AddGraphQLServer().AddQueryType().AddMutationType().AddRocketMu
   and friends are honoured too. The `Name` of the attribute that binds a member is its name on the wire, whatever name another attribute, such
   as `[Display]`, gives it.
 - gRPC and GraphQL carry the request as one value, so `[ApiRoute]`, `[ApiQuery]`, `[ApiHeader]`, `[ApiBody]` and ASP.NET Core's `[FromRoute]`
-  and friends have no effect there, and one request can be served over HTTP and over them. A member with `[IfMatch]` or `[IdempotencyKey]`
-  is sent like any other, and means the same to the handler.
+  and friends have no effect there, and one request can be served over HTTP and over them. A member with `[IfMatch]`, or the `IdempotencyKey` of
+  `IIdempotent`, is sent like any other, and means the same to the handler.
 
 ### Members the server fills
 
@@ -635,8 +635,7 @@ are the parameter types of its public one-parameter constructors. An error case 
 the first case that is neither, and a union has exactly one.
 
 LaunchPad's standard problem cases in `Rocket.Surgery.LaunchPad.Foundation` (`NotFound`, `Invalid`, `UnprocessableEntity`, `Unauthorized`, `Forbidden`,
-`Conflict`, `PreconditionFailed`) match the name rules below. A union may list `Problem` itself as a case: it answers each standard case by its runtime type, and
-any other problem as 500. A problem's detail, title, link, instance and properties fill the transport's error shape (below).
+`Conflict`, `PreconditionFailed`) match the name rules below. A union lists each case it can answer with. A problem's detail, title, link, instance and properties fill the transport's error shape (below).
 
 ```csharp
 public sealed record RocketNotFound(Guid Id);
@@ -871,37 +870,40 @@ another process, and the status operation's handler reads how far it got.
 ### Idempotency
 
 A caller that loses the answer to a request doesn't know whether it ran, and sending it again must not do the work twice. The caller
-sends a key it chose with each try, and the request marks the string member that carries it `[IdempotencyKey]`
+sends a key it chose with each try, and the request implements `IIdempotent`, whose `IdempotencyKey` carries it
 ([ADR-0016](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/main/docs/adr/0016-idempotency-is-a-mediator-behavior.md)):
 
 ```csharp
 public static partial class LaunchRocket
 {
-    public sealed record Request(Guid Id) : IRequest<Result>
-    {
-        [IdempotencyKey] public string? IdempotencyKey { get; init; }
-    }
+    public sealed partial record Request(Guid Id) : IRequest<Result>, IIdempotent;
 
     public union Result(LaunchRecordModel, NotFound, UnprocessableEntity, Conflict);
 }
 ```
 
-The Minimal API and controller servers read the member from the `Idempotency-Key` header, and the OpenAPI document lists it. gRPC and
-GraphQL carry the member as any other.
+LaunchPad's analyzer writes the `IdempotencyKey` property into a partial request that declares none. A request may declare it itself,
+as `public IdempotencyKey? IdempotencyKey { get; init; }`, which a positional record or a member with attributes of its own needs, and
+so does a member that a JSON context or another library's generator has to see, as none of them sees what LaunchPad writes.
 
-The key is honored in the mediator, so every transport behaves alike. Foundation writes an idempotency behavior into every Keryx host. It
-looks the key up in the `IIdempotencyStore`: a key it has seen is answered with the response stored for it, and the handler does not run.
+`IdempotencyKey` is a type of its own, so no other text of a request is taken for the key. Any text becomes one, without the white
+space around it, and a key becomes text only where you ask for its `Value`. It is a string on every transport: the Minimal API and
+controller servers read the member from the `Idempotency-Key` header, and the OpenAPI document lists it. gRPC and GraphQL carry the
+member as any other, a `string` in a `.proto` and a `String` in the schema.
+
+The key is honored in the mediator, so every transport behaves alike. Foundation writes an idempotency behavior into every Keryx host,
+which is in the pipeline of the requests that implement `IIdempotent` and of no other. It looks the key up in the `IIdempotencyStore`: a key it has seen is answered with the response stored for it, and the handler does not run.
 The first request with a key runs, and what its handler returned is stored, a value case or an error case alike, unless it refuses the caller.
 
 - A request without a key (a null member, or an empty text as a gRPC client sends for a member that isn't set) runs as usual and stores
   nothing.
-- A key has 255 characters at most, no control character, and is valid Unicode. One that breaks this rule is answered with the `UnprocessableEntity` case (or `Problem`, 422),
+- A key has 255 characters at most without the white space around it, no control character, and is valid Unicode. One that breaks this rule is answered with the `UnprocessableEntity` case (422),
   and the handler does not run.
 - Two requests that arrive at once with one key run the handler once. The other is answered with the `Conflict` case, or with the stored
   response where the first is done by then.
 - Validation runs first, so a request that fails it stores nothing and can be corrected and sent again with the same key. A handler that
   throws stores nothing either, and releases the key, so a retry runs.
-- An `Unauthorized` or `Forbidden` case, any other case that answers 401 or 403, and a `Problem` that is one of them are not stored. A
+- An `Unauthorized` or `Forbidden` case, and any other case that answers 401 or 403 are not stored. A
   caller who signs in or is given the right can send the request again with the same key.
 - A key belongs to its operation and its caller: the same key sent to two operations runs both, and so does the same key sent by two
   callers. See the next section.
@@ -913,37 +915,37 @@ The first request with a key runs, and what its handler returned is stored, a va
   as it is for the HTTP servers, and LaunchPad's standard problems are in Foundation's. A problem of a kind LaunchPad doesn't know is not
   stored.
 
-A Keryx host that references `Microsoft.Extensions.Caching.Hybrid` gets the default store, which keeps the entries in HybridCache. It
+Every application gets the default store, `FusionCacheIdempotencyStore`, which keeps the entries in a
+[FusionCache](https://github.com/ZiggyCreatures/FusionCache) of its own, named `LaunchPad.Idempotency`. Foundation registers it, and a
+default FusionCache for the application's own use where the application has registered none. The store's cache uses the `IDistributedCache`
+the application registers, if any, and nothing else of the application's FusionCache: neither its serializer nor its default entry options. It
 narrows the window for a double run and does not close it: an entry can be evicted, or lost when the process restarts, and a retry after
 that runs the handler again. An application that has no distributed cache keeps its entries in memory, where only the process that ran a
 request knows its key. An application that needs the window closed registers its own `IIdempotencyStore`, for example one that
-writes the key in the same transaction as its data, and it replaces the default. Without HybridCache and without a store of its own, a
-host runs every request, and a warning in the log says so when it starts.
+writes the key in the same transaction as its data, and it replaces the default. A host that applies no joints registers a store, a
+clock (`TimeProvider`), logging and an `IIdempotencyScope` itself, or a request with a key fails.
 
-The default store needs version 10 or later of `Microsoft.Extensions.Caching.Hybrid`. Two things can keep it from doing its work, and neither
-fails the request:
+One thing can keep the default store from doing its work, and it doesn't fail the request:
 
 - **The distributed cache can't be reached.** The request runs, and a warning says that its key wasn't checked. Its response is known only in
   the memory of the process that ran it, also once the cache is back. Where the cache goes away while a handler runs, other processes answer a
-  retry with the `Conflict` case until the key is no longer in use. A process that starts during such a time takes nothing the cache had
-  before, and warns when it runs a request the cache has an entry for.
-- **The response is larger than HybridCache takes** (`HybridCacheOptions.MaximumPayloadBytes`, 1 MB, the key included). The caller gets it, and a warning
-  names the operation. A retry is answered with the `Conflict` case while the key is in use, and runs the handler again after that.
+  retry with the `Conflict` case until the key is no longer in use.
 
 A store that fails when a response is stored or a key is released doesn't change what the caller gets either: the response, or the
-handler's own exception. The log names the operation, and a retry gets the same as for a response that is too large. A store of your own
+handler's own exception. The log names the operation, and a retry is answered with the `Conflict` case while the key is in use, and runs the
+handler again after that. A store of your own
 that fails when a key is looked up or marked in use does fail the request, before its handler runs.
 
 Two misuses of a key are answered through the response's cases, as the IETF draft for the header says, and the handler does not run:
 
 - A key sent again with a different request is answered with the `UnprocessableEntity` case (422). Requests are compared by a hash of
-  their JSON, written through the application's JSON options without the key member, so a request with an `[IdempotencyKey]` member must
+  their JSON, written through the application's JSON options without the key member, so a request that implements `IIdempotent` must
   be in a JSON context even where only gRPC carries it.
 - A key whose first request is still running is answered with the `Conflict` case (409). Once the first is answered, the same key
   replays its response.
 
-The response needs both cases, or a `Problem` case, which carries either: a request with an `[IdempotencyKey]` member whose response
-has neither is LPAD1051. A key is marked in use when its first request begins, for `IdempotencyOptions.InUseExpiration`. Where the
+The response needs both cases: a request that implements `IIdempotent` whose response
+lacks one is LPAD1051. A key is marked in use when its first request begins, for `IdempotencyOptions.InUseExpiration`. Where the
 process is killed before the request is answered, a retry gets `Conflict` until that time is over and then runs. The time is not renewed, so
 make it longer than your slowest handler takes: a retry that comes after it runs the handler a second time beside the first. The caller of
 the first still gets its answer, and a warning says how long it took. Each of the two gets the answer of its own run, and later retries get the
@@ -1163,7 +1165,7 @@ public static partial class CreateRocket
 }
 ```
 
-A request with rules whose response is not a union with an `UnprocessableEntity` case (or a `Problem` case, which can hold one) is
+A request with rules whose response is not a union with an `UnprocessableEntity` case is
 LPAD1045, an error: nothing could carry its failures. It doesn't matter where the rules are: on the request's members, in a `Validate`
 function or a class validator, or on a class or an interface the request derives from, in another assembly too. Rules you add to a request of
 another assembly are reported at the function. Such a request never reaches its handler either: when it has errors, sending it throws

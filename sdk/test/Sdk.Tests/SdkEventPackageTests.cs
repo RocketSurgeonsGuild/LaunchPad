@@ -300,8 +300,8 @@ public class SdkEventPackageTests(string targetFramework)
     }
 
     /// <summary>
-    ///     A worker that references the transport and Keryx, and nothing else of LaunchPad's, handles the events it receives: the request, the
-    ///     event's rules and the outcome work from the packages alone, and its document has the subscription. It has no database, so no inbox.
+    ///     A worker that references the transport and Keryx, and nothing else of LaunchPad's, handles the events it receives: the request and
+    ///     the outcome work from the packages alone, and its document has the subscription. It has no database, so no inbox.
     /// </summary>
     [Test]
     public async Task Should_Handle_What_A_Worker_Receives()
@@ -367,7 +367,7 @@ public class SdkEventPackageTests(string targetFramework)
 
     /// <summary>
     ///     With Entity Framework Core's provider beside them the SDK adds the inbox, and everything that uses it is written into the worker. There
-    ///     is no database here, which only the inbox needs: a valid event doesn't get to its handler.
+    ///     is no database here, which only the inbox needs: no event gets to its handler, as the inbox comes before it.
     /// </summary>
     [Test]
     public async Task Should_Have_An_Inbox_In_A_Worker_That_Receives()
@@ -393,7 +393,7 @@ public class SdkEventPackageTests(string targetFramework)
         await output.Trim().ReplaceLineEndings("\n").Should().BeEqualTo(
             """
             39A: SocketException
-            nowhere: Reject
+            nowhere: SocketException
             "action": "receive"
             "subscription": "pad-crew"
             """
@@ -609,8 +609,6 @@ public class SdkEventPackageTests(string targetFramework)
         using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
         using Rocket.Surgery.LaunchPad.Events;
         using Rocket.Surgery.LaunchPad.Foundation;
-        using Rocket.Surgery.LaunchPad.Validation;
-        using Rocket.Surgery.LaunchPad.Validation.Rules;
         using Throwaway;
 
         var builder = Host.CreateApplicationBuilder(args);
@@ -665,9 +663,12 @@ public class SdkEventPackageTests(string targetFramework)
         {
             public sealed record Message(PadCleaned Event) : Received<PadCleaned>(Event);
 
-            private static void Validate(IValidationBuilder<PadCleaned> v) => v.Ensure(x => x.Pad).NotEmpty();
-
-            private static ValueTask<Outcome> Handle(Message message) => new(new Done());
+            // A received event is its producer's and is never validated: the handler rejects what it can't use.
+            private static ValueTask<Outcome> Handle(Message message)
+            {
+                Outcome outcome = message.Event.Pad switch { "" => new Reject("No pad"), _ => new Done() };
+                return new(outcome);
+            }
         }
         """;
 

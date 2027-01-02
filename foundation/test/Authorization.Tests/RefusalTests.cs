@@ -320,7 +320,7 @@ public class RefusalTests
     public async Task Should_Replay_No_Stored_Answer_To_A_Refused_Caller_And_Store_No_Refusal()
     {
         await using var application = await Application.Create();
-        var request = new LaunchRocket.Request("Falcon") { Key = "launch-1", };
+        var request = new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-1"), };
         await ( ( await application.Send(request, null) ).Value as Unauthorized ).Should().NotBeNull();
         await ( ( await application.Send(request, Everything) ).Value as Launch ).Should().NotBeNull();
         await ( ( await application.Send(request, Everything) ).Value as Launch ).Should().NotBeNull();

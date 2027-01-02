@@ -259,7 +259,7 @@ public class DesignTimeFactoryTests() : EventHostTest()
            .WithGenerator<EventHostsGenerator>()
            .WithAnalyzer<EventHostAnalyzer>()
            .WithAnalyzer<DesignTimeFactoryAnalyzer>()
-           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.EventHostMetadata).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.IEventPublisher).Assembly, typeof(DbContext).Assembly)
+           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.IProblemDetailsData).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.EventHostMetadata).Assembly, typeof(Rocket.Surgery.LaunchPad.Events.IEventPublisher).Assembly, typeof(DbContext).Assembly)
            .AddReferences(typeof(Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.ServerSentEventsClients).Assembly, typeof(Rocket.Surgery.LaunchPad.AspNetCore.EventHostAuthorization).Assembly, typeof(SenderServiceCollectionExtensions).Assembly, typeof(SubscriptionServiceCollectionExtensions).Assembly, typeof(OutboxModelBuilderExtensions).Assembly)
            .AddReferences(typeof(OutboxServiceCollectionExtensions).Assembly, typeof(InboxServiceCollectionExtensions).Assembly);
 }

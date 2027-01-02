@@ -1,0 +1,15 @@
+﻿{
+  Diagnostics: [
+    {
+      Id: LPAD1049,
+      Title: Idempotency key is not a public property,
+      Severity: Error,
+      WarningLevel: 0,
+      Location: Input2.cs: (9,112)-(9,126),
+      HelpLink: https://rocketsurgeonsguild.github.io/LaunchPad/diagnostics/operations/#lpad1049,
+      MessageFormat: {0} implements IIdempotent.IdempotencyKey, but not with a public property that can be set: the servers fill the key from what the caller sends, so declare 'public IdempotencyKey? IdempotencyKey {{ get; init; }}', or make the request partial and declare none,
+      Message: Request implements IIdempotent.IdempotencyKey, but not with a public property that can be set: the servers fill the key from what the caller sends, so declare 'public IdempotencyKey? IdempotencyKey { get; init; }', or make the request partial and declare none,
+      Category: LaunchPad.Api
+    }
+  ]
+}

@@ -19,12 +19,10 @@ namespace Rocket.Surgery.LaunchPad.Authorization;
 [EditorBrowsable(EditorBrowsableState.Never)]
 public sealed partial class AccessGuard : IDisposable
 {
-    private readonly Lock _deliveries = new();
     private readonly ILogger _logger;
     private readonly IServiceProvider _services;
     private volatile bool _disposed;
     private Func<CancellationToken, ValueTask<ClaimsPrincipal?>>? _given;
-    private IDeliveredRequest? _delivery;
 
     internal AccessGuard(IServiceProvider services, ScopeMarker scope, RootScope root, ILoggerFactory loggers)
     {
@@ -33,8 +31,7 @@ public sealed partial class AccessGuard : IDisposable
         _logger = loggers.CreateLogger("Rocket.Surgery.LaunchPad.Authorization");
     }
 
-    // A mediator that was used once goes on working after its scope is disposed, with this same object. The scope has no caller by then, and
-    // nothing was delivered in it. A mediator of the application's root services belongs to no scope: whatever sends through it, such as a
+    // A mediator that was used once goes on working after its scope is disposed, with this same object. The scope has no caller by then. A mediator of the application's root services belongs to no scope: whatever sends through it, such as a
     // singleton, does so for everybody.
     private bool HasScope => !_disposed && field;
 
@@ -64,10 +61,10 @@ public sealed partial class AccessGuard : IDisposable
     /// </summary>
     internal async ValueTask<AccessDecision> CheckAsync<TRequest>(TRequest request, CancellationToken cancellationToken)
     {
-        // A delivery names its caller itself, so that is first.
-        var refusal = request is IDeliveredRequest delivered ? Delivered(delivered) : null;
+        // A delivery states no rule and names its caller itself, so that is first.
+        if (request is IDeliveredRequest delivered) Deliver(delivered);
         var caller = await AskAsync(cancellationToken).ConfigureAwait(false);
-        if (request is not IDeliveredRequest) refusal = await EvaluateAsync(AccessRules.Of<TRequest>(), caller).ConfigureAwait(false);
+        var refusal = request is IDeliveredRequest ? null : await EvaluateAsync(AccessRules.Of<TRequest>(), caller).ConfigureAwait(false);
         if (refusal is null) return new(AccessAnswer.Allowed, caller);
 
         Record(typeof(TRequest), refusal, caller);
@@ -156,38 +153,13 @@ public sealed partial class AccessGuard : IDisposable
         return HasScope ? caller : null;
     }
 
-    // Whether the request was delivered in this scope, which then gets the service identity the request names, or nobody: a delivery has no user,
-    // whatever ICallerProvider says, and that is known, so what its handler sends can have an idempotency key.
-    private AccessRefusal? Delivered(IDeliveredRequest request)
+    // Gives the scope of a delivery the service identity its request names, or nobody: a delivery has no user, and that is known, so what its
+    // handler sends can have an idempotency key. A scope that has a caller already keeps that one. Nothing asks who sends the request: an
+    // application that sends one itself runs its own handler.
+    private void Deliver(IDeliveredRequest request)
     {
-        if (!HasScope || !ReferenceEquals(_services.GetService<IDeliveries>()?.Delivered, request))
-        {
-            return new(
-                AccessAnswer.Forbidden,
-                "not_delivered",
-                AccessRefusal.NoRule,
-                "Only LaunchPad delivers this request, and it didn't deliver this one in this service scope. Something else sent it, or the package that delivers it isn't registered."
-            );
-        }
-
         var identity = request.GetType().GetCustomAttribute<RunAsServiceIdentityAttribute>(false)?.Identity;
-        lock (_deliveries)
-        {
-            // It may be sent again in its scope, also at the same time.
-            if (ReferenceEquals(_delivery, request)) return null;
-            if (TryGive(identity is { } service ? _ => new(new ServicePrincipal(service)) : static _ => new(new ClaimsPrincipal(new ClaimsIdentity()))))
-            {
-                _delivery = request;
-                return null;
-            }
-
-            return new(
-                AccessAnswer.Forbidden,
-                "caller_already_given",
-                AccessRefusal.NoRule,
-                "The service scope of the delivery has a caller already, so its handler can't run as the service identity the request names, or as nobody. Deliver each event in a new scope."
-            );
-        }
+        TryGive(identity is { } service ? _ => new(new ServicePrincipal(service)) : static _ => new(new ClaimsPrincipal(new ClaimsIdentity())));
     }
 
     private async ValueTask<(IReadOnlyList<IAuthorizationRequirement> Requirements, AccessRefusal? Mistake)> RequirementsAsync(AccessRuleAttribute rule)

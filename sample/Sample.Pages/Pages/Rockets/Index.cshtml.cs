@@ -21,7 +21,7 @@ public class RocketIndexModel : PageModel
 
     public async Task<IActionResult> OnGet()
     {
-        if (!( await Mediator.Send(new ListRockets.Request(null, PageNumber), HttpContext.RequestAborted) ).Value.TryGetValue<OffsetPage<RocketModel>>(out var rockets, out var problem))
+        if (!( await Mediator.Send(new ListRockets.Request(null, PageNumber), HttpContext.RequestAborted) ).TryGetValue<OffsetPage<RocketModel>>(out var rockets, out var problem))
         {
             // the only other problem is a page number out of range
             return this.Refusal(problem) ?? StatusCode(StatusCodes.Status422UnprocessableEntity, problem.Message());

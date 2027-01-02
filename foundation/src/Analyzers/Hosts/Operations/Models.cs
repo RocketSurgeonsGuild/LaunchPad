@@ -66,7 +66,9 @@ internal sealed record MemberModel(
     // The default of the constructor's parameter that sets the member.
     string? ParameterDefault = null,
     // Whether it has to be set where the request is made.
-    bool IsRequired = false
+    bool IsRequired = false,
+    // The type of an idempotency key member, without its nullability: the Idempotency-Key header is bound as optional text, which the key is made of.
+    string? KeyType = null
 )
 {
     public bool IsEntityTag => EntityTag != EntityTagKind.None;

@@ -34,7 +34,7 @@ public sealed record ValidationFailure(
     /// <inheritdoc />
     public bool Equals(ValidationFailure? other) =>
         ReferenceEquals(this, other)
-     || ( other is not null
+     || ( other is { }
          && Path == other.Path
          && Code == other.Code
          && Message == other.Message

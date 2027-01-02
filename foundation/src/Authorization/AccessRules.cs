@@ -25,7 +25,7 @@ internal sealed record AccessRules(IReadOnlyList<AccessRuleAttribute> Rules, boo
         var open = false;
         string? foreign = null;
         // Each class on its own, and not with "inherit": an attribute of the application's own may say that it isn't inherited.
-        for (var type = request; type is not null; type = type.BaseType)
+        for (var type = request; type is { }; type = type.BaseType)
         {
             foreach (var attribute in type.GetCustomAttributes(false))
             {
@@ -47,7 +47,7 @@ internal sealed record AccessRules(IReadOnlyList<AccessRuleAttribute> Rules, boo
         }
 
         string? misplaced = null;
-        for (var around = request.DeclaringType; around is not null; around = around.DeclaringType)
+        for (var around = request.DeclaringType; around is { }; around = around.DeclaringType)
         {
             misplaced ??= around.GetCustomAttributes(false)
                                 .FirstOrDefault(it => it is AccessRuleAttribute or AllowAnonymousRequestAttribute or IAuthorizeData or IAuthorizationRequirementData or IAllowAnonymous)

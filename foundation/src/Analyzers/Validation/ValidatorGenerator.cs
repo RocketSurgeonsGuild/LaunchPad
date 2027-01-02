@@ -33,7 +33,7 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
                         // A member of a base class can be in another file.
                         static z => z is null or { Diagnostics.IsEmpty: true }
                     )
-                   .Where(static z => z is not null)
+                   .Where(static z => z is { })
                    .Select(static (z, _) => z!)
                    .Combine(enabled)
                    .Where(static z => z.Right)
@@ -45,7 +45,7 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
                                static (node, _) => node is MethodDeclarationSyntax { Identifier.ValueText: "Validate", ParameterList.Parameters.Count: >= 1, },
                                static (syntax, cancellationToken) => FunctionReader.Read((MethodDeclarationSyntax)syntax.Node, syntax.SemanticModel, cancellationToken)
                            )
-                          .Where(static z => z is not null)
+                          .Where(static z => z is { })
                           .Select(static (z, _) => z!)
                           .Combine(enabled)
                           .Where(static z => z.Right)
@@ -54,8 +54,8 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
         var environment = context.CompilationProvider.Select(static (compilation, _) => CompilationModel.Read(compilation));
 
         // Files are written from these, which hold no position: a line typed above a type or a function writes nothing again.
-        var typeModels = types.Where(static z => z.Model is not null).Select(static (z, _) => z.Model!).WithTrackingName("ValidatedTypes");
-        var contributorModels = contributors.Where(static z => z.Model is not null).Select(static (z, _) => z.Model!).WithTrackingName("ValidationContributors");
+        var typeModels = types.Where(static z => z.Model is { }).Select(static (z, _) => z.Model!).WithTrackingName("ValidatedTypes");
+        var contributorModels = contributors.Where(static z => z.Model is { }).Select(static (z, _) => z.Model!).WithTrackingName("ValidationContributors");
 
         // The rule methods of a function or a class validator, written into the type that contains it.
         context.RegisterSourceOutput(contributorModels, static (output, model) => output.AddSource(model.HintName, ValidatorEmitter.Contributor(model)));
@@ -64,7 +64,7 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
         // what other types declare, so all of them are made together when one type changes, but each is a file of its own: after an edit to a
         // type, only those whose text changed are added to the compilation again. Roslyn compares them one by one in their order, so a type that
         // is added or removed adds those after it again too.
-        var inOrder = contributors.Where(static z => z.Model is not null)
+        var inOrder = contributors.Where(static z => z.Model is { })
                                   .Collect()
                                   .Select(static (all, _) => all.OrderBy(static z => z.Order, StringComparer.Ordinal).Select(static z => z.Model!).ToEquatableArray());
         var validators = typeModels
@@ -81,8 +81,8 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
 
         // LPAD1045: a request that has a validator, wherever its rules are declared, and whose response can't carry the failures.
         var unanswered = context
-                        .SyntaxProvider.CreateDeclarationProvider(static (node, _) => node is TypeDeclarationSyntax { BaseList: not null }, static (syntax, _) => ValidatedResponses.Unanswered(syntax))
-                        .Where(static z => z is not null)
+                        .SyntaxProvider.CreateDeclarationProvider(static (node, _) => node is TypeDeclarationSyntax { BaseList: { } }, static (syntax, _) => ValidatedResponses.Unanswered(syntax))
+                        .Where(static z => z is { })
                         .Select(static (z, _) => z!)
                         .Combine(enabled)
                         .Where(static z => z.Right)
@@ -146,7 +146,7 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
         node is TypeDeclarationSyntax type and ( ClassDeclarationSyntax or StructDeclarationSyntax or RecordDeclarationSyntax or InterfaceDeclarationSyntax )
      && MayHaveRules(type);
 
-    private static bool MayHaveRules(TypeDeclarationSyntax type) => type.BaseList is not null || type.AttributeLists.Count > 0 || HasMemberAttributes(type);
+    private static bool MayHaveRules(TypeDeclarationSyntax type) => type.BaseList is { } || type.AttributeLists.Count > 0 || HasMemberAttributes(type);
 
     private static bool HasMemberAttributes(TypeDeclarationSyntax type)
     {
@@ -197,11 +197,11 @@ internal sealed record CompilationModel(string AssemblyName, bool HasServiceColl
         registrations.Sort(StringComparer.Ordinal);
         return new(
             compilation.AssemblyName ?? "Assembly",
-            compilation.GetTypeByMetadataName("Microsoft.Extensions.DependencyInjection.IServiceCollection") is not null
-         && compilation.GetTypeByMetadataName("Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions") is not null,
-            compilation.GetTypeByMetadataName("Microsoft.Extensions.Options.IValidateOptions`1") is not null,
+            compilation.GetTypeByMetadataName("Microsoft.Extensions.DependencyInjection.IServiceCollection") is { }
+         && compilation.GetTypeByMetadataName("Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions") is { },
+            compilation.GetTypeByMetadataName("Microsoft.Extensions.Options.IValidateOptions`1") is { },
             // A template is the project's own source, so the generator sees the joint it declares.
-            compilation.Assembly.GetTypeByMetadataName(ValidationSymbols.JointName) is not null,
+            compilation.Assembly.GetTypeByMetadataName(ValidationSymbols.JointName) is { },
             registrations.ToImmutable()
         );
     }

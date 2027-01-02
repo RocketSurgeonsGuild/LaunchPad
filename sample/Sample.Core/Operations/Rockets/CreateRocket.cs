@@ -23,7 +23,7 @@ public static partial class CreateRocket
     /// </summary>
     [Validate]
     [RequireScope(Scopes.WriteRockets)]
-    public readonly record struct Request : IRequest<Result>
+    public readonly record struct Request : IRequest<Result>, IIdempotent
     {
         /// <summary>
         ///     The serial number of the rocket
@@ -43,8 +43,7 @@ public static partial class CreateRocket
         ///     A key the caller chooses for this rocket, from the <c>Idempotency-Key</c> header over HTTP: the request sent again with it is
         ///     answered with the first answer and creates nothing, so a caller that lost the answer can retry safely.
         /// </summary>
-        [IdempotencyKey]
-        public string? IdempotencyKey { get; init; }
+        public IdempotencyKey? IdempotencyKey { get; init; }
     }
 
     /// <summary>

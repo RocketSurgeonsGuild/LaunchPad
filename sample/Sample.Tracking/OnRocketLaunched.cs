@@ -1,6 +1,4 @@
 using Rocket.Surgery.LaunchPad.Events;
-using Rocket.Surgery.LaunchPad.Validation;
-using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 using Sample.Events;
 
@@ -9,9 +7,6 @@ namespace Sample.Tracking;
 public static partial class OnRocketLaunched
 {
     public sealed record Message(RocketLaunched Event) : Received<RocketLaunched>(Event);
-
-    // An event that breaks a rule goes to the dead-letter queue, and the handler never sees it.
-    private static void Validate(IValidationBuilder<RocketLaunched> v) => v.Ensure(x => x.Rocket).NotEmpty();
 
     // The inbox has begun a transaction when this runs, and commits it when the answer is Done.
     private static async ValueTask<Outcome> Handle(
@@ -23,7 +18,9 @@ public static partial class OnRocketLaunched
     )
     {
         var launch = message.Event;
-        // No later delivery would change this, so the event goes to the dead-letter queue at once.
+        // The event is its producer's, so nothing validates it on the way in: the handler says what it can't use. No later delivery would change
+        // either of these, so the event goes to the dead-letter queue at once.
+        if (launch.Rocket is "") return new Reject("NoRocket") { Description = "The launch names no rocket." };
         if (GroundStation.ForPad(launch.Pad) is not { } station) return new Reject("UnknownPad") { Description = $"No ground station tracks pad {launch.Pad}." };
 
         var now = time.GetUtcNow();

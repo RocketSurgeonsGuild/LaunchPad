@@ -56,7 +56,7 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
                                 static (node, _) => node is TypeDeclarationSyntax { AttributeLists.Count: > 0 } or TypeDeclarationSyntax { BaseList: { } },
                                 static (syntax, cancellationToken) => ReadLocal(syntax, cancellationToken)
                             )
-                           .Where(static entry => entry is not null)
+                           .Where(static entry => entry is { })
                            .Select(static (entry, _) => entry!)
                            .Collect()
                            .WithTrackingName("PrimitiveRegistryLocalTypes");
@@ -136,7 +136,7 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
 
     private static bool DerivesFromDbContext(INamedTypeSymbol type)
     {
-        for (var current = type.BaseType; current is not null; current = current.BaseType)
+        for (var current = type.BaseType; current is { }; current = current.BaseType)
         {
             if (current is { Name: "DbContext", ContainingNamespace: { Name: "EntityFrameworkCore", ContainingNamespace: { Name: "Microsoft", ContainingNamespace.IsGlobalNamespace: true } } }) return true;
         }
@@ -165,10 +165,10 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
     private static RegistryModel Read(Compilation compilation, CancellationToken cancellationToken)
     {
         var registry = compilation.GetTypeByMetadataName(RegistryName) is { DeclaringSyntaxReferences.Length: > 0 } declared ? declared : null;
-        var primitivesReferenced = compilation.GetTypeByMetadataName(Library + ".IDomainPrimitive`2") is not null;
-        var hasDapper = primitivesReferenced && compilation.GetTypeByMetadataName("Dapper.SqlMapper") is not null;
-        var hasMetrics = primitivesReferenced && compilation.GetTypeByMetadataName("OpenTelemetry.Metrics.MeterProviderBuilder") is not null;
-        var hasTracing = primitivesReferenced && compilation.GetTypeByMetadataName("OpenTelemetry.Trace.TracerProviderBuilder") is not null;
+        var primitivesReferenced = compilation.GetTypeByMetadataName(Library + ".IDomainPrimitive`2") is { };
+        var hasDapper = primitivesReferenced && compilation.GetTypeByMetadataName("Dapper.SqlMapper") is { };
+        var hasMetrics = primitivesReferenced && compilation.GetTypeByMetadataName("OpenTelemetry.Metrics.MeterProviderBuilder") is { };
+        var hasTracing = primitivesReferenced && compilation.GetTypeByMetadataName("OpenTelemetry.Trace.TracerProviderBuilder") is { };
         if (!primitivesReferenced || registry is null && !hasDapper)
             return new(false, false, hasMetrics, hasTracing, EquatableArray<PrimitiveEntry>.Empty, EquatableArray<string>.Empty, EquatableArray<string>.Empty, null, null);
 
@@ -176,7 +176,7 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
         var dbContext = compilation.GetTypeByMetadataName("Microsoft.EntityFrameworkCore.DbContext");
         var dbContextParameter = dbContext is null ? null : VisitorOf(registry, "ForEachDbContext");
         return new(
-            registry is not null,
+            registry is { },
             hasDapper,
             hasMetrics,
             hasTracing,
@@ -276,7 +276,7 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
 
     private static bool DerivesFrom(INamedTypeSymbol type, INamedTypeSymbol baseType)
     {
-        for (var current = type.BaseType; current is not null; current = current.BaseType)
+        for (var current = type.BaseType; current is { }; current = current.BaseType)
         {
             if (SymbolEqualityComparer.Default.Equals(current, baseType)) return true;
         }
@@ -348,7 +348,7 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
         }
 
         writer.Close();
-        if (model.ConverterParameter is not null)
+        if (model.ConverterParameter is { })
         {
             writer.Line();
             writer.Line("/// <summary>A value converter per domain primitive: an expression tree can't call a static abstract member, so each names its type.</summary>");

@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Rocket.Surgery.LaunchPad.Foundation;
 
 /// <summary>
-///     What the idempotency behavior needs to know of a request with an <c>[IdempotencyKey]</c> member: its key, and how to store and read
+///     What the idempotency behavior needs to know of a request that implements <see cref="IIdempotent" />: how to store and read
 ///     back its response. LaunchPad's analyzer writes and registers one for every such request, where the request is declared.
 /// </summary>
 /// <typeparam name="TRequest">The request.</typeparam>
@@ -13,11 +13,6 @@ public interface IIdempotentRequest<in TRequest, TResponse>
 {
     /// <summary>The name of the operation, which the key of each of its requests is stored under.</summary>
     string Operation { get; }
-
-    /// <summary>The key the caller sent, or null when it sent none.</summary>
-    /// <param name="request">The request.</param>
-    /// <returns>The key.</returns>
-    string? GetKey(TRequest request);
 
     /// <summary>
     ///     A hash of the request's JSON, written through the application's JSON options without the key member: a key sent again with a
@@ -29,14 +24,14 @@ public interface IIdempotentRequest<in TRequest, TResponse>
     string Hash(TRequest request, JsonSerializerOptions options);
 
     /// <summary>
-    ///     The response to a key sent again with a different request, or to one that is not taken: the response's <c>UnprocessableEntity</c> case, or
-    ///     its <c>Problem</c> case.
+    ///     The response to a key sent again with a different request, or to one that is not taken: the response's <c>UnprocessableEntity</c>
+    ///     case.
     /// </summary>
     /// <param name="problem">The problem.</param>
     /// <returns>The response.</returns>
     TResponse KeyReused(UnprocessableEntity problem);
 
-    /// <summary>The response to a key whose first request is still running: the response's <c>Conflict</c> case, or its <c>Problem</c> case.</summary>
+    /// <summary>The response to a key whose first request is still running: the response's <c>Conflict</c> case.</summary>
     /// <param name="problem">The problem.</param>
     /// <returns>The response.</returns>
     TResponse KeyInUse(Conflict problem);

@@ -82,10 +82,6 @@ internal static class UnionResults
     private const string UnionAttribute = "System.Runtime.CompilerServices.UnionAttribute";
     private const string UnionInterface = "System.Runtime.CompilerServices.IUnion";
     private const string ProblemDetailsData = "Rocket.Surgery.LaunchPad.Foundation.IProblemDetailsData";
-    public const string Problem = "Rocket.Surgery.LaunchPad.Foundation.Problem";
-
-    /// <summary>The standard problem cases a <c>Problem</c> case stands for, tested before <c>Problem</c> itself (docs/design/union-types.md 3.5).</summary>
-    private static readonly string[] StandardProblems = ["NotFound", "Invalid", "UnprocessableEntity", "Unauthorized", "Forbidden", "Conflict", "PreconditionFailed"];
 
     /// <summary>The problem data of an <c>IProblemDetailsData</c> case, by property name, and the reserved keys the helpers map them to.</summary>
     private static readonly (string Property, string Key)[] ProblemData =
@@ -176,8 +172,6 @@ internal static class UnionResults
     public static (int Status, string Grpc, string GraphQL)? Status(ITypeSymbol errorCase)
     {
         var attribute = errorCase.GetAttributes().FirstOrDefault(a => a.AttributeClass.Is(KnownNames.ApiErrorAttribute));
-        // Problem itself, after the standard cases it expands to (Expand): a problem of a kind the server doesn't know.
-        if (attribute is null && errorCase.Is(Problem)) return (500, "Internal", "INTERNAL_SERVER_ERROR");
         var byName = FromName(errorCase.Name);
         if (attribute is null) return byName;
 
@@ -219,19 +213,7 @@ internal static class UnionResults
     ///     Whether an error case is written as problem details and nothing else, by every transport: LaunchPad's standard problems. The value case
     ///     of a union is written as it is, whatever it implements.
     /// </summary>
-    public static bool IsProblem(ITypeSymbol errorCase) => errorCase.Is(Problem) || IsProblemData(errorCase);
-
-    /// <summary>
-    ///     The cases an error case stands for: <c>Problem</c> is each standard problem case its assembly declares, then itself, so the server tells
-    ///     them apart at runtime; any other case is itself.
-    /// </summary>
-    public static IEnumerable<ITypeSymbol> Expand(ITypeSymbol errorCase) =>
-        errorCase.Is(Problem)
-            ? StandardProblems
-             .Select(name => errorCase.ContainingAssembly.GetTypeByMetadataName($"Rocket.Surgery.LaunchPad.Foundation.{name}"))
-             .OfType<ITypeSymbol>()
-             .Append(errorCase)
-            : [errorCase];
+    public static bool IsProblem(ITypeSymbol errorCase) => IsProblemData(errorCase);
 
     /// <summary>The problem data an <c>IProblemDetailsData</c> case has, mapped to the helpers' reserved keys; empty for any other case.</summary>
     public static EquatableArray<UnionMemberModel> ProblemMembers(ITypeSymbol errorCase) =>

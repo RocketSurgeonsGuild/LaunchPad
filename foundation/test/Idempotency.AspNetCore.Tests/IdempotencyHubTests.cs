@@ -173,6 +173,6 @@ public class IdempotencyHubTests
     {
         public void Start([FromServices] Background background) => _ = background.Run();
 
-        public async Task<Guid> Launch(string key) => ( (Launch)( await sender.Send(new LaunchRocket.Request("Falcon") { Key = key }, Context.ConnectionAborted) ).Value! ).Id;
+        public async Task<Guid> Launch(string key) => ( (Launch)( await sender.Send(new LaunchRocket.Request("Falcon") { IdempotencyKey = new(key) }, Context.ConnectionAborted) ).Value! ).Id;
     }
 }

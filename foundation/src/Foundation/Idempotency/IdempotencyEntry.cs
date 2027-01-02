@@ -68,7 +68,7 @@ public readonly struct IdempotencyEntry
     ///     remaining JSON, as base 64.
     /// </summary>
     /// <param name="request">The request.</param>
-    /// <param name="keyProperty">The JSON name of the request's <c>[IdempotencyKey]</c> member.</param>
+    /// <param name="keyProperty">The JSON name of the request's <c>IdempotencyKey</c> member.</param>
     /// <param name="options">The application's JSON options, which must have the request's metadata.</param>
     /// <typeparam name="T">The request's type.</typeparam>
     /// <returns>The hash.</returns>

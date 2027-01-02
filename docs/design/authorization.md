@@ -84,7 +84,7 @@ In `Rocket.Surgery.LaunchPad.Authorization`:
 
 In `Rocket.Surgery.LaunchPad.Authorization.AspNetCore`: `[RequireAccessOf<TRequest>]` for a method, and the extension `RequireAccessOf<TRequest>()` for an endpoint. Both put the rules of the request on the endpoint.
 
-In `Rocket.Surgery.LaunchPad.Foundation`: `NotAuthenticatedException` (401), beside `NotAuthorizedException` (403), and `IDeliveredRequest` and `IDeliveries`, by which [received events](#received-events) prove where they come from.
+In `Rocket.Surgery.LaunchPad.Foundation`: `NotAuthenticatedException` (401), beside `NotAuthorizedException` (403), and `IDeliveredRequest`, which marks [received events](#received-events).
 
 ## Packages
 
@@ -207,13 +207,12 @@ None of them reads `IHttpContextAccessor`. A query that code runs in process, in
 
 ### Received events
 
-`Events.Consumers` sends each delivery as a `Received<TEvent>` request, which no user asked for. The broker's own access control decided who may send it. So it needs no rule, but it must not become a way in for anything else.
+`Events.Consumers` sends each delivery as a `Received<TEvent>` request, which no user asked for. The broker's own access control decided who may send it. So it needs no rule.
 
-- `Received<TEvent>` implements the marker `IDeliveredRequest`, and `IDeliveries` says which one was delivered (`Delivered`). Both are in Foundation. `Events.Consumers` registers `IDeliveries` for the service scope of a delivery, and puts the one request it is about to send in it. Setting it is internal to that package.
-- The check itself compares it with the request it is asked about, by reference, so no implementation can get that wrong. A request that is only equal, a copy made with `with`, the same request in another service scope, and one that an operation host or other code makes are all refused.
-- Without the registration nothing is delivered, and the event is refused.
+- `Received<TEvent>` implements the marker `IDeliveredRequest`, which is in Foundation. The check asks no rule of such a request and gives its service scope the service identity the request names, or nobody, unless the scope was given a caller already.
+- Nothing checks who sends one. An earlier design had the receiver mark each delivery in its scope and the check compare it by reference; it was taken out as more than the risk is worth: only the application's own code can send the request, and one that does runs its own handler. An application never makes one of what a caller sent.
 - An access rule or `[AllowAnonymousRequest]` on a type derived from `Received<TEvent>` is a build error, since neither is asked.
-- A test of a handler can't send the request itself any more. It delivers the event without a broker through the `EventReceiver.Create(...)` and `ReceiveAsync(...)` of `Events.Consumers`, which open the scope and mark the request as a real delivery does.
+- A test of a handler delivers the event without a broker through the `EventReceiver.Create(...)` and `ReceiveAsync(...)` of `Events.Consumers`, which read the event and open the scope as a real delivery does.
 - An exception that says a caller was refused, thrown out of the handler, rejects the message, in an application without the package too: the next delivery would be refused as well. Any other exception means that it is delivered again, as before.
 - `EventReceiver` is as trusted as the broker. Code that calls it with what came from outside runs the handler as the service its request names.
 
@@ -233,12 +232,12 @@ An event host is an endpoint, and takes the same attributes as a request, checke
 
 ## How a request is refused
 
-| The request                                                                                                        | How the mediator answers                                                                                |
-| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| has a response                                                                                                     | the `Unauthorized` or `Forbidden` case of it, or `Problem` holding one. LPAD6002 makes sure that it can |
-| has a response that can't, because the error was suppressed or no `IAuthorizationRefusal<TResponse>` is registered | throws, as below                                                                                        |
-| has no response                                                                                                    | throws `NotAuthenticatedException` or `NotAuthorizedException`                                          |
-| is a stream                                                                                                        | throws the same when the first item is asked for, before the handler runs                               |
+| The request                                                                                                        | How the mediator answers                                                      |
+| ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| has a response                                                                                                     | the `Unauthorized` or `Forbidden` case of it. LPAD6002 makes sure that it can |
+| has a response that can't, because the error was suppressed or no `IAuthorizationRefusal<TResponse>` is registered | throws, as below                                                              |
+| has no response                                                                                                    | throws `NotAuthenticatedException` or `NotAuthorizedException`                |
+| is a stream                                                                                                        | throws the same when the first item is asked for, before the handler runs     |
 
 | Transport                  | Not signed in                                                         | Not allowed                                 |
 | -------------------------- | --------------------------------------------------------------------- | ------------------------------------------- |
@@ -312,7 +311,7 @@ The block LPAD6xxx is authorization's. All are errors unless they say otherwise.
 | ID       | When                                                                                                                                                                                                                            | Code fix                                                                 |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | LPAD6001 | a request has no access rule: one of the project, or in a host, one of a referenced library                                                                                                                                     | writes `[RequireScope("")]`, which is LPAD6003 until someone fills it in |
-| LPAD6002 | the response of a request with a rule can carry neither `Unauthorized` and `Forbidden` nor `Problem`                                                                                                                            | adds the cases                                                           |
+| LPAD6002 | the response of a request with a rule can't carry both `Unauthorized` and `Forbidden`                                                                                                                                           | adds the cases                                                           |
 | LPAD6003 | a name that can't exist: a blank scope, policy or service, none at all, or a scope with white space                                                                                                                             |                                                                          |
 | LPAD6004 | an access rule, `[AllowAnonymousRequest]` or `[RunAsServiceIdentity]` where nothing asks it: on a notification, a received event, a Service Bus host, the class around a request, or any other type                             | moves it to the request, where the class has one                         |
 | LPAD6005 | a patch request doesn't have every rule of its full request, so a refused caller could learn whether the thing exists                                                                                                           | adds the missing rules                                                   |
@@ -389,7 +388,7 @@ The four in bold are the ones only the build can see. Turning those diagnostics 
 
 [ADR-0016](../adr/0016-idempotency-is-a-mediator-behavior.md), by [#3582](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3582):
 
-- "What is stored" no longer includes `Unauthorized` and `Forbidden`: those cases, any case with their status, and a `Problem` that is one of them. The key is released.
+- "What is stored" no longer includes `Unauthorized` and `Forbidden`: those cases and any case with their status. The key is released.
 - "Scope" says that with the authorization package the caller is the issuer, the ID and the client, or the service identity, and that a signed-in caller without an ID is an error.
 - Authorization runs before validation, and before a stored answer is looked up.
 

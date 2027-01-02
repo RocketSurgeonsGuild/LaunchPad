@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -27,7 +27,7 @@ public class InUseTests
         await using var killed = await Services(s => s.AddSingleton<TimeProvider>(time).AddSingleton<IIdempotencyStore>(store));
         await using var services = await Services(s => s.AddSingleton<TimeProvider>(time).AddSingleton<IIdempotencyStore>(store));
         services.GetRequiredService<Gate>().Released.SetResult();
-        var request = new HoldLaunch.Request("Falcon") { Key = "killed-1" };
+        var request = new HoldLaunch.Request("Falcon") { IdempotencyKey = new("killed-1") };
         // Its handler never gets any further.
         _ = Send(killed, request, CancellationToken.None);
         await killed.GetRequiredService<Gate>().Entered.Task;
@@ -58,7 +58,7 @@ public class InUseTests
                    )
         );
 
-        await Send(services, new LaunchRocket.Request("Falcon") { Key = "times-1" });
+        await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("times-1") });
 
         await string.Join(' ', store.Expirations).Should().BeEqualTo("00:00:30 02:00:00");
     }
@@ -99,7 +99,7 @@ public class InUseTests
         );
         var gate = services.GetRequiredService<Gate>();
         using var caller = new CancellationTokenSource();
-        var request = new HoldLaunch.Request("Falcon") { Key = "long-1" };
+        var request = new HoldLaunch.Request("Falcon") { IdempotencyKey = new("long-1") };
 
         var first = Send(services, request, caller.Token);
         await gate.Entered.Task;
@@ -139,7 +139,7 @@ public class InUseTests
         var time = new FakeTimeProvider();
         await using var services = await Services(s => s.AddSingleton<TimeProvider>(time).AddSingleton<IIdempotencyStore>(new RecordingStore { Time = time }));
         var (plan, handled) = (services.GetRequiredService<Plan>(), services.GetRequiredService<Handled>());
-        var request = new PlanLaunch.Request("Falcon") { Key = "overlap-1" };
+        var request = new PlanLaunch.Request("Falcon") { IdempotencyKey = new("overlap-1") };
 
         var first = Send(services, request);
         await handled.Until(1);
@@ -166,7 +166,7 @@ public class InUseTests
         var time = new FakeTimeProvider();
         await using var services = await Services(s => s.AddSingleton<TimeProvider>(time).AddSingleton<IIdempotencyStore>(new RecordingStore { Time = time }));
         var (plan, handled) = (services.GetRequiredService<Plan>(), services.GetRequiredService<Handled>());
-        var request = new PlanLaunch.Request("Falcon") { Key = "overlap-2" };
+        var request = new PlanLaunch.Request("Falcon") { IdempotencyKey = new("overlap-2") };
 
         var first = Send(services, request);
         await handled.Until(1);
@@ -189,7 +189,7 @@ public class InUseTests
         var time = new FakeTimeProvider();
         await using var services = await Services(s => s.AddSingleton<TimeProvider>(time).AddSingleton<IIdempotencyStore>(new RecordingStore { Time = time }));
         var (plan, handled) = (services.GetRequiredService<Plan>(), services.GetRequiredService<Handled>());
-        var request = new PlanLaunch.Request("Falcon") { Key = "overlap-3" };
+        var request = new PlanLaunch.Request("Falcon") { IdempotencyKey = new("overlap-3") };
 
         var first = Send(services, request);
         await handled.Until(1);
@@ -210,7 +210,7 @@ public class InUseTests
         var store = new RecordingStore { Time = time };
         await using var services = await Services(s => s.AddSingleton<TimeProvider>(time).AddSingleton<IIdempotencyStore>(store));
         var (plan, handled) = (services.GetRequiredService<Plan>(), services.GetRequiredService<Handled>());
-        var request = new PlanLaunch.Request("Falcon") { Key = "overlap-4" };
+        var request = new PlanLaunch.Request("Falcon") { IdempotencyKey = new("overlap-4") };
 
         var first = Send(services, request);
         await handled.Until(1);
@@ -239,7 +239,7 @@ public class InUseTests
         var time = new FakeTimeProvider();
         var store = new RecordingStore { Time = time };
         await using var services = await Services(s => s.AddSingleton<TimeProvider>(time).AddSingleton<IIdempotencyStore>(store).AddLogging(logging => logging.AddProvider(log)));
-        var request = new PlanLaunch.Request("Falcon") { Key = "overlap-6" };
+        var request = new PlanLaunch.Request("Falcon") { IdempotencyKey = new("overlap-6") };
 
         var first = Send(services, request);
         await services.GetRequiredService<Handled>().Until(1);
@@ -268,16 +268,16 @@ public class InUseTests
         );
         var (plan, handled) = (services.GetRequiredService<Plan>(), services.GetRequiredService<Handled>());
 
-        var first = Send(services, new PlanLaunch.Request("Falcon") { Key = "overlap-5" });
+        var first = Send(services, new PlanLaunch.Request("Falcon") { IdempotencyKey = new("overlap-5") });
         await handled.Until(1);
         time.Advance(_inUse);
         plan.Of(1).SetResult("launches");
-        var other = ( await Send(services, new PlanLaunch.Request("Starship") { Key = "overlap-5" }) ).Value as Launch;
+        var other = ( await Send(services, new PlanLaunch.Request("Starship") { IdempotencyKey = new("overlap-5") }) ).Value as Launch;
         plan.Of(0).SetResult("launches");
 
         await ( ( await first ).Value as Launch )!.Rocket.Should().BeEqualTo("Falcon");
-        await ( ( await Send(services, new PlanLaunch.Request("Starship") { Key = "overlap-5" }) ).Value as Launch ).Should().BeEqualTo(other);
-        await ( ( await Send(services, new PlanLaunch.Request("Falcon") { Key = "overlap-5" }) ).Value as UnprocessableEntity ).Should().NotBeNull();
+        await ( ( await Send(services, new PlanLaunch.Request("Starship") { IdempotencyKey = new("overlap-5") }) ).Value as Launch ).Should().BeEqualTo(other);
+        await ( ( await Send(services, new PlanLaunch.Request("Falcon") { IdempotencyKey = new("overlap-5") }) ).Value as UnprocessableEntity ).Should().NotBeNull();
         await log.Of(LogLevel.Warning).Should().Contain(line => line.Contains("another request", StringComparison.Ordinal));
         await log.All.Should().NotContain("overlap-5");
     }
@@ -288,7 +288,7 @@ public class InUseTests
     {
         var store = new RecordingStore { FailureAfterAdding = new TimeoutException("The database took too long.") };
         await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store));
-        var request = new LaunchRocket.Request("Falcon") { Key = "failing-4" };
+        var request = new LaunchRocket.Request("Falcon") { IdempotencyKey = new("failing-4") };
 
         await Assert.That(async () => await Send(services, request)).Throws<TimeoutException>();
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(0);
@@ -306,7 +306,7 @@ public class InUseTests
             s => s.AddSingleton<TimeProvider>(time).AddSingleton<IIdempotencyStore>(new RecordingStore { Time = time }).AddLogging(logging => logging.AddProvider(log))
         );
 
-        var first = Send(services, new PlanLaunch.Request("Falcon") { Key = "never-2" });
+        var first = Send(services, new PlanLaunch.Request("Falcon") { IdempotencyKey = new("never-2") });
         await services.GetRequiredService<Handled>().Until(1);
         time.Advance(_inUse);
         services.GetRequiredService<Plan>().Of(0).SetResult("never");
@@ -322,7 +322,7 @@ public class InUseTests
         var log = new LogLines();
         await using var services = await Services(s => s.AddLogging(logging => logging.AddProvider(log)));
         services.GetRequiredService<Plan>().Of(0).SetResult("never");
-        var request = new PlanLaunch.Request("Falcon") { Key = "never-1" };
+        var request = new PlanLaunch.Request("Falcon") { IdempotencyKey = new("never-1") };
 
         await ( ( await Send(services, request) ).Value as Countdown )!.Seconds.Should().BeEqualTo(double.PositiveInfinity);
 
@@ -338,7 +338,7 @@ public class InUseTests
         var store = new RecordingStore { Failure = new TimeoutException("The database is gone.") };
         await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store).AddLogging(logging => logging.AddProvider(log)));
 
-        var answer = await Send(services, new LaunchRocket.Request("Falcon") { Key = "failing-1" });
+        var answer = await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("failing-1") });
 
         await ( answer.Value as Launch ).Should().NotBeNull();
         await ( await log.Of(LogLevel.Warning).Should().HaveSingleItem() ).Should().Contain(Launching(services));
@@ -352,7 +352,7 @@ public class InUseTests
         var store = new RecordingStore { Failure = new TimeoutException("The database is gone.") };
         await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store).AddLogging(logging => logging.AddProvider(log)));
 
-        await Assert.That(async () => await Send(services, new LaunchRocket.Request("broken") { Key = "failing-2" })).Throws<InvalidOperationException>().WithMessage("The rocket broke.");
+        await Assert.That(async () => await Send(services, new LaunchRocket.Request("broken") { IdempotencyKey = new("failing-2") })).Throws<InvalidOperationException>().WithMessage("The rocket broke.");
 
         await ( await log.Of(LogLevel.Warning).Should().HaveSingleItem() ).Should().Contain(Launching(services));
         await log.All.Should().NotContain("failing-2");
@@ -365,7 +365,7 @@ public class InUseTests
         var store = new RecordingStore { Failure = new TimeoutException("The database is gone.") };
         await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store).AddLogging(logging => logging.AddProvider(log)));
 
-        var answer = await Send(services, new BoardRocket.Request(nameof(Forbidden)) { Key = "failing-3" });
+        var answer = await Send(services, new BoardRocket.Request(nameof(Forbidden)) { IdempotencyKey = new("failing-3") });
 
         await ( answer.Value as Forbidden ).Should().NotBeNull();
         await ( await log.Of(LogLevel.Warning).Should().HaveSingleItem() ).Should().Contain("could not be released");
@@ -377,7 +377,7 @@ public class InUseTests
         await using var services = await Services();
         var gate = services.GetRequiredService<Gate>();
         using var caller = new CancellationTokenSource();
-        var request = new HoldLaunch.Request("Falcon") { Key = "gone-1" };
+        var request = new HoldLaunch.Request("Falcon") { IdempotencyKey = new("gone-1") };
 
         var first = Send(services, request, caller.Token);
         await gate.Entered.Task;
@@ -396,7 +396,7 @@ public class InUseTests
     public async Task Should_Run_A_Request_Again_Whose_Answer_Is_Not_Stored(string refusal)
     {
         await using var services = await Services();
-        var request = new BoardRocket.Request(refusal) { Key = "refused-1" };
+        var request = new BoardRocket.Request(refusal) { IdempotencyKey = new("refused-1") };
 
         await Send(services, request);
         services.GetRequiredService<Rights>().Given = true;
@@ -409,14 +409,11 @@ public class InUseTests
     public async Task Should_Keep_An_Entry_In_The_Distributed_Cache_And_In_Memory_For_The_Same_Time()
     {
         var cache = new RecordingCache();
-        await using var services = await Services(s => s.AddSingleton<HybridCache>(cache));
+        await using var services = await Services(s => s.AddSingleton<IDistributedCache>(cache));
 
-        await Send(services, new LaunchRocket.Request("Falcon") { Key = "cache-1" });
+        await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("cache-1") });
 
-        await cache
-             .Written.Select(static options => $"{options?.Expiration} {options?.LocalCacheExpiration}")
-             .Should()
-             .BeEquivalentTo(["00:05:00 00:05:00", "1.00:00:00 1.00:00:00"], CollectionOrdering.Matching);
+        await cache.Written.Should().BeEquivalentTo([TimeSpan.FromMinutes(5), TimeSpan.FromHours(24)], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -425,7 +422,7 @@ public class InUseTests
         var log = new LogLines();
         await using var services = await Services(s => s.AddLogging(logging => logging.AddProvider(log)));
         var gate = services.GetRequiredService<Gate>();
-        var request = new HoldLaunch.Request("Falcon") { Key = "seen-1" };
+        var request = new HoldLaunch.Request("Falcon") { IdempotencyKey = new("seen-1") };
 
         var first = Send(services, request);
         await gate.Entered.Task;
@@ -444,36 +441,29 @@ public class InUseTests
 
     private static string Launching(IServiceProvider services) => services.GetRequiredService<IIdempotentRequest<LaunchRocket.Request, LaunchRocket.Result>>().Operation;
 
-    // Has what it was given last, and records how long what it is given is to be kept.
-    private sealed class RecordingCache : HybridCache
+    // Has what it was given last, and records how long what it is given is to be kept, to the minute.
+    private sealed class RecordingCache : IDistributedCache
     {
-        private object? _last;
+        private byte[]? _last;
 
-        public List<HybridCacheEntryOptions?> Written { get; } = [];
+        public List<TimeSpan> Written { get; } = [];
 
-        public override ValueTask<T> GetOrCreateAsync<TState, T>(
-            string key,
-            TState state,
-            Func<TState, CancellationToken, ValueTask<T>> factory,
-            HybridCacheEntryOptions? options = null,
-            IEnumerable<string>? tags = null,
-            CancellationToken cancellationToken = default
-        ) => ValueTask.FromResult((T)_last!);
+        public Task<byte[]?> GetAsync(string key, CancellationToken token = default) =>
+            Task.FromResult(key.Contains("launchpad-idempotency:", StringComparison.Ordinal) ? _last : null);
 
-        public override ValueTask SetAsync<T>(
-            string key,
-            T value,
-            HybridCacheEntryOptions? options = null,
-            IEnumerable<string>? tags = null,
-            CancellationToken cancellationToken = default
-        )
+        public Task SetAsync(string key, byte[] value, DistributedCacheEntryOptions options, CancellationToken token = default)
         {
-            Written.Add(options);
+            var time = options.AbsoluteExpirationRelativeToNow ?? options.AbsoluteExpiration!.Value - DateTimeOffset.UtcNow;
+            Written.Add(TimeSpan.FromMinutes(Math.Round(time.TotalMinutes)));
             _last = value;
-            return ValueTask.CompletedTask;
+            return Task.CompletedTask;
         }
 
-        public override ValueTask RemoveAsync(string key, CancellationToken cancellationToken = default) => ValueTask.CompletedTask;
-        public override ValueTask RemoveByTagAsync(string tag, CancellationToken cancellationToken = default) => ValueTask.CompletedTask;
+        public Task RemoveAsync(string key, CancellationToken token = default) => Task.CompletedTask;
+        public Task RefreshAsync(string key, CancellationToken token = default) => Task.CompletedTask;
+        public byte[]? Get(string key) => throw new NotSupportedException();
+        public void Set(string key, byte[] value, DistributedCacheEntryOptions options) => throw new NotSupportedException();
+        public void Remove(string key) => throw new NotSupportedException();
+        public void Refresh(string key) => throw new NotSupportedException();
     }
 }

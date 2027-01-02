@@ -18,9 +18,6 @@
         <ProjectReference Include="..\..\src\AspNetCore.Mvc\Rocket.Surgery.LaunchPad.AspNetCore.Mvc.csproj" IncludeAssets="all" />
         <ProjectReference Include="$(GrpcSource)Grpc/Rocket.Surgery.LaunchPad.Grpc.csproj" IncludeAssets="all" />
         <ProjectReference Include="$(HotChocolateSource)HotChocolate/Rocket.Surgery.LaunchPad.HotChocolate.csproj" IncludeAssets="all" />
-        <ProjectReference Include="..\..\src\Validation.AspNetCore\Rocket.Surgery.LaunchPad.Validation.AspNetCore.csproj" IncludeAssets="all" />
-        <ProjectReference Include="$(GrpcSource)Validation.Grpc/Rocket.Surgery.LaunchPad.Validation.Grpc.csproj" IncludeAssets="all" />
-        <ProjectReference Include="$(HotChocolateSource)Validation.HotChocolate/Rocket.Surgery.LaunchPad.Validation.HotChocolate.csproj" IncludeAssets="all" />
         <ProjectReference Include="$(OpenApiSource)OpenApi/Rocket.Surgery.LaunchPad.OpenApi.csproj" IncludeAssets="all" />
         <!-- a proto-first service: Grpc.Tools generates its base and the client, ZeroAlloc.Mapping the mappings -->
         <PackageReference Include="Grpc.AspNetCore" />
@@ -29,8 +26,6 @@
         <PackageReference Include="Joinery.Dovetail.Hosting" />
         <PackageReference Include="Keryx" />
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
-        <!-- the store of the answers that are replayed for an idempotency key -->
-        <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
         <PackageReference Include="protobuf-net.Grpc.AspNetCore" />
         <PackageReference Include="protobuf-net.Grpc.Reflection" />
         <PackageReference Include="ZeroAlloc.Mapping" />

@@ -671,21 +671,18 @@ These go to the dead-letter queue at once, since no later delivery would change 
 | ------------------ | ------------------------------------------------------------------------------------------------------------- |
 | `Unreadable`       | The body isn't JSON the event can be read from, or doesn't say which derived type it is. The log says why.    |
 | `UnknownEvent`     | The message's `cloudEvents_type` isn't the name of the event the host receives from the topic, or is missing. |
-| `Invalid`          | The event breaks its [validation](../validation/) rules. The description says which.                          |
 
 Only a body that is wrong is `Unreadable`. When reading it fails for another reason, such as an exception from a JSON converter of the application,
 the event is delivered again like after any other exception, and the log has an error.
 
-The rules are the event's own: attributes on a type marked `[Validate]`, or a `Validate` function, which can be in the application that
-receives it. An event without rules is always valid. Rules for the `Received<TEvent>` request are not used, and LPAD3110 reports a
-`Validate` function that declares some.
+A received event is not validated. It is its producer's, and rules the receiving application has for the type, which may be those of an
+older version of the contracts, would reject what the producer means. A handler that can't use an event answers `Reject`:
 
 ```csharp
-public static partial class OnPaymentSettled
-{
-    private static void Validate(IValidationBuilder<PaymentSettled> v) => v.Ensure(x => x.Amount).GreaterThan(0);
-}
+if (message.Event.Amount <= 0) return new Reject("NoAmount") { Description = "The payment settles nothing." };
 ```
+
+LPAD3110 reports a `Validate` function for the `Received<TEvent>` request.
 
 A message from a service without LaunchPad is read too, as long as it is a CloudEvent in binary mode with the attribute names of
 [the message](#the-message).
@@ -693,8 +690,8 @@ A message from a service without LaunchPad is read too, as long as it is a Cloud
 ### Who a handler is
 
 This is about an application with [`Rocket.Surgery.LaunchPad.Authorization`](../authorization/). There a request states who may send it, and a
-received event is the exception: LaunchPad's receiver delivers it, and no access rule on it is asked. When anything else sends the request,
-such as another handler or an endpoint, it is refused.
+received event is the exception: LaunchPad's receiver delivers it, and no access rule on it is asked, whoever sends the request. So never
+make one of what a caller sent, in an endpoint for example.
 
 The handler has no user, so a request it sends that not everyone may send is refused. Name the service it works as on the event's request:
 

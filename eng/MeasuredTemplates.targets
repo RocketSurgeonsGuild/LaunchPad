@@ -9,7 +9,6 @@
         few that no test can run.
     -->
     <ItemGroup>
-        <LaunchPadMeasuredTemplate Include="LaunchPadHybridCacheIdempotencyStore" />
         <LaunchPadMeasuredTemplate Include="LaunchPadIdempotencyBehavior" />
         <LaunchPadMeasuredTemplate Include="LaunchPadInboxBehavior" />
         <LaunchPadMeasuredTemplate Include="LaunchPadJointDbContextOptionsBuilder" />

@@ -182,20 +182,6 @@ public class InboxHostTests(DatabaseServer server)
     }
 
     [Test]
-    public async Task Should_Not_Record_An_Event_That_Is_Not_Valid()
-    {
-        using var broker = new FakeServiceBus();
-        using var host = await Start(broker);
-
-        await Send(broker, "invalid", pad: "");
-        await ( await broker.Settlement() ).Reason.Should().BeEqualTo(RejectReasons.Invalid);
-        await host.StopAsync(Cancellation);
-
-        await ( await Query(host, context => context.Set<InboxMessage>().CountAsync(Cancellation)) ).Should().BeEqualTo(0);
-    }
-
-    // The same request can be that of two event hosts, one of them in a library, each with a subscription of its own.
-    [Test]
     public async Task Should_Handle_An_Event_Once_For_Each_Subscription_That_Has_An_Inbox()
     {
         using var broker = new FakeServiceBus();

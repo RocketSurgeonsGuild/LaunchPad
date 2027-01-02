@@ -46,7 +46,7 @@ internal static class AuthorizationDiagnostics
         Category,
         DiagnosticSeverity.Error,
         true,
-        "A caller who isn't signed in or may not send a request is answered with the Unauthorized or the Forbidden case of its response, or with a Problem case. A response that has none makes the refusal an exception.",
+        "A caller who isn't signed in or may not send a request is answered with the Unauthorized or the Forbidden case of its response. A response that has none makes the refusal an exception.",
         helpLinkUri: HelpLinks.Of("LPAD6002")
     );
 

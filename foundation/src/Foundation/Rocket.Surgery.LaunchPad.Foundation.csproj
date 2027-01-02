@@ -16,6 +16,7 @@
         <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
         <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" />
         <PackageReference Include="Specular" />
+        <PackageReference Include="ZiggyCreatures.FusionCache" />
     </ItemGroup>
     <ItemGroup>
         <!-- How a type without a name of its own is called, which the analyzer and the JSON context task say too. -->
@@ -36,6 +37,9 @@
         />
         <!-- The task that writes an application's JSON context (build/Rocket.Surgery.LaunchPad.Foundation.JsonContext.targets), packed under tasks/. -->
         <ProjectReference Include="..\Foundation.Tasks\Rocket.Surgery.LaunchPad.Foundation.Tasks.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    </ItemGroup>
+    <ItemGroup>
+      <Folder Include="Problems\" />
     </ItemGroup>
     <Target Name="_LaunchPadPackJsonContextTask" BeforeTargets="_GetPackageFiles">
         <MSBuild Projects="..\Foundation.Tasks\Rocket.Surgery.LaunchPad.Foundation.Tasks.csproj" Targets="GetTargetPath">

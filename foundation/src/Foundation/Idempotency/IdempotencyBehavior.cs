@@ -3,7 +3,6 @@ using System.Security.Claims;
 using System.Text.Json;
 
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Rocket.Surgery.LaunchPad.Foundation;
 
@@ -18,6 +17,11 @@ public static class IdempotencyBehavior
     private const int StoreAttempts = 5;
 
     /// <summary>
+    ///     The scope of a host that has none registered: there is no caller, so a key belongs to its operation alone.
+    /// </summary>
+    public static IIdempotencyScope NoScope { get; } = new OperationScope();
+
+    /// <summary>
     ///     Answers a request whose key was seen before with the response stored for it, and runs the handler of any other and stores what it
     ///     answers. A handler that throws or refuses the caller stores nothing and releases the key. A request whose key is empty runs as one without
     ///     a key.
@@ -28,10 +32,10 @@ public static class IdempotencyBehavior
     /// <param name="idempotent">What reads and writes the request's responses.</param>
     /// <param name="store">Where the entries are.</param>
     /// <param name="json">The application's JSON options.</param>
-    /// <param name="options">How long a key is in use and a response is kept: the defaults of <see cref="IdempotencyOptions" /> when null.</param>
-    /// <param name="scope">Names the caller the key belongs to, if anything does.</param>
-    /// <param name="logger">Where to say what became of a key, if anywhere.</param>
-    /// <param name="time">The clock a handler's time is taken with: the system's when null.</param>
+    /// <param name="options">How long a key is in use and a response is kept.</param>
+    /// <param name="scope">Names the caller the key belongs to: <see cref="NoScope" /> where nothing does.</param>
+    /// <param name="logger">Where to say what became of a key.</param>
+    /// <param name="time">The clock a handler's time is taken with.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <typeparam name="TRequest">The request.</typeparam>
     /// <typeparam name="TResponse">Its response.</typeparam>
@@ -45,35 +49,35 @@ public static class IdempotencyBehavior
     /// </remarks>
     public static async ValueTask<TResponse> HandleAsync<TRequest, TResponse>(
         TRequest request,
-        string key,
+        IdempotencyKey key,
         Func<CancellationToken, ValueTask<TResponse>> next,
         IIdempotentRequest<TRequest, TResponse> idempotent,
         IIdempotencyStore store,
         JsonSerializerOptions json,
-        IdempotencyOptions? options,
-        IIdempotencyScope? scope,
-        ILogger? logger,
-        TimeProvider? time,
+        IdempotencyOptions options,
+        IIdempotencyScope scope,
+        ILogger logger,
+        TimeProvider time,
         CancellationToken cancellationToken
     )
     {
-        ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(next);
         ArgumentNullException.ThrowIfNull(idempotent);
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(json);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(time);
 
         // The header without a value, or a string of a .proto that wasn't set: the caller sent no key.
-        if (key.Length == 0) return await next(cancellationToken).ConfigureAwait(false);
-        if (IdempotencyKeys.Problem(key) is { } problem) return idempotent.KeyReused(new(problem));
+        if (key.IsDefault) return await next(cancellationToken).ConfigureAwait(false);
+        if (key.Problem is { } problem) return idempotent.KeyReused(new(problem));
 
         // Before anything is looked up: two callers nobody can tell apart would get each other's answers.
-        var caller = scope?.GetCaller() ?? IdempotencyCaller.Anonymous;
+        var caller = scope.GetCaller();
         if (caller.IsUnknown) throw new InvalidOperationException(UnknownCaller(idempotent.Operation));
 
-        options ??= new();
-        time ??= TimeProvider.System;
-        logger ??= NullLogger.Instance;
         var hash = idempotent.Hash(request, json);
         var storeKey = IdempotencyKeys.StoreKey(idempotent.Operation, caller.Name, key);
         var running = IdempotencyEntry.Running(hash);
@@ -158,7 +162,7 @@ public static class IdempotencyBehavior
                 if (current is null) continue;
                 var opened = IdempotencyEntry.Open(current.Value);
                 if (!string.Equals(opened.Hash, hash, StringComparison.Ordinal)) break;
-                if (opened.Response is not null) return;
+                if (opened.Response is { }) return;
             }
 
             IdempotencyLog.KeyTaken(logger, idempotent.Operation);
@@ -233,4 +237,9 @@ public static class IdempotencyBehavior
         $"{operation} was sent with an idempotency key by a caller that can't be told from others, so the key could be another caller's. Give each authenticated identity of the caller a user ID (a \"{ClaimTypes.NameIdentifier}\" or \"sub\" claim), or register an {nameof(IIdempotencyScope)} that says whose key it is, which code outside an HTTP request needs too. With LaunchPad's authorization package, open the service scope with its caller or a service identity.";
 
     private static Conflict KeyInUse() => new("The request first sent with this idempotency key is still running; send it again once it is answered.");
+
+    private sealed class OperationScope : IIdempotencyScope
+    {
+        public IdempotencyCaller GetCaller() => IdempotencyCaller.Anonymous;
+    }
 }

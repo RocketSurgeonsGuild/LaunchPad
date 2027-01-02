@@ -57,6 +57,9 @@ Rocket.Surgery.LaunchPad.AspNetCore.Joints.SerilogRequestLoggingJoint.SerilogReq
 Rocket.Surgery.LaunchPad.AspNetCore.Joints.SystemJsonTextJoint
 Rocket.Surgery.LaunchPad.AspNetCore.Joints.SystemJsonTextJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
 Rocket.Surgery.LaunchPad.AspNetCore.Joints.SystemJsonTextJoint.SystemJsonTextJoint() -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationProblemDetailsJoint
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationProblemDetailsJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.Joints.ValidationProblemDetailsJoint.ValidationProblemDetailsJoint() -> void
 Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadHealthCheckExtensions
 Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLogging
 Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLoggingExtensions
@@ -68,6 +71,10 @@ Rocket.Surgery.LaunchPad.AspNetCore.Rivets.Exports
 Rocket.Surgery.LaunchPad.AspNetCore.UserIdempotencyScope
 Rocket.Surgery.LaunchPad.AspNetCore.UserIdempotencyScope.GetCaller() -> Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller
 Rocket.Surgery.LaunchPad.AspNetCore.UserIdempotencyScope.UserIdempotencyScope(Microsoft.AspNetCore.Http.IHttpContextAccessor! accessor) -> void
+Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedProblemDetails
+Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedProblemDetails.Errors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Rocket.Surgery.LaunchPad.Foundation.ValidationError![]!>!
+Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedProblemDetails.Errors.init -> void
+Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedProblemDetails.ValidationFailedProblemDetails() -> void
 static Microsoft.Extensions.DependencyInjection.RocketSurgeryLaunchPadAspNetCoreValidatorsServiceCollectionExtensions.AddRocketSurgeryLaunchPadAspNetCoreValidators(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.operator !=(Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument? left, Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument? right) -> bool
 static Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument.operator ==(Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument? left, Rocket.Surgery.LaunchPad.AspNetCore.ApiDocument? right) -> bool
@@ -86,3 +93,5 @@ static Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLogging.DefaultGetLev
 static Rocket.Surgery.LaunchPad.AspNetCore.LaunchPadRequestLoggingExtensions.UseLaunchPadRequestLogging(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 static Rocket.Surgery.LaunchPad.AspNetCore.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!
 static Rocket.Surgery.LaunchPad.AspNetCore.UserIdempotencyScope.CallerOf(System.Security.Claims.ClaimsPrincipal! user) -> Rocket.Surgery.LaunchPad.Foundation.IdempotencyCaller
+static Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedProblemDetails.From(Rocket.Surgery.LaunchPad.Validation.ValidationFailedException! exception) -> Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedProblemDetails!
+static Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedProblemDetails.From(Rocket.Surgery.LaunchPad.Validation.ValidationResult result) -> Rocket.Surgery.LaunchPad.AspNetCore.ValidationFailedProblemDetails!

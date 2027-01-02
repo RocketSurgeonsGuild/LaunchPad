@@ -136,7 +136,7 @@ public static class MutationTests
                 new("Rocket.Surgery.LaunchPad.Foundation", ["**/Idempotency/**/*.cs"], "Idempotency.Tests"),
                 new("Rocket.Surgery.LaunchPad.AspNetCore", ["**/Idempotency/**/*.cs"], "Idempotency.AspNetCore.Tests"),
             ],
-            ["LaunchPadIdempotencyBehavior", "LaunchPadHybridCacheIdempotencyStore", "LaunchPadIdempotentRequestsJoint"],
+            ["LaunchPadIdempotencyBehavior", "LaunchPadIdempotentRequestsJoint"],
             ["What a generator writes for each request: its key, its hash and how its answer is stored.", "Whose key it is with access rules, which the part `authorization` has."]
         ),
     ];

@@ -5,8 +5,6 @@ using System.Text.Json.Serialization;
 using Keryx;
 
 using Microsoft.Extensions.DependencyInjection;
-
-using Rocket.Surgery.LaunchPad.Api;
 using Rocket.Surgery.LaunchPad.Authorization;
 using Rocket.Surgery.LaunchPad.Foundation;
 
@@ -93,10 +91,9 @@ public sealed record Note(string By, Guid Id);
 public static partial class SaveNote
 {
     [AllowAnonymousRequest]
-    public sealed record Request(string Text) : IRequest<Answer>
+    public sealed record Request(string Text) : IRequest<Answer>, IIdempotent
     {
-        [IdempotencyKey]
-        public string? Key { get; init; }
+        public IdempotencyKey? IdempotencyKey { get; init; }
     }
 
     public readonly union Answer(Note, UnprocessableEntity, Conflict);

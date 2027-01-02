@@ -83,7 +83,7 @@ public sealed class UseInitCodeFix : CodeFixProvider
             PostfixUnaryExpressionSyntax postfix when postfix.IsKind(SyntaxKind.PostIncrementExpression) || postfix.IsKind(SyntaxKind.PostDecrementExpression) => target,
             ArgumentSyntax { RefKindKeyword.RawKind: (int)SyntaxKind.RefKeyword or (int)SyntaxKind.OutKeyword } => target,
             // A deconstruction: (City, Country) = ...
-            ArgumentSyntax { Parent: TupleExpressionSyntax tuple } when Written(tuple) is not null => target,
+            ArgumentSyntax { Parent: TupleExpressionSyntax tuple } when Written(tuple) is { } => target,
             _ => null,
         };
     }

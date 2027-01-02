@@ -7,28 +7,31 @@ using Rocket.Surgery.LaunchPad.Mediators;
 namespace Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 
 /// <summary>
-///     Idempotency keys (docs/adr/0016-idempotency-is-a-mediator-behavior.md): for each mediator request answered once that has an
-///     <c>[IdempotencyKey]</c> member, writes the <c>IIdempotentRequest</c> the idempotency behavior reads its key through and stores its
+///     Idempotency keys (docs/adr/0016-idempotency-is-a-mediator-behavior.md): for each mediator request answered once that implements
+///     <c>IIdempotent</c>, writes the <c>IIdempotentRequest</c> the idempotency behavior reads its key through and stores its
 ///     response with, and registers it.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Foundation's <c>LaunchPadIdempotencyBehavior</c> template, in each Keryx host, is generic: it can't read a member it doesn't know
-///         or make the case of a union it doesn't know. It resolves an <c>IIdempotentRequest&lt;TRequest, TResponse&gt;</c>, which this
+///         Foundation's <c>LaunchPadIdempotencyBehavior</c> template, in each Keryx host, is generic: it can't make the case of a union it
+///         doesn't know, or say which member of the request's JSON the key is. It resolves an <c>IIdempotentRequest&lt;TRequest, TResponse&gt;</c>, which this
 ///         generator writes where the request is declared and registers in <c>AddLaunchPadIdempotentRequests</c>, the extension Foundation's
 ///         <c>LaunchPadIdempotentRequestsJoint</c> template calls. The registrations are written only where that joint is.
 ///     </para>
 ///     <para>
 ///         A response is stored as the name of its case and the case's value, written through the application's JSON options, so it is read
-///         back without reflection. A <c>Problem</c> case is stored as the standard problem it is; a problem of another kind is not stored.
+///         back without reflection. A case the generator can't write is not stored.
 ///         Neither is a refusal, a case that answers 401 or 403: a caller who signs in or is given the right sends the request again with the same key.
 ///     </para>
 ///     <para>
 ///         A misused key is answered through the response's cases: a key sent again with a different request (compared by a hash of the
 ///         request's JSON without the key member) with <c>UnprocessableEntity</c>, and a key whose first request is still running with
-///         <c>Conflict</c>. The generator writes what makes each case, or the <c>Problem</c> case where the union has none.
+///         <c>Conflict</c>. The generator writes what makes each case.
 ///     </para>
-///     <para>An <c>[IdempotencyKey]</c> member that isn't a string is LPAD1049; a response that can't carry both answers is LPAD1051.</para>
+///     <para>
+///         A key that isn't a public property the servers can set is LPAD1049; a response that can't carry both answers, as that of a request
+///         that answers with nothing, is LPAD1051.
+///     </para>
 /// </remarks>
 [Generator]
 public sealed class IdempotentRequestGenerator : IIncrementalGenerator
@@ -39,7 +42,6 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
     private const string Response = "global::Rocket.Surgery.LaunchPad.Foundation.IdempotentResponse";
     private const string Options = "global::System.Text.Json.JsonSerializerOptions";
     private const string Entry = "global::Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntry";
-    private const string ProblemName = "Rocket.Surgery.LaunchPad.Foundation.Problem";
     private const string UnprocessableEntityName = "Rocket.Surgery.LaunchPad.Foundation.UnprocessableEntity";
     private const string ConflictName = "Rocket.Surgery.LaunchPad.Foundation.Conflict";
     private const string JsonPropertyNameName = "System.Text.Json.Serialization.JsonPropertyNameAttribute";
@@ -51,7 +53,7 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
                       .SyntaxProvider.CreateDeclarationProvider(
                            static (node, _) => node is TypeDeclarationSyntax { BaseList: { } },
                            static (syntaxContext, _) => Read(syntaxContext),
-                           // The key can be a member of a base class in another file.
+                           // The key can be a member of a base class in another file, and the response is reported where it is declared.
                            static model => model?.Diagnostic is null
                        )
                       .Where(static model => model is { })
@@ -63,6 +65,7 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
             static (output, model) =>
             {
                 if (model.Diagnostic is { } diagnostic) output.ReportDiagnostic(diagnostic.ToDiagnostic());
+                if (model.Key is { } key) output.AddSource(key.HintName, key.Write());
             }
         );
 
@@ -87,41 +90,57 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
             ? null
             : request.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() != declaration
             ? null
-            : request.IsAbstract || request.IsGenericType
-            ? null
-            : KeyMember(request) is not { } key
-            ? null
-            : key.Type.SpecialType != SpecialType.System_String
-            ? new(
-                null,
-                DiagnosticInfo.Create(ApiDiagnostics.IdempotencyKeyNotString, LocationInfo.From(key.Locations.FirstOrDefault()), request.Name, key.Name, key.Type.ToDisplayString())
-            )
+            : Read(request, KeyPartModel.Of(request));
+    }
+
+    private static ReadModel? Read(INamedTypeSymbol request, KeyPartModel? part)
+    {
+        // The key this generator writes is not there yet: its name in the request's JSON is the property's, where a context knows it at all.
+        var implementation = IdempotencyKeyMember.Implementation(request);
+        return request.IsAbstract || request.IsGenericType || !IdempotencyKeyMember.IsIdempotent(request) || implementation is null && part is null
+            ? part is null ? null : new(null, null, part)
+            : implementation is { } and not IPropertySymbol { DeclaredAccessibility: Accessibility.Public, SetMethod.DeclaredAccessibility: Accessibility.Public, ExplicitInterfaceImplementations.Length: 0 }
+            ? new(null, DiagnosticInfo.Create(ApiDiagnostics.IdempotencyKeyNotSettable, LocationInfo.From(implementation.Locations.FirstOrDefault()) ?? LocationInfo.From(request), request.Name), part)
             : ResponseOf(request) is not { } response
-            ? null
+            ? part is null ? null : new(null, null, part)
             : MisuseCases(response) is not var (reused, inUse)
             ? new(
                 null,
-                DiagnosticInfo.Create(ApiDiagnostics.IdempotentRequestWithoutCases, LocationInfo.From(request), request.ToDisplayString(), response.ToDisplayString())
+                // At the response, which is what has to change. One of another assembly has no place here, so the request says it.
+                DiagnosticInfo.Create(
+                    ApiDiagnostics.IdempotentRequestWithoutCases,
+                    LocationInfo.From(response.Locations.FirstOrDefault(static location => location.IsInSource)) ?? LocationInfo.From(request),
+                    request.ToDisplayString(),
+                    response.ToDisplayString()
+                ),
+                part
             )
             : new(
-                new(request.FullyQualified(), response.FullyQualified(), request.ToDisplayString(), key.Name, JsonName(key), CanBeNull(response), Cases(response), reused, inUse),
-                null
+                new(
+                    request.FullyQualified(),
+                    response.FullyQualified(),
+                    request.ToDisplayString(),
+                    implementation is IPropertySymbol key ? JsonName(key) : $"options.PropertyNamingPolicy?.ConvertName(\"{IdempotencyKeyMember.Name}\") ?? \"{IdempotencyKeyMember.Name}\"",
+                    CanBeNull(response),
+                    Cases(response),
+                    reused,
+                    inUse
+                ),
+                null,
+                part
             );
     }
 
     // The cases a misused key is answered with: UnprocessableEntity for a key reused with a different request and Conflict for one still in
-    // use, each made as that case or, where the union has none, as its Problem case. Null when the response can't carry both (LPAD1051).
+    // use, each made as that case. Null when the response can't carry both (LPAD1051).
     private static (string Reused, string InUse)? MisuseCases(ITypeSymbol response)
     {
         var underlying = response is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T, TypeArguments: [var inner] } ? inner : response;
         var type = underlying.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
         if (!UnionResults.TryRead(type, out var union, out var cases, out _)) return null;
-        var problem = cases.Any(c => c.Is(ProblemName));
-        var reused = cases.Any(c => c.Is(UnprocessableEntityName)) ? "global::" + UnprocessableEntityName : problem ? "global::" + ProblemName : null;
-        var inUse = cases.Any(c => c.Is(ConflictName)) ? "global::" + ConflictName : problem ? "global::" + ProblemName : null;
-        if (reused is null || inUse is null) return null;
+        if (!cases.Any(c => c.Is(UnprocessableEntityName)) || !cases.Any(c => c.Is(ConflictName))) return null;
         var made = union.WithNullableAnnotation(NullableAnnotation.NotAnnotated).FullyQualified();
-        return ($"new {made}(({reused})problem)", $"new {made}(({inUse})problem)");
+        return ($"new {made}((global::{UnprocessableEntityName})problem)", $"new {made}((global::{ConflictName})problem)");
     }
 
     // The key member's name in the request's JSON, which the hash leaves out: its [JsonPropertyName], or its name as the application's naming
@@ -140,27 +159,9 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
         return $"options.PropertyNamingPolicy?.ConvertName({literal}) ?? {literal}";
     }
 
-    // The first public property of the request, its base types included, that carries [IdempotencyKey].
-    private static IPropertySymbol? KeyMember(INamedTypeSymbol request)
-    {
-        for (var type = request; type is { }; type = type.BaseType)
-        {
-            foreach (var member in type.GetMembers())
-            {
-                if (member is IPropertySymbol { IsStatic: false, DeclaredAccessibility: Accessibility.Public, GetMethod: { } } property
-                 && property.MayHave("IdempotencyKey")
-                 && property.GetAttributes().Any(a => a.AttributeClass.Is(KnownNames.IdempotencyKeyAttribute)))
-                {
-                    return property;
-                }
-            }
-        }
-
-        return null;
-    }
-
-    // The response of a request that is answered once with a value. A stream or a request with no response has nothing to replay.
-    private static ITypeSymbol? ResponseOf(INamedTypeSymbol request) => Requests.AnsweredOnce(request) is { } response && !UnionResults.IsUnit(response) ? response : null;
+    // The response of a request that is answered once. A stream or a request with no response has nothing to replay, and the behavior is not in
+    // its pipeline.
+    private static ITypeSymbol? ResponseOf(INamedTypeSymbol request) => Requests.AnsweredOnce(request);
 
     private static bool CanBeNull(ITypeSymbol response) =>
         response.IsReferenceType || response.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
@@ -185,11 +186,8 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
                 continue;
             }
 
-            foreach (var concrete in UnionResults.Expand(declared))
-            {
-                if (concrete.IsAbstract || stored.Any(s => SymbolEqualityComparer.Default.Equals(s.Concrete, concrete))) continue;
-                stored.Add((concrete, declared, Depth(concrete)));
-            }
+            if (declared.IsAbstract || stored.Any(s => SymbolEqualityComparer.Default.Equals(s.Concrete, declared))) continue;
+            stored.Add((declared, declared, Depth(declared)));
         }
 
         // A value whose name looks like a refusal is what the handler did, so its key is kept. A standard error case is never a value.
@@ -232,7 +230,7 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
         writer.Line($"namespace {RegistrationNamespace};");
         writer.Line();
         writer.Line("/// <summary>");
-        writer.Line("///     Registers what the idempotency behavior reads the key of each request of this assembly with an <c>[IdempotencyKey]</c> member");
+        writer.Line("///     Registers what the idempotency behavior reads the key of each request of this assembly that implements <c>IIdempotent</c>");
         writer.Line("///     through, and stores its response with.");
         writer.Line("/// </summary>");
         writer.Line($"[global::System.CodeDom.Compiler.GeneratedCode(\"{AssemblyInfo.Project.AssemblyName}\", \"{AssemblyInfo.Attributes.FileVersion}\"), global::Microsoft.CodeAnalysis.EmbeddedAttribute, global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]");
@@ -264,7 +262,6 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
         writer.Open($"private sealed class Request{index} : {DescriptorInterface}<{model.Request}, {model.Response}>");
         writer.Line($"public string Operation => \"{model.Operation}\";");
         writer.Line();
-        writer.Line($"public string? GetKey({model.Request} request) => request.{model.KeyMember};");
         writer.Line();
         writer.Line($"public string Hash({model.Request} request, {Options} options) =>");
         writer.Line($"    {Entry}.HashOf(request, {model.KeyJsonName}, options);");
@@ -335,13 +332,57 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
         writer.Close();
     }
 
-    private sealed record ReadModel(IdempotentRequestModel? Request, DiagnosticInfo? Diagnostic);
+    private sealed record ReadModel(IdempotentRequestModel? Request, DiagnosticInfo? Diagnostic, KeyPartModel? Key);
+
+    /// <summary>
+    ///     The part of a request that has its key, for <c>GeneratedParts</c>: another generator doesn't see what this one writes.
+    /// </summary>
+    /// <param name="type">A type.</param>
+    /// <returns>The part, or null for a type that gets none.</returns>
+    internal static string? KeyPartOf(INamedTypeSymbol type) => KeyPartModel.Of(type)?.Write();
+
+    /// <summary>The key of a partial request that implements <c>IIdempotent</c> and declares none.</summary>
+    /// <param name="Namespace">The request's namespace, or null.</param>
+    /// <param name="Containers">The types around the request, outermost first.</param>
+    /// <param name="Declaration">The declaration of a part of the request.</param>
+    /// <param name="HintName">The name of the file.</param>
+    private sealed record KeyPartModel(string? Namespace, EquatableArray<string> Containers, string Declaration, string HintName)
+    {
+        // A request that isn't partial gets nothing, and the compiler says that it doesn't implement the interface.
+        public static KeyPartModel? Of(INamedTypeSymbol type) => !IdempotencyKeyMember.NeedsKey(type) || ContainingTypes.NotPartial(type).Any()
+            ? null
+            : new(
+                type.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : null,
+                ContainingTypes.Declarations(type),
+                ContainingTypes.Declaration(type),
+                HintNames.Of(type, null, "IdempotencyKey")
+            );
+
+        public string Write()
+        {
+            var writer = new SourceWriter();
+            writer.Line("// <auto-generated/>");
+            writer.Line("#nullable enable");
+            if (Namespace is { } ns) writer.Line($"namespace {ns};");
+            writer.Line();
+            foreach (var container in Containers) writer.Open(container);
+            writer.Open(Declaration);
+            writer.Line("/// <summary>");
+            writer.Line("///     The key the caller sent with this request, from the <c>Idempotency-Key</c> header over HTTP: the request sent again with it is answered");
+            writer.Line("///     with the first answer, and its handler does not run.");
+            writer.Line("/// </summary>");
+            writer.Line($"[global::System.CodeDom.Compiler.GeneratedCode(\"{AssemblyInfo.Project.AssemblyName}\", \"{AssemblyInfo.Attributes.FileVersion}\")]");
+            writer.Line($"public global::{KnownNames.IdempotencyKeyType}? {IdempotencyKeyMember.Name} {{ get; init; }}");
+            writer.Close();
+            for (var i = 0; i < Containers.Length; i++) writer.Close();
+            return writer.ToString();
+        }
+    }
 
     /// <summary>An idempotent request: what its <c>IIdempotentRequest</c> implementation is written from.</summary>
     /// <param name="Request">The request, fully qualified.</param>
     /// <param name="Response">The response the request is answered with, fully qualified, as the request declares it.</param>
     /// <param name="Operation">The operation's name, which its keys are stored under.</param>
-    /// <param name="KeyMember">The <c>[IdempotencyKey]</c> member.</param>
     /// <param name="KeyJsonName">The expression of the key member's name in the request's JSON, which the hash leaves out.</param>
     /// <param name="CanBeNull">The response can be null.</param>
     /// <param name="Cases">What is stored.</param>
@@ -351,7 +392,6 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
         string Request,
         string Response,
         string Operation,
-        string KeyMember,
         string KeyJsonName,
         bool CanBeNull,
         ResponseModel Cases,
@@ -369,7 +409,7 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
     /// <summary>A case of the response.</summary>
     /// <param name="Name">The name the case is stored under: its type's full name.</param>
     /// <param name="Type">The case's concrete type.</param>
-    /// <param name="Case">The case of the union it is made as (<c>Problem</c> for a standard problem it stands for).</param>
+    /// <param name="Case">The case of the union it is made as .</param>
     /// <param name="IsUnit"><c>NoContent</c>, which is stored without a value.</param>
     /// <param name="IsRefusal">Whether the case refuses the caller (401 or 403), which is never stored.</param>
     private sealed record CaseModel(string Name, string Type, string Case, bool IsUnit, bool IsRefusal = false);

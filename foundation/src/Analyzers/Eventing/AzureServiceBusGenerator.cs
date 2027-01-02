@@ -188,9 +188,6 @@ public sealed class AzureServiceBusGenerator : IIncrementalGenerator
     private static IEnumerable<CodeStatement> Receiving(EventHostModel host, EventListingModel listing, string request, string name)
     {
         var services = Id("services");
-        yield return Statement(
-            Invoke(GenericMember(Name($"global::{EventNames.Namespace}.ReceivedEventServiceCollectionExtensions"), "AddReceivedEvent", Type(listing.Type), Type(request)), services)
-        );
         if (host.HasInbox)
         {
             yield return Statement(

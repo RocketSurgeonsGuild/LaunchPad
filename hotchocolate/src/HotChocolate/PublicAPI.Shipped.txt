@@ -1,4 +1,6 @@
 #nullable enable
+const Rocket.Surgery.LaunchPad.HotChocolate.ValidationErrorFilter.ErrorCode = "BAD_USER_INPUT" -> string!
+const Rocket.Surgery.LaunchPad.HotChocolate.ValidationNoticesMiddleware.ExtensionName = "validationNotices" -> string!
 override Rocket.Surgery.LaunchPad.HotChocolate.NestedTypeNameTypeInterceptor.OnBeforeCompleteName(HotChocolate.Configuration.ITypeCompletionContext! completionContext, HotChocolate.Types.Descriptors.Configurations.TypeSystemConfiguration! configuration) -> void
 Rocket.Surgery.LaunchPad.HotChocolate.GraphqlExtensions
 Rocket.Surgery.LaunchPad.HotChocolate.IOptionalTracking<T>
@@ -8,8 +10,16 @@ Rocket.Surgery.LaunchPad.HotChocolate.Joints.GraphqlJoint.Register(Joinery.Dovet
 Rocket.Surgery.LaunchPad.HotChocolate.Joints.HotChocolateJoint
 Rocket.Surgery.LaunchPad.HotChocolate.Joints.HotChocolateJoint.HotChocolateJoint() -> void
 Rocket.Surgery.LaunchPad.HotChocolate.Joints.HotChocolateJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.HotChocolate.Joints.ValidationHotChocolateJoint
+Rocket.Surgery.LaunchPad.HotChocolate.Joints.ValidationHotChocolateJoint.Register(Joinery.Dovetail.IDovetailContext! context, Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+Rocket.Surgery.LaunchPad.HotChocolate.Joints.ValidationHotChocolateJoint.ValidationHotChocolateJoint() -> void
 Rocket.Surgery.LaunchPad.HotChocolate.NestedTypeNameTypeInterceptor
 Rocket.Surgery.LaunchPad.HotChocolate.NestedTypeNameTypeInterceptor.NestedTypeNameTypeInterceptor() -> void
 Rocket.Surgery.LaunchPad.HotChocolate.Rivets.Exports
+Rocket.Surgery.LaunchPad.HotChocolate.ValidationErrorFilter
+Rocket.Surgery.LaunchPad.HotChocolate.ValidationErrorFilter.OnError(HotChocolate.IError! error) -> HotChocolate.IError!
+Rocket.Surgery.LaunchPad.HotChocolate.ValidationErrorFilter.ValidationErrorFilter() -> void
+Rocket.Surgery.LaunchPad.HotChocolate.ValidationNoticesMiddleware
 static Rocket.Surgery.LaunchPad.HotChocolate.GraphqlExtensions.WithProblemDetails(this HotChocolate.ErrorBuilder! error, Rocket.Surgery.LaunchPad.Foundation.IProblemDetailsData! data) -> HotChocolate.ErrorBuilder!
 static Rocket.Surgery.LaunchPad.HotChocolate.Rivets.Exports.Joints() -> System.Collections.Generic.IEnumerable<Joinery.Dovetail.Infrastructure.IDovetailJointMetadata!>!
+static Rocket.Surgery.LaunchPad.HotChocolate.ValidationNoticesMiddleware.UseValidationNotices(this HotChocolate.Execution.Configuration.IRequestExecutorBuilder! builder) -> HotChocolate.Execution.Configuration.IRequestExecutorBuilder!

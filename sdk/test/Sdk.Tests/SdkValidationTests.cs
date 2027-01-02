@@ -33,23 +33,6 @@ public class SdkValidationTests(string targetFramework)
     }
 
     /// <summary>
-    ///     An ASP.NET Core application gets the ASP.NET Core package, and with a gRPC server or HotChocolate theirs too.
-    /// </summary>
-    [Test]
-    [Arguments("none")]
-    [Arguments("Grpc.AspNetCore")]
-    [Arguments("HotChocolate")]
-    public async Task Should_Give_An_AspNetCore_Application_The_Validation_Integrations(string partner)
-    {
-        using var tree = new SdkTree(await PackedSdk.Pack(), targetFramework);
-        var project = HostModelShape.Project(HostModel.AspNetCore, targetFramework);
-        if (partner != "none") project.ItemPackageReference(partner, Repository.PackageVersion(partner, targetFramework));
-        tree.AddProject("app", HostModel.AspNetCore, project);
-
-        await Verify(await tree.Evaluate("app", Cancellation));
-    }
-
-    /// <summary>
     ///     A Blazor WebAssembly application gets the Blazor package.
     /// </summary>
     [Test]
@@ -62,13 +45,14 @@ public class SdkValidationTests(string targetFramework)
     }
 
     /// <summary>
-    ///     <c>LaunchPadEnableValidation</c> set to <c>false</c> in the project leaves every integration package out.
+    ///     <c>LaunchPadEnableValidation</c> set to <c>false</c> in the project leaves the integration package out. (What answers a rejected
+    ///     request over HTTP, gRPC and GraphQL is part of those transports' packages, which the tests of each prove.)
     /// </summary>
     [Test]
     public async Task Should_Not_Add_Validation_Integrations_When_Opted_Out()
     {
         using var tree = new SdkTree(await PackedSdk.Pack(), targetFramework);
-        tree.AddProject("app", HostModel.AspNetCore, HostModelShape.Project(HostModel.AspNetCore, targetFramework).Property("LaunchPadEnableValidation", "false"));
+        tree.AddProject("app", HostModel.WebAssembly, HostModelShape.Project(HostModel.WebAssembly, targetFramework).Property("LaunchPadEnableValidation", "false"));
 
         await Verify(await tree.Evaluate("app", Cancellation));
     }

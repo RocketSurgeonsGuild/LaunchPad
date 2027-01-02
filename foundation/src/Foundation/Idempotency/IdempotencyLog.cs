@@ -20,13 +20,6 @@ internal static partial class IdempotencyLog
     public static partial void KeyNotChecked(ILogger logger, Exception exception);
 
     [LoggerMessage(
-        3,
-        LogLevel.Warning,
-        "The distributed cache has an entry for an idempotency key that HybridCache doesn't take, so the request runs, although it may have been answered before. HybridCache takes no entry from before its cache was cleared, nor from before this instance started if the distributed cache couldn't be reached then."
-    )]
-    public static partial void EntryNotTaken(ILogger logger);
-
-    [LoggerMessage(
         4,
         LogLevel.Warning,
         "The idempotency key of {Operation} could not be released. The same request sent again is answered as in conflict for as long as the key is in use, and runs after that."
@@ -52,11 +45,4 @@ internal static partial class IdempotencyLog
         "The response of {Operation} was not stored: its idempotency key was no longer in use when it was done, and another request had taken it. Its caller has the response."
     )]
     public static partial void KeyTaken(ILogger logger, string operation);
-
-    [LoggerMessage(
-        9,
-        LogLevel.Warning,
-        "Nothing stores the responses of requests with an idempotency key, so each of them runs every time it is sent: {Requests}. Reference Microsoft.Extensions.Caching.Hybrid, whose cache LaunchPad then stores them in, or register an IIdempotencyStore."
-    )]
-    public static partial void NoStore(ILogger logger, string requests);
 }

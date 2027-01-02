@@ -48,7 +48,7 @@ public class RocketEntityTagTests : WebAppFixtureTest<Program>
     public async Task Should_Create_One_Rocket_For_Two_Requests_With_The_Same_Key()
     {
         var client = new R.RocketsClient(AlbaHost.CreateGrpcChannel());
-        var request = new CreateRocketRequest { SerialNumber = "12345678901234", Type = GrpcRocketType.Falcon9, IdempotencyKey = "create-rocket-1" };
+        var request = new CreateRocketRequest { SerialNumber = "12345678901234", Type = GrpcRocketType.Falcon9, IdempotencyKey = new("create-rocket-1") };
 
         var first = await client.CreateRocketAsync(request, cancellationToken: TestContext.CancellationToken);
         var second = await client.CreateRocketAsync(request, cancellationToken: TestContext.CancellationToken);

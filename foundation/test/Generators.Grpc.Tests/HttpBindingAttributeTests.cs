@@ -17,6 +17,9 @@ public class HttpBindingAttributeTests() : GeneratorTest()
         using Rocket.Surgery.LaunchPad.Api;
         using Sample.Contracts.Rockets;
 
+        // Foundation's, which these servers don't reference and the generators know by name.
+        namespace Rocket.Surgery.LaunchPad.Foundation { public interface IIdempotent { string? IdempotencyKey { get; } } }
+
         namespace Sample.Server
         {
             [DataContract] public sealed class Crew { [DataMember(Order = 1)] public string Name { get; set; } = ""; }
@@ -24,7 +27,7 @@ public class HttpBindingAttributeTests() : GeneratorTest()
             public static class RenameRocket
             {
                 [DataContract]
-                public sealed class Request : IRequest<RocketModel>
+                public sealed class Request : IRequest<RocketModel>, Rocket.Surgery.LaunchPad.Foundation.IIdempotent
                 {
                     [DataMember(Order = 1), ApiRoute] public Guid Id { get; init; }
                     [DataMember(Order = 2), ApiQuery] public Crew? Crew { get; init; }
@@ -32,7 +35,7 @@ public class HttpBindingAttributeTests() : GeneratorTest()
                     [DataMember(Order = 4), ApiHeader] public Crew? Captain { get; init; }
                     [DataMember(Order = 5), Microsoft.AspNetCore.Mvc.FromRoute] public string? Pad { get; init; }
                     [DataMember(Order = 6), IfMatch] public string? Version { get; init; }
-                    [DataMember(Order = 7), IdempotencyKey] public string? Key { get; init; }
+                    [DataMember(Order = 7)] public string? IdempotencyKey { get; init; }
                 }
             }
         }

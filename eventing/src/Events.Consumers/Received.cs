@@ -11,8 +11,9 @@ namespace Rocket.Surgery.LaunchPad.Events;
 /// <remarks>
 ///     <para>The derived type takes the event and nothing else. LaunchPad makes one for each delivery and sets what the message says about it.</para>
 ///     <para>
-///         Only LaunchPad delivers one. With <c>Rocket.Surgery.LaunchPad.Authorization</c> it needs no access rule, and is refused when anything else
-///         sends it. A test hands an event to its handler with <see cref="EventReceiver.Create" />.
+///         LaunchPad delivers one, and validates nothing of it: the event is its producer's, and a handler that can't use one answers
+///         <see cref="Reject" />. With <c>Rocket.Surgery.LaunchPad.Authorization</c> it needs no access rule, whoever sends it, so never make one of
+///         what a caller sent. A test hands an event to its handler with <see cref="EventReceiver.Create" />.
 ///     </para>
 /// </remarks>
 /// <example>

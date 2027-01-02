@@ -191,8 +191,8 @@ internal sealed class ReferencedValidators
         var types = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
         var validators = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
         var names = new SortedSet<string>(StringComparer.Ordinal);
-        if (target is not null) Type(target);
-        if (validator is not null) Validator(validator);
+        if (target is { }) Type(target);
+        if (validator is { }) Validator(validator);
         return names.ToEquatableArray();
 
         void Type(INamedTypeSymbol type)
@@ -311,7 +311,7 @@ internal sealed class ReferencedValidators
             validator.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             declared?.IsStatic ?? true,
             TargetReader.IsPublic(validator),
-            declared is not null,
+            declared is { },
             declared is { ReturnsVoid: false },
             ReachesFrom(null, validator),
             members.ToEquatableArray()

@@ -28,6 +28,11 @@ public abstract class ProblemDetailsException : Exception, IProblemDetailsData
     public string? Instance { get; init; }
 
     /// <summary>
+    ///     The instance for the request
+    /// </summary>
+    public string? Detail { get; init; }
+
+    /// <summary>
     ///     Initializes a new instance of the <see cref="ProblemDetailsException" /> class.
     /// </summary>
     /// <param name="message">The message that describes the error.</param>

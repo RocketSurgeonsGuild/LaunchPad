@@ -181,7 +181,7 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
     /// </summary>
     private static void AnalyzeContainingType(SymbolAnalysisContext context, INamedTypeSymbol type)
     {
-        if (type.GetTypeMembers().IsEmpty || PrimitiveSymbols.GetDeclaration(type) is not null || FirstNestedPrimitive(type) is not { } nested) return;
+        if (type.GetTypeMembers().IsEmpty || PrimitiveSymbols.GetDeclaration(type) is { } || FirstNestedPrimitive(type) is not { } nested) return;
         var properties = ImmutableDictionary<string, string?>.Empty.Add(ContainingTypeProperty, "true");
         foreach (var declaration in PrimitiveSymbols.UserDeclarations(type, context.CancellationToken))
         {
@@ -202,7 +202,7 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
     {
         foreach (var member in type.GetTypeMembers())
         {
-            if (PrimitiveSymbols.GetDeclaration(member) is not null) return member;
+            if (PrimitiveSymbols.GetDeclaration(member) is { }) return member;
             if (FirstNestedPrimitive(member) is { } nested) return nested;
         }
 

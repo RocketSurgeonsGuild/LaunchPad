@@ -172,8 +172,7 @@ public class UnionGeneratorTests() : GeneratorTest()
         await Verify(result);
     }
 
-    // LaunchPad's standard problem cases, stood in for by name: a Problem case answers each standard case by its runtime type, then any other
-    // problem as 500, and every case carries its problem data (detail, title, type, instance, properties) in the transport's error shape.
+    // LaunchPad's standard problem cases, stood in for by name: every case carries its problem data (detail, title, type, instance, properties) in the transport's error shape.
     public const string Problems = """
         namespace Rocket.Surgery.LaunchPad.Foundation
         {
@@ -185,31 +184,55 @@ public class UnionGeneratorTests() : GeneratorTest()
                 string? Instance { get; }
             }
 
-            public abstract record Problem(string? Detail = null) : IProblemDetailsData
+            public sealed record ValidationError(string Code, string Message)
+            {
+                public System.Collections.Generic.IReadOnlyDictionary<string, string> Arguments { get; init; } = new System.Collections.Generic.Dictionary<string, string>();
+            }
+
+            public sealed record NotFound(string? Detail = null) : IProblemDetailsData
             {
                 public string? Title { get; init; }
                 public string? Link { get; init; }
                 public string? Instance { get; init; }
                 public System.Collections.Generic.IDictionary<string, object?> Properties { get; init; } = new System.Collections.Generic.Dictionary<string, object?>();
             }
-
-            public sealed record ValidationError(string Code, string Message)
+            public sealed record Invalid(string? Detail = null) : IProblemDetailsData
             {
-                public System.Collections.Generic.IReadOnlyDictionary<string, string> Arguments { get; init; } = new System.Collections.Generic.Dictionary<string, string>();
-            }
-
-            public sealed record NotFound(string? Detail = null) : Problem(Detail);
-            public sealed record Invalid(string? Detail = null) : Problem(Detail)
-            {
+                public string? Title { get; init; }
+                public string? Link { get; init; }
+                public string? Instance { get; init; }
+                public System.Collections.Generic.IDictionary<string, object?> Properties { get; init; } = new System.Collections.Generic.Dictionary<string, object?>();
                 public System.Collections.Generic.IReadOnlyDictionary<string, ValidationError[]> Errors { get; init; } = new System.Collections.Generic.Dictionary<string, ValidationError[]>();
             }
-            public sealed record UnprocessableEntity(string? Detail = null) : Problem(Detail)
+            public sealed record UnprocessableEntity(string? Detail = null) : IProblemDetailsData
             {
+                public string? Title { get; init; }
+                public string? Link { get; init; }
+                public string? Instance { get; init; }
+                public System.Collections.Generic.IDictionary<string, object?> Properties { get; init; } = new System.Collections.Generic.Dictionary<string, object?>();
                 public System.Collections.Generic.IReadOnlyDictionary<string, ValidationError[]> Errors { get; init; } = new System.Collections.Generic.Dictionary<string, ValidationError[]>();
             }
-            public sealed record Unauthorized(string? Detail = null) : Problem(Detail);
-            public sealed record Forbidden(string? Detail = null) : Problem(Detail);
-            public sealed record Conflict(string? Detail = null) : Problem(Detail);
+            public sealed record Unauthorized(string? Detail = null) : IProblemDetailsData
+            {
+                public string? Title { get; init; }
+                public string? Link { get; init; }
+                public string? Instance { get; init; }
+                public System.Collections.Generic.IDictionary<string, object?> Properties { get; init; } = new System.Collections.Generic.Dictionary<string, object?>();
+            }
+            public sealed record Forbidden(string? Detail = null) : IProblemDetailsData
+            {
+                public string? Title { get; init; }
+                public string? Link { get; init; }
+                public string? Instance { get; init; }
+                public System.Collections.Generic.IDictionary<string, object?> Properties { get; init; } = new System.Collections.Generic.Dictionary<string, object?>();
+            }
+            public sealed record Conflict(string? Detail = null) : IProblemDetailsData
+            {
+                public string? Title { get; init; }
+                public string? Link { get; init; }
+                public string? Instance { get; init; }
+                public System.Collections.Generic.IDictionary<string, object?> Properties { get; init; } = new System.Collections.Generic.Dictionary<string, object?>();
+            }
         }
 
         namespace Rocket.Surgery.LaunchPad.Validation
@@ -251,7 +274,8 @@ public class UnionGeneratorTests() : GeneratorTest()
                 {
                     public GetRocketResult(RocketModel value) => Value = value;
                     public GetRocketResult(Invalid value) => Value = value;
-                    public GetRocketResult(Problem value) => Value = value;
+                    public GetRocketResult(NotFound value) => Value = value;
+                    public GetRocketResult(Conflict value) => Value = value;
                     public object? Value { get; }
                 }
 

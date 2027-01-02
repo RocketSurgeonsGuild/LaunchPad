@@ -48,8 +48,8 @@ public class IdempotencyBehaviorTests
     {
         await using var services = await Services();
 
-        var first = await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-1" });
-        var second = await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-1" });
+        var first = await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-1") });
+        var second = await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-1") });
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
         await ( second.Value as Launch ).Should().BeEqualTo(first.Value as Launch);
@@ -60,8 +60,8 @@ public class IdempotencyBehaviorTests
     {
         await using var services = await Services();
 
-        var first = await Send(services, new LaunchRocket.Request("missing") { Key = "launch-2" });
-        var second = await Send(services, new LaunchRocket.Request("missing") { Key = "launch-2" });
+        var first = await Send(services, new LaunchRocket.Request("missing") { IdempotencyKey = new("launch-2") });
+        var second = await Send(services, new LaunchRocket.Request("missing") { IdempotencyKey = new("launch-2") });
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
         await ( first.Value as NotFound ).Should().NotBeNull();
@@ -74,8 +74,8 @@ public class IdempotencyBehaviorTests
     {
         await using var services = await Services();
 
-        var first = await Send(services, new CancelLaunch.Request("Falcon") { Key = "one" });
-        var second = await Send(services, new CancelLaunch.Request("Falcon") { Key = "one" });
+        var first = await Send(services, new CancelLaunch.Request("Falcon") { IdempotencyKey = new("one") });
+        var second = await Send(services, new CancelLaunch.Request("Falcon") { IdempotencyKey = new("one") });
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
         await ( first.Value is NoContent ).Should().BeTrue();
@@ -88,9 +88,9 @@ public class IdempotencyBehaviorTests
     {
         await using var services = await Services();
 
-        var first = await Send(services, new NameRocket.Request("Falcon") { Key = "name-1" });
-        var second = await Send(services, new NameRocket.Request("Falcon") { Key = "name-1" });
-        var other = await Send(services, new NameRocket.Request("Starship") { Key = "name-1" });
+        var first = await Send(services, new NameRocket.Request("Falcon") { IdempotencyKey = new("name-1") });
+        var second = await Send(services, new NameRocket.Request("Falcon") { IdempotencyKey = new("name-1") });
+        var other = await Send(services, new NameRocket.Request("Starship") { IdempotencyKey = new("name-1") });
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
         await ( second.Value as Launch ).Should().BeEqualTo(first.Value as Launch);
@@ -102,8 +102,8 @@ public class IdempotencyBehaviorTests
     {
         await using var services = await Services();
 
-        await Send(services, new ScrubLaunch.Request("missing") { Key = "scrub-1" });
-        var second = await Send(services, new ScrubLaunch.Request("missing") { Key = "scrub-1" });
+        await Send(services, new ScrubLaunch.Request("missing") { IdempotencyKey = new("scrub-1") });
+        var second = await Send(services, new ScrubLaunch.Request("missing") { IdempotencyKey = new("scrub-1") });
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
         await ( second.Value as NotFound )!.Detail.Should().BeEqualTo("There is no launch of missing.");
@@ -127,8 +127,8 @@ public class IdempotencyBehaviorTests
     {
         await using var services = await Services();
 
-        var invalid = await Send(services, new LaunchRocket.Request("") { Key = "launch-3" });
-        var corrected = await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-3" });
+        var invalid = await Send(services, new LaunchRocket.Request("") { IdempotencyKey = new("launch-3") });
+        var corrected = await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-3") });
 
         await ( invalid.Value as UnprocessableEntity ).Should().NotBeNull();
         await ( corrected.Value as Launch )!.Rocket.Should().BeEqualTo("Falcon");
@@ -141,8 +141,8 @@ public class IdempotencyBehaviorTests
         var store = new RecordingStore();
         await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store));
 
-        await Assert.That(async () => await Send(services, new LaunchRocket.Request("broken") { Key = "launch-4" })).Throws<InvalidOperationException>();
-        await Assert.That(async () => await Send(services, new LaunchRocket.Request("broken") { Key = "launch-4" })).Throws<InvalidOperationException>();
+        await Assert.That(async () => await Send(services, new LaunchRocket.Request("broken") { IdempotencyKey = new("launch-4") })).Throws<InvalidOperationException>();
+        await Assert.That(async () => await Send(services, new LaunchRocket.Request("broken") { IdempotencyKey = new("launch-4") })).Throws<InvalidOperationException>();
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(2);
         await store.Entries.Count.Should().BeEqualTo(0);
@@ -156,7 +156,7 @@ public class IdempotencyBehaviorTests
     {
         var store = new RecordingStore();
         await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store));
-        var request = new BoardRocket.Request(refusal) { Key = "board-1" };
+        var request = new BoardRocket.Request(refusal) { IdempotencyKey = new("board-1") };
 
         await ( await Send(services, request) ).Value!.GetType().Name.Should().BeEqualTo(refusal);
         await store.Entries.Count.Should().BeEqualTo(0);
@@ -178,10 +178,10 @@ public class IdempotencyBehaviorTests
         var store = new RecordingStore();
         await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store));
 
-        await ( await Send(services, new ScrubRocket.Request(refusal) { Key = "scrub-3" }) ).Value!.GetType().Name.Should().BeEqualTo(refusal);
+        await ( await Send(services, new ScrubRocket.Request(refusal) { IdempotencyKey = new("scrub-3") }) ).Value!.GetType().Name.Should().BeEqualTo(refusal);
         await store.Entries.Count.Should().BeEqualTo(0);
         services.GetRequiredService<Rights>().Given = true;
-        await ( ( await Send(services, new ScrubRocket.Request(refusal) { Key = "scrub-3" }) ).Value as Launch ).Should().NotBeNull();
+        await ( ( await Send(services, new ScrubRocket.Request(refusal) { IdempotencyKey = new("scrub-3") }) ).Value as Launch ).Should().NotBeNull();
     }
 
     // What an earlier version of LaunchPad stored is still in the application's store for a day.
@@ -192,7 +192,7 @@ public class IdempotencyBehaviorTests
         await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store));
         var json = services.GetRequiredService<IOptions<JsonSerializerOptions>>().Value;
         var idempotent = services.GetRequiredService<IIdempotentRequest<BoardRocket.Request, BoardRocket.Result>>();
-        var request = new BoardRocket.Request(nameof(Forbidden)) { Key = "board-2" };
+        var request = new BoardRocket.Request(nameof(Forbidden)) { IdempotencyKey = new("board-2") };
         store.Put(
             $"{idempotent.Operation}:board-2",
             IdempotencyEntry.Answered(idempotent.Hash(request, json), IdempotentResponse.Write(typeof(Forbidden).FullName!, new Forbidden("Not you."), json))
@@ -208,8 +208,8 @@ public class IdempotencyBehaviorTests
     {
         await using var services = await Services();
 
-        await Send(services, new LaunchRocket.Request("Falcon") { Key = "shared" });
-        var scrubbed = await Send(services, new ScrubLaunch.Request("Falcon") { Key = "shared" });
+        await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("shared") });
+        var scrubbed = await Send(services, new ScrubLaunch.Request("Falcon") { IdempotencyKey = new("shared") });
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(2);
         await ( scrubbed.Value as Launch ).Should().NotBeNull();
@@ -221,8 +221,8 @@ public class IdempotencyBehaviorTests
         var store = new RecordingStore();
         await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(store));
 
-        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-5" });
-        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-5" });
+        await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-5") });
+        await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-5") });
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
         await store.Entries.Values.Select(e => e.Expiration).Should().BeEquivalentTo([TimeSpan.FromHours(24),]);
@@ -236,7 +236,7 @@ public class IdempotencyBehaviorTests
             s => s.AddSingleton<IIdempotencyStore>(store).Configure<IdempotencyOptions>(options => options.Expiration = TimeSpan.FromMinutes(5))
         );
 
-        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-6" });
+        await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-6") });
 
         await store.Entries.Values.Select(e => e.Expiration).Should().BeEquivalentTo([TimeSpan.FromMinutes(5),]);
     }
@@ -246,8 +246,8 @@ public class IdempotencyBehaviorTests
     {
         await using var services = await Services();
 
-        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-7" });
-        var reused = await Send(services, new LaunchRocket.Request("Starship") { Key = "launch-7" });
+        await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-7") });
+        var reused = await Send(services, new LaunchRocket.Request("Starship") { IdempotencyKey = new("launch-7") });
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
         await ( reused.Value as UnprocessableEntity ).Should().NotBeNull();
@@ -258,8 +258,8 @@ public class IdempotencyBehaviorTests
     {
         await using var services = await Services();
 
-        await Send(services, new ScrubLaunch.Request("Falcon") { Key = "scrub-2" });
-        var reused = await Send(services, new ScrubLaunch.Request("Starship") { Key = "scrub-2" });
+        await Send(services, new ScrubLaunch.Request("Falcon") { IdempotencyKey = new("scrub-2") });
+        var reused = await Send(services, new ScrubLaunch.Request("Starship") { IdempotencyKey = new("scrub-2") });
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
         await ( reused.Value as UnprocessableEntity ).Should().NotBeNull();
@@ -272,9 +272,9 @@ public class IdempotencyBehaviorTests
         var idempotent = services.GetRequiredService<IIdempotentRequest<LaunchRocket.Request, LaunchRocket.Result>>();
         var json = services.GetRequiredService<IOptions<JsonSerializerOptions>>().Value;
 
-        var first = idempotent.Hash(new LaunchRocket.Request("Falcon") { Key = "one" }, json);
-        var second = idempotent.Hash(new LaunchRocket.Request("Falcon") { Key = "two" }, json);
-        var other = idempotent.Hash(new LaunchRocket.Request("Starship") { Key = "one" }, json);
+        var first = idempotent.Hash(new LaunchRocket.Request("Falcon") { IdempotencyKey = new("one") }, json);
+        var second = idempotent.Hash(new LaunchRocket.Request("Falcon") { IdempotencyKey = new("two") }, json);
+        var other = idempotent.Hash(new LaunchRocket.Request("Starship") { IdempotencyKey = new("one") }, json);
 
         await second.Should().BeEqualTo(first);
         await other.Should().NotBeEqualTo(first);
@@ -286,12 +286,12 @@ public class IdempotencyBehaviorTests
         await using var services = await Services();
         var gate = services.GetRequiredService<Gate>();
 
-        var first = Send(services, new HoldLaunch.Request("Falcon") { Key = "hold-1" });
+        var first = Send(services, new HoldLaunch.Request("Falcon") { IdempotencyKey = new("hold-1") });
         await gate.Entered.Task;
-        var during = await Send(services, new HoldLaunch.Request("Falcon") { Key = "hold-1" });
+        var during = await Send(services, new HoldLaunch.Request("Falcon") { IdempotencyKey = new("hold-1") });
         gate.Released.SetResult();
         var finished = await first;
-        var after = await Send(services, new HoldLaunch.Request("Falcon") { Key = "hold-1" });
+        var after = await Send(services, new HoldLaunch.Request("Falcon") { IdempotencyKey = new("hold-1") });
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
         await ( during.Value as Conflict ).Should().NotBeNull();
@@ -303,7 +303,7 @@ public class IdempotencyBehaviorTests
     {
         await using var services = await Services();
 
-        var answers = await Task.WhenAll(Enumerable.Range(0, 50).Select(_ => Task.Run(() => Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-10" }))));
+        var answers = await Task.WhenAll(Enumerable.Range(0, 50).Select(_ => Task.Run(() => Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-10") }))));
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
         await answers.All(answer => answer.Value is Launch or Conflict).Should().BeTrue();
@@ -320,7 +320,7 @@ public class IdempotencyBehaviorTests
         await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(new Overtaken(store)));
         var json = services.GetRequiredService<IOptions<JsonSerializerOptions>>().Value;
         var idempotent = services.GetRequiredService<IIdempotentRequest<LaunchRocket.Request, LaunchRocket.Result>>();
-        var request = new LaunchRocket.Request("Falcon") { Key = "launch-11" };
+        var request = new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-11") };
         var hash = idempotent.Hash(request, json);
         var entry = other switch
         {
@@ -344,8 +344,8 @@ public class IdempotencyBehaviorTests
         var operation = services.GetRequiredService<IIdempotentRequest<LaunchRocket.Request, LaunchRocket.Result>>().Operation;
         store.Put($"{operation}:launch-12", System.Text.Encoding.UTF8.GetBytes(entry));
 
-        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-12" });
-        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-12" });
+        await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-12") });
+        await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-12") });
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
     }
@@ -355,8 +355,8 @@ public class IdempotencyBehaviorTests
     {
         await using var services = await Services();
 
-        await Assert.That(async () => await Send(services, new LaunchRocket.Request("broken") { Key = "launch-9" })).Throws<InvalidOperationException>();
-        await Assert.That(async () => await Send(services, new LaunchRocket.Request("broken") { Key = "launch-9" })).Throws<InvalidOperationException>();
+        await Assert.That(async () => await Send(services, new LaunchRocket.Request("broken") { IdempotencyKey = new("launch-9") })).Throws<InvalidOperationException>();
+        await Assert.That(async () => await Send(services, new LaunchRocket.Request("broken") { IdempotencyKey = new("launch-9") })).Throws<InvalidOperationException>();
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(2);
     }
@@ -368,10 +368,10 @@ public class IdempotencyBehaviorTests
         await using var services = await Services(s => s.AddSingleton<IIdempotencyScope>(scope));
 
         scope.Caller = "tenant-1";
-        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-7" });
+        await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-7") });
         scope.Caller = "tenant-2";
-        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-7" });
-        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-7" });
+        await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-7") });
+        await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-7") });
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(2);
     }
@@ -381,9 +381,9 @@ public class IdempotencyBehaviorTests
     {
         await using var services = await Services();
 
-        await services.GetService<IIdempotencyScope>().Should().BeNull();
-        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-8" });
-        await Send(services, new LaunchRocket.Request("Falcon") { Key = "launch-8" });
+        await services.GetRequiredService<IIdempotencyScope>().Should().BeSameReferenceAs(IdempotencyBehavior.NoScope);
+        await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-8") });
+        await Send(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("launch-8") });
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
     }
@@ -398,11 +398,11 @@ public class IdempotencyBehaviorTests
         AbandonLaunch.Result first;
         await using (var scope = services.CreateAsyncScope())
         {
-            first = await scope.ServiceProvider.GetRequiredService<ISender>().Send(new AbandonLaunch.Request("Falcon") { Key = "abandon-1" }, caller.Token);
+            first = await scope.ServiceProvider.GetRequiredService<ISender>().Send(new AbandonLaunch.Request("Falcon") { IdempotencyKey = new("abandon-1") }, caller.Token);
         }
 
         caller.Return();
-        var retried = await Send(services, new AbandonLaunch.Request("Falcon") { Key = "abandon-1" });
+        var retried = await Send(services, new AbandonLaunch.Request("Falcon") { IdempotencyKey = new("abandon-1") });
 
         await services.GetRequiredService<Handled>().Count.Should().BeEqualTo(1);
         await ( retried.Value as Launch ).Should().BeEqualTo(first.Value as Launch);

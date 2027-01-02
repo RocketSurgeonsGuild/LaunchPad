@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Rocket.Surgery.LaunchPad.Analyzers.Core;
+using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 
 namespace Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations;
 
@@ -26,7 +27,7 @@ internal readonly record struct MemberOrigin(BindingSource Source, bool IsEntity
         var attributes = Attributes(member);
         return Withheld(member.Symbol) is { } withheld
             ? new(withheld, false, false, null)
-            : new(BindingSource.Body, Has(attributes, KnownNames.IfMatchAttribute), Has(attributes, KnownNames.IdempotencyKeyAttribute), null);
+            : new(BindingSource.Body, Has(attributes, KnownNames.IfMatchAttribute), IdempotencyKeyMember.Is(member.Symbol), null);
     }
 
     /// <summary>Over HTTP an explicit attribute wins; then a value of the route; then the verb decides between the body and the query string.</summary>
@@ -41,9 +42,7 @@ internal readonly record struct MemberOrigin(BindingSource Source, bool IsEntity
         if (Withheld(member.Symbol) is { } withheld) return new(withheld, false, false, token);
 
         var isEntityTag = Has(attributes, KnownNames.IfMatchAttribute);
-        // A key that isn't a string is LPAD1049, reported where the request is declared (foundation/src/Analyzers/Mediator): over HTTP it binds
-        // as any other header.
-        var isIdempotencyKey = Has(attributes, KnownNames.IdempotencyKeyAttribute);
+        var isIdempotencyKey = IdempotencyKeyMember.Is(member.Symbol);
         var source = isEntityTag || isIdempotencyKey ? BindingSource.Header : Said(attributes, token is { }) ?? ( hasBody ? BindingSource.Body : BindingSource.Query );
         return new(source, isEntityTag, isIdempotencyKey, token);
     }

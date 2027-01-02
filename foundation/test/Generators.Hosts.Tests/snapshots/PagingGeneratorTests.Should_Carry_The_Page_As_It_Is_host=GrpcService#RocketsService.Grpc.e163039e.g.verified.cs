@@ -62,6 +62,7 @@ public partial class RocketsService : IRocketsServiceContract
         {
             if (__grpcModelConfigured)
                 return;
+            RuntimeTypeModel.Default.AllowParseableTypes = true;
             RuntimeTypeModel.Default.MetadataTimeoutMilliseconds = Math.Max(RuntimeTypeModel.Default.MetadataTimeoutMilliseconds, 60000);
             __ConfigureGrpcType(typeof(global::Sample.Contracts.ListRocketPage.Request), "ListRocketPageRequest");
             __ConfigureGrpcType(typeof(global::Rocket.Surgery.LaunchPad.Foundation.CursorPage<global::Sample.Contracts.RocketModel>), null);

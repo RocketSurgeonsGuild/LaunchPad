@@ -20,7 +20,5 @@
         <PackageReference Include="Keryx" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
         <PackageReference Include="Microsoft.Extensions.Hosting" />
-        <!-- Writes the default idempotency store into the host. -->
-        <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
     </ItemGroup>
 </Project>

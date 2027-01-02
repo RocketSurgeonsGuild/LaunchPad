@@ -161,7 +161,8 @@ public class SdkOpenApiTests(string targetFramework)
                                    .Property("RootNamespace", "Throwaway.Library")
                                    .Property("ImplicitUsings", "enable")
                                    .ItemInclude("FrameworkReference", "Microsoft.AspNetCore.App")
-                                   .ItemPackageReference(withSdk ? "Rocket.Surgery.LaunchPad.Validation.AspNetCore" : Mvc, packed.Version)
+                                   // With the SDK a package that brings the ASP.NET Core one, as a direct reference to that one gets OpenAPI from the SDK.
+                                   .ItemPackageReference(withSdk ? "Rocket.Surgery.LaunchPad.Grpc" : Mvc, packed.Version)
                                    .ItemPackageReference("Keryx", keryx);
     }
 

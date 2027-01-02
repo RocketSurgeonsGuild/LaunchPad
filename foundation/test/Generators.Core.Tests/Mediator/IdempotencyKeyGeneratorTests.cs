@@ -3,7 +3,7 @@ using Rocket.Surgery.LaunchPad.Analyzers.Mediator;
 namespace Generators.Core.Tests;
 
 /// <summary>
-///     Idempotency keys (ADR-0016): a request's <c>[IdempotencyKey]</c> member is read from the <c>Idempotency-Key</c> header over HTTP, and
+///     Idempotency keys (ADR-0016): the key of a request that implements <c>IIdempotent</c> is read from the <c>Idempotency-Key</c> header over HTTP, and
 ///     the analyzer writes what the idempotency behavior reads the key through and stores the response with, where the request is declared.
 /// </summary>
 public class IdempotencyKeyGeneratorTests() : GeneratorTest()
@@ -23,7 +23,8 @@ public class IdempotencyKeyGeneratorTests() : GeneratorTest()
             {
                 public LaunchRocketResult(RocketModel value) => Value = value;
                 public LaunchRocketResult(NotFound value) => Value = value;
-                public LaunchRocketResult(Problem value) => Value = value;
+                public LaunchRocketResult(UnprocessableEntity value) => Value = value;
+                public LaunchRocketResult(Conflict value) => Value = value;
                 public object? Value { get; }
             }
 
@@ -38,15 +39,15 @@ public class IdempotencyKeyGeneratorTests() : GeneratorTest()
 
             public static class CreateRocket
             {
-                public sealed record Request(string Name) : IRequest<CreateRocketResult>
+                public sealed record Request(string Name) : IRequest<CreateRocketResult>, Rocket.Surgery.LaunchPad.Foundation.IIdempotent
                 {
-                    [IdempotencyKey] public string? IdempotencyKey { get; init; }
+                    public Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey? IdempotencyKey { get; init; }
                 }
             }
 
             public static class LaunchRocket
             {
-                public sealed record Request(System.Guid Id, [property: IdempotencyKey] string? Key) : IRequest<LaunchRocketResult>;
+                public sealed record Request(System.Guid Id, Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey? IdempotencyKey) : IRequest<LaunchRocketResult>, Rocket.Surgery.LaunchPad.Foundation.IIdempotent;
             }
         }
         """;
@@ -56,9 +57,9 @@ public class IdempotencyKeyGeneratorTests() : GeneratorTest()
     [Arguments(HostCase.Controller)]
     public async Task Should_Read_The_Idempotency_Key_Header(HostCase host)
     {
-        var contracts = await CompileContracts(Contracts, typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly);
+        var contracts = await CompileContracts(Contracts, typeof(Rocket.Surgery.LaunchPad.Foundation.IProblemDetailsData).Assembly);
         var builder = host == HostCase.Controller ? Controllers(contracts) : Server(contracts);
-        var result = await builder.AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly)
+        var result = await builder.AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.IProblemDetailsData).Assembly)
                                   .AddSources(
                                        $$"""
                                        using Rocket.Surgery.LaunchPad.Api;
@@ -77,7 +78,7 @@ public class IdempotencyKeyGeneratorTests() : GeneratorTest()
 
     // Where Foundation's joint template is, the analyzer registers what the behavior needs for each request with a key: a request's hash
     // leaves out the key member by its JSON name, and a misused key is answered with the UnprocessableEntity and Conflict cases, or with
-    // the Problem case where the union has no such case.
+    // nothing where the union has no such case (LPAD1051).
     [Test]
     public async Task Should_Write_What_The_Behavior_Reads_And_Stores_Through()
     {
@@ -93,14 +94,53 @@ public class IdempotencyKeyGeneratorTests() : GeneratorTest()
                                {
                                    public static class NameRocket
                                    {
-                                       public sealed record Request(System.Guid Id, string Name) : Keryx.IRequest<LaunchRocketResult>
+                                       public sealed record Request(System.Guid Id, string Name) : Keryx.IRequest<LaunchRocketResult>, Rocket.Surgery.LaunchPad.Foundation.IIdempotent
                                        {
-                                           [Rocket.Surgery.LaunchPad.Api.IdempotencyKey, System.Text.Json.Serialization.JsonPropertyName("key")]
-                                           public string? Key { get; init; }
+                                           [System.Text.Json.Serialization.JsonPropertyName("key")]
+                                           public Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey? IdempotencyKey { get; init; }
                                        }
                                    }
                                }
                                """
+                           )
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await Verify(result);
+    }
+
+    // A partial request that implements IIdempotent and declares no key gets the property, which the hash then leaves out by its name as the
+    // application's naming policy writes it.
+    [Test]
+    public async Task Should_Write_The_Key_Of_A_Partial_Request_That_Declares_None()
+    {
+        var result = await Declaring(
+                               """
+                               #nullable enable
+                               using Rocket.Surgery.LaunchPad.Foundation;
+
+                               namespace Rocket.Surgery.LaunchPad.Foundation.Generated
+                               {
+                                   internal sealed class LaunchPadIdempotentRequestsJoint;
+                               }
+
+                               namespace Sample.Keys
+                               {
+                                   public sealed record Named(string Name);
+
+                                   public union Result(Named, UnprocessableEntity, Conflict);
+
+                                   public static partial class NameRocket
+                                   {
+                                       public sealed partial record Request(System.Guid Id, string Name) : Keryx.IRequest<Result>, IIdempotent;
+                                   }
+
+                                   public sealed partial class RenameRocket : Keryx.IRequest<Result>, IIdempotent
+                                   {
+                                       public static IdempotencyKey? Of(RenameRocket request) => request.IdempotencyKey;
+                                   }
+                               }
+                               """,
+                               false
                            )
                           .GenerateAsync(TestContext.CancellationToken);
 
@@ -150,7 +190,7 @@ public class IdempotencyKeyGeneratorTests() : GeneratorTest()
 
                                    public static class BoardRocket
                                    {
-                                       public sealed record Request(System.Guid Id, [property: IdempotencyKey] string? Key) : IRequest<BoardRocketResult>;
+                                       public sealed record Request(System.Guid Id, Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey? IdempotencyKey) : IRequest<BoardRocketResult>, Rocket.Surgery.LaunchPad.Foundation.IIdempotent;
                                    }
                                }
                                """
@@ -194,7 +234,7 @@ public class IdempotencyKeyGeneratorTests() : GeneratorTest()
 
                                    public static class CloseZone
                                    {
-                                       public sealed record Request(string Name, [property: IdempotencyKey] string? Key) : IRequest<CloseZoneResult>;
+                                       public sealed record Request(string Name, Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey? IdempotencyKey) : IRequest<CloseZoneResult>, Rocket.Surgery.LaunchPad.Foundation.IIdempotent;
                                    }
                                }
                                """
@@ -206,9 +246,9 @@ public class IdempotencyKeyGeneratorTests() : GeneratorTest()
         await generated.Should().Contain("Unauthorized => null,");
     }
 
-    // An idempotency key is the opaque string the caller sends: a member that isn't one is LPAD1049.
+    // The servers fill the key, and the hash leaves it out of the request's JSON: one that is no public property that can be set is LPAD1049.
     [Test]
-    public async Task Should_Report_An_Idempotency_Key_That_Is_Not_A_String()
+    public async Task Should_Report_An_Idempotency_Key_That_Is_Not_A_Public_Property()
     {
         var result = await Declaring(
                                """
@@ -219,7 +259,10 @@ public class IdempotencyKeyGeneratorTests() : GeneratorTest()
                                {
                                    public static class ScrubLaunch
                                    {
-                                       public sealed record Request(System.Guid Id, [property: IdempotencyKey] System.Guid Key) : IRequest<LaunchRocketResult>;
+                                       public sealed record Request(System.Guid Id) : IRequest<LaunchRocketResult>, Rocket.Surgery.LaunchPad.Foundation.IIdempotent
+                                       {
+                                           Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey? Rocket.Surgery.LaunchPad.Foundation.IIdempotent.IdempotencyKey => null;
+                                       }
                                    }
                                }
                                """
@@ -229,8 +272,8 @@ public class IdempotencyKeyGeneratorTests() : GeneratorTest()
         await VerifyDiagnostics(result);
     }
 
-    // A misused key is answered through the response's cases: a response that has neither both UnprocessableEntity and Conflict nor
-    // Problem is LPAD1051, as a validated request's response without the case is LPAD1045.
+    // A misused key is answered through the response's cases: a response that doesn't have both UnprocessableEntity and Conflict
+    // is LPAD1051, as a validated request's response without the case is LPAD1045.
     [Test]
     public async Task Should_Report_A_Response_That_Cannot_Answer_A_Misused_Key()
     {
@@ -253,12 +296,12 @@ public class IdempotencyKeyGeneratorTests() : GeneratorTest()
 
                                    public static class ScrubLaunch
                                    {
-                                       public sealed record Request(System.Guid Id, [property: IdempotencyKey] string? Key) : IRequest<ScrubLaunchResult>;
+                                       public sealed record Request(System.Guid Id, Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey? IdempotencyKey) : IRequest<ScrubLaunchResult>, Rocket.Surgery.LaunchPad.Foundation.IIdempotent;
                                    }
 
                                    public static class RenameRocket
                                    {
-                                       public sealed record Request(System.Guid Id, [property: IdempotencyKey] string? Key) : IRequest<RocketModel>;
+                                       public sealed record Request(System.Guid Id, Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey? IdempotencyKey) : IRequest<RocketModel>, Rocket.Surgery.LaunchPad.Foundation.IIdempotent;
                                    }
                                }
                                """
@@ -268,13 +311,13 @@ public class IdempotencyKeyGeneratorTests() : GeneratorTest()
         await VerifyDiagnostics(result);
     }
 
-    private TestProject Declaring(string source) =>
+    private TestProject Declaring(string source, bool withContracts = true) =>
         TestProjectBuilder
            .Create("Contracts")
            .WithGenerator<IdempotentRequestGenerator>()
            .AddReferences([.. ReferenceAssemblies.AspNetCore])
            .AddReferences(MediatorAssemblies)
-           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.Problem).Assembly, typeof(Microsoft.Extensions.DependencyInjection.IServiceCollection).Assembly, typeof(Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions).Assembly)
-           .AddSources(AttributeSources, Contracts, source)
+           .AddReferences(typeof(Rocket.Surgery.LaunchPad.Foundation.IProblemDetailsData).Assembly, typeof(Microsoft.Extensions.DependencyInjection.IServiceCollection).Assembly, typeof(Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions).Assembly)
+           .AddSources(withContracts ? [AttributeSources, Contracts, source] : [AttributeSources, source])
            .Build();
 }

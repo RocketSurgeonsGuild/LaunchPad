@@ -413,8 +413,7 @@ As in the GraphQL schema, a policy beside a scope and a role that [stands for sc
 | has no response | throws `NotAuthenticatedException`               | throws `NotAuthorizedException` |
 | is a stream     | throws the same when its first item is asked for | throws the same                 |
 
-The cases are those of the response, so a request with a rule answers with a union that has both `Unauthorized` and `Forbidden`, or with one
-that has [`Problem`](../../guides/api-generators/), which then holds the one or the other. LaunchPad writes the `IAuthorizationRefusal<TResponse>` that makes the
+The cases are those of the response, so a request with a rule answers with a union that has both `Unauthorized` and `Forbidden`. LaunchPad writes the `IAuthorizationRefusal<TResponse>` that makes the
 case where the request is declared, and registers it. One you register yourself for a response replaces it. A response that can carry neither is
 a build error (LPAD6002), and if it is built anyway, the refusal is thrown.
 
@@ -431,18 +430,16 @@ OpenTelemetry:
 services.AddOpenTelemetry().WithMetrics(metrics => metrics.AddMeter(AuthorizationInstrumentation.Name));
 ```
 
-| Reason                 | What it means                                                                        |
-| ---------------------- | ------------------------------------------------------------------------------------ |
-| `not_signed_in`        | there is no caller, or one who isn't signed in                                       |
-| `rule_not_met`         | the caller doesn't meet the rule. A requirement that no handler knows ends here too  |
-| `no_rule`              | the request states no rule                                                           |
-| `foreign_attribute`    | the request has an authorization attribute that isn't LaunchPad's                    |
-| `misplaced_rule`       | a class around the request has an authorization attribute                            |
-| `policy_not_found`     | there is no policy of that name                                                      |
-| `policy_with_schemes`  | the policy names authentication schemes                                              |
-| `no_requirement`       | the policy asks for nothing                                                          |
-| `not_delivered`        | the request is one that only LaunchPad delivers (`IDeliveredRequest`), and it didn't |
-| `caller_already_given` | a received event was delivered in a service scope that has a caller already          |
+| Reason                | What it means                                                                       |
+| --------------------- | ----------------------------------------------------------------------------------- |
+| `not_signed_in`       | there is no caller, or one who isn't signed in                                      |
+| `rule_not_met`        | the caller doesn't meet the rule. A requirement that no handler knows ends here too |
+| `no_rule`             | the request states no rule                                                          |
+| `foreign_attribute`   | the request has an authorization attribute that isn't LaunchPad's                   |
+| `misplaced_rule`      | a class around the request has an authorization attribute                           |
+| `policy_not_found`    | there is no policy of that name                                                     |
+| `policy_with_schemes` | the policy names authentication schemes                                             |
+| `no_requirement`      | the policy asks for nothing                                                         |
 
 ## Stored answers
 

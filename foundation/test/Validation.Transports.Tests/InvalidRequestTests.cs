@@ -152,7 +152,6 @@ public class InvalidRequestTests
         builder.Services.AddSingleton<Handled>();
         builder.Services.AddSingleton<IValidator<WeighCraft.Request>, WeighCraftValidator>();
         builder.Services.AddJsonTypeInfoResolver(CraftsJsonContext.Default).AddJsonTypeInfoResolver(FlightsJsonContext.Default).AddJsonTypeInfoResolver(CargoJsonContext.Default);
-        builder.Services.AddHybridCache();
         builder.Services.AddControllers().AddApplicationPart(typeof(CraftsController).Assembly);
         builder.Services.AddCodeFirstGrpc();
         builder.Services.AddGraphQLServer().AddQueryType<Query>().AddMutationType().AddCraftsMutations().AddFlightsMutations().AddCargoMutations();

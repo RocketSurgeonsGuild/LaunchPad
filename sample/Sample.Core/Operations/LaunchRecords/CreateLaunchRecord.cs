@@ -23,7 +23,7 @@ public static partial class CreateLaunchRecord
     /// </summary>
     [Validate]
     [RequireScope(Scopes.WriteLaunchRecords)]
-    public readonly record struct Request : IRequest<Result>
+    public readonly record struct Request : IRequest<Result>, IIdempotent
     {
         /// <summary>
         ///     The rocket to use
@@ -66,8 +66,7 @@ public static partial class CreateLaunchRecord
         ///     A key the caller chooses for this launch record, from the <c>Idempotency-Key</c> header over HTTP: the request sent again with it
         ///     is answered with the first answer and creates nothing, so a caller that lost the answer can retry safely.
         /// </summary>
-        [IdempotencyKey]
-        public string? IdempotencyKey { get; init; }
+        public IdempotencyKey? IdempotencyKey { get; init; }
 
         internal bool IsAssigned(RocketId id) => !id.IsDefault && id.Value != Guid.Empty;
     }

@@ -20,7 +20,7 @@ have (LPAD6008), a behavior that answers before the check (LPAD6007), and a rule
 
 **Error.** A request has a rule, and its response can't say that the caller was refused, as it has no case for it or only one of the two.
 
-**To fix it:** make the response a union with `Unauthorized` and `Forbidden` cases, or with a `Problem` case. The code fix adds them to a union of your own.
+**To fix it:** make the response a union with `Unauthorized` and `Forbidden` cases. The code fix adds them to a union of your own.
 
 ## LPAD6003
 

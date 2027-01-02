@@ -24,7 +24,7 @@ public class SimultaneousRequestTests
     {
         var store = new RecordingStore();
         await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(new Together(store)));
-        var request = new LaunchRocket.Request("Falcon") { Key = "together-1" };
+        var request = new LaunchRocket.Request("Falcon") { IdempotencyKey = new("together-1") };
         var idempotent = services.GetRequiredService<IIdempotentRequest<LaunchRocket.Request, LaunchRocket.Result>>();
         var hash = idempotent.Hash(request, services.GetRequiredService<IOptions<JsonSerializerOptions>>().Value);
         var entry = stored switch
@@ -45,7 +45,7 @@ public class SimultaneousRequestTests
     {
         await using var services = await Services(s => s.AddSingleton<IIdempotencyStore>(new Together(new RecordingStore())));
 
-        await RunsOnce(services, new LaunchRocket.Request("Falcon") { Key = "together-2" });
+        await RunsOnce(services, new LaunchRocket.Request("Falcon") { IdempotencyKey = new("together-2") });
     }
 
     private static async Task RunsOnce(IServiceProvider services, LaunchRocket.Request request)

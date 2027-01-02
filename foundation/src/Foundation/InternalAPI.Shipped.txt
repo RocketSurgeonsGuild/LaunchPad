@@ -8,6 +8,12 @@ override Rocket.Surgery.LaunchPad.Foundation.LaunchPadJsonSerializerContext.GetT
 Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo
 Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.AssemblyInfo() -> void
 Rocket.Surgery.LaunchPad.Foundation.AssemblyInfo.Strings
+Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntrySerializer
+Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntrySerializer.Deserialize<T>(byte[]! data) -> T?
+Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntrySerializer.DeserializeAsync<T>(byte[]! data, System.Threading.CancellationToken token = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<T?>
+Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntrySerializer.IdempotencyEntrySerializer() -> void
+Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntrySerializer.Serialize<T>(T? obj) -> byte[]!
+Rocket.Surgery.LaunchPad.Foundation.IdempotencyEntrySerializer.SerializeAsync<T>(T? obj, System.Threading.CancellationToken token = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<byte[]!>
 Rocket.Surgery.LaunchPad.Foundation.IdempotencyKeys
 Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog
 Rocket.Surgery.LaunchPad.Foundation.LaunchPadHttpClientOptions.RetriesUnsafeMethods(string? client) -> bool
@@ -32,14 +38,11 @@ Rocket.Surgery.LaunchPad.Validation.ValidationLimits.Scope.Spend(System.TimeSpan
 Rocket.Surgery.LaunchPad.Validation.ValidationLimitsScope.ValidationLimitsScope(Rocket.Surgery.LaunchPad.Validation.ValidationLimits.Scope! scope) -> void
 static readonly Rocket.Surgery.LaunchPad.Foundation.IdempotencyOptions.MaxTime -> System.TimeSpan
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyKeys.IsBroken(string! text) -> bool
-static Rocket.Surgery.LaunchPad.Foundation.IdempotencyKeys.Problem(string! key) -> string?
-static Rocket.Surgery.LaunchPad.Foundation.IdempotencyKeys.StoreKey(string! operation, string? caller, string! key) -> string!
-static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.EntryNotTaken(Microsoft.Extensions.Logging.ILogger! logger) -> void
+static Rocket.Surgery.LaunchPad.Foundation.IdempotencyKeys.StoreKey(string! operation, string? caller, Rocket.Surgery.LaunchPad.Foundation.IdempotencyKey key) -> string!
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.InUse(Microsoft.Extensions.Logging.ILogger! logger, string! operation) -> void
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.KeyNotChecked(Microsoft.Extensions.Logging.ILogger! logger, System.Exception! exception) -> void
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.KeyNotReleased(Microsoft.Extensions.Logging.ILogger! logger, string! operation, System.Exception! exception) -> void
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.KeyTaken(Microsoft.Extensions.Logging.ILogger! logger, string! operation) -> void
-static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.NoStore(Microsoft.Extensions.Logging.ILogger! logger, string! requests) -> void
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.Replayed(Microsoft.Extensions.Logging.ILogger! logger, string! operation) -> void
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.ResponseNotStored(Microsoft.Extensions.Logging.ILogger! logger, string! operation, System.Exception! exception) -> void
 static Rocket.Surgery.LaunchPad.Foundation.IdempotencyLog.TookTooLong(Microsoft.Extensions.Logging.ILogger! logger, string! operation, System.TimeSpan elapsed, System.TimeSpan inUseExpiration) -> void

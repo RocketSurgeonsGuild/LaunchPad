@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Rocket.Surgery.LaunchPad.Foundation;
 
@@ -28,6 +27,6 @@ public sealed class IdempotencyScopeJoint : IServiceJoint
     public void Register(IDovetailContext context, IServiceCollection services)
     {
         services.AddHttpContextAccessor();
-        services.TryAddSingleton<IIdempotencyScope, UserIdempotencyScope>();
+        services.TryAddIdempotencyScope<UserIdempotencyScope>();
     }
 }

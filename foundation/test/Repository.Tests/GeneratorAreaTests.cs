@@ -22,8 +22,9 @@ public class GeneratorAreaTests
     private static readonly (string Name, string[] Uses)[] Areas =
     [
         ("Core", []),
-        ("Members", ["Core"]),
         ("Mediator", ["Core"]),
+        // GeneratedParts has the key the idempotency generator writes.
+        ("Members", ["Core", "Mediator"]),
         ("Json", ["Core", "Mediator"]),
         ("Authorization", ["Core", "Mediator"]),
         ("Validation", ["Core", "Mediator", "Members"]),
