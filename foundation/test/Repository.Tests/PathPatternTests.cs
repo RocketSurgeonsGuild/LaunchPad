@@ -104,7 +104,15 @@ public partial class PathPatternTests
                   .Where(z => z.Children.ContainsKey("project") && z.Children.ContainsKey("tools"))
                   .Select(z => $"{z["project"]}");
 
-        await RepositoryFiles.SolutionProjects.Where(z => leftOut.Any(pattern => pattern.Matches(z))).Select(Path.GetFileNameWithoutExtension).Should().BeEquivalentTo(jobs!);
+        // The showcase is a solution of its own, which the pipeline never builds: its suite has a job and nothing to leave out.
+        var outside = RepositoryFiles.Tracked.Where(z => z.StartsWith("showcase/", StringComparison.Ordinal) && z.EndsWith(".Tests.csproj", StringComparison.Ordinal));
+
+        await RepositoryFiles
+             .SolutionProjects.Where(z => leftOut.Any(pattern => pattern.Matches(z)))
+             .Concat(outside)
+             .Select(Path.GetFileNameWithoutExtension)
+             .Should()
+             .BeEquivalentTo(jobs!);
     }
 
     private static IEnumerable<string> Unmatched(IEnumerable<PathPattern> patterns) =>

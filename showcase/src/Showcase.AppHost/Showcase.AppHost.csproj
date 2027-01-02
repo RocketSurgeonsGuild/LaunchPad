@@ -29,6 +29,11 @@
         <PackageReference Include="YamlDotNet" />
     </ItemGroup>
 
+    <ItemGroup>
+        <!-- The end-to-end test starts this AppHost, and finds it by one of its types -->
+        <InternalsVisibleTo Include="Showcase.Tests" />
+    </ItemGroup>
+
     <Import Project="../../build/Pack.targets" />
     <Target Name="_ShowcasePackBeforeAppHost" BeforeTargets="Restore;_LoadRestoreGraphEntryPoints;CollectPackageReferences;BeforeBuild" DependsOnTargets="PackLaunchPadForShowcase" />
 </Project>

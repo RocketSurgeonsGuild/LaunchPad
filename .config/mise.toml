@@ -41,6 +41,8 @@ docs = { run = [
 "docs:build" = { run = "npm run build --workspace docs", depends = [
   "docs:api",
 ], description = "Build the Starlight site (the API reference JSON comes from the docs:api task, so build the solution first)" }
+showcase = { run = "aspire run", dir = "showcase/src/Showcase.AppHost", description = "Run the showcase (showcase/README.md): packs LaunchPad when it changed, then starts its AppHost. Needs Docker, and MISE_ENV=functions for the mission archive" }
+"showcase:test" = { run = "dotnet run", dir = "showcase/test/Showcase.Tests", description = "Fly one mission through every service of the showcase, in containers" }
 "roslyn-lsp" = { run = "bash build/scripts/install-roslyn-lsp.sh", description = "Install the Microsoft Roslyn language server for this RID" }
 "pkl-vscode" = { run = "bash build/scripts/install-pkl-vscode.sh", description = "Install the Pkl VS Code extension (not in marketplace; installed from VSIX)" }
 

@@ -3,14 +3,19 @@ using System.Text.Json;
 
 using ConsoleAppFramework;
 
+using Grpc.Core;
+
 using Refit;
 
 using Showcase.MissionTool.LaunchSite;
 
+using FactoryClient = Factory.Factory.FactoryClient;
+using PayloadKind = Factory.PayloadKind;
+
 namespace Showcase.MissionTool;
 
 /// <summary>The commands. ConsoleAppFramework creates the class from the host's services.</summary>
-internal sealed class MissionCommands(ILaunchSiteClient launchSite, TimeProvider time)
+internal sealed class MissionCommands(ILaunchSiteClient launchSite, FactoryClient factory, TimeProvider time)
 {
     /// <summary>Says what the launch site has and what it plans. It is the root command, so it runs when no command is given.</summary>
     [Command("")]
@@ -34,6 +39,32 @@ internal sealed class MissionCommands(ILaunchSiteClient launchSite, TimeProvider
             }
         );
 
+    /// <summary>Orders a booster at the factory. It arrives at the launch site when it is built.</summary>
+    /// <param name="engines">How many engines it has, 1 to 9.</param>
+    [Command("order-booster")]
+    public Task<int> OrderBooster(int engines = 9, CancellationToken cancellationToken = default) =>
+        Try(
+            async () =>
+            {
+                var receipt = await factory.OrderBoosterAsync(new() { Engines = engines }, cancellationToken: cancellationToken);
+                Console.WriteLine($"Ordered booster {receipt.SerialNumber}.");
+            }
+        );
+
+    /// <summary>Orders a payload at the factory. It arrives at the launch site when it is built.</summary>
+    /// <param name="name">What it is called.</param>
+    /// <param name="kind">Satellite, Probe or Cargo.</param>
+    /// <param name="massKilograms">What it weighs.</param>
+    [Command("order-payload")]
+    public Task<int> OrderPayload(string name, PayloadKind kind = PayloadKind.Satellite, int massKilograms = 500, CancellationToken cancellationToken = default) =>
+        Try(
+            async () =>
+            {
+                var receipt = await factory.OrderPayloadAsync(new() { Name = name, Kind = kind, MassKilograms = massKilograms }, cancellationToken: cancellationToken);
+                Console.WriteLine($"Ordered payload {receipt.SerialNumber}.");
+            }
+        );
+
     /// <summary>Plans a launch.</summary>
     /// <param name="mission">What the launch is called.</param>
     /// <param name="pad">The pad it leaves from: 39A, 40 or 4E.</param>
@@ -53,7 +84,8 @@ internal sealed class MissionCommands(ILaunchSiteClient launchSite, TimeProvider
             }
         );
 
-    // The launch site answers a refusal or a broken rule as problem details, which is what the person at the terminal wants to read.
+    // The launch site answers a refusal or a broken rule as problem details, and the factory as a gRPC status: either is what the person at
+    // the terminal wants to read.
     private static async Task<int> Try(Func<Task> command)
     {
         try
@@ -79,6 +111,16 @@ internal sealed class MissionCommands(ILaunchSiteClient launchSite, TimeProvider
             Console.Error.WriteLine($"The launch site said no ({(int)exception.StatusCode}): {said}");
             return 1;
         }
+        catch (RpcException exception) when (exception.StatusCode == StatusCode.Unavailable)
+        {
+            Console.Error.WriteLine("No answer: the factory can't be reached.");
+            return 2;
+        }
+        catch (RpcException exception) when (exception.Status.DebugException is not HttpRequestException)
+        {
+            Console.Error.WriteLine($"The factory said no ({exception.StatusCode}): {exception.Status.Detail}");
+            return 1;
+        }
         catch (Exception exception) when (Unreachable(exception) is not null)
         {
             Console.Error.WriteLine($"No answer: {Unreachable(exception)!.Message}");
@@ -92,6 +134,7 @@ internal sealed class MissionCommands(ILaunchSiteClient launchSite, TimeProvider
         }
     }
 
-    // Refit wraps a request that never got an answer, the tool's sign-in among them.
-    private static HttpRequestException? Unreachable(Exception exception) => exception as HttpRequestException ?? exception.InnerException as HttpRequestException;
+    // Refit and gRPC wrap a request that never got an answer, the tool's sign-in among them.
+    private static HttpRequestException? Unreachable(Exception exception) =>
+        exception as HttpRequestException ?? exception.InnerException as HttpRequestException ?? ( exception as RpcException )?.Status.DebugException as HttpRequestException;
 }

@@ -20,6 +20,8 @@
         <PackageReference Include="Refit.HttpClientFactory" />
         <!-- The AppHost says where the launch site is; with this package LaunchPad's joint has every HttpClient look it up. -->
         <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" />
+        <!-- The factory's gRPC client, from the .proto the factory's build exports -->
+        <ProjectReference Include="../Showcase.Factory.Client/Showcase.Factory.Client.csproj" />
         <Content Include="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 </Project>

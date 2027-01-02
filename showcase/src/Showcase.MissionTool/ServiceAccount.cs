@@ -8,8 +8,8 @@ namespace Showcase.MissionTool;
 
 /// <summary>
 ///     The tool's own identity: a service account of the identity provider (Zitadel), which the AppHost makes and gives the roles of an
-///     observer and a launch director. It signs in with OAuth's client credentials grant, and the launch site reads its roles from the token
-///     as it does a person's.
+///     observer, a factory manager and a launch director. It signs in with OAuth's client credentials grant, and the services read its roles from the token
+///     as they do a person's.
 /// </summary>
 /// <remarks>Where the identity provider is and who the tool is there comes from the configuration (Identity:Authority, :ProjectId, :ClientId, :ClientSecret).</remarks>
 internal sealed class ServiceAccount(IHttpClientFactory clients, IConfiguration configuration, TimeProvider time)
@@ -63,5 +63,15 @@ internal sealed class ServiceAccount(IHttpClientFactory clients, IConfiguration 
         {
             _asking.Release();
         }
+    }
+}
+
+/// <summary>Sends the service account's token with a request. The launch site's generated client has an option for it; the factory's gRPC client gets this.</summary>
+internal sealed class ServiceAccountHandler(ServiceAccount account) : DelegatingHandler
+{
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await account.GetTokenAsync(cancellationToken));
+        return await base.SendAsync(request, cancellationToken);
     }
 }

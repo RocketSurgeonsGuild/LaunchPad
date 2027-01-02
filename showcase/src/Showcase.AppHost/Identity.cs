@@ -122,7 +122,7 @@ internal sealed class ShowcaseIdentity(IResourceBuilder<ZitadelResource> zitadel
             new JsonObject { ["userName"] = "mission-tool", ["name"] = "Mission tool", ["accessTokenType"] = "ACCESS_TOKEN_TYPE_JWT" }
         );
         var toolId = tool["userId"]!.GetValue<string>();
-        await Grant(toolId, ["observer", "launch-director"]);
+        await Grant(toolId, ["observer", "factory-manager", "launch-director"]);
         var secret = await Send(HttpMethod.Put, $"management/v1/users/{toolId}/secret", new JsonObject());
 
         return new(

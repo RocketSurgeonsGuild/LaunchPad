@@ -5,7 +5,7 @@
 //   control-room  launches and flies them, says where they are       GraphQL, server-sent events, SignalR
 //   dashboard     shows all three to a signed-in user                Blazor Server
 //   archive       keeps a record of every flight                     Azure Functions: Service Bus triggers and timers
-//   mission-tool  says what the launch site has, from a terminal     a command line tool with a service account
+//   mission-tool  orders and plans from a terminal                   a command line tool with a service account
 //
 // The AppHost makes what they share before any of them starts: a PostgreSQL database for each service, Valkey for their caches, Azure
 // Service Bus (Floci's emulator) with every topic and subscription, and Zitadel with the roles, applications and users to sign in with.
@@ -73,6 +73,7 @@ builder.AddAzureFunctionsProject("archive", "../Showcase.Archive/Showcase.Archiv
 builder.AddDotnetProject("mission-tool", "../Showcase.MissionTool/Showcase.MissionTool.csproj", static options => options.ExcludeLaunchProfile = true)
        .WithEnvironment("DOTNET_ENVIRONMENT", builder.Environment.EnvironmentName)
        .WithArgs("status")
+       .WithReference(factory)
        .WithReference(launchSite)
        .WaitFor(launchSite)
        .WithServiceAccount(identity)

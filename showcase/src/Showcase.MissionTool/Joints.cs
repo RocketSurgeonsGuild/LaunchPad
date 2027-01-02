@@ -14,6 +14,7 @@ using Refit;
 
 using Showcase.MissionTool.LaunchSite;
 
+using FactoryClient = Factory.Factory.FactoryClient;
 using ProblemDetails = Showcase.MissionTool.LaunchSite.ProblemDetails;
 
 namespace Showcase.MissionTool;
@@ -43,6 +44,9 @@ internal sealed class ToolServicesJoint : IServiceJoint
         // "https+http://launch-site" is a name: the AppHost puts its addresses in the configuration, and this reads them from there.
         services.AddServiceDiscovery();
         services.AddSingleton(LaunchSiteJson.Settings);
+        // The factory, over gRPC, found by the name the AppHost gave it.
+        services.AddTransient<ServiceAccountHandler>();
+        services.AddGrpcClient<FactoryClient>(static options => options.Address = new("https://factory")).AddHttpMessageHandler<ServiceAccountHandler>();
         services.Configure<LaunchSiteClientOptions>(
             static options =>
             {

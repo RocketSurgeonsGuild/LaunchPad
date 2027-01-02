@@ -164,8 +164,8 @@ jobs:
 
     # The suites that build applications themselves, so they need no build of the solution and add nothing to the coverage report. The two
     # slowest, about two thirds of the pipeline's test time, pack LaunchPad and build throwaway applications against the packages.
-    # Sample.AppHost.Tests has Aspire build and run the events sample, with its containers. Each gets a runner of its own, in parallel with
-    # the pipeline, where nothing else builds the projects they build.
+    # Sample.AppHost.Tests has Aspire build and run the events sample, with its containers, and Showcase.Tests the whole showcase. Each
+    # gets a runner of its own, in parallel with the pipeline, where nothing else builds the projects they build.
     package-tests:
         name: ${{ matrix.project }}
         runs-on: ubuntu-latest
@@ -186,6 +186,11 @@ jobs:
                     - project: Sample.AppHost.Tests
                       tools: dotnet dotnet:Aspire.Cli
                       mise-env: ''
+                    # The showcase, a solution of its own: its restore packs LaunchPad, and its AppHost runs every application, the one
+                    # in the Azure Functions host included.
+                    - project: Showcase.Tests
+                      tools: dotnet dotnet:Aspire.Cli azure-functions-core-tools
+                      mise-env: functions
         env:
             MISE_ENV: ${{ matrix.mise-env }}
         steps:
