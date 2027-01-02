@@ -1,0 +1,62 @@
+syntax = "proto3";
+package factory;
+import "google/protobuf/timestamp.proto";
+
+message GetPartsInventoryRequest {
+}
+message GetPartsInventoryResponse {
+   int32 Engines = 1;
+   int32 OxygenTanks = 2;
+   int32 MethaneTanks = 3;
+}
+message ListOrdersRequest {
+   bool OpenOnly = 1;
+}
+message ListOrdersResponse {
+   repeated Order Orders = 1;
+}
+message Order {
+   string Id = 1; // default value could not be applied: 00000000-0000-0000-0000-000000000000
+   OrderKind Kind = 2;
+   OrderStatus Status = 3;
+   string SerialNumber = 4;
+   .google.protobuf.Timestamp OrderedAt = 5;
+   .google.protobuf.Timestamp FinishesAt = 6;
+   .google.protobuf.Timestamp CompletedAt = 7;
+}
+message OrderBoosterRequest {
+   int32 Engines = 1;
+}
+enum OrderKind {
+   Booster = 0;
+   Payload = 1;
+}
+message OrderPayloadRequest {
+   string Name = 1;
+   PayloadKind Kind = 2;
+   int32 MassKilograms = 3;
+}
+message OrderReceipt {
+   string OrderId = 1; // default value could not be applied: 00000000-0000-0000-0000-000000000000
+   string SerialNumber = 2;
+}
+enum OrderStatus {
+   Queued = 0;
+   Building = 1;
+   Completed = 2;
+}
+enum PayloadKind {
+   Satellite = 0;
+   Probe = 1;
+   Cargo = 2;
+}
+message RestockPartsRequest {
+   int32 Engines = 1;
+}
+service Factory {
+   rpc GetPartsInventory (GetPartsInventoryRequest) returns (GetPartsInventoryResponse);
+   rpc ListOrders (ListOrdersRequest) returns (ListOrdersResponse);
+   rpc OrderBooster (OrderBoosterRequest) returns (OrderReceipt);
+   rpc OrderPayload (OrderPayloadRequest) returns (OrderReceipt);
+   rpc RestockParts (RestockPartsRequest) returns (GetPartsInventoryResponse);
+}
