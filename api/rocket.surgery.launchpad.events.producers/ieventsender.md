@@ -2,10 +2,10 @@
 
 - Kind: `interface`
 - Package: [Rocket.Surgery.LaunchPad.Events.Producers](/LaunchPad/api/rocket.surgery.launchpad.events.producers.md)
-- Version: `2.0.1-beta.754`
+- Version: `2.0.1-beta.755`
 - Namespace: `Rocket.Surgery.LaunchPad.Events`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.825fcb52bee50537c7a0aacb38b069ce43cd4e6c/eventing/src/Events.Producers/IEventSender.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6fbf513ab4b292db2a5131e579ed143d3e67b58e/eventing/src/Events.Producers/IEventSender.cs)
 
 Sends one event of one event host to a broker. A transport implements it, and an outbox calls it for the events that are committed.
 

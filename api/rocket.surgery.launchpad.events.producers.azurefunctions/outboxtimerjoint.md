@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Events.Producers.AzureFunctions](/LaunchPad/api/rocket.surgery.launchpad.events.producers.azurefunctions.md)
-- Version: `2.0.1-beta.754`
+- Version: `2.0.1-beta.755`
 - Namespace: `Rocket.Surgery.LaunchPad.Events.Producers.AzureFunctions.Joints`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.825fcb52bee50537c7a0aacb38b069ce43cd4e6c/eventing/src/Events.Producers.AzureFunctions/Joints/OutboxTimerJoint.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6fbf513ab4b292db2a5131e579ed143d3e67b58e/eventing/src/Events.Producers.AzureFunctions/Joints/OutboxTimerJoint.cs)
 - Implements: `IDovetailJoint`, `IServiceJoint`
 
 Leaves sending the outbox to the [OutboxTimer](/LaunchPad/api/rocket.surgery.launchpad.events.producers.azurefunctions/outboxtimer.md), and takes the background services of the outbox out of the application: Azure Functions may stop an application while no function runs, so a background service can't be relied on. Implements the `Joints.IServiceJoint`

@@ -13,7 +13,7 @@ On an assembly the generator wrote validators into: the class that registers the
 ## ValidatorAssemblyAttribute(Type, string)
 
 - Name: `Constructor(Type, string)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.825fcb52bee50537c7a0aacb38b069ce43cd4e6c/foundation/src/Foundation/Validation/GeneratedValidatorAttribute.cs#L69-L79)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6fbf513ab4b292db2a5131e579ed143d3e67b58e/foundation/src/Foundation/Validation/GeneratedValidatorAttribute.cs#L69-L79)
 
 On an assembly the generator wrote validators into: the class that registers them, which the assemblies that reference this one call.
 

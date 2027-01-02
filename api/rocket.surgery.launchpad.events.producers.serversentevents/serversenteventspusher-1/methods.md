@@ -13,7 +13,7 @@ Pushes the events of one event host to its clients. The code LaunchPad's analyze
 
 - Name: `CanPush`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.825fcb52bee50537c7a0aacb38b069ce43cd4e6c/eventing/src/Events.Producers.ServerSentEvents/ServerSentEventsPusher.cs#L18)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6fbf513ab4b292db2a5131e579ed143d3e67b58e/eventing/src/Events.Producers.ServerSentEvents/ServerSentEventsPusher.cs#L18)
 
 Whether the event host sends an event. The pusher asks for each event, and only hands over one that the host lists.
 
@@ -38,7 +38,7 @@ public sealed class ServerSentEventsPusher<TClients>
 
 - Name: `PushAsync(PublishedEvent<TEvent>, CancellationToken)`
 - Returns: `ValueTask`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.825fcb52bee50537c7a0aacb38b069ce43cd4e6c/eventing/src/Events.Producers.ServerSentEvents/ServerSentEventsPusher.cs#L22)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6fbf513ab4b292db2a5131e579ed143d3e67b58e/eventing/src/Events.Producers.ServerSentEvents/ServerSentEventsPusher.cs#L22)
 
 Pushes an event to the clients that are connected now.
 

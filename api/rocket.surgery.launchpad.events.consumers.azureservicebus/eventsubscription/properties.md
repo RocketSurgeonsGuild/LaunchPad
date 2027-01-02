@@ -14,7 +14,7 @@ A subscription an event host receives an event from. LaunchPad's Azure Functions
 - Name: `EventHost`
 - Modifiers: `get`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.825fcb52bee50537c7a0aacb38b069ce43cd4e6c/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L29)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6fbf513ab4b292db2a5131e579ed143d3e67b58e/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L29)
 
 The full name of the event host that receives the event.
 
@@ -29,7 +29,7 @@ public string EventHost { get; }
 - Name: `Name`
 - Modifiers: `get`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.825fcb52bee50537c7a0aacb38b069ce43cd4e6c/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L24)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6fbf513ab4b292db2a5131e579ed143d3e67b58e/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L24)
 
 The subscription's name.
 
@@ -44,7 +44,7 @@ public string Name { get; }
 - Name: `Receiver`
 - Modifiers: `get`
 - Returns: `Func<IServiceProvider, IEventReceiver>`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.825fcb52bee50537c7a0aacb38b069ce43cd4e6c/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L34)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6fbf513ab4b292db2a5131e579ed143d3e67b58e/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L34)
 
 Makes what handles the event. It is called once, when the application starts.
 
@@ -59,7 +59,7 @@ public Func<IServiceProvider, IEventReceiver> Receiver { get; }
 - Name: `Topic`
 - Modifiers: `get`
 - Returns: `string`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.825fcb52bee50537c7a0aacb38b069ce43cd4e6c/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L19)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6fbf513ab4b292db2a5131e579ed143d3e67b58e/eventing/src/Events.Consumers.AzureServiceBus/EventSubscription.cs#L19)
 
 The topic's name, which is the event's.
 
