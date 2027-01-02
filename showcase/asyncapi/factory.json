@@ -11,7 +11,7 @@
       "host": "{namespace}.servicebus.windows.net",
       "protocol": "amqp",
       "variables": {
-        "namespace": {}
+        "namespace": { }
       }
     }
   },
@@ -66,7 +66,13 @@
                 "description": "The same as cloudEvents_traceparent, under the name the Azure SDKs read."
               }
             },
-            "required": ["cloudEvents_specversion", "cloudEvents_id", "cloudEvents_type", "cloudEvents_source", "cloudEvents_time"]
+            "required": [
+              "cloudEvents_specversion",
+              "cloudEvents_id",
+              "cloudEvents_type",
+              "cloudEvents_source",
+              "cloudEvents_time"
+            ]
           },
           "payload": {
             "$ref": "#/components/schemas/boosterCompleted"
@@ -142,7 +148,13 @@
                 "description": "The same as cloudEvents_traceparent, under the name the Azure SDKs read."
               }
             },
-            "required": ["cloudEvents_specversion", "cloudEvents_id", "cloudEvents_type", "cloudEvents_source", "cloudEvents_time"]
+            "required": [
+              "cloudEvents_specversion",
+              "cloudEvents_id",
+              "cloudEvents_type",
+              "cloudEvents_source",
+              "cloudEvents_time"
+            ]
           },
           "payload": {
             "$ref": "#/components/schemas/payloadCompleted"
@@ -200,7 +212,13 @@
       "boosterCompleted": {
         "type": "object",
         "description": "The factory has finished a booster and sent it on its way to the launch site.",
-        "required": ["boosterId", "serialNumber", "engines", "completedAt", "arrivesAt"],
+        "required": [
+          "boosterId",
+          "serialNumber",
+          "engines",
+          "completedAt",
+          "arrivesAt"
+        ],
         "properties": {
           "boosterId": {
             "$ref": "#/components/schemas/boosterId"
@@ -229,7 +247,14 @@
       "payloadCompleted": {
         "type": "object",
         "description": "The factory has finished a payload and sent it on its way to the launch site.",
-        "required": ["payloadId", "name", "kind", "massKilograms", "completedAt", "arrivesAt"],
+        "required": [
+          "payloadId",
+          "name",
+          "kind",
+          "massKilograms",
+          "completedAt",
+          "arrivesAt"
+        ],
         "properties": {
           "payloadId": {
             "$ref": "#/components/schemas/payloadId"
@@ -259,7 +284,11 @@
         "format": "uuid"
       },
       "payloadKind": {
-        "enum": ["satellite", "probe", "cargo"]
+        "enum": [
+          "satellite",
+          "probe",
+          "cargo"
+        ]
       }
     }
   }
