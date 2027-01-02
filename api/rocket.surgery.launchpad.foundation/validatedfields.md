@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Foundation](/LaunchPad/api/rocket.surgery.launchpad.foundation.md)
-- Version: `2.0.1-beta.753`
+- Version: `2.0.1-beta.754`
 - Namespace: `Rocket.Surgery.LaunchPad.Validation`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/foundation/src/Foundation/Validation/ValidatedFields.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.825fcb52bee50537c7a0aacb38b069ce43cd4e6c/foundation/src/Foundation/Validation/ValidatedFields.cs)
 
 The fields of a value and of the objects in it that its validator validates, for a form: which object and member a failure's path ( `Stages[0].Thrust`) is about, and the rules of the field an input changed.
 

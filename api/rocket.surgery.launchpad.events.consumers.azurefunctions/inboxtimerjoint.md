@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions](/LaunchPad/api/rocket.surgery.launchpad.events.consumers.azurefunctions.md)
-- Version: `2.0.1-beta.753`
+- Version: `2.0.1-beta.754`
 - Namespace: `Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions.Joints`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/eventing/src/Events.Consumers.AzureFunctions/Joints/InboxTimerJoint.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.825fcb52bee50537c7a0aacb38b069ce43cd4e6c/eventing/src/Events.Consumers.AzureFunctions/Joints/InboxTimerJoint.cs)
 - Implements: `IDovetailJoint`, `IServiceJoint`
 
 Leaves cleaning the inbox to the [InboxTimer](/LaunchPad/api/rocket.surgery.launchpad.events.consumers.azurefunctions/inboxtimer.md), and takes the background services of the inbox out of the application: Azure Functions may stop an application while no function runs, so a background service can't be relied on. Implements the `Joints.IServiceJoint`

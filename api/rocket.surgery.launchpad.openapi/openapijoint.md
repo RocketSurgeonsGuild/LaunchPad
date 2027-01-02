@@ -2,10 +2,10 @@
 
 - Kind: `class`
 - Package: [Rocket.Surgery.LaunchPad.OpenApi](/LaunchPad/api/rocket.surgery.launchpad.openapi.md)
-- Version: `2.0.1-beta.753`
+- Version: `2.0.1-beta.754`
 - Namespace: `Rocket.Surgery.LaunchPad.OpenApi.Joints`
 - Target framework: `net11.0`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/openapi/src/OpenApi/Joints/OpenApiJoint.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.825fcb52bee50537c7a0aacb38b069ce43cd4e6c/openapi/src/OpenApi/Joints/OpenApiJoint.cs)
 - Implements: `IDovetailJoint`, `IServiceJoint`
 
 Registers OpenAPI document generation, with the LaunchPad schema and operation transformers on every document. Implements the `Joints.IServiceJoint`

@@ -15,7 +15,7 @@ Asks whether the entity tags a caller sent name the current version. A request t
 - Name: `ContainsEntityTag(IEnumerable<T>, T)`
 - Modifiers: `extension`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/foundation/src/Foundation/EntityTags.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.825fcb52bee50537c7a0aacb38b069ce43cd4e6c/foundation/src/Foundation/EntityTags.cs)
 
 Whether the current version is among the entity tags.
 
@@ -49,7 +49,7 @@ public static class EntityTags
 - Name: `ContainsEntityTag(IEnumerable<byte[]>, byte[]?)`
 - Modifiers: `extension`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/foundation/src/Foundation/EntityTags.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.825fcb52bee50537c7a0aacb38b069ce43cd4e6c/foundation/src/Foundation/EntityTags.cs)
 
 Whether the current version, kept as bytes such as a row version, is among the entity tags.
 
@@ -83,7 +83,7 @@ public static class EntityTags
 - Name: `ContainsEntityTag(IEnumerable<string>, string?)`
 - Modifiers: `extension`
 - Returns: `bool`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/foundation/src/Foundation/EntityTags.cs)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.825fcb52bee50537c7a0aacb38b069ce43cd4e6c/foundation/src/Foundation/EntityTags.cs)
 
 Whether the current version, kept as text, is among the entity tags. The quotes and the weak prefix of an entity tag ( `"abc"`, `W/"abc"`) don't count on either side, as a caller without HTTP may send the text it read.
 

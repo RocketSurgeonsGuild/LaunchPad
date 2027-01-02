@@ -3,7 +3,7 @@
 LaunchPad has its own validation, in `Rocket.Surgery.LaunchPad.Foundation` (namespace `Rocket.Surgery.LaunchPad.Validation`). You
 declare **rules** for a type, and a source generator writes one **validator** for it at build time: straight-line code, with no
 reflection and no expression trees, so it works under trimming and native AOT. Every project that references Foundation has it. Set
-`LaunchPadEnableValidation` to `false` in a project to turn it off there: no validator is written.
+`LaunchPadEnableValidation` to `false` in a project to turn it off there: no validator is written, and a type that still has rules is an error (LPAD7001).
 
 :::caution[In progress]
 LaunchPad's validation is being built ([#3374](https://github.com/RocketSurgeonsGuild/LaunchPad/issues/3374)). The samples validate

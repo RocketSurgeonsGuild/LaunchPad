@@ -13,7 +13,7 @@ Names the service identity that the handler of a received event sends further re
 ## RunAsServiceIdentityAttribute(string, string[])
 
 - Name: `Constructor(string, string[])`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/foundation/src/Authorization/RunAsServiceIdentityAttribute.cs#L25-L37)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.825fcb52bee50537c7a0aacb38b069ce43cd4e6c/foundation/src/Authorization/RunAsServiceIdentityAttribute.cs#L25-L37)
 
 Names the service identity that the handler of a received event sends further requests as. Without it the handler has no caller, and whatever it sends that not everyone may send is refused.
 

@@ -14,7 +14,7 @@ Ends a worker service at the moment its host is built while the build writes its
 - Name: `Priority`
 - Modifiers: `get`
 - Returns: `int`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/eventing/src/Events.AsyncApi/Joints/DocumentBuildJoint.cs#L29)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.825fcb52bee50537c7a0aacb38b069ce43cd4e6c/eventing/src/Events.AsyncApi/Joints/DocumentBuildJoint.cs#L29)
 
 Runs before every joint that doesn't say when it runs: those may use what the build doesn't have.
 

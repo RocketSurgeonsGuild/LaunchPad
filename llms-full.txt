@@ -2381,6 +2381,8 @@ Each technology can be turned off with its `LaunchPadEnable<Technology>` propert
 
 The properties are `LaunchPadEnableHosting`, `LaunchPadEnableFoundation`, `LaunchPadEnableAspNetCore`, `LaunchPadEnableAspNetCoreMvc` (MVC only; it defaults to `false` when the project sets `PublishAot` or `IsAotCompatible`), `LaunchPadEnableOpenApi` (OpenAPI, and Scalar with it), `LaunchPadEnableScalar` (serving the OpenAPI documents and their viewer), `LaunchPadEnableNodaTime`, `LaunchPadEnableNetTopologySuite`, `LaunchPadEnableValidation`, `LaunchPadEnableAuthorization` (the packages for ASP.NET Core and HotChocolate only), `LaunchPadEnableGrpc`, `LaunchPadEnableHotChocolate`, `LaunchPadEnableStrawberryShake`, `LaunchPadEnableOpenTelemetry` and `LaunchPadEnableOtlpExporter` (the exporter only).
 
+Where LaunchPad also generates code for the technology, the property turns that off too, and what still uses it is an error. See [turning features off](../launchpad-sdk/#turning-features-off).
+
 ## Direct references
 
 [Section titled “Direct references”](#direct-references)
@@ -2544,6 +2546,46 @@ Every package the SDKs add is native AOT compatible, except the ones LaunchPad s
 ```
 
 The packages that follow from a library the project references, such as `Rocket.Surgery.LaunchPad.HotChocolate` for Hot Chocolate, are added either way: the project chose that library. `Rocket.Surgery.LaunchPad.Events.AsyncApi` is added for an [event transport](../integration-packages/#events) the project chose, and publishing with it prints warnings of the libraries it is built on. [JSON and native AOT](../../guides/json-and-native-aot/#package-compatibility) lists which packages are compatible.
+
+## Turning features off
+
+[Section titled “Turning features off”](#turning-features-off)
+
+Every feature is on where a project can use it. A project turns one off by setting its property to `false`, in its own file or in a `Directory.Build.props`:
+
+```xml
+<PropertyGroup>
+  <LaunchPadEnableValidation>false</LaunchPadEnableValidation>
+</PropertyGroup>
+```
+
+That leaves out the packages the SDK adds for it, and the code LaunchPad generates for it. These generate code:
+
+| Property                               | What it turns off                                                                                                      |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `LaunchPadEnableAspNetCore`            | Minimal API and controller hosts                                                                                       |
+| `LaunchPadEnableAspNetCoreMvc`         | Controller hosts only                                                                                                  |
+| `LaunchPadEnableGrpc`                  | gRPC services                                                                                                          |
+| `LaunchPadEnableHotChocolate`          | GraphQL mutations and `IOptionalTracking<T>`                                                                           |
+| `LaunchPadEnableOpenApi`               | The OpenAPI documents of operation hosts                                                                               |
+| `LaunchPadEnableValidation`            | Validators, and the check of each request before its handler runs                                                      |
+| `LaunchPadEnableAuthorization`         | The `Unauthorized` and `Forbidden` answers to requests with access rules, and the packages that say who is calling     |
+| `LaunchPadEnableEvents`                | Event hosts and `[Event]`, and every package of events the SDK adds                                                    |
+| `LaunchPadEnableEventsAzureServiceBus` | Event hosts over Azure Service Bus only                                                                                |
+| `LaunchPadEnableIdempotency`           | Idempotency keys                                                                                                       |
+| `LaunchPadEnableMembers`               | `[InheritFrom]`, `[Mutable]`, `IPropertyTracking<T>`, and the `HandlePatch` of patch handlers                          |
+| `LaunchPadEnableJsonContexts`          | The JSON context manifest, the application’s JSON context and the enum converters, so enums may look different in JSON |
+| `LaunchPadEnablePrimitives`            | Domain primitives                                                                                                      |
+
+They work without the SDK too, in every project that references `Rocket.Surgery.LaunchPad.Foundation`, or `Rocket.Surgery.LaunchPad.Primitives` for the last one. [Integration packages](../integration-packages/#the-packages-the-sdk-chooses) lists those that are about packages only.
+
+You don’t turn these on or off for the libraries you use. The features for ASP.NET Core, MVC, gRPC, HotChocolate, OpenAPI, access rules and idempotency keys (which need Keryx) generate code only where the project references that library, in its own file, through the SDK, or through another package or project. Add a project that uses HotChocolate to your application, and its GraphQL generators are on. Setting a property to `false` still turns the feature off there, and setting it to `true` changes nothing where the library is missing. The packages the SDK adds still follow the project’s own package references only.
+
+Using a feature that is off is an error ([LPAD7001](../../diagnostics/features/#lpad7001), or [LPAD2027](../../diagnostics/domain-primitives/#lpad2027) for domain primitives), as what you declare for it would do nothing. In an application that counts for its libraries too: one whose requests have rules needs the application to validate them.
+
+Most projects have no reason to turn anything off. Validation is the one worth it for speed: in a project of 600 files that uses none of LaunchPad, leaving it out took about a third off what the generators do after an edit in an editor.
+
+Turning authorization off opens nothing: a request with access rules is still checked, and refused where nothing says who is calling.
 
 ## Opting in
 
@@ -2772,7 +2814,7 @@ The template mechanism itself is Dovetail’s: [Shipping templates](https://rock
 
 > LaunchPad's validation, part of Rocket.Surgery.LaunchPad.Foundation, writes one validator for each type at build time, from rule attributes, DataAnnotations and Validate functions, with no reflection and no expression trees.
 
-LaunchPad has its own validation, in `Rocket.Surgery.LaunchPad.Foundation` (namespace `Rocket.Surgery.LaunchPad.Validation`). You declare **rules** for a type, and a source generator writes one **validator** for it at build time: straight-line code, with no reflection and no expression trees, so it works under trimming and native AOT. Every project that references Foundation has it. Set `LaunchPadEnableValidation` to `false` in a project to turn it off there: no validator is written.
+LaunchPad has its own validation, in `Rocket.Surgery.LaunchPad.Foundation` (namespace `Rocket.Surgery.LaunchPad.Validation`). You declare **rules** for a type, and a source generator writes one **validator** for it at build time: straight-line code, with no reflection and no expression trees, so it works under trimming and native AOT. Every project that references Foundation has it. Set `LaunchPadEnableValidation` to `false` in a project to turn it off there: no validator is written, and a type that still has rules is an error (LPAD7001).
 
 In progress
 
@@ -2978,6 +3020,7 @@ LaunchPad reports what it can’t generate, and what would go wrong when the app
 | LPAD4001 to LPAD4041      | [Events](events/)                                                    |
 | LPAD5001                  | [Entity Framework Core](entity-framework/)                           |
 | LPAD6001 to LPAD6014      | [Authorization](authorization/)                                      |
+| LPAD7001                  | [Features](features/) that are used and turned off                   |
 | LPADSDK0001, LPADAUTH0001 | [Build errors](build/) of LaunchPad’s packages                       |
 
 LPAD0003, LPAD0004, LPAD0006, LPAD0007, LPAD0008, LPAD1011, LPAD1012, LPAD1013, LPAD1016, LPAD1018 and LPAD1022 are retired. Nothing reports them, and they aren’t used again.
@@ -3140,7 +3183,7 @@ LaunchPad’s packages stop a build with these before anything is compiled.
 
 > What LPAD2001 to LPAD2105 mean, which are about how a domain primitive is declared and used.
 
-These are about [domain primitives](../../concepts/domain-primitives/). The analyzers of `Rocket.Surgery.LaunchPad.Primitives` report LPAD2001 to LPAD2026, apart from LPAD2024, which LaunchPad’s own analyzer reports, as those of Primitives don’t run in an application that only gets it through a library. The generator reports LPAD2101 to LPAD2105: it can’t complete such a type as it is written.
+These are about [domain primitives](../../concepts/domain-primitives/). The analyzers of `Rocket.Surgery.LaunchPad.Primitives` report LPAD2001 to LPAD2027, apart from LPAD2024, which LaunchPad’s own analyzer reports, as those of Primitives don’t run in an application that only gets it through a library. The generator reports LPAD2101 to LPAD2105: it can’t complete such a type as it is written.
 
 LPADSPR2001 is no diagnostic. It suppresses the compiler’s CS0282 on a [record struct smart enum](../../concepts/domain-primitives/#smart-enums) that carries data.
 
@@ -3351,6 +3394,14 @@ LPADSPR2001 is no diagnostic. It suppresses the compiler’s CS0282 on a [record
 **Warning.** A `[GeneratedRegex]` takes or rejects a value that its published pattern doesn’t. The message names a value, if it finds one.
 
 **To fix it:** write the pattern as the message suggests. See [patterns](../../concepts/domain-primitives/#patterns-and-the-published-documents).
+
+## LPAD2027
+
+[Section titled “LPAD2027”](#lpad2027)
+
+**Error.** The project sets `LaunchPadEnablePrimitives` to `false` and declares a domain primitive, which gets no value, no rules and no converters. Or an application sets it and one of its libraries has domain primitives, which the application would then not describe to OpenAPI, Entity Framework Core and the others.
+
+**To fix it:** remove the setting, or the domain primitive. See [turning features off](../../concepts/launchpad-sdk/#turning-features-off).
 
 ## LPAD2101
 
@@ -3619,6 +3670,20 @@ These are about [event hosts](../../concepts/events/) and the events they list. 
 **Error.** A host records what it receives in an inbox, and the project doesn’t reference the package that has it.
 
 **To fix it:** add a `PackageReference` to `Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework`, or set `Inbox = false` as for [LPAD4040](#lpad4040).
+
+# Feature diagnostics
+
+> What LPAD7001 means, which is about a feature of LaunchPad that is used and turned off.
+
+A project turns a feature off with `LaunchPadEnable<Feature>` set to `false`. [Turning features off](../../concepts/launchpad-sdk/#turning-features-off) lists them.
+
+## LPAD7001
+
+[Section titled “LPAD7001”](#lpad7001)
+
+**Error.** The project turned a feature off and uses it, so LaunchPad generates nothing for what the message names: a type with rules has no validator, a host has no endpoints. Or an application turned off a feature that one of its libraries needs it to have. That one has no position in a file, and names the library and up to three of its types.
+
+**To fix it:** remove the setting the message names, which may be in a `Directory.Build.props`, or remove what uses the feature. Turning the error off generates nothing.
 
 # Copied and tracked members
 

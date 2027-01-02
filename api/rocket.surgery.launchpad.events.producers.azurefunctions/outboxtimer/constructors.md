@@ -13,7 +13,7 @@ The function that sends the committed events of every outbox of the application.
 ## OutboxTimer(IEnumerable<IOutboxSender>, IOutboxMonitor?)
 
 - Name: `Constructor(IEnumerable<IOutboxSender>, IOutboxMonitor?)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/eventing/src/Events.Producers.AzureFunctions/OutboxTimer.cs#L18)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.825fcb52bee50537c7a0aacb38b069ce43cd4e6c/eventing/src/Events.Producers.AzureFunctions/OutboxTimer.cs#L18)
 
 The function that sends the committed events of every outbox of the application. Azure Functions finds it in this package, so the application declares nothing; its schedule is the application setting [OutboxTimer.ScheduleSetting](/LaunchPad/api/rocket.surgery.launchpad.events.producers.azurefunctions/outboxtimer/fields.md#schedulesetting), which has to be set.
 

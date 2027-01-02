@@ -13,7 +13,7 @@ The function that deletes old events from every inbox of the application. Azure 
 ## InboxTimer(IEnumerable<IInboxCleaner>, IInboxMonitor?)
 
 - Name: `Constructor(IEnumerable<IInboxCleaner>, IInboxMonitor?)`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/eventing/src/Events.Consumers.AzureFunctions/InboxTimer.cs#L17)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.825fcb52bee50537c7a0aacb38b069ce43cd4e6c/eventing/src/Events.Consumers.AzureFunctions/InboxTimer.cs#L17)
 
 The function that deletes old events from every inbox of the application. Azure Functions finds it in this package, so the application declares nothing; its schedule is the application setting [InboxTimer.ScheduleSetting](/LaunchPad/api/rocket.surgery.launchpad.events.consumers.azurefunctions/inboxtimer/fields.md#schedulesetting), which has to be set.
 

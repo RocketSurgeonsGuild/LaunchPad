@@ -162,6 +162,9 @@ The properties are `LaunchPadEnableHosting`, `LaunchPadEnableFoundation`, `Launc
 `LaunchPadEnableNetTopologySuite`, `LaunchPadEnableValidation`, `LaunchPadEnableAuthorization` (the packages for ASP.NET Core and HotChocolate only), `LaunchPadEnableGrpc`, `LaunchPadEnableHotChocolate`,
 `LaunchPadEnableStrawberryShake`, `LaunchPadEnableOpenTelemetry` and `LaunchPadEnableOtlpExporter` (the exporter only).
 
+Where LaunchPad also generates code for the technology, the property turns that off too, and what still uses it is an error. See
+[turning features off](../launchpad-sdk/#turning-features-off).
+
 ## Direct references
 
 A **direct reference** is a package or project reference a project declares itself, as opposed to one it only receives through

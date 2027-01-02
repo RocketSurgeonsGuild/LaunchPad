@@ -140,7 +140,7 @@ public record InboxContents
 - Name: `OldestAge(DateTimeOffset)`
 - Modifiers: `nullable`
 - Returns: `TimeSpan?`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/eventing/src/Events.Consumers/InboxContents.cs#L17-L19)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.825fcb52bee50537c7a0aacb38b069ce43cd4e6c/eventing/src/Events.Consumers/InboxContents.cs#L17-L19)
 
 How long ago the event was handled that is remembered the longest, or null when there is none.
 

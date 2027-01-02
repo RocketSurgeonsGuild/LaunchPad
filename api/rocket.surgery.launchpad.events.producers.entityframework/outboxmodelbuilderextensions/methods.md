@@ -15,7 +15,7 @@ Adds the outbox to a model.
 - Name: `AddLaunchPadEvents(ModelBuilder)`
 - Modifiers: `extension`
 - Returns: `ModelBuilder`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.1371d30c789ba47a278aa2fad084430eb26d5cca/eventing/src/Events.Producers.EntityFramework/OutboxModelBuilderExtensions.cs#L23-L26)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.825fcb52bee50537c7a0aacb38b069ce43cd4e6c/eventing/src/Events.Producers.EntityFramework/OutboxModelBuilderExtensions.cs#L23-L26)
 
 Adds the outbox and its lease to the model. A context whose event hosts receive events has an inbox, which `AddLaunchPadInbox` of `Rocket.Surgery.LaunchPad.Events.Consumers.EntityFramework` adds. The registration of an event host that sends does it for the host's `EntityFrameworkCore.DbContext`, so an application calls it in `OnModelCreating` only for a context that is made without its joints, such as one an `IDesignTimeDbContextFactory` in a library makes for migrations; one in an application applies them with a `JointDbContextOptionsBuilder`. Doing both changes nothing. Call it after a loop over all properties that changes how each `DateTimeOffset` is stored: it takes such a rule off the times of its tables, and can't know of one that comes later.
 
