@@ -13,8 +13,8 @@
         <ShowcaseLaunchPadVersion>0.0.0-showcase</ShowcaseLaunchPadVersion>
         <!--
             Dovetail keeps its versions file beside the topmost Directory.Packages.props of the Git repository, which here is LaunchPad's own.
-            The showcase is an application of its own, so its file is beside its own Directory.Packages.props.
+            The showcase is an application of its own, so it says where its file is: beside its own Directory.Packages.props.
         -->
-        <_DovetailPackagesPropsPath>$(MSBuildThisFileDirectory)Dovetail.Packages.props</_DovetailPackagesPropsPath>
+        <DovetailPackagesPropsPath>$(MSBuildThisFileDirectory)Dovetail.Packages.props</DovetailPackagesPropsPath>
     </PropertyGroup>
 </Project>
