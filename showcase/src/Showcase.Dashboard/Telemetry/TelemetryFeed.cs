@@ -69,7 +69,8 @@ internal sealed partial class TelemetryFeed(
             if (transport == TelemetryTransport.SignalR) await StartHubAsync(user, _stopping.Token);
             else _reading = ReadStreamAsync(user, _stopping.Token);
         }
-        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or OperationCanceledException)
+        // Whatever keeps the hub from starting (no answer, an answer that isn't a hub's, a refusal) is said on the page, and never ends it.
+        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or OperationCanceledException or IOException or InvalidDataException)
         {
             LogFailed(logger, exception, transport);
             StateChanged?.Invoke("The control room can't be reached");

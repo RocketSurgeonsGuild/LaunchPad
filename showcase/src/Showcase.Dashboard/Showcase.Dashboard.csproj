@@ -38,6 +38,9 @@
         <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
         <PackageReference Include="Microsoft.Bcl.Cryptography" />
 
+        <!-- The map, which runs in the browser: the dashboard serves it and answers what it asks (/bff/telemetry) -->
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
+        <ProjectReference Include="../Showcase.Dashboard.Client/Showcase.Dashboard.Client.csproj" />
         <ProjectReference Include="../Showcase.Factory.Client/Showcase.Factory.Client.csproj" />
         <ProjectReference Include="../Showcase.ControlRoom.Client/Showcase.ControlRoom.Client.csproj" />
         <ProjectReference Include="../Showcase.ServiceDefaults/Showcase.ServiceDefaults.csproj" />

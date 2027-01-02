@@ -8,6 +8,7 @@
   <Project Path="src/Showcase.ControlRoom/Showcase.ControlRoom.csproj" />
   <Project Path="src/Showcase.Factory.Client/Showcase.Factory.Client.csproj" />
   <Project Path="src/Showcase.ControlRoom.Client/Showcase.ControlRoom.Client.csproj" />
+  <Project Path="src/Showcase.Dashboard.Client/Showcase.Dashboard.Client.csproj" />
   <Project Path="src/Showcase.Dashboard/Showcase.Dashboard.csproj" />
   <Project Path="src/Showcase.Archive/Showcase.Archive.csproj" />
   <Project Path="src/Showcase.MissionTool/Showcase.MissionTool.csproj" />

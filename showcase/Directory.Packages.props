@@ -45,6 +45,9 @@
         <PackageVersion Include="StrawberryShake.Server" Version="16.8.3" />
         <PackageVersion Include="StrawberryShake.Transport.Http" Version="16.8.3" />
         <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="11.0.1" />
+        <!-- The dashboard's map runs in the browser -->
+        <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="11.0.1" />
         <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.1" />
         <PackageVersion Include="Grpc.AspNetCore.Server" Version="2.85.0" />
         <PackageVersion Include="HotChocolate.AspNetCore" Version="16.8.3" />

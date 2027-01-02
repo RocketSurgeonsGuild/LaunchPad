@@ -18,7 +18,7 @@ internal static class Failures
 {
     /// <summary>Whether <paramref name="exception" /> is a call that failed, and not a mistake of the dashboard's own.</summary>
     public static bool IsFailedCall(this Exception exception) =>
-        exception is RpcException or ApiException or HttpRequestException or GraphQLClientException or TaskCanceledException;
+        exception is RpcException or ApiException or ApiRequestException or HttpRequestException or GraphQLClientException or TaskCanceledException;
 
     /// <summary>The message to show for a failed call.</summary>
     public static string ToMessage(this Exception exception) =>
@@ -27,12 +27,15 @@ internal static class Failures
             RpcException { StatusCode: StatusCode.PermissionDenied } => "Your role doesn't allow that at the factory.",
             RpcException { StatusCode: StatusCode.Unauthenticated } => "The factory doesn't know who you are. Sign in again.",
             RpcException { StatusCode: StatusCode.Unavailable } => "The factory can't be reached.",
+            // A call that never left: gRPC reports it as an internal error with the connection's exception.
+            RpcException { Status.DebugException: HttpRequestException } => "The factory can't be reached.",
             RpcException rpc => rpc.Status.Detail is { Length: > 0 } detail ? detail : rpc.StatusCode.ToString(),
             ApiException { StatusCode: System.Net.HttpStatusCode.Forbidden } => "Your role doesn't allow that at the launch site.",
             ApiException { StatusCode: System.Net.HttpStatusCode.Unauthorized } => "The launch site doesn't know who you are. Sign in again.",
             ApiException api => Problem(api),
             GraphQLClientException graph => graph.Message,
-            HttpRequestException or TaskCanceledException => "The service can't be reached.",
+            // Refit's own exception for a request that got no answer
+            ApiRequestException or HttpRequestException or TaskCanceledException => "The service can't be reached.",
             _ => exception.Message,
         };
 
