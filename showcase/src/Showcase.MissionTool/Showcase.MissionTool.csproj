@@ -18,7 +18,10 @@
             DocumentName="internal-v1" />
         <!-- what Chirograph adds for a Refitter client, named here so that central package management gives the version (NU1009) -->
         <PackageReference Include="Refit.HttpClientFactory" />
-        <!-- The AppHost says where the launch site is; with this package LaunchPad's joint has every HttpClient look it up. -->
+        <!--
+            The AppHost says where the launch site and the factory are ("https+http://launch-site" is a name). For this reference the SDK
+            adds Rocket.Surgery.LaunchPad.Foundation, whose joint has every HttpClient look such a name up.
+        -->
         <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" />
         <!-- The factory's gRPC client, from the .proto the factory's build exports -->
         <ProjectReference Include="../Showcase.Factory.Client/Showcase.Factory.Client.csproj" />

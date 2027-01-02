@@ -119,6 +119,10 @@ client maps the scalars to the NodaTime types in its `schema.extensions.graphql`
 
 A file-based app (`dotnet run app.cs`) also gets `Rocket.Surgery.LaunchPad.Foundation` and counts as referencing NodaTime.
 
+An application that references `Microsoft.Extensions.ServiceDiscovery` itself gets `Rocket.Surgery.LaunchPad.Foundation` too, whatever
+its host model: a console tool or a worker that calls other services by the names an Aspire AppHost gives them. Foundation's Joints give
+every `HttpClient` service discovery and retries, as an ASP.NET Core application has them already.
+
 ### OpenTelemetry
 
 OpenTelemetry follows the host model rather than a reference: every application that gets `Rocket.Surgery.LaunchPad.Hosting` gets

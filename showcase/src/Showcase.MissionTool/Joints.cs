@@ -41,8 +41,6 @@ internal sealed class ToolServicesJoint : IServiceJoint
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<ServiceAccount>();
         services.AddHttpClient(ServiceAccount.ClientName);
-        // "https+http://launch-site" is a name: the AppHost puts its addresses in the configuration, and this reads them from there.
-        services.AddServiceDiscovery();
         services.AddSingleton(LaunchSiteJson.Settings);
         // The factory, over gRPC, found by the name the AppHost gave it.
         services.AddTransient<ServiceAccountHandler>();

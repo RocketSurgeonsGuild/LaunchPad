@@ -24,7 +24,10 @@
             environment (ADR-0018). LaunchPadEnableScalar set to false leaves it out.
           - Rocket.Surgery.LaunchPad.Foundation: a file-based app (dotnet run app.cs, FileBasedProgram), which also counts as referencing
             NodaTime. Together with Rocket.Surgery.LaunchPad.Hosting (Dovetail finds a generic host for it) that gives a single-file app the
-            usual LaunchPad application without a #:package directive.
+            usual LaunchPad application without a #:package directive. And an application that references
+            Microsoft.Extensions.ServiceDiscovery itself, such as a console tool or a worker that calls other services by the names an Aspire
+            AppHost gives them: Foundation's joints give every HttpClient service discovery and retries, which an ASP.NET Core application
+            has already.
 
           - OpenTelemetry (Rocket.Surgery.LaunchPad.Detection.OpenTelemetry.targets): every application that gets
             Rocket.Surgery.LaunchPad.Hosting, with the instrumentation of its host model and the OTLP exporter. LaunchPadEnableOpenTelemetry
@@ -137,7 +140,9 @@
         <DovetailSdkImplicitPackageReference
             Include="Rocket.Surgery.LaunchPad.Foundation"
             Version="$(LaunchPadVersion)"
-            Condition="'$(LaunchPadEnableFoundation)' != 'false' and '$(FileBasedProgram)' == 'true'"
+            Condition="'$(LaunchPadEnableFoundation)' != 'false'
+                   and ('$(FileBasedProgram)' == 'true'
+                     or ('@(DovetailHost)' != '' and @(PackageReference->AnyHaveMetadataValue('Identity', 'Microsoft.Extensions.ServiceDiscovery')) == 'true'))"
         />
         <DovetailSdkImplicitPackageReference
             Include="Rocket.Surgery.LaunchPad.AspNetCore"
