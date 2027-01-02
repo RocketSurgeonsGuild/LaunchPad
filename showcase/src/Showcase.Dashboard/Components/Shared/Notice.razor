@@ -1,0 +1,15 @@
+@* What a service answered that the user should read: why it said no, or that it did as asked. *@
+@if (Error is { Length: > 0 })
+{
+    <p class="notice error" role="alert">@Error</p>
+}
+else if (Done is { Length: > 0 })
+{
+    <p class="notice done" role="status">@Done</p>
+}
+
+@code {
+    [Parameter] public string? Error { get; set; }
+
+    [Parameter] public string? Done { get; set; }
+}

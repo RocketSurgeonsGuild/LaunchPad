@@ -1,0 +1,127 @@
+@page "/factory"
+@using Factory
+@using FactoryClient = Factory.Factory.FactoryClient
+@inherits ServicePage
+@inject FactoryClient FactoryService
+
+<PageTitle>Factory</PageTitle>
+<h1>Factory</h1>
+<p class="lead">Builds boosters and payloads from the parts it has, and sends each to the launch site when it is done. The dashboard talks to it over gRPC.</p>
+<Notice Error="@Error" Done="@Done" />
+
+<section class="columns">
+    <div>
+        <h2>Parts</h2>
+        @if (_parts is { } parts)
+        {
+            <dl class="figures">
+                <dt>Engines</dt><dd>@parts.Engines</dd>
+                <dt>Oxygen tanks</dt><dd>@parts.OxygenTanks</dd>
+                <dt>Methane tanks</dt><dd>@parts.MethaneTanks</dd>
+            </dl>
+        }
+        <AuthorizeView Roles="factory-manager">
+            <button type="button" @onclick="Restock">Restock 9 engines</button>
+        </AuthorizeView>
+    </div>
+
+    <AuthorizeView Roles="factory-manager">
+        <Authorized>
+            <div>
+                <h2>Order a booster</h2>
+                <EditForm Context="form" Model="_booster" OnValidSubmit="OrderBooster" FormName="booster">
+                    <LaunchPadValidator />
+                    <label>Engines <InputNumber @bind-Value="_booster.Engines" /></label>
+                    <ValidationMessage For="() => _booster.Engines" />
+                    <button type="submit">Order</button>
+                </EditForm>
+            </div>
+            <div>
+                <h2>Order a payload</h2>
+                <EditForm Context="form" Model="_payload" OnValidSubmit="OrderPayload" FormName="payload">
+                    <LaunchPadValidator />
+                    <label>Name <InputText @bind-Value="_payload.Name" /></label>
+                    <ValidationMessage For="() => _payload.Name" />
+                    <label>Kind
+                        <InputSelect @bind-Value="_payload.Kind">
+                            @foreach (var kind in Enum.GetValues<PayloadKind>())
+                            {
+                                <option value="@kind">@kind</option>
+                            }
+                        </InputSelect>
+                    </label>
+                    <label>Mass in kilograms <InputNumber @bind-Value="_payload.MassKilograms" /></label>
+                    <ValidationMessage For="() => _payload.MassKilograms" />
+                    <button type="submit">Order</button>
+                </EditForm>
+            </div>
+        </Authorized>
+        <NotAuthorized>
+            <div><h2>Orders</h2><p>Only a factory manager orders boosters and payloads.</p></div>
+        </NotAuthorized>
+    </AuthorizeView>
+</section>
+
+<h2>Orders</h2>
+@if (_orders is { Count: > 0 } orders)
+{
+    <table>
+        <thead><tr><th>Serial number</th><th>Kind</th><th>Status</th><th>Ordered</th><th>Finishes</th><th>Completed</th></tr></thead>
+        <tbody>
+            @foreach (var order in orders)
+            {
+                <tr>
+                    <td>@order.SerialNumber</td>
+                    <td>@order.Kind</td>
+                    <td><span class="status @order.Status.ToString().ToLowerInvariant()">@order.Status</span></td>
+                    <td>@Show.Time(order.OrderedAt?.ToDateTimeOffset())</td>
+                    <td>@Show.Time(order.FinishesAt?.ToDateTimeOffset())</td>
+                    <td>@Show.Time(order.CompletedAt?.ToDateTimeOffset())</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else if (Loaded)
+{
+    <p>No orders yet.</p>
+}
+
+@code {
+    private GetPartsInventoryResponse? _parts;
+    private IReadOnlyList<Order>? _orders;
+    private BoosterOrderForm _booster = new();
+    private PayloadOrderForm _payload = new();
+
+    protected override async Task LoadAsync()
+    {
+        _parts = await FactoryService.GetPartsInventoryAsync(new(), cancellationToken: Closing);
+        _orders = ( await FactoryService.ListOrdersAsync(new(), cancellationToken: Closing) ).Orders;
+    }
+
+    private Task Restock() => ActAsync(async () => await FactoryService.RestockPartsAsync(new() { Engines = 9 }, cancellationToken: Closing), "Parts restocked.");
+
+    private Task OrderBooster() =>
+        ActAsync(
+            async () =>
+            {
+                await FactoryService.OrderBoosterAsync(new() { Engines = _booster.Engines }, cancellationToken: Closing);
+                _booster = new();
+            },
+            "Booster ordered."
+        );
+
+    private Task OrderPayload() =>
+        ActAsync(
+            async () =>
+            {
+                await FactoryService.OrderPayloadAsync(
+                    new() { Name = _payload.Name, Kind = _payload.Kind, MassKilograms = _payload.MassKilograms },
+                    cancellationToken: Closing
+                );
+                _payload = new();
+            },
+            "Payload ordered."
+        );
+
+}

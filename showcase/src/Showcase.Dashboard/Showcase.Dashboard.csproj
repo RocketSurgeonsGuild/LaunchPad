@@ -1,0 +1,45 @@
+<!--
+    The dashboard: the one application a person opens. It is a backend for its own pages: the browser talks to the dashboard alone, which
+    signs the user in at the identity provider, keeps their tokens on the server, and calls the three services as that user.
+
+    It has a generated client for each service, and none of them is written or copied by hand:
+
+      launch site    its OpenAPI document, which its build writes            a Refit client, by Chirograph (the LaunchPad SDK brings it)
+      factory        the .proto its code-first gRPC service describes        Showcase.Factory.Client, by Grpc.Tools
+      control room   the GraphQL schema of its server                        Showcase.ControlRoom.Client, by StrawberryShake
+      control room   the events it pushes, from its AsyncAPI document        records, by build/Showcase.EventContracts
+-->
+<Project Sdk="Rocket.Surgery.LaunchPad.Sdk.Web/0.0.0-showcase">
+    <PropertyGroup>
+        <UserSecretsId>launchpad-showcase</UserSecretsId>
+        <!-- no controllers or Razor Pages here, so no Rocket.Surgery.LaunchPad.AspNetCore.Mvc, which the SDK adds to an ASP.NET Core application -->
+        <LaunchPadEnableAspNetCoreMvc>false</LaunchPadEnableAspNetCoreMvc>
+    </PropertyGroup>
+    <ItemGroup>
+        <!-- The launch site, from the document it lists its operations in: Chirograph builds the server first and reads what it wrote. -->
+        <OpenApiClient
+            Include="../Showcase.LaunchSite/Showcase.LaunchSite.csproj"
+            Generator="Refitter"
+            ClientName="LaunchSiteClient"
+            Namespace="Showcase.Dashboard.LaunchSite"
+            DocumentName="internal-v1" />
+        <!-- what Chirograph adds for a Refitter client, named here so that central package management gives the version (NU1009) -->
+        <PackageReference Include="Refit.HttpClientFactory" />
+
+        <!-- The events the control room pushes to whoever watches, over SignalR and as server-sent events -->
+        <EventContract Include="$(ShowcaseAsyncApi)control-room.json" Events="control-room.rocket-position;control-room.flight-changed" Namespace="Showcase.Dashboard.Telemetry" />
+        <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
+
+        <!-- LaunchPad's validation in the forms. A Blazor Server application has Blazor from the shared framework, so no SDK can tell. -->
+        <PackageReference Include="Rocket.Surgery.LaunchPad.Validation.Blazor" />
+        <!-- referenced here and not only through Showcase.ServiceDefaults, so that the SDK adds its ASP.NET Core package (LPAD6011) -->
+        <PackageReference Include="Rocket.Surgery.LaunchPad.Authorization" />
+
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
+        <PackageReference Include="Microsoft.Bcl.Cryptography" />
+
+        <ProjectReference Include="../Showcase.Factory.Client/Showcase.Factory.Client.csproj" />
+        <ProjectReference Include="../Showcase.ControlRoom.Client/Showcase.ControlRoom.Client.csproj" />
+        <ProjectReference Include="../Showcase.ServiceDefaults/Showcase.ServiceDefaults.csproj" />
+    </ItemGroup>
+</Project>

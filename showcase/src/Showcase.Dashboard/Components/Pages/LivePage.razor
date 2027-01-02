@@ -1,0 +1,191 @@
+@page "/live"
+@using Showcase.ControlRoom.Client
+@using Showcase.Dashboard.Telemetry
+@implements IAsyncDisposable
+@inject TelemetryFeed Feed
+@inject IControlRoomClient ControlRoom
+
+<PageTitle>Live</PageTitle>
+<h1>Live</h1>
+<p class="lead">
+    Where the rockets are, as the control room pushes it. The dashboard listens as you, over the transport you pick, and sends the page what
+    arrives: the browser never talks to the control room.
+</p>
+
+<p class="transports">
+    <button type="button" class="@(Feed.Transport == TelemetryTransport.SignalR ? "" : "quiet")" @onclick="() => Listen(TelemetryTransport.SignalR)">SignalR</button>
+    <button type="button" class="@(Feed.Transport == TelemetryTransport.ServerSentEvents ? "" : "quiet")" @onclick="() => Listen(TelemetryTransport.ServerSentEvents)">Server-sent events</button>
+    <span class="state">@_state</span>
+</p>
+
+<svg class="map" viewBox="0 0 720 360" role="img" aria-label="A map of the world with the pads and whatever is in flight">
+    <rect width="720" height="360" class="sea" />
+    @for (var longitude = -150; longitude <= 150; longitude += 30)
+    {
+        <line x1="@X(longitude)" y1="0" x2="@X(longitude)" y2="360" class="grid" />
+    }
+    @for (var latitude = -60; latitude <= 60; latitude += 30)
+    {
+        <line x1="0" y1="@Y(latitude)" x2="720" y2="@Y(latitude)" class="grid" />
+    }
+    @foreach (var pad in _pads)
+    {
+        <g class="pad">
+            <rect x="@Number(X(pad.Longitude) - 3)" y="@Number(Y(pad.Latitude) - 3)" width="6" height="6" />
+            <text x="@Number(X(pad.Longitude) + 6)" y="@Number(Y(pad.Latitude) + 4)">@pad.Name</text>
+        </g>
+    }
+    @foreach (var trail in _trails)
+    {
+        <polyline class="trail @trail.Key.Vehicle.ToString().ToLowerInvariant()" points="@string.Join(' ', trail.Value.Select(static point => FormattableString.Invariant($"{point.X:0.#},{point.Y:0.#}")))" />
+    }
+    @foreach (var position in _positions.Values)
+    {
+        <g class="vehicle @position.Vehicle.ToString().ToLowerInvariant()">
+            <circle cx="@Number(X(position.Longitude))" cy="@Number(Y(position.Latitude))" r="4" />
+            <text x="@Number(X(position.Longitude) + 7)" y="@Number(Y(position.Latitude) - 6)">@position.Mission</text>
+        </g>
+    }
+</svg>
+
+@if (_positions.Count > 0)
+{
+    <table>
+        <thead><tr><th>Mission</th><th>What</th><th>Phase</th><th>Latitude</th><th>Longitude</th><th>Altitude</th><th>Speed</th><th>At</th></tr></thead>
+        <tbody>
+            @foreach (var position in _positions.Values.OrderBy(static position => position.Mission, StringComparer.Ordinal).ThenBy(static position => position.Vehicle))
+            {
+                <tr>
+                    <td>@position.Mission</td>
+                    <td>@position.Vehicle</td>
+                    <td>@position.Phase</td>
+                    <td>@position.Latitude.ToString("0.00", CultureInfo.InvariantCulture)</td>
+                    <td>@position.Longitude.ToString("0.00", CultureInfo.InvariantCulture)</td>
+                    <td>@position.AltitudeKilometers.ToString("0.0", CultureInfo.InvariantCulture) km</td>
+                    <td>@position.VelocityKilometersPerSecond.ToString("0.00", CultureInfo.InvariantCulture) km/s</td>
+                    <td>@Show.Time(position.At)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <p>Nothing is in flight. Plan a launch at the launch site, and it appears here when it leaves.</p>
+}
+
+@if (_changes.Count > 0)
+{
+    <h2>Flight changes</h2>
+    <ol class="log">
+        @foreach (var change in _changes)
+        {
+            <li><time>@Show.Time(change.At)</time> @change.Mission is @change.Status</li>
+        }
+    </ol>
+}
+
+@code {
+    private readonly Dictionary<(Guid Launch, Vehicle Vehicle), RocketPosition> _positions = [];
+    private readonly Dictionary<(Guid Launch, Vehicle Vehicle), List<(double X, double Y)>> _trails = [];
+    private readonly List<FlightChanged> _changes = [];
+    private readonly List<(string Name, double Latitude, double Longitude)> _pads = [];
+    private string _state = "";
+
+    [CascadingParameter]
+    private Task<AuthenticationState> Authentication { get; set; } = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Feed.PositionReceived += OnPosition;
+        Feed.FlightChanged += OnFlightChanged;
+        Feed.StateChanged += OnState;
+        await Listen(TelemetryTransport.SignalR);
+        try
+        {
+            if (( await ControlRoom.GetRange.ExecuteAsync() ).Data is { } range)
+            {
+                _pads.AddRange(range.Pads.Where(static pad => pad.Location.Coordinates is not null).Select(static pad => ( pad.Name, pad.Location.Coordinates!.Y, pad.Location.Coordinates.X )));
+            }
+        }
+        catch (Exception exception) when (exception.IsFailedCall())
+        {
+            // The map has no pads then, and the feed says whether the control room is there.
+        }
+    }
+
+    private async Task Listen(TelemetryTransport transport)
+    {
+        _positions.Clear();
+        _trails.Clear();
+        var user = ( await Authentication ).User;
+        await Feed.StartAsync(transport, user);
+    }
+
+    // The feed calls from its own threads: the page is changed on the session's.
+    private void OnPosition(RocketPosition position) =>
+        _ = InvokeAsync(
+            () =>
+            {
+                var key = ( position.LaunchId, position.Vehicle );
+                if (position.Phase == FlightPhase.Landed)
+                {
+                    _positions.Remove(key);
+                    _trails.Remove(key);
+                }
+                else
+                {
+                    _positions[key] = position;
+                    if (!_trails.TryGetValue(key, out var trail)) _trails[key] = trail = [];
+                    trail.Add(( X(position.Longitude), Y(position.Latitude) ));
+                    if (trail.Count > 400) trail.RemoveAt(0);
+                }
+
+                StateHasChanged();
+            }
+        );
+
+    private void OnFlightChanged(FlightChanged change) =>
+        _ = InvokeAsync(
+            () =>
+            {
+                _changes.Insert(0, change);
+                if (_changes.Count > 20) _changes.RemoveAt(_changes.Count - 1);
+                // A flight that is over leaves the map, whatever its last position said.
+                if (change.Status is Telemetry.FlightStatus.Completed or Telemetry.FlightStatus.Lost)
+                {
+                    foreach (var key in _positions.Keys.Where(key => key.Launch == change.LaunchId).ToList())
+                    {
+                        _positions.Remove(key);
+                        _trails.Remove(key);
+                    }
+                }
+
+                StateHasChanged();
+            }
+        );
+
+    private void OnState(string state) =>
+        _ = InvokeAsync(
+            () =>
+            {
+                _state = state;
+                StateHasChanged();
+            }
+        );
+
+    // An equirectangular map: two units for each degree.
+    private static double X(double longitude) => ( longitude + 180 ) * 2;
+
+    private static double Y(double latitude) => ( 90 - latitude ) * 2;
+
+    private static string Number(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+
+    public async ValueTask DisposeAsync()
+    {
+        Feed.PositionReceived -= OnPosition;
+        Feed.FlightChanged -= OnFlightChanged;
+        Feed.StateChanged -= OnState;
+        await Feed.StopAsync();
+    }
+}

@@ -1,0 +1,89 @@
+@page "/"
+@using Showcase.ControlRoom.Client
+@using Showcase.Dashboard.LaunchSite
+@using FactoryClient = Factory.Factory.FactoryClient
+@inherits ServicePage
+@inject FactoryClient FactoryService
+@inject ILaunchSiteClient LaunchSite
+@inject IControlRoomClient ControlRoom
+
+<PageTitle>LaunchPad showcase</PageTitle>
+<h1>Overview</h1>
+<AuthorizeView>
+    <p class="lead">
+        Signed in as <strong>@context.User.Identity?.Name</strong>, with the roles
+        @string.Join(", ", context.User.FindAll(Showcase.ServiceDefaults.ShowcaseAuthentication.RoleClaim).Select(static role => role.Value)).
+        Each service decides what those roles may do there.
+    </p>
+</AuthorizeView>
+<Notice Error="@Error" />
+
+<section class="cards">
+    <a class="card" href="/factory">
+        <h2>Factory</h2>
+        <p class="transport">gRPC</p>
+        @if (_parts is { } parts)
+        {
+            <dl>
+                <dt>Engines</dt><dd>@parts.Engines</dd>
+                <dt>Oxygen tanks</dt><dd>@parts.OxygenTanks</dd>
+                <dt>Methane tanks</dt><dd>@parts.MethaneTanks</dd>
+                <dt>Open orders</dt><dd>@_openOrders</dd>
+            </dl>
+        }
+    </a>
+    <a class="card" href="/launch-site">
+        <h2>Launch site</h2>
+        <p class="transport">HTTP, described in OpenAPI</p>
+        @if (_inventory is { } inventory)
+        {
+            <dl>
+                <dt>Boosters</dt><dd>@inventory.Boosters</dd>
+                <dt>Payloads</dt><dd>@inventory.Payloads</dd>
+                <dt>Launches waiting</dt><dd>@inventory.LaunchesWaiting</dd>
+            </dl>
+        }
+    </a>
+    <a class="card" href="/control-room">
+        <h2>Control room</h2>
+        <p class="transport">GraphQL, SignalR, server-sent events</p>
+        @if (_flights is { } flights)
+        {
+            <dl>
+                <dt>Ready on a pad</dt><dd>@flights.Count(static flight => flight.Status == FlightStatus.Ready)</dd>
+                <dt>In flight</dt><dd>@flights.Count(static flight => flight.Status == FlightStatus.InFlight)</dd>
+                <dt>Completed</dt><dd>@flights.Count(static flight => flight.Status == FlightStatus.Completed)</dd>
+                <dt>Lost</dt><dd>@flights.Count(static flight => flight.Status == FlightStatus.Lost)</dd>
+            </dl>
+        }
+    </a>
+</section>
+
+@code {
+    private global::Factory.GetPartsInventoryResponse? _parts;
+    private int _openOrders;
+    private GetInventoryResponse? _inventory;
+    private IReadOnlyList<IGetFlights_Flights>? _flights;
+
+    // Three services, three transports, asked at once. One that says no leaves its card empty and its reason above.
+    protected override async Task LoadAsync()
+    {
+        var parts = FactoryService.GetPartsInventoryAsync(new(), cancellationToken: Closing).ResponseAsync;
+        var orders = FactoryService.ListOrdersAsync(new() { OpenOnly = true }, cancellationToken: Closing).ResponseAsync;
+        var inventory = LaunchSite.GetInventory(Closing);
+        var flights = ControlRoom.GetFlights.ExecuteAsync(Closing);
+        try
+        {
+            await Task.WhenAll(parts, orders, inventory, flights);
+        }
+        finally
+        {
+            if (parts.IsCompletedSuccessfully) _parts = parts.Result;
+            if (orders.IsCompletedSuccessfully) _openOrders = orders.Result.Orders.Count;
+            if (inventory.IsCompletedSuccessfully) _inventory = inventory.Result;
+            if (flights.IsCompletedSuccessfully && flights.Result.Data is { } data) _flights = data.Flights;
+        }
+
+        if (flights.Result.ToMessage() is { } refused) Fail(refused);
+    }
+}

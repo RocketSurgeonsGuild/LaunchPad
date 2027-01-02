@@ -1,0 +1,172 @@
+@page "/control-room"
+@using Showcase.ControlRoom.Client
+@inherits ServicePage
+@inject IControlRoomClient ControlRoom
+
+<PageTitle>Control room</PageTitle>
+<h1>Control room</h1>
+<p class="lead">Launches each rocket at its planned time, flies it, and tells the others how it went. A flight controller can launch early, hold or abort. The dashboard talks to it over GraphQL.</p>
+<Notice Error="@Error" Done="@Done" />
+
+@if (_aborting is { } aborting)
+{
+    <section class="columns">
+        <div>
+            <h2>Abort @aborting.Mission</h2>
+            <EditForm Context="form" Model="_reason" OnValidSubmit="Abort" FormName="abort">
+                <LaunchPadValidator />
+                <label>Why <InputText @bind-Value="_reason.Reason" /></label>
+                <ValidationMessage For="() => _reason.Reason" />
+                <button type="submit" class="danger">Abort the flight</button>
+                <button type="button" class="quiet" @onclick="() => _aborting = null">Never mind</button>
+            </EditForm>
+        </div>
+    </section>
+}
+
+<h2>Flights</h2>
+@if (_flights is { Count: > 0 } flights)
+{
+    <table>
+        <thead><tr><th>Mission</th><th>Pad</th><th>Planned for</th><th>Status</th><th>Booster</th><th>Payload</th><th>Launched</th><th>Outcome</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var flight in flights)
+            {
+                <tr>
+                    <td>@flight.Mission</td>
+                    <td>@flight.Pad</td>
+                    <td>@Show.Time(flight.PlannedFor)</td>
+                    <td>
+                        <span class="status @flight.Status.ToString().ToLowerInvariant()">@flight.Status</span>
+                        @if (flight.OnHold)
+                        {
+                            <span class="status hold">On hold</span>
+                        }
+                    </td>
+                    <td>@flight.BoosterSerialNumber</td>
+                    <td>@flight.PayloadName</td>
+                    <td>@Show.Time(flight.LaunchedAt)</td>
+                    <td>@Outcome(flight)</td>
+                    <td class="actions">
+                        <AuthorizeView Roles="flight-controller">
+                            @if (flight.Status == FlightStatus.Ready)
+                            {
+                                <button type="button" @onclick="() => LaunchNow(flight)">Launch now</button>
+                                <button type="button" class="quiet" @onclick="() => Hold(flight, !flight.OnHold)">@(flight.OnHold ? "Lift the hold" : "Hold")</button>
+                            }
+                            else if (flight.Status == FlightStatus.InFlight)
+                            {
+                                <button type="button" class="danger" @onclick="() => StartAbort(flight)">Abort</button>
+                            }
+                        </AuthorizeView>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else if (Loaded)
+{
+    <p>No flights yet. A flight appears when the launch site plans a launch.</p>
+}
+
+<section class="columns">
+    <div>
+        <h2>Mission log</h2>
+        @if (_log is { Count: > 0 } log)
+        {
+            <ol class="log">
+                @foreach (var entry in log)
+                {
+                    <li><time>@Show.Time(entry.At)</time> @entry.Message</li>
+                }
+            </ol>
+        }
+        else if (Loaded)
+        {
+            <p>Nothing has happened yet.</p>
+        }
+    </div>
+    <div>
+        <h2>Range</h2>
+        @if (_range is { } range)
+        {
+            <table>
+                <thead><tr><th>Pad</th><th>Site</th><th>Heading</th><th>Where</th></tr></thead>
+                <tbody>
+                    @foreach (var pad in range.Pads)
+                    {
+                        <tr>
+                            <td>@pad.Name</td>
+                            <td>@pad.Site</td>
+                            <td>@pad.HeadingDegrees.ToString("0", CultureInfo.InvariantCulture)°</td>
+                            <td>@(pad.Location.Coordinates is { } at ? FormattableString.Invariant($"{at.Y:0.00}, {at.X:0.00}") : "")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p>
+                A flight takes @range.FlightPlan.FlightTime.TotalSeconds.ToString("0", CultureInfo.InvariantCulture) seconds: the booster lets go after
+                @range.FlightPlan.SeparationAfter.TotalSeconds.ToString("0", CultureInfo.InvariantCulture), and the payload is in its orbit of
+                @range.FlightPlan.OrbitKilometers km after @range.FlightPlan.DeploymentAfter.TotalSeconds.ToString("0", CultureInfo.InvariantCulture).
+            </p>
+        }
+    </div>
+</section>
+
+@code {
+    private IReadOnlyList<IGetFlights_Flights>? _flights;
+    private IReadOnlyList<IGetFlights_MissionLog>? _log;
+    private IGetRangeResult? _range;
+    private IFlight? _aborting;
+    private ReasonForm _reason = new();
+
+    protected override async Task LoadAsync()
+    {
+        var flights = await ControlRoom.GetFlights.ExecuteAsync(Closing);
+        if (flights.ToMessage() is { } refused) throw new StrawberryShake.GraphQLClientException(refused);
+        _flights = flights.Data?.Flights;
+        _log = flights.Data?.MissionLog;
+        // The pads and the flight plan don't change: asked once.
+        _range ??= ( await ControlRoom.GetRange.ExecuteAsync(Closing) ).Data;
+    }
+
+    private static string Outcome(IFlight flight) =>
+        flight switch
+        {
+            { LostAt: { } lost } => $"Lost {Show.Time(lost)}",
+            { BoosterLandedAt: { } landed, PayloadDeployedAt: not null } => $"Payload deployed, booster landed {Show.Time(landed)}",
+            { BoosterLostAt: { } lost, PayloadDeployedAt: not null } => $"Payload deployed, booster lost {Show.Time(lost)}",
+            { PayloadDeployedAt: { } deployed } => $"Payload deployed {Show.Time(deployed)}",
+            _ => "",
+        };
+
+    private Task LaunchNow(IFlight flight) => ActAsync(() => Send(ControlRoom.LaunchNow.ExecuteAsync(new() { Id = flight.Id }, Closing)), $"{flight.Mission} has left the pad.");
+
+    private Task Hold(IFlight flight, bool hold) =>
+        ActAsync(() => Send(ControlRoom.HoldLaunch.ExecuteAsync(new() { Id = flight.Id, Hold = hold }, Closing)), hold ? $"{flight.Mission} is on hold." : $"The hold on {flight.Mission} is lifted.");
+
+    private void StartAbort(IFlight flight)
+    {
+        _aborting = flight;
+        _reason = new();
+    }
+
+    private Task Abort() =>
+        _aborting is { } flight
+            ? ActAsync(
+                async () =>
+                {
+                    await Send(ControlRoom.AbortFlight.ExecuteAsync(new() { Id = flight.Id, Reason = _reason.Reason }, Closing));
+                    _aborting = null;
+                },
+                $"{flight.Mission} was aborted."
+            )
+            : Task.CompletedTask;
+
+    // A GraphQL answer says what went wrong in its errors, and not with an exception.
+    private static async Task Send<T>(Task<StrawberryShake.IOperationResult<T>> operation) where T : class
+    {
+        if (( await operation ).ToMessage() is { } refused) throw new StrawberryShake.GraphQLClientException(refused);
+    }
+}
