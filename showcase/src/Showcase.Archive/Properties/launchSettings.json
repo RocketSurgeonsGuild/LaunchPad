@@ -1,0 +1,9 @@
+{
+    "profiles": {
+        "Showcase.Archive": {
+            "commandName": "Project",
+            "commandLineArgs": "--port 7171",
+            "launchBrowser": false
+        }
+    }
+}

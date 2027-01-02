@@ -15,6 +15,10 @@
         <PackageVersion Include="Rocket.Surgery.LaunchPad.Events.Producers.SignalR" Version="$(ShowcaseLaunchPadVersion)" />
         <PackageVersion Include="Rocket.Surgery.LaunchPad.Events.AsyncApi" Version="$(ShowcaseLaunchPadVersion)" />
         <PackageVersion Include="Rocket.Surgery.LaunchPad.Validation.Blazor" Version="$(ShowcaseLaunchPadVersion)" />
+        <PackageVersion Include="Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus" Version="$(ShowcaseLaunchPadVersion)" />
+        <PackageVersion Include="Rocket.Surgery.LaunchPad.Events.Producers.AzureFunctions" Version="$(ShowcaseLaunchPadVersion)" />
+        <PackageVersion Include="Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions" Version="$(ShowcaseLaunchPadVersion)" />
+        <PackageVersion Include="Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions" Version="$(ShowcaseLaunchPadVersion)" />
     </ItemGroup>
     <ItemGroup>
         <!-- Aspire's clients: they read the connection the AppHost gives a service, and add health checks and telemetry -->
@@ -29,6 +33,9 @@
         <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="17.0.2" />
         <PackageVersion Include="Aspire.StackExchange.Redis.DistributedCaching" Version="17.0.2" />
         <PackageVersion Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
+        <!-- The mission archive is an Azure Functions application -->
+        <PackageVersion Include="Microsoft.Azure.Functions.Worker" Version="2.52.0" />
+        <PackageVersion Include="Aspire.Hosting.Azure.Functions" Version="17.0.2" />
         <!-- The dashboard's clients: gRPC from the factory's .proto, GraphQL from the control room's schema, SignalR for its hub -->
         <PackageVersion Include="Google.Protobuf" Version="3.37.1" />
         <PackageVersion Include="Grpc.Net.ClientFactory" Version="2.85.0" />

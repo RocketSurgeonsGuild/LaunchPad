@@ -4,6 +4,7 @@
 //   launch-site   keeps them, plans launches, mounts the rockets     HTTP, described in OpenAPI
 //   control-room  launches and flies them, says where they are       GraphQL, server-sent events, SignalR
 //   dashboard     shows all three to a signed-in user                Blazor Server
+//   archive       keeps a record of every flight                     Azure Functions: Service Bus triggers and timers
 //   mission-tool  says what the launch site has, from a terminal     a command line tool with a service account
 //
 // The AppHost makes what they share before any of them starts: a PostgreSQL database for each service, Valkey for their caches, Azure
@@ -48,6 +49,24 @@ var dashboard = builder.AddService("dashboard", "Showcase.Dashboard")
 dashboard.WithUrl($"{dashboard.GetEndpoint("https")}/", "Dashboard");
 // Zitadel sends a user back here after the sign-in, so it has to know the address before the first one signs in.
 identity.WithDashboard(dashboard.GetEndpoint("https"));
+
+// The mission archive runs in the Azure Functions host, so this computer needs the Azure Functions Core Tools (func). Aspire gives the host
+// the storage account it keeps its timers in (Azurite, in a container). LaunchPad adds a Service Bus trigger for each event the archive
+// receives, and the two timers: one sends its outbox, the other deletes what its inbox remembers.
+var archiveDatabase = postgres.AddDatabase("archive-db", "archive");
+builder.AddAzureFunctionsProject("archive", "../Showcase.Archive/Showcase.Archive.csproj")
+       .WithEnvironment("DOTNET_ENVIRONMENT", builder.Environment.EnvironmentName)
+       .WithEnvironment("ConnectionStrings__archive", archiveDatabase)
+       .WaitFor(archiveDatabase)
+        // The triggers are the host's, and read the setting "ServiceBus"; what the archive sends goes where LaunchPad's options say.
+       .WithEnvironment("ServiceBus", serviceBus)
+       .WithEnvironment("AzureServiceBus__ConnectionString", serviceBus)
+       .WaitFor(serviceBus)
+        // Every ten seconds, and once an hour. The schedules are NCRONTAB expressions, with seconds first.
+       .WithEnvironment("LaunchPadOutboxSchedule", "*/10 * * * * *")
+       .WithEnvironment("LaunchPadInboxSchedule", "0 0 * * * *")
+        // The host stops receiving before it stops the application. Without it an event can end in the dead-letter queue unhandled.
+       .WithEnvironment("FUNCTIONS_ENABLE_DRAIN_ON_APP_STOPPING", "true");
 
 // The command line tool has no user: it signs in as its service account. It runs once and ends, so it starts when somebody asks for it in
 // Aspire's dashboard (or runs it in a terminal with the same settings).

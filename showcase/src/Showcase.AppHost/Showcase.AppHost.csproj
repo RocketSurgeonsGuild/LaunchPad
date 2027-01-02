@@ -21,6 +21,8 @@
         <!-- Floci's emulator of Azure, for Service Bus, and the client that creates its topics and subscriptions -->
         <PackageReference Include="CommunityToolkit.Aspire.Hosting.Floci" />
         <PackageReference Include="Azure.Messaging.ServiceBus" />
+        <!-- The mission archive is an Azure Functions application, which runs in the Functions host (func) -->
+        <PackageReference Include="Aspire.Hosting.Azure.Functions" />
         <!-- The identity provider -->
         <PackageReference Include="CommunityToolkit.Aspire.Hosting.Zitadel" />
         <!-- Not used here: lifts the vulnerable version Aspire.Hosting brings (NU1903, GHSA-r5w3-c3gf-w53h) -->

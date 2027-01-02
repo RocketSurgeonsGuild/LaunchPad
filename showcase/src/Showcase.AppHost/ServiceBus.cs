@@ -20,11 +20,13 @@ internal static class ServiceBus
         ( "launch-site.launch-cancelled", ["control-room"] ),
         ( "launch-site.booster-ready", ["control-room"] ),
         // the control room
-        ( "control-room.rocket-launched", ["launch-site"] ),
-        ( "control-room.rocket-lost", ["launch-site"] ),
-        ( "control-room.booster-returned", ["launch-site"] ),
-        ( "control-room.booster-lost", ["launch-site"] ),
-        ( "control-room.payload-deployed", ["launch-site"] ),
+        ( "control-room.rocket-launched", ["launch-site", "archive"] ),
+        ( "control-room.rocket-lost", ["launch-site", "archive"] ),
+        ( "control-room.booster-returned", ["launch-site", "archive"] ),
+        ( "control-room.booster-lost", ["launch-site", "archive"] ),
+        ( "control-room.payload-deployed", ["launch-site", "archive"] ),
+        // the mission archive. Nobody has asked to hear of it yet, so the topic keeps nothing.
+        ( "archive.mission-closed", [] ),
     ];
 
     public static IResourceBuilder<FlociAzureServiceBusResource> AddShowcaseServiceBus(this IDistributedApplicationBuilder builder)
