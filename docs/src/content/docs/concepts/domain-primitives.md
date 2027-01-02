@@ -580,9 +580,20 @@ converters of `Rocket.Surgery.LaunchPad.NodaTime` (applied by its `NodaTimeSyste
 Primitives doesn't depend on that package, and LPAD2021 warns when a NodaTime domain primitive is declared where it isn't referenced.
 
 The System.Text.Json source generator doesn't see what other generators write, so a `JsonSerializerContext` in the project that
-declares a domain primitive can't see its converter. Declare domain primitives in a library the application references: a context in
-the application sees the converter in the library's metadata, and so does the [JSON context](../../guides/json-and-native-aot/) LaunchPad
-writes for an executable.
+declares a domain primitive can't see its converter, and takes the domain primitive for an object. An application that references
+Primitives and Foundation gets `LaunchPadPrimitivesJsonJoint`, which puts the converters of every domain primitive the application
+declares or references in front of its contexts in LaunchPad's JSON options. So whatever serializes with those options, ASP.NET Core,
+events and HTTP clients among them, writes and reads a domain primitive as its value, wherever it is declared. Two things are left:
+
+- Code that serializes with a context itself (`MyContext.Default.Order`, or options of its own) doesn't ask the joint. Use the
+  application's `JsonSerializerOptions`, or add `LaunchPadPrimitives.JsonResolver` in front of the context in the options' resolver chain.
+- A domain primitive that is a class (a `sealed partial record`) can't be in a context of its own project at all: the code
+  System.Text.Json's generator writes for it doesn't compile (CS1729). Make it a `readonly partial record struct`, or declare it in a
+  library the application references, where the context sees the converter in the library's metadata, as the
+  [JSON context](../../guides/json-and-native-aot/) LaunchPad writes for an executable does.
+
+A route, query or header member of a request that is a domain primitive of the same project is parsed as the `IParsable<T>` the generator
+makes it.
 
 ## NodaTime
 
@@ -630,6 +641,7 @@ build of such an application with LPAD2024 when it references one of those libra
 | Library                      | What a domain primitive becomes                                                                                                                                                                                                                                                                               |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Microsoft.AspNetCore.OpenApi | the schema of its value with the constraints of its rules (lengths, pattern, range, format, and the member names of a smart enum), in bodies and in Minimal API and MVC parameters                                                                                                                            |
+| Bielu.AspNetCore.AsyncApi    | the same schema in the AsyncAPI documents of [events](../../guides/events/), where a value object is an object of its values                                                                                                                                                                                  |
 | HotChocolate                 | a scalar: the `ID` scalar for a strong ID, otherwise the scalar of its value (a value with no HotChocolate scalar, such as a NodaTime type, is left to the application), or one named after the domain primitive (`LaunchPadPrimitivesGraphQLRepresentation`); a value object is an object type of its values |
 | Entity Framework Core        | a column of its value, with its maximum length and decimal scale, in every `DbContext` the application declares or references; a value object (`[Money]`, `[DateRange]`, `[TimeRange]` among them), struct or class, is a complex property                                                                    |
 | Dapper                       | a parameter and a column of its value                                                                                                                                                                                                                                                                         |

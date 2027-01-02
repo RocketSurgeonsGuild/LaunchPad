@@ -1,0 +1,20 @@
+<!--
+    Settings every project of the showcase shares. It stands for an application outside this repository: nothing here imports a file of the
+    repository, and each project's SDK is a LaunchPad SDK from the packed feed (build/Pack.targets).
+-->
+<Project>
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <LangVersion>preview</LangVersion>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <!-- The version build/pack.proj packs LaunchPad at, which each project's Sdk attribute names too. -->
+        <ShowcaseLaunchPadVersion>0.0.0-showcase</ShowcaseLaunchPadVersion>
+        <!--
+            Dovetail keeps its versions file beside the topmost Directory.Packages.props of the Git repository, which here is LaunchPad's own.
+            The showcase is an application of its own, so it says where its file is: beside its own Directory.Packages.props.
+        -->
+        <DovetailPackagesPropsPath>$(MSBuildThisFileDirectory)Dovetail.Packages.props</DovetailPackagesPropsPath>
+    </PropertyGroup>
+</Project>

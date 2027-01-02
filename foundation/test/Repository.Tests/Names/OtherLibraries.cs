@@ -34,6 +34,7 @@ internal static class OtherLibraries
         "IEquatable",
         "IReadOnlyDictionary`2",
         "Int128",
+        "JsonConverter",
         "JsonConverterAttribute",
         "JsonDerivedTypeAttribute",
         "JsonIgnoreAttribute",

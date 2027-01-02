@@ -49,6 +49,50 @@ public class ParameterParsingTests() : GeneratorTest()
         await Verify(result);
     }
 
+    // The domain primitive generator completes a domain primitive of the project itself, and no generator sees what another writes: all the
+    // server's generator has is the attribute. The type is parsed as the IParsable<T> it will be, which this compilation doesn't have.
+    [Test]
+    [Arguments("public static partial class FindEndpoints;")]
+    [Arguments("public partial class FindController;")]
+    public async Task Should_Parse_A_Domain_Primitive_Of_The_Same_Project(string host)
+    {
+        var contracts = await CompileContracts(Source("bool"));
+        var controller = host.Contains("Controller", StringComparison.Ordinal);
+        var server = controller ? Controllers(contracts) : Server(contracts);
+        var result = await server
+                          .AddSources(
+                               $$"""
+                                 #nullable enable
+                                 using System;
+                                 using Keryx;
+                                 using Rocket.Surgery.LaunchPad.Api;
+                                 using Rocket.Surgery.LaunchPad.Primitives;
+                                 using Sample.Contracts;
+
+                                 namespace Rocket.Surgery.LaunchPad.Primitives
+                                 {
+                                     internal abstract class PrimitiveAttribute : Attribute;
+                                     internal sealed class StrongIdAttribute<T> : PrimitiveAttribute;
+                                     internal sealed class ValueObjectAttribute : PrimitiveAttribute;
+                                 }
+
+                                 [StrongId<Guid>]
+                                 public readonly partial record struct RocketId;
+
+                                 public static class FindById { public sealed record Request(RocketId Id, RocketId? Other) : IRequest<RocketModel>; }
+
+                                 [Operation<FindById.Request>(Route = "rockets/{id}", Verb = "GET")]
+                                 {{host}}
+                                 """
+                           )
+                          // The endpoint calls the TryParse only the other generator writes; MVC binds an action's parameters itself.
+                          .ExpectCompilerDiagnosticsInGeneratedFiles(controller ? [] : ["CS0117"])
+                          .Build()
+                          .GenerateAsync(TestContext.CancellationToken);
+
+        await result.Results.Values.SelectMany(r => r.Diagnostics).Should().BeEmpty();
+    }
+
     // An array is read from the query string only.
     private static string Host(string type, string host) =>
         $$"""

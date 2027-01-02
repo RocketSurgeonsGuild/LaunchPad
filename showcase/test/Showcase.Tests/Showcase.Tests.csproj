@@ -1,0 +1,20 @@
+<!--
+    Runs the whole showcase as `aspire run` does, with its containers, and flies one mission through it: ordered at the factory over gRPC,
+    planned at the launch site over HTTP, flown by the control room, watched over server-sent events. It needs Docker and the Aspire CLI, and
+    the Azure Functions Core Tools for the mission archive; without Docker it is skipped, but not on CI (the package tests of .github/workflows/build.yml).
+
+        dotnet run
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <RootNamespace>Showcase.Tests</RootNamespace>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="TUnit" />
+        <PackageReference Include="Aspire.Hosting.Testing" />
+        <ProjectReference Include="../../src/Showcase.AppHost/Showcase.AppHost.csproj" />
+        <!-- The factory's gRPC client, as the dashboard and the mission tool have it -->
+        <ProjectReference Include="../../src/Showcase.Factory.Client/Showcase.Factory.Client.csproj" />
+    </ItemGroup>
+</Project>

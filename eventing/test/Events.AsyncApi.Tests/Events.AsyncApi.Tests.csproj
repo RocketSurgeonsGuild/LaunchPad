@@ -20,6 +20,13 @@
         <ProjectReference Include="..\..\src\Events.Producers.ServerSentEvents\Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents.csproj" IncludeAssets="all" />
         <ProjectReference Include="..\..\src\Events.Producers.SignalR\Rocket.Surgery.LaunchPad.Events.Producers.SignalR.csproj" IncludeAssets="all" />
         <ProjectReference Include="..\Events.AsyncApi.Tests.Contracts\Events.AsyncApi.Tests.Contracts.csproj" />
+        <!-- With a reference of its own to Primitives an application gets LaunchPadPrimitivesAsyncApiJoint, which describes the domain primitives in its events. -->
+        <ProjectReference Include="$(FoundationSource)Primitives/Rocket.Surgery.LaunchPad.Primitives.csproj" />
+        <ProjectReference
+            Include="$(FoundationSource)Primitives.Analyzers/Rocket.Surgery.LaunchPad.Primitives.Analyzers.csproj"
+            OutputItemType="Analyzer"
+            ReferenceOutputAssembly="false"
+        />
         <Compile Include="$(SharedTests)JsonSchemaExtensions.cs" Link="Shared/JsonSchemaExtensions.cs" />
         <!-- The official schema of an AsyncAPI 3.1 document (AsyncApiSchema.cs says where it is from). -->
         <EmbeddedResource Include="Schema\asyncapi-3.1.0.json" LogicalName="asyncapi-3.1.0.json" />

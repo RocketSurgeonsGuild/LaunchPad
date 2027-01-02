@@ -36,9 +36,19 @@
             Hosts="HostApplication;WebApplication;WebAssembly"
         />
         <_LaunchPadPrimitivesTemplate
+            Include="LaunchPadPrimitivesJsonJoint"
+            References="Rocket.Surgery.LaunchPad.Primitives;Rocket.Surgery.LaunchPad.Foundation"
+            Hosts="HostApplication;WebApplication;WebAssembly"
+        />
+        <_LaunchPadPrimitivesTemplate
             Include="LaunchPadPrimitivesOpenApiJoint"
             References="Rocket.Surgery.LaunchPad.Primitives;Microsoft.AspNetCore.OpenApi"
             Hosts="WebApplication"
+        />
+        <_LaunchPadPrimitivesTemplate
+            Include="LaunchPadPrimitivesAsyncApiJoint"
+            References="Rocket.Surgery.LaunchPad.Primitives;Bielu.AspNetCore.AsyncApi"
+            Hosts="HostApplication;WebApplication"
         />
         <_LaunchPadPrimitivesTemplate
             Include="LaunchPadPrimitivesHotChocolateJoint"

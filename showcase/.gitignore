@@ -1,0 +1,3 @@
+# What a build asks the services for (build/ExportSchema.targets): the .proto of the factory and the GraphQL schema of the control room.
+# The AsyncAPI documents in asyncapi/ are committed: see build/EventContracts.targets for why.
+Specs/

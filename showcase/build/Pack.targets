@@ -1,0 +1,44 @@
+<Project>
+    <!--
+        Packs LaunchPad for the showcase: every package of eng/PackedPackages.props, at $(ShowcaseLaunchPadVersion), into artifacts/nuget-showcase,
+        the feed NuGet.config names. The showcase uses LaunchPad as an application outside this repository does, from packages alone.
+
+        The target PackLaunchPadForShowcase runs before a restore of the solution (Directory.Solution.targets) and before a restore of the AppHost
+        (which `aspire run` builds), and packs only when a file the packages are made from is newer than the last pack. MSBuild resolves a
+        project's SDK before any target runs, so a project with a LaunchPad SDK can't pack for itself: restore the solution or the AppHost
+        first, or run `mise run showcase:pack`.
+    -->
+    <PropertyGroup>
+        <ShowcaseRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..'))</ShowcaseRoot>
+        <ShowcaseRepositoryRoot>$([MSBuild]::NormalizeDirectory('$(ShowcaseRoot)', '..'))</ShowcaseRepositoryRoot>
+        <ShowcaseLaunchPadVersion Condition="'$(ShowcaseLaunchPadVersion)' == ''">0.0.0-showcase</ShowcaseLaunchPadVersion>
+        <ShowcaseFeed>$([MSBuild]::NormalizeDirectory('$(ShowcaseRepositoryRoot)', 'artifacts', 'nuget-showcase'))</ShowcaseFeed>
+        <ShowcasePackagesFolder>$([MSBuild]::NormalizeDirectory('$(ShowcaseRoot)', '.nuget', 'packages'))</ShowcasePackagesFolder>
+        <ShowcasePackStamp>$(ShowcaseFeed)packed.stamp</ShowcasePackStamp>
+    </PropertyGroup>
+
+    <Target Name="_FindShowcasePackInputs">
+        <ItemGroup>
+            <!-- Everything a package is made from: the source of every area, and the build files above them. -->
+            <_ShowcasePackInput
+                Include="$(ShowcaseRepositoryRoot)foundation/src/**;$(ShowcaseRepositoryRoot)eventing/src/**;$(ShowcaseRepositoryRoot)grpc/src/**;$(ShowcaseRepositoryRoot)hotchocolate/src/**;$(ShowcaseRepositoryRoot)openapi/src/**;$(ShowcaseRepositoryRoot)sdk/src/**;$(ShowcaseRepositoryRoot)eng/**"
+                Exclude="$(ShowcaseRepositoryRoot)**/bin/**;$(ShowcaseRepositoryRoot)**/obj/**"
+            />
+            <_ShowcasePackInput Include="$(ShowcaseRepositoryRoot)Directory.Build.props;$(ShowcaseRepositoryRoot)Directory.Build.targets;$(ShowcaseRepositoryRoot)Directory.Packages.props;$(ShowcaseRepositoryRoot)Dovetail.Packages.props;$(ShowcaseRepositoryRoot)global.json;$(MSBuildThisFileFullPath)" />
+        </ItemGroup>
+    </Target>
+
+    <Target Name="PackLaunchPadForShowcase" DependsOnTargets="_FindShowcasePackInputs" Inputs="@(_ShowcasePackInput)" Outputs="$(ShowcasePackStamp)">
+        <Message Importance="high" Text="Packing LaunchPad $(ShowcaseLaunchPadVersion) for the showcase: a file of the packages changed since the last pack." />
+        <!--
+            In a process of its own: the packages are built with the repository's settings, which the properties of this build (a solution's
+            configuration and platform among them) must not reach.
+        -->
+        <Exec
+            Command="dotnet msbuild &quot;$(MSBuildThisFileDirectory)pack.proj&quot; -nologo -v:quiet -p:ShowcaseLaunchPadVersion=$(ShowcaseLaunchPadVersion)"
+            WorkingDirectory="$(ShowcaseRepositoryRoot)"
+            EnvironmentVariables="MSBUILDDISABLENODEREUSE=1"
+        />
+        <Touch Files="$(ShowcasePackStamp)" AlwaysCreate="true" />
+    </Target>
+</Project>

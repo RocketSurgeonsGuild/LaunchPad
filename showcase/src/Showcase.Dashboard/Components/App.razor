@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <HeadOutlet @rendermode="RenderMode" />
+</head>
+<body>
+    @* The pages run on the server for as long as they are open, and are not rendered before that: each starts by calling the services as its user. *@
+    @if (IsMap)
+    {
+        @* The map is the one page that runs in the browser, as WebAssembly. It comes from Showcase.Dashboard.Client and asks the dashboard for what it shows. *@
+        <Showcase.Dashboard.Client.MapPage @rendermode="RenderMode" />
+    }
+    else
+    {
+        <Routes @rendermode="RenderMode" />
+    }
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>
+
+@code {
+    private static readonly IComponentRenderMode Server = new InteractiveServerRenderMode(prerender: false);
+    private static readonly IComponentRenderMode Browser = new InteractiveWebAssemblyRenderMode(prerender: false);
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    private bool IsMap => HttpContext.Request.Path.StartsWithSegments("/map");
+
+    private IComponentRenderMode RenderMode => IsMap ? Browser : Server;
+}

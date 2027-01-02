@@ -1,0 +1,105 @@
+@page "/map"
+@implements IAsyncDisposable
+@inject PositionStream Positions
+
+<PageTitle>Map</PageTitle>
+<header class="top">
+    <a class="brand" href="/" target="_top">LaunchPad showcase</a>
+    <nav>
+        @* The other pages run on the server: a target makes each link load its page. *@
+        <a href="/" target="_top">Overview</a>
+        <a href="/factory" target="_top">Factory</a>
+        <a href="/launch-site" target="_top">Launch site</a>
+        <a href="/control-room" target="_top">Control room</a>
+        <a href="/live" target="_top">Live</a>
+        <a class="active" href="/map" target="_top">Map</a>
+    </nav>
+    <span class="user"><a href="/sign-out" target="_top">Sign out</a></span>
+</header>
+<main>
+    <h1>Map</h1>
+    <p class="lead">
+        The same positions as on the live page, drawn by your browser: this page is WebAssembly. It reads server-sent events from the
+        dashboard, which listens to the control room as you. <span class="state">@_state</span>
+    </p>
+
+    <svg class="map" viewBox="0 0 720 360" role="img" aria-label="A map of the world with whatever is in flight">
+        <rect width="720" height="360" class="sea" />
+        @for (var longitude = -150; longitude <= 150; longitude += 30)
+        {
+            <line x1="@X(longitude)" y1="0" x2="@X(longitude)" y2="360" class="grid" />
+        }
+        @for (var latitude = -60; latitude <= 60; latitude += 30)
+        {
+            <line x1="0" y1="@Y(latitude)" x2="720" y2="@Y(latitude)" class="grid" />
+        }
+        @foreach (var trail in _trails)
+        {
+            <polyline class="trail @trail.Key.Vehicle.ToString().ToLowerInvariant()" points="@string.Join(' ', trail.Value.Select(static point => FormattableString.Invariant($"{point.X:0.#},{point.Y:0.#}")))" />
+        }
+        @foreach (var position in _positions.Values)
+        {
+            <g class="vehicle @position.Vehicle.ToString().ToLowerInvariant()">
+                <circle cx="@Number(X(position.Longitude))" cy="@Number(Y(position.Latitude))" r="4" />
+                <text x="@Number(X(position.Longitude) + 7)" y="@Number(Y(position.Latitude) - 6)">@position.Mission</text>
+            </g>
+        }
+    </svg>
+
+    @if (_positions.Count == 0)
+    {
+        <p>Nothing is in flight. Plan a launch at the launch site, and it appears here when it leaves.</p>
+    }
+</main>
+
+@code {
+    private readonly Dictionary<(Guid Launch, Vehicle Vehicle), RocketPosition> _positions = [];
+    private readonly Dictionary<(Guid Launch, Vehicle Vehicle), List<(double X, double Y)>> _trails = [];
+    private readonly CancellationTokenSource _stopping = new();
+    private Task _reading = Task.CompletedTask;
+    private string _state = "Connecting";
+
+    protected override void OnInitialized() => _reading = ReadAsync();
+
+    private async Task ReadAsync()
+    {
+        await foreach (var position in Positions.ReadAsync(Say, _stopping.Token))
+        {
+            var key = ( position.LaunchId, position.Vehicle );
+            if (position.Phase == FlightPhase.Landed)
+            {
+                _positions.Remove(key);
+                _trails.Remove(key);
+            }
+            else
+            {
+                _positions[key] = position;
+                if (!_trails.TryGetValue(key, out var trail)) _trails[key] = trail = [];
+                trail.Add(( X(position.Longitude), Y(position.Latitude) ));
+                if (trail.Count > 400) trail.RemoveAt(0);
+            }
+
+            StateHasChanged();
+        }
+    }
+
+    private void Say(string state)
+    {
+        _state = state;
+        StateHasChanged();
+    }
+
+    // An equirectangular map: two units for each degree.
+    private static double X(double longitude) => ( longitude + 180 ) * 2;
+
+    private static double Y(double latitude) => ( 90 - latitude ) * 2;
+
+    private static string Number(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+
+    public async ValueTask DisposeAsync()
+    {
+        await _stopping.CancelAsync();
+        await _reading.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        _stopping.Dispose();
+    }
+}

@@ -1,0 +1,50 @@
+<!--
+    The factory: it builds boosters and payloads from the parts it has, and tells the launch site when one is on its way.
+
+    Its API is gRPC, code-first: FactoryService lists the operations, and LaunchPad writes the service and its .proto. Each finished order is an
+    event the outbox keeps with the order and sends to Azure Service Bus.
+-->
+<Project Sdk="Rocket.Surgery.LaunchPad.Sdk.Web/0.0.0-showcase">
+    <PropertyGroup>
+        <!-- no controllers or Razor Pages here, so no Rocket.Surgery.LaunchPad.AspNetCore.Mvc, which the SDK adds to an ASP.NET Core application -->
+        <LaunchPadEnableAspNetCoreMvc>false</LaunchPadEnableAspNetCoreMvc>
+        <UserSecretsId>launchpad-showcase</UserSecretsId>
+        <!-- the summaries of the events are what the AsyncAPI document says of them -->
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <NoWarn>$(NoWarn);CS1591</NoWarn>
+        <!-- Its build keeps asyncapi/factory.json as the AsyncAPI document it writes: what the others generate the events they receive from. -->
+        <ShowcaseAsyncApiName>factory</ShowcaseAsyncApiName>
+    </PropertyGroup>
+    <ItemGroup>
+        <!-- The mediator. The requests and their handlers are in this project, which is the host that gets it. -->
+        <PackageReference Include="Keryx" />
+        <!-- For these the SDK adds Rocket.Surgery.LaunchPad.Grpc and .Validation.Grpc -->
+        <PackageReference Include="Grpc.AspNetCore.Server" />
+        <PackageReference Include="protobuf-net.Grpc.AspNetCore" />
+        <!-- FactoryService.GetProto(), the .proto the dashboard generates its client from -->
+        <PackageReference Include="protobuf-net.Grpc.Reflection" />
+        <!--
+            For these the SDK adds Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus, .Events.Producers.EntityFramework (the outbox) and
+            .Events.AsyncApi
+        -->
+        <PackageReference Include="Azure.Messaging.ServiceBus" />
+        <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+        <!-- Aspire's client for it: the connection the AppHost gives, a health check, retries and telemetry. The SDK reads the reference above. -->
+        <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" />
+        <!-- dotnet ef needs it to add a migration -->
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+        <!-- Each request states who may send it. For this one the SDK adds Rocket.Surgery.LaunchPad.Authorization.AspNetCore. -->
+        <PackageReference Include="Rocket.Surgery.LaunchPad.Authorization" />
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+        <PackageReference Include="Microsoft.Bcl.Cryptography" />
+        <!-- The build runs the application to write its AsyncAPI document into obj -->
+        <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
+        <!--
+            The IDs (Ids.cs) are domain primitives. With this the application gets the joints that give them to its JSON contexts and describe
+            them to EF Core and the documents.
+        -->
+        <PackageReference Include="Rocket.Surgery.LaunchPad.Primitives" />
+        <!-- FusionCache on the AppHost's Valkey -->
+        <ProjectReference Include="../Showcase.ServiceDefaults/Showcase.ServiceDefaults.csproj" />
+    </ItemGroup>
+</Project>

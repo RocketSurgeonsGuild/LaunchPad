@@ -1,0 +1,79 @@
+<!--
+    The events a service receives, from the AsyncAPI document of the service that sends them. No project of the showcase references another
+    for its events: each service declares the ones it sends, its build writes the document that describes them into asyncapi/, and whoever
+    receives one generates its own type from that document.
+
+        <EventContract Include="$(ShowcaseAsyncApi)factory.json" Events="factory.booster-completed;factory.payload-completed" />
+
+    Events      the names of the events to generate, as the document has them. Left out: every event its application sends.
+    Namespace   the namespace of the generated types. Left out: $(RootNamespace).Received.
+
+    A service that sends events sets ShowcaseAsyncApiName, and its build then keeps asyncapi/<name>.json as the document it just wrote. The
+    documents are committed: two services that receive each other's events could otherwise not be built, as each would need the other built
+    first. A change of an event so shows in the pull request that makes it, for whoever receives it to see.
+-->
+<Project>
+    <PropertyGroup>
+        <ShowcaseAsyncApi>$(MSBuildThisFileDirectory)../asyncapi/</ShowcaseAsyncApi>
+        <_ShowcaseEventContracts>$(MSBuildThisFileDirectory)Showcase.EventContracts/Showcase.EventContracts.csproj</_ShowcaseEventContracts>
+        <_ShowcaseEventContractsOutput>$(MSBuildProjectDirectory)/obj/events/</_ShowcaseEventContractsOutput>
+    </PropertyGroup>
+    <ItemDefinitionGroup>
+        <EventContract>
+            <Events />
+            <Namespace />
+        </EventContract>
+    </ItemDefinitionGroup>
+
+    <Target Name="_BuildEventContracts" Condition="'@(EventContract)' != ''">
+        <!--
+            The generator is no reference of the project, so no restore of the project restores it: only a restore of the solution does. The
+            same property for every project that asks, so that MSBuild restores it once in a build of many.
+        -->
+        <MSBuild
+            Projects="$(_ShowcaseEventContracts)"
+            Targets="Restore"
+            Properties="ShowcaseEventContractsRestore=true"
+            Condition="!Exists('$(MSBuildThisFileDirectory)Showcase.EventContracts/obj/project.assets.json')" />
+        <MSBuild Projects="$(_ShowcaseEventContracts)" Targets="Build">
+            <Output TaskParameter="TargetOutputs" PropertyName="_ShowcaseEventContractsAssembly" />
+        </MSBuild>
+    </Target>
+
+    <Target
+        Name="GenerateEventContracts"
+        BeforeTargets="CoreCompile"
+        DependsOnTargets="_BuildEventContracts"
+        Condition="'@(EventContract)' != ''"
+        Inputs="@(EventContract);$(_ShowcaseEventContractsAssembly);$(MSBuildProjectFullPath)"
+        Outputs="@(EventContract->'$(_ShowcaseEventContractsOutput)%(Filename).g.cs')">
+        <PropertyGroup>
+            <_EventContractNamespace>$(RootNamespace).Received</_EventContractNamespace>
+        </PropertyGroup>
+        <ItemGroup>
+            <_EventContract Include="@(EventContract)">
+                <Namespace Condition="'%(EventContract.Namespace)' == ''">$(_EventContractNamespace)</Namespace>
+                <EventArguments>$([System.String]::Copy('%(EventContract.Events)').Replace(';', ' '))</EventArguments>
+            </_EventContract>
+        </ItemGroup>
+        <Exec
+            Command="dotnet &quot;$(_ShowcaseEventContractsAssembly)&quot; &quot;%(_EventContract.FullPath)&quot; %(_EventContract.Namespace) &quot;$(_ShowcaseEventContractsOutput)%(_EventContract.Filename).g.cs&quot; %(_EventContract.EventArguments)" />
+    </Target>
+    <!-- After the generator, whether it ran or was up to date -->
+    <Target Name="_IncludeEventContracts" BeforeTargets="CoreCompile" AfterTargets="GenerateEventContracts" Condition="'@(EventContract)' != ''">
+        <ItemGroup>
+            <Compile Include="@(EventContract->'$(_ShowcaseEventContractsOutput)%(Filename).g.cs')" />
+        </ItemGroup>
+    </Target>
+
+    <!-- The document this service's build wrote, kept where the others read it. Only a document that changed is written. -->
+    <Target Name="PublishAsyncApiDocument" AfterTargets="GenerateOpenApiDocuments" Condition="'$(ShowcaseAsyncApiName)' != ''">
+        <PropertyGroup>
+            <_AsyncApiWritten>$(OpenApiDocumentsDirectory)$(MSBuildProjectName)_internal.json</_AsyncApiWritten>
+            <_AsyncApiKept>$(ShowcaseAsyncApi)$(ShowcaseAsyncApiName).json</_AsyncApiKept>
+            <_AsyncApiNew Condition="Exists('$(_AsyncApiWritten)')">$([System.IO.File]::ReadAllText('$(_AsyncApiWritten)'))</_AsyncApiNew>
+            <_AsyncApiOld Condition="Exists('$(_AsyncApiKept)')">$([System.IO.File]::ReadAllText('$(_AsyncApiKept)'))</_AsyncApiOld>
+        </PropertyGroup>
+        <Copy SourceFiles="$(_AsyncApiWritten)" DestinationFiles="$(_AsyncApiKept)" Condition="Exists('$(_AsyncApiWritten)') and '$(_AsyncApiNew)' != '$(_AsyncApiOld)'" />
+    </Target>
+</Project>

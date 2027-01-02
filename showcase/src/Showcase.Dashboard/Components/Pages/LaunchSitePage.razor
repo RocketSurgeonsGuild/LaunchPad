@@ -1,0 +1,238 @@
+@page "/launch-site"
+@using Showcase.Dashboard.LaunchSite
+@inherits ServicePage
+@inject ILaunchSiteClient LaunchSite
+@inject TimeProvider Time
+
+<PageTitle>Launch site</PageTitle>
+<h1>Launch site</h1>
+<p class="lead">Keeps the boosters and payloads the factory sends, plans the launches, and mounts a rocket when a launch has both. The dashboard talks to it over HTTP, with a client generated from its OpenAPI document.</p>
+<Notice Error="@Error" Done="@Done" />
+
+<section class="columns">
+    <div>
+        <h2>Inventory</h2>
+        @if (_inventory is { } inventory)
+        {
+            <dl class="figures">
+                <dt>Boosters</dt><dd>@inventory.Boosters</dd>
+                <dt>Payloads</dt><dd>@inventory.Payloads</dd>
+                <dt>Launches waiting</dt><dd>@inventory.LaunchesWaiting</dd>
+            </dl>
+        }
+    </div>
+    <AuthorizeView Roles="launch-director">
+        <Authorized>
+            <div>
+                <h2>@(_editing is null ? "Plan a launch" : $"Change {_editing.Mission}")</h2>
+                <EditForm Context="form" Model="_launch" OnValidSubmit="Save" FormName="launch">
+                    <LaunchPadValidator />
+                    <label>Mission <InputText @bind-Value="_launch.Mission" /></label>
+                    <ValidationMessage For="() => _launch.Mission" />
+                    <label>Pad
+                        <InputSelect @bind-Value="_launch.Pad">
+                            @foreach (var pad in LaunchForm.Pads)
+                            {
+                                <option value="@pad">@pad</option>
+                            }
+                        </InputSelect>
+                    </label>
+                    <label>Planned for (the server's time) <InputDate Type="InputDateType.DateTimeLocal" @bind-Value="_launch.PlannedFor" /></label>
+                    <ValidationMessage For="() => _launch.PlannedFor" />
+                    <button type="submit">@(_editing is null ? "Plan" : "Save")</button>
+                    @if (_editing is not null)
+                    {
+                        <button type="button" class="quiet" @onclick="NewLaunch">Never mind</button>
+                    }
+                </EditForm>
+            </div>
+            @if (_cancelling is { } cancelling)
+            {
+                <div>
+                    <h2>Cancel @cancelling.Mission</h2>
+                    <EditForm Context="form" Model="_reason" OnValidSubmit="Cancel" FormName="cancel">
+                        <LaunchPadValidator />
+                        <label>Why <InputText @bind-Value="_reason.Reason" /></label>
+                        <ValidationMessage For="() => _reason.Reason" />
+                        <button type="submit" class="danger">Cancel the launch</button>
+                        <button type="button" class="quiet" @onclick="() => _cancelling = null">Never mind</button>
+                    </EditForm>
+                </div>
+            }
+        </Authorized>
+        <NotAuthorized>
+            <div><h2>Planning</h2><p>Only a launch director plans, changes and cancels launches.</p></div>
+        </NotAuthorized>
+    </AuthorizeView>
+</section>
+
+<h2>Launches</h2>
+@if (_launches is { Count: > 0 } launches)
+{
+    <table>
+        <thead><tr><th>Mission</th><th>Pad</th><th>Planned for</th><th>Status</th><th>Rocket</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var launch in launches)
+            {
+                <tr>
+                    <td>@launch.Mission</td>
+                    <td>@launch.Pad</td>
+                    <td>@Show.Time(launch.PlannedFor)</td>
+                    <td>
+                        <span class="status @launch.Status.ToString().ToLowerInvariant()">@launch.Status</span>
+                        @launch.CancelReason
+                    </td>
+                    <td>@(launch.BoosterId is null ? "Waiting for a booster and a payload" : "Mounted")</td>
+                    <td class="actions">
+                        <AuthorizeView Roles="launch-director">
+                            @if (launch.Status is LaunchStatus.Planned or LaunchStatus.Ready)
+                            {
+                                <button type="button" class="quiet" @onclick="() => Edit(launch)">Change</button>
+                                <button type="button" class="quiet" @onclick="() => StartCancel(launch)">Cancel</button>
+                            }
+                        </AuthorizeView>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else if (Loaded)
+{
+    <p>No launches are planned.</p>
+}
+
+<section class="columns">
+    <div>
+        <h2>Boosters</h2>
+        @if (_boosters is { Count: > 0 } boosters)
+        {
+            <table>
+                <thead><tr><th>Serial number</th><th>Engines</th><th>Flights</th><th>Status</th><th>Arrived</th></tr></thead>
+                <tbody>
+                    @foreach (var booster in boosters)
+                    {
+                        <tr>
+                            <td>@booster.SerialNumber</td>
+                            <td>@booster.Engines</td>
+                            <td>@booster.Flights</td>
+                            <td><span class="status @booster.Status.ToString().ToLowerInvariant()">@booster.Status</span></td>
+                            <td>@Show.Time(booster.ArrivedAt)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else if (Loaded)
+        {
+            <p>No boosters have arrived.</p>
+        }
+    </div>
+    <div>
+        <h2>Payloads</h2>
+        @if (_payloads is { Count: > 0 } payloads)
+        {
+            <table>
+                <thead><tr><th>Name</th><th>Kind</th><th>Mass</th><th>Status</th><th>Arrived</th></tr></thead>
+                <tbody>
+                    @foreach (var payload in payloads)
+                    {
+                        <tr>
+                            <td>@payload.Name</td>
+                            <td>@payload.Kind</td>
+                            <td>@payload.MassKilograms kg</td>
+                            <td><span class="status @payload.Status.ToString().ToLowerInvariant()">@payload.Status</span></td>
+                            <td>@Show.Time(payload.ArrivedAt)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else if (Loaded)
+        {
+            <p>No payloads have arrived.</p>
+        }
+    </div>
+</section>
+
+@code {
+    private GetInventoryResponse? _inventory;
+    private ICollection<LaunchModel>? _launches;
+    private ICollection<BoosterModel>? _boosters;
+    private ICollection<PayloadModel>? _payloads;
+
+    private LaunchForm _launch = new();
+    private LaunchModel? _editing;
+    private LaunchModel? _cancelling;
+    private ReasonForm _reason = new();
+    // One key for as long as the form is shown: a form sent twice plans one launch, and the second is answered as the first was.
+    private string _idempotencyKey = Guid.NewGuid().ToString();
+
+    protected override void OnInitialized() => NewLaunch();
+
+    protected override async Task LoadAsync()
+    {
+        _inventory = await LaunchSite.GetInventory(Closing);
+        _launches = ( await LaunchSite.ListLaunches(null, 1, 50, Closing) ).Items;
+        _boosters = ( await LaunchSite.ListBoosters(null, 1, 50, Closing) ).Items;
+        _payloads = ( await LaunchSite.ListPayloads(null, 1, 50, Closing) ).Items;
+    }
+
+    private void NewLaunch()
+    {
+        _editing = null;
+        _idempotencyKey = Guid.NewGuid().ToString();
+        var inAnHour = Time.GetLocalNow().AddHours(1);
+        _launch = new() { PlannedFor = new(inAnHour.Year, inAnHour.Month, inAnHour.Day, inAnHour.Hour, inAnHour.Minute, 0, inAnHour.Offset) };
+    }
+
+    private void Edit(LaunchModel launch)
+    {
+        _cancelling = null;
+        _editing = launch;
+        _launch = new() { Mission = launch.Mission, Pad = launch.Pad, PlannedFor = launch.PlannedFor.ToOffset(Time.LocalTimeZone.GetUtcOffset(launch.PlannedFor)) };
+    }
+
+    private void StartCancel(LaunchModel launch)
+    {
+        _cancelling = launch;
+        _reason = new();
+    }
+
+    private Task Save() =>
+        _editing is { } editing
+            ? ActAsync(
+                async () =>
+                {
+                    // If-Match has the revision the form was filled from: the launch site answers 412 where somebody changed the launch since.
+                    await LaunchSite.ChangeLaunch(
+                        editing.Id,
+                        new() { Id = editing.Id, Mission = _launch.Mission, Pad = _launch.Pad, PlannedFor = _launch.PlannedFor },
+                        $"\"{editing.Revision.ToString(CultureInfo.InvariantCulture)}\"",
+                        Closing
+                    );
+                    NewLaunch();
+                },
+                "Launch changed."
+            )
+            : ActAsync(
+                async () =>
+                {
+                    await LaunchSite.PlanLaunch(new() { Mission = _launch.Mission, Pad = _launch.Pad, PlannedFor = _launch.PlannedFor }, _idempotencyKey, Closing);
+                    NewLaunch();
+                },
+                "Launch planned."
+            );
+
+    private Task Cancel() =>
+        _cancelling is { } cancelling
+            ? ActAsync(
+                async () =>
+                {
+                    await LaunchSite.CancelLaunch(cancelling.Id, new() { Id = cancelling.Id, Reason = _reason.Reason }, Closing);
+                    _cancelling = null;
+                },
+                "Launch cancelled."
+            )
+            : Task.CompletedTask;
+}

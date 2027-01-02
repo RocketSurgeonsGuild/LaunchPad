@@ -1,0 +1,36 @@
+<!--
+    For a project that generates a client of a service of the showcase: asks the service, as it was just built, for the description of its
+    API, so no copy of it is kept in the repository. The factory writes its .proto when it is started with `proto <file>`, and the control
+    room its GraphQL schema with `schema <file>`; both end before they connect to anything.
+
+    The project sets:
+      ShowcaseSchemaService      the service's project, which is built first and not referenced
+      ShowcaseSchemaVerb         proto or schema
+      ShowcaseSchemaFile         the file to write, in a folder .gitignore names
+      ShowcaseSchemaConnection   the name of the connection string the service asks for when it is built; it never opens it here
+      ShowcaseSchemaBefore       the target of the client's generator that reads the file
+-->
+<Project>
+    <ItemGroup>
+        <ProjectReference Include="$(ShowcaseSchemaService)" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="false" />
+    </ItemGroup>
+    <Target
+        Name="ExportServiceSchema"
+        BeforeTargets="$(ShowcaseSchemaBefore)"
+        DependsOnTargets="ResolveProjectReferences;_FindSchemaService;_WriteServiceSchema"
+        Condition="'$(DesignTimeBuild)' != 'true'" />
+    <Target Name="_FindSchemaService">
+        <MSBuild Projects="$(ShowcaseSchemaService)" Targets="GetTargetPath">
+            <Output TaskParameter="TargetOutputs" PropertyName="_ShowcaseSchemaAssembly" />
+        </MSBuild>
+    </Target>
+    <!-- a target of its own, so that a service that didn't change writes nothing again -->
+    <Target Name="_WriteServiceSchema" Inputs="$(_ShowcaseSchemaAssembly)" Outputs="$(ShowcaseSchemaFile)">
+        <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(ShowcaseSchemaFile)'))" />
+        <Exec
+            Command="dotnet &quot;$(_ShowcaseSchemaAssembly)&quot; $(ShowcaseSchemaVerb) &quot;$(ShowcaseSchemaFile)&quot;"
+            EnvironmentVariables="ConnectionStrings__$(ShowcaseSchemaConnection)=Host=unused;DOTNET_ENVIRONMENT=Production"
+            StandardOutputImportance="low" />
+        <Touch Files="$(ShowcaseSchemaFile)" />
+    </Target>
+</Project>

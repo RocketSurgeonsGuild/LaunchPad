@@ -1,0 +1,78 @@
+<!--
+    The control room: it follows every launch the launch site plans, launches the rockets that stand ready, flies them, and says how each
+    flight ended.
+
+    Its API is GraphQL: the mutations are LaunchPad's, written from the operations FlightMutations lists, and the queries read the database.
+    It receives the events of the factory and the launch site through its inbox, sends its own through its outbox, and pushes where each
+    rocket is to whoever watches, over server-sent events and over SignalR.
+-->
+<Project Sdk="Rocket.Surgery.LaunchPad.Sdk.Web/0.0.0-showcase">
+    <PropertyGroup>
+        <!-- no controllers or Razor Pages here, so no Rocket.Surgery.LaunchPad.AspNetCore.Mvc, which the SDK adds to an ASP.NET Core application -->
+        <LaunchPadEnableAspNetCoreMvc>false</LaunchPadEnableAspNetCoreMvc>
+        <UserSecretsId>launchpad-showcase</UserSecretsId>
+        <!-- the summaries of the events are what the AsyncAPI document says of them -->
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+        <!-- Its build keeps asyncapi/control-room.json as the AsyncAPI document it writes: what the others generate the events they receive from. -->
+        <ShowcaseAsyncApiName>control-room</ShowcaseAsyncApiName>
+    </PropertyGroup>
+    <ItemGroup>
+        <!--
+            For these the SDK adds Rocket.Surgery.LaunchPad.HotChocolate, and .Validation.HotChocolate, .Authorization.HotChocolate and
+            .NodaTime.HotChocolate for what else the project references
+        -->
+        <PackageReference Include="HotChocolate.AspNetCore" />
+        <!-- [Authorize] for the queries, which read the database without a request -->
+        <PackageReference Include="HotChocolate.AspNetCore.Authorization" />
+        <PackageReference Include="HotChocolate.Types.Analyzers" />
+        <!-- turns on LaunchPad.Hosting's Hot Chocolate instrumentation joint, so the AppHost's dashboard shows the GraphQL operations -->
+        <PackageReference Include="HotChocolate.Diagnostics" />
+        <!-- A pad's place is a point (Rocket.Surgery.LaunchPad.Spatial) and a flight's length a duration (Rocket.Surgery.LaunchPad.NodaTime) -->
+        <PackageReference Include="HotChocolate.Types.Spatial" />
+        <PackageReference Include="NetTopologySuite" />
+        <PackageReference Include="NodaTime" />
+        <!--
+            For these the SDK adds Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus, .Events.Producers.EntityFramework (the outbox),
+            .Events.Consumers.AzureServiceBus, .Events.Consumers.EntityFramework (the inbox) and .Events.AsyncApi
+        -->
+        <PackageReference Include="Azure.Messaging.ServiceBus" />
+        <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+        <!-- Aspire's client for it: the connection the AppHost gives, a health check, retries and telemetry. The SDK reads the reference above. -->
+        <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" />
+        <PackageReference Include="Keryx" />
+        <!-- The two ways to push an event to a client. Every ASP.NET Core application could use them, so no SDK adds them by itself. -->
+        <PackageReference Include="Rocket.Surgery.LaunchPad.Events.Producers.ServerSentEvents" />
+        <PackageReference Include="Rocket.Surgery.LaunchPad.Events.Producers.SignalR" />
+        <!-- dotnet ef needs it to add a migration -->
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+        <!-- Each request states who may send it. For this one the SDK adds Rocket.Surgery.LaunchPad.Authorization.AspNetCore. -->
+        <PackageReference Include="Rocket.Surgery.LaunchPad.Authorization" />
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+        <PackageReference Include="Microsoft.Bcl.Cryptography" />
+        <!-- The build runs the application to write its AsyncAPI document -->
+        <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
+        <!--
+            The IDs (Ids.cs) are domain primitives. With this the application gets the joints that give them to its JSON contexts and describe
+            them to EF Core, GraphQL and the documents.
+        -->
+        <PackageReference Include="Rocket.Surgery.LaunchPad.Primitives" />
+        <ProjectReference Include="../Showcase.ServiceDefaults/Showcase.ServiceDefaults.csproj" />
+        <!--
+            The events it receives, as the documents of the factory and the launch site describe them: the build writes a record for each
+            (build/EventContracts.targets), so the control room references neither service.
+        -->
+        <EventContract Include="$(ShowcaseAsyncApi)factory.json" Events="factory.booster-completed;factory.payload-completed" />
+        <EventContract Include="$(ShowcaseAsyncApi)launch-site.json" Events="launch-site.launch-planned;launch-site.launch-cancelled;launch-site.booster-ready" />
+    </ItemGroup>
+    <!--
+        HotChocolate.AspNetCore adds a global using for HotChocolate in its targets, and its Path collides with the unqualified System.IO.Path in
+        the DovetailConfigurationSchemaEndpointExtensions that Joinery.Dovetail.Hosting writes into every ASP.NET Core application (CS0104).
+        Remove this when that template names the type in full.
+    -->
+    <Target Name="RemoveHotChocolateGlobalUsing" BeforeTargets="GenerateGlobalUsings">
+        <ItemGroup>
+            <Using Remove="HotChocolate" />
+        </ItemGroup>
+    </Target>
+</Project>

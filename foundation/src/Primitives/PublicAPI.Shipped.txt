@@ -13,6 +13,10 @@ override Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescr
 override Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription.GetHashCode() -> int
 override Rocket.Surgery.LaunchPad.Primitives.Descriptions.ValueObjectMemberDescription.ToString() -> string!
 override Rocket.Surgery.LaunchPad.Primitives.PrimitiveError.GetHashCode() -> int
+Rocket.Surgery.LaunchPad.Primitives.Advanced.DomainPrimitiveJsonResolver
+Rocket.Surgery.LaunchPad.Primitives.Advanced.DomainPrimitiveJsonResolver.DomainPrimitiveJsonResolver() -> void
+Rocket.Surgery.LaunchPad.Primitives.Advanced.DomainPrimitiveJsonResolver.GetTypeInfo(System.Type! type, System.Text.Json.JsonSerializerOptions! options) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
+Rocket.Surgery.LaunchPad.Primitives.Advanced.DomainPrimitiveJsonResolver.Visit<T, TConverter>() -> void
 Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitiveBuilder<TPrimitive, TValue>
 Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitiveBuilder<TPrimitive, TValue>.Build(out TPrimitive? result) -> bool
 Rocket.Surgery.LaunchPad.Primitives.Advanced.PrimitiveBuilder<TPrimitive, TValue>.BuildOrThrow() -> TPrimitive

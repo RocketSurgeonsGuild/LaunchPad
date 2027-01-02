@@ -126,7 +126,8 @@ internal static class GrpcEmit
     ///     TimeSpans travel as the standard types a <c>.proto</c> declares rather than protobuf-net's own bcl.proto messages; created without a
     ///     constructor when it has no parameterless one (positional records); and, when nested, named with its container
     ///     (<c>CreateRocketRequest</c>), so the many <c>X.Request</c> types don't all become <c>message Request</c>. A carried struct is then made
-    ///     the surrogate of its <c>Message&lt;T&gt;</c>.
+    ///     the surrogate of its <c>Message&lt;T&gt;</c>. The contracts inside a carried message are added the same way, with their own names:
+    ///     protobuf-net gives a message the level of its own type, so an ID in an item of a list would be a bcl.proto Guid otherwise.
     ///     <para>
     ///         <c>RuntimeTypeModel.Default</c> is process-wide, so every generated host, in whatever assembly, configures it under a lock on that
     ///         instance: protobuf-net locks only on objects of its own, never on the model, so no generated host can deadlock against it. The host
@@ -140,18 +141,20 @@ internal static class GrpcEmit
     /// </summary>
     public static IEnumerable<CodeMember> ModelConfiguration(GrpcServiceHost host, IReadOnlyList<GrpcServiceOperation> operations)
     {
-        var types = operations.SelectMany(
+        // A message inside a message first: it keeps the name protobuf-net gives it.
+        var types = operations.SelectMany(static o => o.InnerMessages).Select(static t => (Type: (string?)t, Name: (string?)null)).Concat(operations.SelectMany(
                                    o => new (string? Type, string? Name)[]
                                    {
                                        (o.RequestIsMessage || o.RequestIsStruct ? o.WireType : null, o.RequestMessageName),
                                        (o.ResponseIsMessage || o.ResponseIsStruct ? o.ResponseTypeNotNull : null, o.ResponseMessageName),
                                    }
-                               )
+                               ))
                               // An error case of a union with members travels in the case-bin trailer.
                               .Concat(ErrorCaseMessages(operations).Select(e => (Type: (string?)e.Type, Name: e.NestedName)))
                               .Where(t => t.Type is { })
                               .GroupBy(t => t.Type!, StringComparer.Ordinal)
-                              .Select(g => (Type: g.Key, g.First().Name))
+                              // One that is carried by itself too has the name it has there.
+                              .Select(g => (Type: g.Key, Name: g.Select(static t => t.Name).FirstOrDefault(static name => name is { })))
                               .ToArray();
         var structs = operations.SelectMany(o => new[] { o.RequestIsStruct ? o.WireType : null, o.ResponseIsStruct ? o.ResponseTypeNotNull : null })
                                 .OfType<string>()

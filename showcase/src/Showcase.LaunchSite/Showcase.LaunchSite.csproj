@@ -1,0 +1,53 @@
+<!--
+    The launch site: it keeps the boosters and payloads the factory sends, plans launches, and puts a payload on a booster when a launch has both.
+
+    Its API is HTTP, described in OpenAPI: the *Endpoints classes list the operations, and LaunchPad writes the endpoints. It receives the events
+    of the factory and the control room through its inbox, and sends its own through its outbox.
+-->
+<Project Sdk="Rocket.Surgery.LaunchPad.Sdk.Web/0.0.0-showcase">
+    <PropertyGroup>
+        <!-- no controllers or Razor Pages here, so no Rocket.Surgery.LaunchPad.AspNetCore.Mvc, which the SDK adds to an ASP.NET Core application -->
+        <LaunchPadEnableAspNetCoreMvc>false</LaunchPadEnableAspNetCoreMvc>
+        <UserSecretsId>launchpad-showcase</UserSecretsId>
+        <!-- Its build keeps asyncapi/launch-site.json as the AsyncAPI document it writes: what the others generate the events they receive from. -->
+        <ShowcaseAsyncApiName>launch-site</ShowcaseAsyncApiName>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <NoWarn>$(NoWarn);CS1591</NoWarn>
+    </PropertyGroup>
+    <ItemGroup>
+        <!--
+            For these the SDK adds Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus, .Events.Producers.EntityFramework (the outbox),
+            .Events.Consumers.AzureServiceBus, .Events.Consumers.EntityFramework (the inbox) and .Events.AsyncApi
+        -->
+        <PackageReference Include="Azure.Messaging.ServiceBus" />
+        <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+        <!-- Aspire's client for it: the connection the AppHost gives, a health check, retries and telemetry. The SDK reads the reference above. -->
+        <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" />
+        <PackageReference Include="Keryx" />
+        <!-- dotnet ef needs it to add a migration -->
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+        <!-- Each request states who may send it. For this one the SDK adds Rocket.Surgery.LaunchPad.Authorization.AspNetCore. -->
+        <PackageReference Include="Rocket.Surgery.LaunchPad.Authorization" />
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+        <PackageReference Include="Microsoft.Bcl.Cryptography" />
+        <!-- A launch is planned once for an Idempotency-Key: the answers are kept in HybridCache -->
+        <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
+        <!-- The build runs the application to write its OpenAPI and AsyncAPI documents, which the dashboard's client is generated from -->
+        <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
+        <!--
+            The IDs (Ids.cs) are domain primitives. With this the application gets the joints that give them to its JSON contexts and describe
+            them to EF Core and the documents.
+        -->
+        <PackageReference Include="Rocket.Surgery.LaunchPad.Primitives" />
+        <!-- FusionCache on the AppHost's Valkey -->
+        <ProjectReference Include="../Showcase.ServiceDefaults/Showcase.ServiceDefaults.csproj" />
+        <!--
+            The events it receives, as the documents of the factory and the control room describe them: the build writes a record for each
+            (build/EventContracts.targets), so the launch site references neither service.
+        -->
+        <EventContract Include="$(ShowcaseAsyncApi)factory.json" Events="factory.booster-completed;factory.payload-completed" />
+        <EventContract
+            Include="$(ShowcaseAsyncApi)control-room.json"
+            Events="control-room.rocket-launched;control-room.rocket-lost;control-room.booster-returned;control-room.booster-lost;control-room.payload-deployed" />
+    </ItemGroup>
+</Project>

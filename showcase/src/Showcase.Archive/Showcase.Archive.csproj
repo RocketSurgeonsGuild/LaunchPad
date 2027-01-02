@@ -1,0 +1,35 @@
+<!--
+    The mission archive: an Azure Functions application (isolated worker) that keeps a record of every flight, from the control room's events.
+    It runs only while there is something to do, which is what Azure Functions is for, so nothing in it waits in a loop:
+
+      receiving   a Service Bus trigger for each event it receives, which LaunchPad adds when the application starts
+                  (Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions). It writes no function of its own.
+      the inbox   each event is handled once; a timer deletes what it remembers (Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions)
+      the outbox  the event it publishes when a mission is over is kept with the record, and a timer sends it
+                  (Rocket.Surgery.LaunchPad.Events.Producers.AzureFunctions)
+
+    Azure.Functions.Sdk is the project's SDK, and Rocket.Surgery.LaunchPad.Sdk is applied beside it.
+-->
+<Project Sdk="Azure.Functions.Sdk/1.1.0">
+    <Sdk Name="Rocket.Surgery.LaunchPad.Sdk" Version="0.0.0-showcase" />
+    <PropertyGroup>
+        <RootNamespace>Showcase.Archive</RootNamespace>
+        <UserSecretsId>launchpad-showcase</UserSecretsId>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Azure.Functions.Worker" />
+        <PackageReference Include="Keryx" />
+        <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+        <!-- Aspire's client for the database the AppHost makes -->
+        <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" />
+        <!-- The three that make events work in Azure Functions, and the one that sends: the SDK adds none of them for a Functions application -->
+        <PackageReference Include="Rocket.Surgery.LaunchPad.Events.Consumers.AzureServiceBus.AzureFunctions" />
+        <PackageReference Include="Rocket.Surgery.LaunchPad.Events.Consumers.AzureFunctions" />
+        <PackageReference Include="Rocket.Surgery.LaunchPad.Events.Producers.AzureFunctions" />
+        <PackageReference Include="Rocket.Surgery.LaunchPad.Events.Producers.AzureServiceBus" />
+        <!-- The events it receives, as the control room's document describes them (build/EventContracts.targets) -->
+        <EventContract
+            Include="$(ShowcaseAsyncApi)control-room.json"
+            Events="control-room.rocket-launched;control-room.rocket-lost;control-room.booster-returned;control-room.booster-lost;control-room.payload-deployed" />
+    </ItemGroup>
+</Project>

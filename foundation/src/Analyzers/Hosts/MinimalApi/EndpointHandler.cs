@@ -251,7 +251,7 @@ internal static class EndpointHandler
     private static bool BindsItself(ITypeSymbol type) =>
         ParsesItself(type) || type.AllInterfaces.Any(i => i.Is("Microsoft.AspNetCore.Http.IBindableFromHttpContext`1")) || HasMethod(type, "BindAsync");
 
-    private static bool ParsesItself(ITypeSymbol type) => type.AllInterfaces.Any(i => i.Is("System.IParsable`1")) || HasMethod(type, "TryParse");
+    private static bool ParsesItself(ITypeSymbol type) => type.AllInterfaces.Any(i => i.Is("System.IParsable`1")) || HasMethod(type, "TryParse") || DeclaredPrimitives.IsParsable(type);
 
     // Any method of the name counts: ASP.NET Core refuses to build an endpoint for one it can't use.
     private static bool HasMethod(ITypeSymbol type, string name)

@@ -26,6 +26,9 @@ internal sealed record GrpcServiceOperation : EndpointOperation
 
     /// <summary>The same of the response.</summary>
     public required string? ResponseMessageName { get; init; }
+
+    /// <summary>The contracts inside the messages the operation carries, which are messages of their own, the deepest first.</summary>
+    public required EquatableArray<string> InnerMessages { get; init; }
 }
 
 /// <summary>A code-first gRPC service.</summary>

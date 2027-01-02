@@ -93,14 +93,19 @@ that references `Microsoft.EntityFrameworkCore` gets it.
 | Joint                                     | Written when the project references                                                         | Host models                                    |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | `LaunchPadPrimitives` (the registry)      | `Rocket.Surgery.LaunchPad.Primitives`                                                       | generic host, ASP.NET Core, Blazor WebAssembly |
+| `LaunchPadPrimitivesJsonJoint`            | `Rocket.Surgery.LaunchPad.Primitives` and `Rocket.Surgery.LaunchPad.Foundation`             | generic host, ASP.NET Core, Blazor WebAssembly |
 | `LaunchPadPrimitivesOpenApiJoint`         | `Rocket.Surgery.LaunchPad.Primitives` and `Microsoft.AspNetCore.OpenApi`                    | ASP.NET Core                                   |
+| `LaunchPadPrimitivesAsyncApiJoint`        | `Rocket.Surgery.LaunchPad.Primitives` and `Bielu.AspNetCore.AsyncApi`                       | generic host, ASP.NET Core                     |
 | `LaunchPadPrimitivesHotChocolateJoint`    | `Rocket.Surgery.LaunchPad.Primitives` and `HotChocolate.Types`                              | generic host, ASP.NET Core                     |
 | `LaunchPadPrimitivesEntityFrameworkJoint` | `Rocket.Surgery.LaunchPad.Primitives` and `Microsoft.EntityFrameworkCore`                   | generic host, ASP.NET Core                     |
 | `LaunchPadPrimitivesInstrumentationJoint` | `Rocket.Surgery.LaunchPad.Primitives`, `Joinery.Dovetail.OpenTelemetry` and `OpenTelemetry` | generic host, ASP.NET Core, Blazor WebAssembly |
 | `LaunchPadPrimitivesRouteView`            | `Rocket.Surgery.LaunchPad.Primitives` and `Microsoft.AspNetCore.Components`                 | ASP.NET Core, Blazor WebAssembly               |
 
 `LaunchPadPrimitives` is the registry the other Joints read, which Primitives' registry generator fills in with every domain primitive
-the application declares or references, and its rules. The EF Core Joint configures every `DbContext` with the value converters the
+the application declares or references, and its rules. The JSON Joint puts the converter of each domain primitive in front of the
+application's JSON contexts, so a context in the project that declares a domain primitive writes it as its value
+([JSON](../domain-primitives/#json)); the AsyncAPI Joint describes domain primitives in the documents of events as the OpenAPI Joint does
+in those of operations. The EF Core Joint configures every `DbContext` with the value converters the
 registry generator writes for each domain primitive, maps value objects as complex properties and generates the keys that are strong IDs
 of a `Guid`; the instrumentation Joint calls the `AddLaunchPadPrimitivesInstrumentation()` the registry generator writes when the
 application references OpenTelemetry. Dapper needs no Joint: the registry generator registers its type handlers in a module initializer.

@@ -1,0 +1,39 @@
+<!--
+    The Aspire AppHost of the showcase: `aspire run` (or `dotnet run`) here starts everything the applications need, and then the applications.
+    PostgreSQL with a database for each service, Valkey, Floci's emulator of Azure Service Bus with every topic and subscription, and Zitadel
+    with the project, roles, applications and users the showcase signs in with.
+
+    Aspire 17 has no AppHost SDK: an AppHost is Microsoft.NET.Sdk with Aspire.Hosting.AppHost (the build targets) and Aspire.Hosting.Dotnet
+    (AddDotnetProject). The applications are added by path, so this project doesn't reference them; Aspire builds each before it starts it.
+    Their SDK is a LaunchPad SDK from the packed feed, so the AppHost packs LaunchPad before its own restore and build (build/Pack.targets).
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <UserSecretsId>launchpad-showcase-apphost</UserSecretsId>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Aspire.Hosting.AppHost" />
+        <PackageReference Include="Aspire.Hosting.Dotnet" />
+        <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+        <PackageReference Include="Aspire.Hosting.Valkey" />
+        <!-- Floci's emulator of Azure, for Service Bus, and the client that creates its topics and subscriptions -->
+        <PackageReference Include="CommunityToolkit.Aspire.Hosting.Floci" />
+        <PackageReference Include="Azure.Messaging.ServiceBus" />
+        <!-- The mission archive is an Azure Functions application, which runs in the Functions host (func) -->
+        <PackageReference Include="Aspire.Hosting.Azure.Functions" />
+        <!-- The identity provider -->
+        <PackageReference Include="CommunityToolkit.Aspire.Hosting.Zitadel" />
+        <!-- Not used here: lifts the vulnerable version Aspire.Hosting brings (NU1903, GHSA-r5w3-c3gf-w53h) -->
+        <PackageReference Include="YamlDotNet" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The end-to-end test starts this AppHost, and finds it by one of its types -->
+        <InternalsVisibleTo Include="Showcase.Tests" />
+    </ItemGroup>
+
+    <Import Project="../../build/Pack.targets" />
+    <Target Name="_ShowcasePackBeforeAppHost" BeforeTargets="Restore;_LoadRestoreGraphEntryPoints;CollectPackageReferences;BeforeBuild" DependsOnTargets="PackLaunchPadForShowcase" />
+</Project>

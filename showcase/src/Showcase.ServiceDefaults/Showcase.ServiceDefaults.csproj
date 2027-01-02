@@ -1,0 +1,23 @@
+<!--
+    What the services set up alike and LaunchPad has no opinion on: the cache, and whose tokens they accept. LaunchPad's own defaults (logging, OpenTelemetry, health checks,
+    resilience, problem details) need no such project: the SDK adds them to each application.
+-->
+<Project Sdk="Rocket.Surgery.LaunchPad.Sdk/0.0.0-showcase">
+    <PropertyGroup>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    </PropertyGroup>
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <!-- Aspire's client for the Valkey the AppHost runs: the connection, its health check and its traces, and an IDistributedCache on it -->
+        <PackageReference Include="Aspire.StackExchange.Redis.DistributedCaching" />
+        <PackageReference Include="ZiggyCreatures.FusionCache" />
+        <PackageReference Include="ZiggyCreatures.FusionCache.Serialization.SystemTextJson" />
+        <PackageReference Include="ZiggyCreatures.FusionCache.Backplane.StackExchangeRedis" />
+        <PackageReference Include="ZiggyCreatures.FusionCache.OpenTelemetry" />
+        <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+        <!-- The tokens of the identity provider, and what LaunchPad's access rules make of their roles -->
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+        <PackageReference Include="Microsoft.Bcl.Cryptography" />
+        <PackageReference Include="Rocket.Surgery.LaunchPad.Authorization" />
+    </ItemGroup>
+</Project>

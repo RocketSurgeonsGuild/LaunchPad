@@ -88,6 +88,10 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
     // passed as their values.
     private sealed record PrimitiveEntry(string Type, string Value, bool IsGuidStrongId, bool IsStrongId, EquatableArray<string> MemberClasses);
 
+    // A domain primitive or a value object with the System.Text.Json converter it names: the one the domain primitive generator writes into a
+    // type of this project, which only the name says, or the one the [JsonConverter] of a referenced type names.
+    private sealed record JsonEntry(string Type, string Converter);
+
     private sealed record RegistryModel(
         bool HasRegistry,
         bool HasDapper,
@@ -97,11 +101,13 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
         EquatableArray<string> ValueObjects,
         EquatableArray<string> DbContexts,
         string? DbContextParameter,
-        string? ConverterParameter
+        string? ConverterParameter,
+        EquatableArray<JsonEntry> JsonConverters,
+        string? JsonParameter
     );
 
     // One type of the project: a domain primitive, a value object or a DbContext.
-    private sealed record LocalEntry(PrimitiveEntry? Primitive, string? ValueObject, string? DbContext);
+    private sealed record LocalEntry(PrimitiveEntry? Primitive, string? ValueObject, string? DbContext, JsonEntry? Json = null);
 
     private static LocalEntry? ReadLocal(GeneratorSyntaxContext syntax, CancellationToken cancellationToken)
     {
@@ -116,9 +122,11 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
         var name = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         var dbContext = type is { TypeKind: TypeKind.Class, IsAbstract: false } && DerivesFromDbContext(type) ? name : null;
         if (!IsCompleted(type, cancellationToken)) return dbContext is null ? null : new(null, null, dbContext);
-        if (IsValueObject(type)) return new(null, name, dbContext);
+        // The converter the domain primitive generator writes into the type, which isn't there yet: {Type}.{Type}JsonConverter.
+        var json = new JsonEntry(name, $"{name}.{Identifiers.Escape(type.Name + "JsonConverter")}");
+        if (IsValueObject(type)) return new(null, name, dbContext, json);
         var primitive = Entry(type, name, compilation, cancellationToken);
-        return primitive is null && dbContext is null ? null : new(primitive, null, dbContext);
+        return primitive is null && dbContext is null ? null : new(primitive, null, dbContext, primitive is null ? null : json);
     }
 
     private static PrimitiveEntry? Entry(INamedTypeSymbol type, string name, Compilation compilation, CancellationToken cancellationToken)
@@ -158,6 +166,9 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
             Primitives = primitives.OrderBy(static z => z.Type, StringComparer.Ordinal).ToEquatableArray(),
             ValueObjects = valueObjects.OrderBy(static z => z, StringComparer.Ordinal).ToEquatableArray(),
             DbContexts = dbContexts.OrderBy(static z => z, StringComparer.Ordinal).ToEquatableArray(),
+            JsonConverters = references.JsonParameter is null
+                ? references.JsonConverters
+                : references.JsonConverters.Concat(local.Where(static z => z.Json is { }).Select(static z => z.Json!)).OrderBy(static z => z.Type, StringComparer.Ordinal).ToEquatableArray(),
         };
     }
 
@@ -170,9 +181,24 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
         var hasMetrics = primitivesReferenced && compilation.GetTypeByMetadataName("OpenTelemetry.Metrics.MeterProviderBuilder") is not null;
         var hasTracing = primitivesReferenced && compilation.GetTypeByMetadataName("OpenTelemetry.Trace.TracerProviderBuilder") is not null;
         if (!primitivesReferenced || registry is null && !hasDapper)
-            return new(false, false, hasMetrics, hasTracing, EquatableArray<PrimitiveEntry>.Empty, EquatableArray<string>.Empty, EquatableArray<string>.Empty, null, null);
+        {
+            return new(
+                false,
+                false,
+                hasMetrics,
+                hasTracing,
+                EquatableArray<PrimitiveEntry>.Empty,
+                EquatableArray<string>.Empty,
+                EquatableArray<string>.Empty,
+                null,
+                null,
+                EquatableArray<JsonEntry>.Empty,
+                null
+            );
+        }
 
-        var (primitives, valueObjects) = ReferencedPrimitives(compilation, cancellationToken);
+        var jsonParameter = VisitorOf(registry, "ForEachJsonConverter");
+        var (primitives, valueObjects, jsonConverters) = ReferencedPrimitives(compilation, jsonParameter is not null, cancellationToken);
         var dbContext = compilation.GetTypeByMetadataName("Microsoft.EntityFrameworkCore.DbContext");
         var dbContextParameter = dbContext is null ? null : VisitorOf(registry, "ForEachDbContext");
         return new(
@@ -184,7 +210,9 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
             valueObjects,
             dbContextParameter is null ? EquatableArray<string>.Empty : ReferencedDbContexts(compilation, dbContext!, cancellationToken),
             dbContextParameter,
-            VisitorOf(registry, "ForEachConverter")
+            VisitorOf(registry, "ForEachConverter"),
+            jsonConverters,
+            jsonParameter
         );
     }
 
@@ -195,10 +223,15 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
             : null;
 
     // A record struct of a referenced assembly isn't a record in metadata (only a record class has a <Clone>$ to tell), so the interfaces decide.
-    private static (EquatableArray<PrimitiveEntry> Primitives, EquatableArray<string> ValueObjects) ReferencedPrimitives(Compilation compilation, CancellationToken cancellationToken)
+    private static (EquatableArray<PrimitiveEntry> Primitives, EquatableArray<string> ValueObjects, EquatableArray<JsonEntry> JsonConverters) ReferencedPrimitives(
+        Compilation compilation,
+        bool withJson,
+        CancellationToken cancellationToken
+    )
     {
         var primitives = new List<PrimitiveEntry>();
         var valueObjects = new List<string>();
+        var jsonConverters = new List<JsonEntry>();
         foreach (var type in ReferencedTypes(compilation, Library, cancellationToken))
         {
             if (type is not { IsGenericType: false, IsFileLocal: false, TypeKind: TypeKind.Class or TypeKind.Struct }) continue;
@@ -206,9 +239,41 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
             var name = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
             if (IsValueObject(type)) valueObjects.Add(name);
             else if (Entry(type, name, compilation, cancellationToken) is { } primitive) primitives.Add(primitive);
+            else continue;
+            if (withJson && ReferencedJsonConverter(type, compilation) is { } converter) jsonConverters.Add(new(name, converter));
         }
 
-        return (primitives.OrderBy(static z => z.Type, StringComparer.Ordinal).ToEquatableArray(), valueObjects.OrderBy(static z => z, StringComparer.Ordinal).ToEquatableArray());
+        return (
+            primitives.OrderBy(static z => z.Type, StringComparer.Ordinal).ToEquatableArray(),
+            valueObjects.OrderBy(static z => z, StringComparer.Ordinal).ToEquatableArray(),
+            jsonConverters.OrderBy(static z => z.Type, StringComparer.Ordinal).ToEquatableArray()
+        );
+    }
+
+    // The converter the [JsonConverter] of a referenced type names, where this project can create one of it for the type.
+    private static string? ReferencedJsonConverter(INamedTypeSymbol type, Compilation compilation)
+    {
+        foreach (var attribute in type.GetAttributes())
+        {
+            if (attribute.AttributeClass is not { Name: "JsonConverterAttribute" } attributeClass
+             || attributeClass.ContainingNamespace?.ToDisplayString() != "System.Text.Json.Serialization")
+            {
+                continue;
+            }
+
+            if (attribute.ConstructorArguments is not [{ Value: INamedTypeSymbol { IsGenericType: false, IsAbstract: false } converter }]) return null;
+            if (!compilation.IsSymbolAccessibleWithin(converter, compilation.Assembly)) return null;
+            if (!converter.InstanceConstructors.Any(z => z.Parameters.IsEmpty && compilation.IsSymbolAccessibleWithin(z, compilation.Assembly))) return null;
+            for (var current = converter.BaseType; current is not null; current = current.BaseType)
+            {
+                if (current is { Name: "JsonConverter", TypeArguments: [var converted] } && SymbolEqualityComparer.Default.Equals(converted, type))
+                    return converter.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+            }
+
+            return null;
+        }
+
+        return null;
     }
 
     private static EquatableArray<string> ReferencedDbContexts(Compilation compilation, INamedTypeSymbol dbContext, CancellationToken cancellationToken) =>
@@ -342,6 +407,18 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
                         ? $"visitor.VisitGuidStrongId<{primitive.Type}, LaunchPadPrimitivesValueConverters.{ConverterName(primitive.Type)}>();"
                         : $"visitor.Visit<{primitive.Type}, {primitive.Value}, LaunchPadPrimitivesValueConverters.{ConverterName(primitive.Type)}>();"
                 );
+            }
+
+            writer.Close();
+        }
+
+        if (model.JsonParameter is { } jsonParameter)
+        {
+            writer.Line();
+            writer.Open($"static partial void ForEachJsonConverter({jsonParameter} visitor)");
+            foreach (var entry in model.JsonConverters)
+            {
+                writer.Line($"visitor.Visit<{entry.Type}, {entry.Converter}>();");
             }
 
             writer.Close();

@@ -1,0 +1,29 @@
+@inherits LayoutComponentBase
+
+<header class="top">
+    <a class="brand" href="/">LaunchPad showcase</a>
+    <nav>
+        <NavLink href="/" Match="NavLinkMatch.All">Overview</NavLink>
+        <NavLink href="/factory">Factory</NavLink>
+        <NavLink href="/launch-site">Launch site</NavLink>
+        <NavLink href="/control-room">Control room</NavLink>
+        <NavLink href="/live">Live</NavLink>
+        @* Another application, in the browser: a target makes the link load the page and not ask this one's router. *@
+        <a href="/map" target="_top">Map</a>
+    </nav>
+    <AuthorizeView>
+        <Authorized>
+            <span class="user">
+                @context.User.Identity?.Name
+                <a href="/sign-out">Sign out</a>
+            </span>
+        </Authorized>
+    </AuthorizeView>
+</header>
+<main>
+    @Body
+</main>
+<div id="blazor-error-ui">
+    Something went wrong on this page.
+    <a href="." class="reload">Reload</a>
+</div>

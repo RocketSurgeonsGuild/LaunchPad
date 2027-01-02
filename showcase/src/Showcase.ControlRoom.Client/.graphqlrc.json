@@ -1,0 +1,29 @@
+{
+  "schema": "Specs/schema.graphql",
+  "documents": "Queries/*.graphql",
+  "extensions": {
+    "strawberryShake": {
+      "name": "ControlRoomClient",
+      "namespace": "Showcase.ControlRoom.Client",
+      "url": "https://control-room/graphql/",
+      "dependencyInjection": true,
+      "strictSchemaValidation": false,
+      "hashAlgorithm": "md5",
+      "useSingleFile": true,
+      "requestStrategy": "Default",
+      "outputDirectoryName": "Generated",
+      "noStore": true,
+      "emitGeneratedCode": false,
+      "razorComponents": false,
+      "records": {
+        "inputs": true,
+        "entities": true
+      },
+      "transportProfiles": [
+        {
+          "default": "Http"
+        }
+      ]
+    }
+  }
+}

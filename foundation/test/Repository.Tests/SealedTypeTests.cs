@@ -67,8 +67,8 @@ public partial class SealedTypeTests
 
     private static bool SaysWhatDerives(TypeDeclarationSyntax type) => Derived().IsMatch(DocumentationLine().Replace(type.GetLeadingTrivia().ToFullString(), " "));
 
-    // The code the generators write into a project (Sources) is not what a package exports.
-    [GeneratedRegex(@"^[^/]+/src/(?!.*/Sources/).+\.cs$")]
+    // The code the generators write into a project (Sources) is not what a package exports, and the showcase's applications are no packages.
+    [GeneratedRegex(@"^(?!showcase/)[^/]+/src/(?!.*/Sources/).+\.cs$")]
     private static partial Regex SourceFile();
 
     [GeneratedRegex(@"\s*\r?\n\s*///\s*|\s+")]

@@ -801,6 +801,7 @@ Rocket.Surgery.LaunchPad.Analyzers.Core.Code.CodeWith.Target.get -> Rocket.Surge
 Rocket.Surgery.LaunchPad.Analyzers.Core.Code.TypeNameReader
 Rocket.Surgery.LaunchPad.Analyzers.Core.Code.TypeNameReader.TypeNameReader() -> void
 Rocket.Surgery.LaunchPad.Analyzers.Core.Code.TypeNameReader.TypeNameReader(string! text) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Core.DeclaredPrimitives
 Rocket.Surgery.LaunchPad.Analyzers.Core.DeprecatedDates
 Rocket.Surgery.LaunchPad.Analyzers.Core.Documentation
 Rocket.Surgery.LaunchPad.Analyzers.Core.DocumentationEntry
@@ -1056,6 +1057,8 @@ Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcServiceHost.GrpcServiceHost(Rocket.S
 Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcServiceOperation
 Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcServiceOperation.Equals(Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcServiceOperation? other) -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcServiceOperation.GrpcServiceOperation(Rocket.Surgery.LaunchPad.Analyzers.Hosts.Operations.OperationRead! read) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcServiceOperation.InnerMessages.get -> Rocket.Surgery.LaunchPad.Generation.EquatableArray<string!>
+Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcServiceOperation.InnerMessages.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcServiceOperation.RequestIsMessage.get -> bool
 Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcServiceOperation.RequestIsMessage.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcServiceOperation.RequestIsStruct.get -> bool
@@ -2980,6 +2983,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Core.Code.CodeMemberExtensions.WithMod
 static Rocket.Surgery.LaunchPad.Analyzers.Core.Code.CodePrinter.Render(string? namespace, System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Analyzers.Core.Code.CodeMember!>! members, System.Collections.Generic.IEnumerable<string!>! usings, System.Collections.Generic.IReadOnlyList<Rocket.Surgery.LaunchPad.Analyzers.Core.Code.CodeAttribute!>! assemblyAttributes) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Core.Code.TypeNameReader.Name(string! text) -> Rocket.Surgery.LaunchPad.Analyzers.Core.Code.CodeName!
 static Rocket.Surgery.LaunchPad.Analyzers.Core.Code.TypeNameReader.Type(string! text) -> Rocket.Surgery.LaunchPad.Analyzers.Core.Code.CodeType!
+static Rocket.Surgery.LaunchPad.Analyzers.Core.DeclaredPrimitives.IsParsable(Microsoft.CodeAnalysis.ITypeSymbol! type) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Core.DeprecatedDates.Day(string? text) -> System.DateTime?
 static Rocket.Surgery.LaunchPad.Analyzers.Core.DeprecatedDates.Find(Microsoft.CodeAnalysis.INamedTypeSymbol! request) -> (Microsoft.CodeAnalysis.AttributeData! Attribute, Microsoft.CodeAnalysis.INamedTypeSymbol! Type)?
 static Rocket.Surgery.LaunchPad.Analyzers.Core.DeprecatedDates.Problem(string? date, string? sunset) -> string?

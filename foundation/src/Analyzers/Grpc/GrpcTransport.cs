@@ -38,7 +38,60 @@ internal sealed class GrpcServiceTransport : Transport<GrpcServiceHost, GrpcServ
             ResponseIsStruct = read.Response is { NotNull: { } value, Kind: not MediatorRequestShape.Void } && IsStructMessage(value),
             RequestMessageName = WireTypes.NestedName(read.WireType),
             ResponseMessageName = WireTypes.NestedName(read.Response.NotNull),
+            InnerMessages = InnerMessages(read),
         };
+
+    // The contracts inside what the operation carries: the types of the members of its request, response, stream items and error cases, and of
+    // theirs. protobuf-net gives a message the compatibility level of its own type, never that of the message it is in.
+    private static EquatableArray<string> InnerMessages(OperationRead read)
+    {
+        var carried = new[] { read.WireType, read.Response.Kind == MediatorRequestShape.Void ? null : read.Response.Underlying }
+                     .Concat(read.Response.ErrorCases)
+                     .OfType<ITypeSymbol>()
+                     .ToArray();
+        var seen = new HashSet<ITypeSymbol>(carried, SymbolEqualityComparer.Default);
+        var inner = new List<string>();
+        var next = new Queue<ITypeSymbol>(carried);
+        while (next.Count > 0)
+        {
+            foreach (var member in Members(next.Dequeue()).SelectMany(Inside))
+            {
+                if (!seen.Add(member)) continue;
+                next.Enqueue(member);
+                if (IsContract(member)) inner.Add(member.FullyQualified());
+            }
+        }
+
+        // The deepest first, so each is in the model before a message that has it is.
+        inner.Reverse();
+        return inner.ToEquatableArray();
+    }
+
+    private static IEnumerable<ITypeSymbol> Members(ITypeSymbol type)
+    {
+        for (var current = type as INamedTypeSymbol; current is { SpecialType: SpecialType.None }; current = current.BaseType)
+        {
+            foreach (var member in current.GetMembers())
+            {
+                if (member is IPropertySymbol { IsStatic: false, IsIndexer: false } property) yield return property.Type;
+                else if (member is IFieldSymbol { IsStatic: false, IsImplicitlyDeclared: false } field) yield return field.Type;
+            }
+        }
+    }
+
+    // The type itself without its nullable annotation, or what an array, a Nullable<T>, a collection or a dictionary holds.
+    private static IEnumerable<ITypeSymbol> Inside(ITypeSymbol type) =>
+        type switch
+        {
+            IArrayTypeSymbol array => Inside(array.ElementType),
+            INamedTypeSymbol { IsGenericType: true } generic when !IsContract(generic) => generic.TypeArguments.SelectMany(Inside),
+            INamedTypeSymbol named => [named.WithNullableAnnotation(NullableAnnotation.NotAnnotated)],
+            _ => [],
+        };
+
+    private static bool IsContract(ITypeSymbol type) =>
+        type is INamedTypeSymbol { SpecialType: SpecialType.None, TypeKind: TypeKind.Class or TypeKind.Struct, IsAbstract: false }
+     && type.GetAttributes().Any(a => a.AttributeClass.Is("System.Runtime.Serialization.DataContractAttribute") || a.AttributeClass.Is("ProtoBuf.ProtoContractAttribute"));
 
     public override GrpcServiceHost Host(HostContext host, HostModel shared, EquatableArray<GrpcServiceOperation> operations) =>
         new(shared, operations)

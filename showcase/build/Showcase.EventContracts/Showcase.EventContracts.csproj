@@ -1,0 +1,11 @@
+<!--
+    Writes the C# of the events a service receives from the AsyncAPI document of the service that sends them (build/EventContracts.targets runs
+    it). It is a tool of this build and no part of LaunchPad: a few hundred lines that know the documents LaunchPad writes.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <RootNamespace>Showcase.EventContracts</RootNamespace>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+</Project>

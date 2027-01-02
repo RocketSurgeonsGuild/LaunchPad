@@ -1,0 +1,34 @@
+<!--
+    The control room's GraphQL API, for .NET: a StrawberryShake client of the operations in Queries/.
+
+    Nobody writes or copies the schema it is generated from: the build asks the control room, as it was just built, for the schema of its
+    server (build/ExportSchema.targets), and writes it to Specs/, which .gitignore names.
+-->
+<Project Sdk="Rocket.Surgery.LaunchPad.Sdk/0.0.0-showcase">
+    <PropertyGroup>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <!-- the generated client has no XML comments -->
+        <NoWarn>$(NoWarn);CS1591</NoWarn>
+        <ShowcaseSchemaService>../Showcase.ControlRoom/Showcase.ControlRoom.csproj</ShowcaseSchemaService>
+        <ShowcaseSchemaVerb>schema</ShowcaseSchemaVerb>
+        <!-- beside the operations and not below obj, where StrawberryShake reads nothing -->
+        <ShowcaseSchemaFile>$(MSBuildProjectDirectory)/Specs/schema.graphql</ShowcaseSchemaFile>
+        <ShowcaseSchemaConnection>control-room</ShowcaseSchemaConnection>
+        <ShowcaseSchemaBefore>_GenerateGraphQLCode</ShowcaseSchemaBefore>
+    </PropertyGroup>
+    <ItemGroup>
+        <!--
+            For StrawberryShake the SDK adds Rocket.Surgery.LaunchPad.StrawberryShake, and for NodaTime and NetTopologySuite beside it
+            .NodaTime.StrawberryShake and .Spatial.StrawberryShake, which read the control room's dates, durations and places.
+        -->
+        <PackageReference Include="StrawberryShake.Server" PrivateAssets="all" />
+        <!--
+            Not passed on to the projects that reference this one: it has a Microsoft.Extensions.DependencyInjection.HttpClientBuilderExtensions
+            of its own, which the registration Chirograph writes for an OpenAPI client can't tell from Microsoft's (CS0433).
+        -->
+        <PackageReference Include="StrawberryShake.Transport.Http" PrivateAssets="compile" />
+        <PackageReference Include="NodaTime" />
+        <PackageReference Include="NetTopologySuite" />
+    </ItemGroup>
+    <Import Project="../../build/ExportSchema.targets" />
+</Project>

@@ -1,0 +1,19 @@
+<!--
+    The part of the dashboard that runs in the browser: one page, the map at /map, as WebAssembly. Its SDK is
+    Rocket.Surgery.LaunchPad.Sdk.BlazorWebAssembly, Microsoft's Blazor WebAssembly SDK with LaunchPad.
+
+    The dashboard serves it and is its backend: the page reads the positions from the dashboard's own /bff/telemetry, with the cookie of the
+    user who is signed in, and never sees a token or the control room.
+-->
+<Project Sdk="Rocket.Surgery.LaunchPad.Sdk.BlazorWebAssembly/0.0.0-showcase">
+    <PropertyGroup>
+        <!-- served by the dashboard, not by a server of its own -->
+        <NoDefaultLaunchSettingsFile>true</NoDefaultLaunchSettingsFile>
+        <StaticWebAssetProjectMode>Default</StaticWebAssetProjectMode>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+        <!-- The positions, as the control room's document describes them (build/EventContracts.targets) -->
+        <EventContract Include="$(ShowcaseAsyncApi)control-room.json" Events="control-room.rocket-position" Namespace="Showcase.Dashboard.Client.Telemetry" />
+    </ItemGroup>
+</Project>
