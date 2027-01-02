@@ -52,10 +52,11 @@
         <PackageReference Include="Microsoft.Bcl.Cryptography" />
         <!-- The build runs the application to write its AsyncAPI document -->
         <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
-        <!-- The IDs are domain primitives: with this the application gets the joints that describe them to EF Core and GraphQL -->
+        <!--
+            The IDs (Ids.cs) are domain primitives. With this the application gets the joints that give them to its JSON contexts and describe
+            them to EF Core, GraphQL and the documents.
+        -->
         <PackageReference Include="Rocket.Surgery.LaunchPad.Primitives" />
-        <!-- The IDs themselves: a JSON context sees a domain primitive's converter only from another assembly -->
-        <ProjectReference Include="../Showcase.ControlRoom.Primitives/Showcase.ControlRoom.Primitives.csproj" />
         <ProjectReference Include="../Showcase.ServiceDefaults/Showcase.ServiceDefaults.csproj" />
         <!--
             The events it receives, as the documents of the factory and the launch site describe them: the build writes a record for each

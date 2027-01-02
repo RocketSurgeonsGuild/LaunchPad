@@ -19,8 +19,5 @@
         <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
         <PackageReference Include="Microsoft.Bcl.Cryptography" />
         <PackageReference Include="Rocket.Surgery.LaunchPad.Authorization" />
-        <!-- The AsyncAPI documents of the services, where an ID says what it is on the wire -->
-        <PackageReference Include="Rocket.Surgery.LaunchPad.Events.AsyncApi" />
-        <PackageReference Include="Rocket.Surgery.LaunchPad.Primitives" />
     </ItemGroup>
 </Project>
