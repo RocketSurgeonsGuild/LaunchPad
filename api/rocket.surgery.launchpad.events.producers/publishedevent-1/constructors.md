@@ -12,7 +12,7 @@ One publish or push of an event, as every event host gets it.
 ## PublishedEvent
 
 - Name: `Constructor`
-- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.6fbf513ab4b292db2a5131e579ed143d3e67b58e/eventing/src/Events.Producers/PublishedEvent.cs#L8)
+- Source: [GitHub](https://github.com/RocketSurgeonsGuild/LaunchPad/blob/Branch.main.Sha.5c411190f96da11015781f9228e881f95e141928/eventing/src/Events.Producers/PublishedEvent.cs#L8)
 
 ```csharp
 public record PublishedEvent<TEvent>
