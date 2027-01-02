@@ -118,3 +118,4 @@ LPAD6011 | LaunchPad.Authorization | Warning | AuthorizationAnalyzer, a web appl
 LPAD6012 | LaunchPad.Authorization | Error | AuthorizationAnalyzer, an event host that says nothing about who may connect
 LPAD6013 | LaunchPad.Authorization | Warning | AuthorizationAnalyzer, the access rules of a request make more sets of scopes than the documents list
 LPAD6014 | LaunchPad.Authorization | Error | AuthorizationAnalyzer, an authorization attribute that no access rule of LaunchPad reads
+LPAD7001 | LaunchPad.Features | Error | FeatureAnalyzer, a feature that is used and turned off

@@ -38,7 +38,7 @@ public sealed class DomainPrimitiveGenerator : IIncrementalGenerator
         // domain primitive doesn't write it again; the diagnostics, which have one, are reported in an output of their own.
         var readings = context.SyntaxProvider
                               .CreateDeclarationProvider(
-                                   static (node, _) => node is RecordDeclarationSyntax { AttributeLists.Count: > 0 } or ClassDeclarationSyntax { AttributeLists.Count: > 0 },
+                                   static (node, _) => ( node is RecordDeclarationSyntax { AttributeLists.Count: > 0 } or ClassDeclarationSyntax { AttributeLists.Count: > 0 } ) && node.Has(Feature.Primitives),
                                    static (syntax, cancellationToken) => Read(syntax, cancellationToken)
                                )
                               .Where(static z => z is { })

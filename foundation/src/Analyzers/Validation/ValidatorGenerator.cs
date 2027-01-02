@@ -21,14 +21,11 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         // Nothing is written where the project turned validation off, or doesn't reference what a validator implements.
-        var enabled = context
-                     .AnalyzerConfigOptionsProvider.Select(static (options, _) => ValidationSymbols.IsEnabled(options.GlobalOptions))
-                     .Combine(context.CompilationProvider.Select(static (compilation, _) => ValidationSymbols.HasRuntime(compilation)))
-                     .Select(static (pair, _) => pair.Left && pair.Right);
+        var enabled = context.CompilationProvider.Select(static (compilation, _) => ValidationSymbols.IsEnabled(compilation));
 
         var types = context
                    .SyntaxProvider.CreateDeclarationProvider(
-                        static (node, _) => IsCandidate(node),
+                        static (node, _) => IsCandidate(node) && node.Has(Feature.Validation),
                         static (syntax, _) => Read(syntax),
                         // A member of a base class can be in another file.
                         static z => z is null or { Diagnostics.IsEmpty: true }
@@ -42,7 +39,7 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
         // A function validator, or the Validate of a class validator: a method named Validate whose first parameter is the builder.
         var contributors = context
                           .SyntaxProvider.CreateSyntaxProvider(
-                               static (node, _) => node is MethodDeclarationSyntax { Identifier.ValueText: "Validate", ParameterList.Parameters.Count: >= 1, },
+                               static (node, _) => node is MethodDeclarationSyntax { Identifier.ValueText: "Validate", ParameterList.Parameters.Count: >= 1, } && node.Has(Feature.Validation),
                                static (syntax, cancellationToken) => FunctionReader.Read((MethodDeclarationSyntax)syntax.Node, syntax.SemanticModel, cancellationToken)
                            )
                           .Where(static z => z is { })
@@ -81,7 +78,7 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
 
         // LPAD1045: a request that has a validator, wherever its rules are declared, and whose response can't carry the failures.
         var unanswered = context
-                        .SyntaxProvider.CreateDeclarationProvider(static (node, _) => node is TypeDeclarationSyntax { BaseList: { } }, static (syntax, _) => ValidatedResponses.Unanswered(syntax))
+                        .SyntaxProvider.CreateDeclarationProvider(static (node, _) => node is TypeDeclarationSyntax { BaseList: { } } && node.Has(Feature.Validation), static (syntax, _) => ValidatedResponses.Unanswered(syntax))
                         .Where(static z => z is { })
                         .Select(static (z, _) => z!)
                         .Combine(enabled)

@@ -35,7 +35,8 @@ public sealed class JsonContextManifestGenerator : IIncrementalGenerator
         var types = context.SyntaxProvider
                            .CreateDeclarationProvider(
                                 static (node, _) => node is TypeDeclarationSyntax declaration
-                                 && ( declaration.BaseList is { } || declaration.AttributeLists.Count > 0 ),
+                                 && ( declaration.BaseList is { } || declaration.AttributeLists.Count > 0 )
+                                 && node.Has(Feature.JsonContexts),
                                 static (ctx, ct) => Listed(ctx, ct)
                             )
                            .Where(static listed => listed.Length > 0)

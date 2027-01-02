@@ -1033,6 +1033,8 @@ Rocket.Surgery.LaunchPad.Analyzers.Eventing.UnreadableSetting.Problem.init -> vo
 Rocket.Surgery.LaunchPad.Analyzers.Eventing.UnreadableSetting.Setting.get -> string!
 Rocket.Surgery.LaunchPad.Analyzers.Eventing.UnreadableSetting.Setting.init -> void
 Rocket.Surgery.LaunchPad.Analyzers.Eventing.UnreadableSetting.UnreadableSetting(string! Host, string! Setting, string! Problem, Rocket.Surgery.LaunchPad.Generation.LocationInfo? Location) -> void
+Rocket.Surgery.LaunchPad.Analyzers.Features.FeatureDiagnostics
+Rocket.Surgery.LaunchPad.Analyzers.Features.FeatureUses
 Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcEmit
 Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcProtoHost
 Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcProtoHost.Equals(Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcProtoHost? other) -> bool
@@ -2553,6 +2555,22 @@ Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.IsEmpty.get -> bool
 Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.Items.get -> System.Collections.Immutable.ImmutableArray<T>
 Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.Length.get -> int
 Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.this[int index].get -> T
+Rocket.Surgery.LaunchPad.Generation.Feature
+Rocket.Surgery.LaunchPad.Generation.Feature.AspNetCore = 1 -> Rocket.Surgery.LaunchPad.Generation.Feature
+Rocket.Surgery.LaunchPad.Generation.Feature.AspNetCoreMvc = 2 -> Rocket.Surgery.LaunchPad.Generation.Feature
+Rocket.Surgery.LaunchPad.Generation.Feature.Authorization = 64 -> Rocket.Surgery.LaunchPad.Generation.Feature
+Rocket.Surgery.LaunchPad.Generation.Feature.Events = 128 -> Rocket.Surgery.LaunchPad.Generation.Feature
+Rocket.Surgery.LaunchPad.Generation.Feature.EventsAzureServiceBus = 256 -> Rocket.Surgery.LaunchPad.Generation.Feature
+Rocket.Surgery.LaunchPad.Generation.Feature.Grpc = 4 -> Rocket.Surgery.LaunchPad.Generation.Feature
+Rocket.Surgery.LaunchPad.Generation.Feature.HotChocolate = 8 -> Rocket.Surgery.LaunchPad.Generation.Feature
+Rocket.Surgery.LaunchPad.Generation.Feature.Idempotency = 512 -> Rocket.Surgery.LaunchPad.Generation.Feature
+Rocket.Surgery.LaunchPad.Generation.Feature.JsonContexts = 2048 -> Rocket.Surgery.LaunchPad.Generation.Feature
+Rocket.Surgery.LaunchPad.Generation.Feature.Members = 1024 -> Rocket.Surgery.LaunchPad.Generation.Feature
+Rocket.Surgery.LaunchPad.Generation.Feature.None = 0 -> Rocket.Surgery.LaunchPad.Generation.Feature
+Rocket.Surgery.LaunchPad.Generation.Feature.OpenApi = 16 -> Rocket.Surgery.LaunchPad.Generation.Feature
+Rocket.Surgery.LaunchPad.Generation.Feature.Primitives = 4096 -> Rocket.Surgery.LaunchPad.Generation.Feature
+Rocket.Surgery.LaunchPad.Generation.Feature.Validation = 32 -> Rocket.Surgery.LaunchPad.Generation.Feature
+Rocket.Surgery.LaunchPad.Generation.Features
 Rocket.Surgery.LaunchPad.Generation.HelpLinks
 Rocket.Surgery.LaunchPad.Generation.HintNames
 Rocket.Surgery.LaunchPad.Generation.Identifiers
@@ -2786,6 +2804,8 @@ static readonly Rocket.Surgery.LaunchPad.Analyzers.Eventing.EventDiagnostics.Top
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Eventing.EventDiagnostics.TransportReceivesNothing -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Eventing.EventDiagnostics.TypeNotAnEvent -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Eventing.EventDiagnostics.VersionNotValid -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Features.FeatureDiagnostics.FeatureIsOff -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
+static readonly Rocket.Surgery.LaunchPad.Analyzers.Features.FeatureDiagnostics.LibraryNeedsFeature -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Members.GeneratorDiagnostics.MemberCannotBeCopiedFromMetadata -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Members.GeneratorDiagnostics.MustBePartial -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
 static readonly Rocket.Surgery.LaunchPad.Analyzers.Members.GeneratorDiagnostics.NothingToCopyFrom -> Microsoft.CodeAnalysis.DiagnosticDescriptor!
@@ -2989,6 +3009,7 @@ static Rocket.Surgery.LaunchPad.Analyzers.Core.Helpers.Camelize(string! input) -
 static Rocket.Surgery.LaunchPad.Analyzers.Core.Helpers.Pascalize(string! input) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Core.HostInference.Describe(this Rocket.Surgery.LaunchPad.Analyzers.Core.HostKind kind) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Core.HostInference.Infer(Microsoft.CodeAnalysis.INamedTypeSymbol! host, Microsoft.CodeAnalysis.Compilation! compilation) -> (Rocket.Surgery.LaunchPad.Analyzers.Core.HostKind Kind, string? Problem)
+static Rocket.Surgery.LaunchPad.Analyzers.Core.HostInference.Needs(this Rocket.Surgery.LaunchPad.Analyzers.Core.HostKind kind) -> Rocket.Surgery.LaunchPad.Generation.Feature
 static Rocket.Surgery.LaunchPad.Analyzers.Core.HostInference.ProtoServiceBase(Microsoft.CodeAnalysis.INamedTypeSymbol! host) -> Microsoft.CodeAnalysis.INamedTypeSymbol?
 static Rocket.Surgery.LaunchPad.Analyzers.Core.KnownNames.InheritsFrom(this Microsoft.CodeAnalysis.ITypeSymbol! symbol, string! metadataName) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Core.KnownNames.Is(this Microsoft.CodeAnalysis.ITypeSymbol? symbol, string! metadataName) -> bool
@@ -3065,6 +3086,9 @@ static Rocket.Surgery.LaunchPad.Analyzers.Eventing.EventPackages.Of(Rocket.Surge
 static Rocket.Surgery.LaunchPad.Analyzers.Eventing.ReceivedRequests.Find(Microsoft.CodeAnalysis.INamedTypeSymbol! host, Microsoft.CodeAnalysis.Compilation! compilation, System.Threading.CancellationToken cancellationToken) -> Rocket.Surgery.LaunchPad.Analyzers.Eventing.ReceivedRequests?
 static Rocket.Surgery.LaunchPad.Analyzers.Eventing.UnreadableSetting.operator !=(Rocket.Surgery.LaunchPad.Analyzers.Eventing.UnreadableSetting? left, Rocket.Surgery.LaunchPad.Analyzers.Eventing.UnreadableSetting? right) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Eventing.UnreadableSetting.operator ==(Rocket.Surgery.LaunchPad.Analyzers.Eventing.UnreadableSetting? left, Rocket.Surgery.LaunchPad.Analyzers.Eventing.UnreadableSetting? right) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Features.FeatureUses.Describe(Rocket.Surgery.LaunchPad.Generation.Feature feature) -> string!
+static Rocket.Surgery.LaunchPad.Analyzers.Features.FeatureUses.InLibrary(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.Compilation! compilation) -> System.Collections.Generic.IEnumerable<(Microsoft.CodeAnalysis.INamedTypeSymbol! Type, Rocket.Surgery.LaunchPad.Generation.Feature Feature)>!
+static Rocket.Surgery.LaunchPad.Analyzers.Features.FeatureUses.Of(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.Compilation! compilation) -> System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Generation.Feature>!
 static Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcEmit.Contract(Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcServiceHost! host, System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcServiceOperation!>! operations, System.Version? version) -> Rocket.Surgery.LaunchPad.Analyzers.Core.Code.CodeTypeDeclaration!
 static Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcEmit.ContractName(Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcServiceHost! host) -> string!
 static Rocket.Surgery.LaunchPad.Analyzers.Grpc.GrpcEmit.Details(Rocket.Surgery.LaunchPad.Analyzers.Mediator.UnionCaseModel! error, Rocket.Surgery.LaunchPad.Analyzers.Core.Code.CodeExpression! value) -> System.Collections.Generic.IEnumerable<Rocket.Surgery.LaunchPad.Analyzers.Core.Code.CodeExpression!>!
@@ -3461,11 +3485,10 @@ static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.Dec
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.DeclaredMembers(Microsoft.CodeAnalysis.INamedTypeSymbol! type) -> System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.ISymbol!>!
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.HasLaunchPadRule(Microsoft.CodeAnalysis.ISymbol! member) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.HasRules(Microsoft.CodeAnalysis.ITypeSymbol? type) -> bool
-static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.HasRuntime(Microsoft.CodeAnalysis.Compilation! compilation) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.Inherits(Microsoft.CodeAnalysis.INamedTypeSymbol? type, string! namespace, string! name) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.Is(Microsoft.CodeAnalysis.INamedTypeSymbol? type, string! namespace, string! name) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.IsDataAnnotation(Microsoft.CodeAnalysis.INamedTypeSymbol? attribute) -> bool
-static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.IsEnabled(Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptions! options) -> bool
+static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.IsEnabled(Microsoft.CodeAnalysis.Compilation! compilation) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.IsRelevant(Microsoft.CodeAnalysis.INamedTypeSymbol? attribute) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.IsRuleAttribute(Microsoft.CodeAnalysis.INamedTypeSymbol? attribute) -> bool
 static Rocket.Surgery.LaunchPad.Analyzers.Validation.Model.ValidationSymbols.IsSkipValidation(Microsoft.CodeAnalysis.INamedTypeSymbol? attribute) -> bool
@@ -3515,6 +3538,12 @@ static Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.Empty.get -> Rocket
 static Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.implicit operator Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>(System.Collections.Immutable.ImmutableArray<T> items) -> Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>
 static Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.operator !=(Rocket.Surgery.LaunchPad.Generation.EquatableArray<T> left, Rocket.Surgery.LaunchPad.Generation.EquatableArray<T> right) -> bool
 static Rocket.Surgery.LaunchPad.Generation.EquatableArray<T>.operator ==(Rocket.Surgery.LaunchPad.Generation.EquatableArray<T> left, Rocket.Surgery.LaunchPad.Generation.EquatableArray<T> right) -> bool
+static Rocket.Surgery.LaunchPad.Generation.Features.Has(this Microsoft.CodeAnalysis.Compilation! compilation, Rocket.Surgery.LaunchPad.Generation.Feature feature) -> bool
+static Rocket.Surgery.LaunchPad.Generation.Features.Has(this Microsoft.CodeAnalysis.SyntaxNode! node, Rocket.Surgery.LaunchPad.Generation.Feature feature) -> bool
+static Rocket.Surgery.LaunchPad.Generation.Features.PropertyOf(Rocket.Surgery.LaunchPad.Generation.Feature feature) -> string!
+static Rocket.Surgery.LaunchPad.Generation.Features.SymbolOf(Rocket.Surgery.LaunchPad.Generation.Feature feature) -> string!
+static Rocket.Surgery.LaunchPad.Generation.Features.TurnedOff(this Microsoft.CodeAnalysis.Compilation! compilation) -> Rocket.Surgery.LaunchPad.Generation.Feature
+static Rocket.Surgery.LaunchPad.Generation.Features.WithoutSymbolOf(Rocket.Surgery.LaunchPad.Generation.Feature feature) -> string!
 static Rocket.Surgery.LaunchPad.Generation.HelpLinks.Of(string! id) -> string!
 static Rocket.Surgery.LaunchPad.Generation.HintNames.Of(Microsoft.CodeAnalysis.INamedTypeSymbol! type, Microsoft.CodeAnalysis.SyntaxNode? declaration, string! content) -> string!
 static Rocket.Surgery.LaunchPad.Generation.HintNames.Of(string! fullyQualifiedName, string! content, int part = 1, string! about = "") -> string!

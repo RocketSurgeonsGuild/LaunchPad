@@ -24,7 +24,7 @@ public sealed class MutableGenerator : IIncrementalGenerator
                     .SyntaxProvider
                     .ForAttributeWithMetadataName(
                          MutableAttribute,
-                         static (node, _) => IsClass(node),
+                         static (node, _) => IsClass(node) && node.Has(Feature.Members),
                          static (syntaxContext, cancellationToken) => Read(syntaxContext, cancellationToken)
                      )
                     .WithTrackingName("Mutable");
@@ -32,7 +32,7 @@ public sealed class MutableGenerator : IIncrementalGenerator
                            .SyntaxProvider
                            .ForAttributeWithMetadataName(
                                 GenericMutableAttribute,
-                                static (node, _) => IsClass(node),
+                                static (node, _) => IsClass(node) && node.Has(Feature.Members),
                                 static (syntaxContext, cancellationToken) => Read(syntaxContext, cancellationToken)
                             )
                            .WithTrackingName("MutableGeneric");

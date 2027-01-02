@@ -260,7 +260,7 @@ public sealed class PropertyTrackingGenerator : IIncrementalGenerator
                       .SyntaxProvider
                       .CreateDeclarationProvider(
                            // Any base list: the interface can be written with its namespace, or be behind an alias of any name, in another file too.
-                           static (node, _) => IsCandidate(node),
+                           static (node, _) => IsCandidate(node) && node.Has(Feature.Members),
                            static (syntaxContext, cancellationToken) => Read((TypeDeclarationSyntax)syntaxContext.Node, syntaxContext.SemanticModel, cancellationToken)
                        )
                       .WithTrackingName("PropertyTracking");

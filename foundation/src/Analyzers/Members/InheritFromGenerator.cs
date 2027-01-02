@@ -21,14 +21,14 @@ public sealed class InheritFromGenerator : IIncrementalGenerator
         var readings = context
                       .SyntaxProvider.ForAttributeWithMetadataName(
                            "Rocket.Surgery.LaunchPad.Foundation.InheritFromAttribute",
-                           static (node, _) => node is ClassDeclarationSyntax or RecordDeclarationSyntax,
+                           static (node, _) => ( node is ClassDeclarationSyntax or RecordDeclarationSyntax ) && node.Has(Feature.Members),
                            static (syntaxContext, _) => Generate(syntaxContext)
                        )
                       .WithTrackingName("InheritFrom");
         var genericReadings = context
                              .SyntaxProvider.ForAttributeWithMetadataName(
                                   "Rocket.Surgery.LaunchPad.Foundation.InheritFromAttribute`1",
-                                  static (node, _) => node is ClassDeclarationSyntax or RecordDeclarationSyntax,
+                                  static (node, _) => ( node is ClassDeclarationSyntax or RecordDeclarationSyntax ) && node.Has(Feature.Members),
                                   static (syntaxContext, _) => Generate(syntaxContext)
                               )
                              .WithTrackingName("GenericInheritFrom");

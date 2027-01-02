@@ -251,7 +251,7 @@ public sealed class GraphqlOptionalPropertyTrackingGenerator : IIncrementalGener
                       .SyntaxProvider
                       .CreateDeclarationProvider(
                            // Any base list: the interface can be written with its namespace, or be behind an alias of any name, in another file too.
-                           static (node, _) => IsCandidate(node),
+                           static (node, _) => IsCandidate(node) && node.Has(Feature.Members) && node.Has(Feature.HotChocolate),
                            static (syntaxContext, cancellationToken) => Read((TypeDeclarationSyntax)syntaxContext.Node, syntaxContext.SemanticModel, cancellationToken)
                        )
                       .WithTrackingName("OptionalTracking");

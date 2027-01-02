@@ -19,11 +19,8 @@ internal static class ValidationSymbols
     public const string JointName = "Rocket.Surgery.LaunchPad.Foundation.Generated.LaunchPadValidatorsJoint";
 
     /// <summary>Whether the project left validation on: <c>LaunchPadEnableValidation</c> is not <c>false</c>.</summary>
-    public static bool IsEnabled(Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptions options) =>
-        !( options.TryGetValue("build_property.LaunchPadEnableValidation", out var value) && string.Equals(value, "false", StringComparison.OrdinalIgnoreCase) );
-
-    /// <summary>Whether the compilation references what a generated validator implements.</summary>
-    public static bool HasRuntime(Compilation compilation) => compilation.GetTypeByMetadataName(RuntimeNamespace + ".IValidator`1") is { };
+    /// <remarks>And references what a generated validator implements.</remarks>
+    public static bool IsEnabled(Compilation compilation) => compilation.Has(Feature.Validation) && compilation.GetTypeByMetadataName(RuntimeNamespace + ".IValidator`1") is { };
     public const string RulesNamespace = RuntimeNamespace + ".Rules";
     public const string DataAnnotationsNamespace = "System.ComponentModel.DataAnnotations";
 

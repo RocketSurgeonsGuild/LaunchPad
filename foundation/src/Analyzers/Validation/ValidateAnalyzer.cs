@@ -27,7 +27,7 @@ public sealed class ValidateAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationStartAction(
             static start =>
             {
-                if (!ValidationSymbols.IsEnabled(start.Options.AnalyzerConfigOptionsProvider.GlobalOptions) || !ValidationSymbols.HasRuntime(start.Compilation)) return;
+                if (!ValidationSymbols.IsEnabled(start.Compilation)) return;
                 start.RegisterSymbolAction(Analyze, SymbolKind.NamedType);
             }
         );

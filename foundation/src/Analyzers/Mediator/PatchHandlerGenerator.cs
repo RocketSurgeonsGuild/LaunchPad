@@ -36,7 +36,8 @@ public sealed class PatchHandlerGenerator : IIncrementalGenerator
                                 .CreateSyntaxProvider(
                                      static (node, _) => node is ClassDeclarationSyntax declaration
                                       && declaration.Modifiers.Any(SyntaxKind.PartialKeyword)
-                                      && declaration.Members.Any(IsGetRequest),
+                                      && declaration.Members.Any(IsGetRequest)
+                                      && node.Has(Feature.Members),
                                      static (syntax, cancellationToken) =>
                                          syntax.SemanticModel.GetDeclaredSymbol(syntax.Node, cancellationToken) is INamedTypeSymbol type
                                              ? type.MetadataName()

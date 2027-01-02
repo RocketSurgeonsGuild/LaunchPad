@@ -53,7 +53,7 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
         // assemblies' types, whose symbols outlive an edit) is read from it.
         var local = context.SyntaxProvider
                            .CreateDeclarationProvider(
-                                static (node, _) => node is TypeDeclarationSyntax { AttributeLists.Count: > 0 } or TypeDeclarationSyntax { BaseList: { } },
+                                static (node, _) => ( node is TypeDeclarationSyntax { AttributeLists.Count: > 0 } or TypeDeclarationSyntax { BaseList: { } } ) && node.Has(Feature.Primitives),
                                 static (syntax, cancellationToken) => ReadLocal(syntax, cancellationToken)
                             )
                            .Where(static entry => entry is { })
@@ -165,7 +165,7 @@ public sealed class PrimitiveRegistryGenerator : IIncrementalGenerator
     private static RegistryModel Read(Compilation compilation, CancellationToken cancellationToken)
     {
         var registry = compilation.GetTypeByMetadataName(RegistryName) is { DeclaringSyntaxReferences.Length: > 0 } declared ? declared : null;
-        var primitivesReferenced = compilation.GetTypeByMetadataName(Library + ".IDomainPrimitive`2") is { };
+        var primitivesReferenced = compilation.Has(Feature.Primitives) && compilation.GetTypeByMetadataName(Library + ".IDomainPrimitive`2") is { };
         var hasDapper = primitivesReferenced && compilation.GetTypeByMetadataName("Dapper.SqlMapper") is { };
         var hasMetrics = primitivesReferenced && compilation.GetTypeByMetadataName("OpenTelemetry.Metrics.MeterProviderBuilder") is { };
         var hasTracing = primitivesReferenced && compilation.GetTypeByMetadataName("OpenTelemetry.Trace.TracerProviderBuilder") is { };

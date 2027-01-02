@@ -296,4 +296,27 @@ internal static class AnalyzerDiagnostics
         "A schema's pattern is an ECMA-262 (JavaScript) expression, where \\d is 0 to 9 and $ is the end of the value only. LaunchPad checks a [Regex] with the published meaning, but it can't change what the regular expression generator builds for a [GeneratedRegex].",
         helpLinkUri: HelpLinks.Of("LPAD2026")
     );
+
+    public static readonly DiagnosticDescriptor PrimitivesAreOff = new(
+        "LPAD2027",
+        "Domain primitives are used and turned off",
+        "'{0}' is a domain primitive, and LaunchPadEnablePrimitives is false in this project, so LaunchPad generates nothing for it; remove the setting, or the domain primitive",
+        DesignCategory,
+        DiagnosticSeverity.Error,
+        true,
+        "A project turns domain primitives off with LaunchPadEnablePrimitives=false. What it declares as one then has no value, no rules and no converters.",
+        helpLinkUri: HelpLinks.Of("LPAD2027")
+    );
+
+    public static readonly DiagnosticDescriptor LibraryHasPrimitives = new(
+        "LPAD2027",
+        "Domain primitives are used and turned off",
+        "{0} has domain primitives ({1}), and LaunchPadEnablePrimitives is false in this application, so none of its libraries learns how to read and write them; remove the setting",
+        DesignCategory,
+        DiagnosticSeverity.Error,
+        true,
+        "A project turns domain primitives off with LaunchPadEnablePrimitives=false. An application describes those of its libraries to OpenAPI, Entity Framework Core and the others, and then it doesn't.",
+        helpLinkUri: HelpLinks.Of("LPAD2027"),
+        customTags: WellKnownDiagnosticTags.CompilationEnd
+    );
 }
