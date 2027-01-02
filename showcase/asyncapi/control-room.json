@@ -11,7 +11,7 @@
       "host": "{namespace}.servicebus.windows.net",
       "protocol": "amqp",
       "variables": {
-        "namespace": { }
+        "namespace": {}
       }
     },
     "wss": {
@@ -19,7 +19,7 @@
       "protocol": "wss",
       "description": "Where the application runs.",
       "variables": {
-        "host": { }
+        "host": {}
       }
     },
     "sse": {
@@ -27,7 +27,7 @@
       "protocol": "sse",
       "description": "Where the application runs.",
       "variables": {
-        "host": { }
+        "host": {}
       }
     }
   },
@@ -82,13 +82,7 @@
                 "description": "The same as cloudEvents_traceparent, under the name the Azure SDKs read."
               }
             },
-            "required": [
-              "cloudEvents_specversion",
-              "cloudEvents_id",
-              "cloudEvents_type",
-              "cloudEvents_source",
-              "cloudEvents_time"
-            ]
+            "required": ["cloudEvents_specversion", "cloudEvents_id", "cloudEvents_type", "cloudEvents_source", "cloudEvents_time"]
           },
           "payload": {
             "$ref": "#/components/schemas/rocketLaunched"
@@ -164,13 +158,7 @@
                 "description": "The same as cloudEvents_traceparent, under the name the Azure SDKs read."
               }
             },
-            "required": [
-              "cloudEvents_specversion",
-              "cloudEvents_id",
-              "cloudEvents_type",
-              "cloudEvents_source",
-              "cloudEvents_time"
-            ]
+            "required": ["cloudEvents_specversion", "cloudEvents_id", "cloudEvents_type", "cloudEvents_source", "cloudEvents_time"]
           },
           "payload": {
             "$ref": "#/components/schemas/rocketLost"
@@ -246,13 +234,7 @@
                 "description": "The same as cloudEvents_traceparent, under the name the Azure SDKs read."
               }
             },
-            "required": [
-              "cloudEvents_specversion",
-              "cloudEvents_id",
-              "cloudEvents_type",
-              "cloudEvents_source",
-              "cloudEvents_time"
-            ]
+            "required": ["cloudEvents_specversion", "cloudEvents_id", "cloudEvents_type", "cloudEvents_source", "cloudEvents_time"]
           },
           "payload": {
             "$ref": "#/components/schemas/boosterReturned"
@@ -328,13 +310,7 @@
                 "description": "The same as cloudEvents_traceparent, under the name the Azure SDKs read."
               }
             },
-            "required": [
-              "cloudEvents_specversion",
-              "cloudEvents_id",
-              "cloudEvents_type",
-              "cloudEvents_source",
-              "cloudEvents_time"
-            ]
+            "required": ["cloudEvents_specversion", "cloudEvents_id", "cloudEvents_type", "cloudEvents_source", "cloudEvents_time"]
           },
           "payload": {
             "$ref": "#/components/schemas/boosterLost"
@@ -410,13 +386,7 @@
                 "description": "The same as cloudEvents_traceparent, under the name the Azure SDKs read."
               }
             },
-            "required": [
-              "cloudEvents_specversion",
-              "cloudEvents_id",
-              "cloudEvents_type",
-              "cloudEvents_source",
-              "cloudEvents_time"
-            ]
+            "required": ["cloudEvents_specversion", "cloudEvents_id", "cloudEvents_type", "cloudEvents_source", "cloudEvents_time"]
           },
           "payload": {
             "$ref": "#/components/schemas/payloadDeployed"
@@ -492,13 +462,7 @@
                 "description": "The same as cloudEvents_traceparent, under the name the Azure SDKs read."
               }
             },
-            "required": [
-              "cloudEvents_specversion",
-              "cloudEvents_id",
-              "cloudEvents_type",
-              "cloudEvents_source",
-              "cloudEvents_time"
-            ]
+            "required": ["cloudEvents_specversion", "cloudEvents_id", "cloudEvents_type", "cloudEvents_source", "cloudEvents_time"]
           },
           "payload": {
             "$ref": "#/components/schemas/boosterCompleted"
@@ -574,13 +538,7 @@
                 "description": "The same as cloudEvents_traceparent, under the name the Azure SDKs read."
               }
             },
-            "required": [
-              "cloudEvents_specversion",
-              "cloudEvents_id",
-              "cloudEvents_type",
-              "cloudEvents_source",
-              "cloudEvents_time"
-            ]
+            "required": ["cloudEvents_specversion", "cloudEvents_id", "cloudEvents_type", "cloudEvents_source", "cloudEvents_time"]
           },
           "payload": {
             "$ref": "#/components/schemas/payloadCompleted"
@@ -656,13 +614,7 @@
                 "description": "The same as cloudEvents_traceparent, under the name the Azure SDKs read."
               }
             },
-            "required": [
-              "cloudEvents_specversion",
-              "cloudEvents_id",
-              "cloudEvents_type",
-              "cloudEvents_source",
-              "cloudEvents_time"
-            ]
+            "required": ["cloudEvents_specversion", "cloudEvents_id", "cloudEvents_type", "cloudEvents_source", "cloudEvents_time"]
           },
           "payload": {
             "$ref": "#/components/schemas/launchPlanned"
@@ -738,13 +690,7 @@
                 "description": "The same as cloudEvents_traceparent, under the name the Azure SDKs read."
               }
             },
-            "required": [
-              "cloudEvents_specversion",
-              "cloudEvents_id",
-              "cloudEvents_type",
-              "cloudEvents_source",
-              "cloudEvents_time"
-            ]
+            "required": ["cloudEvents_specversion", "cloudEvents_id", "cloudEvents_type", "cloudEvents_source", "cloudEvents_time"]
           },
           "payload": {
             "$ref": "#/components/schemas/launchCancelled"
@@ -820,13 +766,7 @@
                 "description": "The same as cloudEvents_traceparent, under the name the Azure SDKs read."
               }
             },
-            "required": [
-              "cloudEvents_specversion",
-              "cloudEvents_id",
-              "cloudEvents_type",
-              "cloudEvents_source",
-              "cloudEvents_time"
-            ]
+            "required": ["cloudEvents_specversion", "cloudEvents_id", "cloudEvents_type", "cloudEvents_source", "cloudEvents_time"]
           },
           "payload": {
             "$ref": "#/components/schemas/boosterReady"
@@ -877,11 +817,7 @@
                 "description": "The trace the event was published in, if there was one."
               }
             },
-            "required": [
-              "id",
-              "type",
-              "time"
-            ]
+            "required": ["id", "type", "time"]
           },
           "payload": {
             "$ref": "#/components/schemas/rocketPosition"
@@ -892,10 +828,7 @@
           "bindings": {
             "x-signalr": {
               "method": "control-room.rocket-position",
-              "arguments": [
-                "payload",
-                "headers"
-              ]
+              "arguments": ["payload", "headers"]
             }
           }
         },
@@ -921,11 +854,7 @@
                 "description": "The trace the event was published in, if there was one."
               }
             },
-            "required": [
-              "id",
-              "type",
-              "time"
-            ]
+            "required": ["id", "type", "time"]
           },
           "payload": {
             "$ref": "#/components/schemas/flightChanged"
@@ -936,10 +865,7 @@
           "bindings": {
             "x-signalr": {
               "method": "control-room.flight-changed",
-              "arguments": [
-                "payload",
-                "headers"
-              ]
+              "arguments": ["payload", "headers"]
             }
           }
         }
@@ -952,9 +878,7 @@
       ],
       "bindings": {
         "x-signalr": {
-          "protocols": [
-            "json"
-          ]
+          "protocols": ["json"]
         }
       }
     },
@@ -1146,9 +1070,7 @@
           "type": "http",
           "description": "A bearer token.",
           "scheme": "bearer",
-          "x-scopes": [
-            "control-room:read"
-          ]
+          "x-scopes": ["control-room:read"]
         }
       ],
       "messages": [
@@ -1168,9 +1090,7 @@
           "type": "http",
           "description": "A bearer token.",
           "scheme": "bearer",
-          "x-scopes": [
-            "control-room:read"
-          ]
+          "x-scopes": ["control-room:read"]
         }
       ],
       "messages": [
@@ -1190,9 +1110,7 @@
           "type": "http",
           "description": "A bearer token.",
           "scheme": "bearer",
-          "x-scopes": [
-            "control-room:read"
-          ]
+          "x-scopes": ["control-room:read"]
         }
       ],
       "messages": [
@@ -1207,13 +1125,7 @@
       "boosterCompleted": {
         "type": "object",
         "description": "The factory has finished a booster and sent it on its way to the launch site.",
-        "required": [
-          "boosterId",
-          "serialNumber",
-          "engines",
-          "completedAt",
-          "arrivesAt"
-        ],
+        "required": ["boosterId", "serialNumber", "engines", "completedAt", "arrivesAt"],
         "properties": {
           "boosterId": {
             "type": "string",
@@ -1243,11 +1155,7 @@
       "boosterLost": {
         "type": "object",
         "description": "A booster didn't make its landing. The launch site takes it out of its books.",
-        "required": [
-          "launchId",
-          "boosterId",
-          "lostAt"
-        ],
+        "required": ["launchId", "boosterId", "lostAt"],
         "properties": {
           "launchId": {
             "$ref": "#/components/schemas/launchId"
@@ -1264,14 +1172,7 @@
       "boosterReady": {
         "type": "object",
         "description": "A booster stands on the pad with its payload mounted: the launch can go.",
-        "required": [
-          "launchId",
-          "boosterId",
-          "boosterSerialNumber",
-          "payloadId",
-          "payloadName",
-          "readyAt"
-        ],
+        "required": ["launchId", "boosterId", "boosterSerialNumber", "payloadId", "payloadName", "readyAt"],
         "properties": {
           "launchId": {
             "type": "string",
@@ -1300,11 +1201,7 @@
       "boosterReturned": {
         "type": "object",
         "description": "A booster has landed and is back at the launch site.",
-        "required": [
-          "launchId",
-          "boosterId",
-          "returnedAt"
-        ],
+        "required": ["launchId", "boosterId", "returnedAt"],
         "properties": {
           "launchId": {
             "$ref": "#/components/schemas/launchId"
@@ -1321,12 +1218,7 @@
       "flightChanged": {
         "type": "object",
         "description": "A flight has changed: it is ready, has left, is over. The control room pushes it to whoever watches.",
-        "required": [
-          "launchId",
-          "mission",
-          "status",
-          "at"
-        ],
+        "required": ["launchId", "mission", "status", "at"],
         "properties": {
           "launchId": {
             "$ref": "#/components/schemas/launchId"
@@ -1344,33 +1236,15 @@
         }
       },
       "flightPhase": {
-        "enum": [
-          "liftoff",
-          "ascent",
-          "separation",
-          "deployment",
-          "descent",
-          "landed"
-        ]
+        "enum": ["liftoff", "ascent", "separation", "deployment", "descent", "landed"]
       },
       "flightStatus": {
-        "enum": [
-          "planned",
-          "ready",
-          "inFlight",
-          "completed",
-          "lost",
-          "cancelled"
-        ]
+        "enum": ["planned", "ready", "inFlight", "completed", "lost", "cancelled"]
       },
       "launchCancelled": {
         "type": "object",
         "description": "The launch site has cancelled a launch.",
-        "required": [
-          "launchId",
-          "reason",
-          "cancelledAt"
-        ],
+        "required": ["launchId", "reason", "cancelledAt"],
         "properties": {
           "launchId": {
             "type": "string",
@@ -1392,13 +1266,7 @@
       "launchPlanned": {
         "type": "object",
         "description": "The launch site has planned a launch, or changed the plan of one.",
-        "required": [
-          "launchId",
-          "mission",
-          "pad",
-          "plannedFor",
-          "revision"
-        ],
+        "required": ["launchId", "mission", "pad", "plannedFor", "revision"],
         "properties": {
           "launchId": {
             "type": "string",
@@ -1423,14 +1291,7 @@
       "payloadCompleted": {
         "type": "object",
         "description": "The factory has finished a payload and sent it on its way to the launch site.",
-        "required": [
-          "payloadId",
-          "name",
-          "kind",
-          "massKilograms",
-          "completedAt",
-          "arrivesAt"
-        ],
+        "required": ["payloadId", "name", "kind", "massKilograms", "completedAt", "arrivesAt"],
         "properties": {
           "payloadId": {
             "type": "string",
@@ -1459,12 +1320,7 @@
       "payloadDeployed": {
         "type": "object",
         "description": "A payload is in its orbit.",
-        "required": [
-          "launchId",
-          "payloadId",
-          "orbitKilometers",
-          "deployedAt"
-        ],
+        "required": ["launchId", "payloadId", "orbitKilometers", "deployedAt"],
         "properties": {
           "launchId": {
             "$ref": "#/components/schemas/launchId"
@@ -1487,21 +1343,12 @@
         "format": "uuid"
       },
       "payloadKind": {
-        "enum": [
-          "satellite",
-          "probe",
-          "cargo"
-        ]
+        "enum": ["satellite", "probe", "cargo"]
       },
       "rocketLaunched": {
         "type": "object",
         "description": "A rocket has left its pad.",
-        "required": [
-          "launchId",
-          "boosterId",
-          "payloadId",
-          "launchedAt"
-        ],
+        "required": ["launchId", "boosterId", "payloadId", "launchedAt"],
         "properties": {
           "launchId": {
             "$ref": "#/components/schemas/launchId"
@@ -1521,11 +1368,7 @@
       "rocketLost": {
         "type": "object",
         "description": "A rocket was lost before its payload was deployed. Neither the booster nor the payload comes back.",
-        "required": [
-          "launchId",
-          "phase",
-          "lostAt"
-        ],
+        "required": ["launchId", "phase", "lostAt"],
         "properties": {
           "launchId": {
             "$ref": "#/components/schemas/launchId"
@@ -1542,17 +1385,7 @@
       "rocketPosition": {
         "type": "object",
         "description": "Where a rocket is. The control room pushes it to whoever watches, and keeps none of it.",
-        "required": [
-          "launchId",
-          "mission",
-          "vehicle",
-          "phase",
-          "latitude",
-          "longitude",
-          "altitudeKilometers",
-          "velocityKilometersPerSecond",
-          "at"
-        ],
+        "required": ["launchId", "mission", "vehicle", "phase", "latitude", "longitude", "altitudeKilometers", "velocityKilometersPerSecond", "at"],
         "properties": {
           "launchId": {
             "$ref": "#/components/schemas/launchId"
@@ -1589,11 +1422,7 @@
         }
       },
       "vehicle": {
-        "enum": [
-          "rocket",
-          "booster",
-          "payload"
-        ]
+        "enum": ["rocket", "booster", "payload"]
       }
     }
   }
