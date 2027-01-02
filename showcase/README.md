@@ -15,6 +15,7 @@ It needs Docker, the Aspire CLI and, for the mission archive, the Azure Function
 `MISE_ENV=functions mise install` the third.
 
 ```sh
+mise run showcase:pack   # packs LaunchPad when it changed; the other two do it first
 mise run showcase        # aspire run, in showcase/src/Showcase.AppHost
 mise run showcase:test   # one mission through every service, in containers
 ```

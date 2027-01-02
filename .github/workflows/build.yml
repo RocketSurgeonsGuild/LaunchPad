@@ -220,6 +220,12 @@ jobs:
                   echo "path=$path" >> "$GITHUB_OUTPUT"
               env:
                   PROJECT: ${{ matrix.project }}
+            # MSBuild resolves the LaunchPad SDKs of the showcase's projects before any target runs, so the packages are there first.
+            - name: 📦 Pack for the showcase
+              if: matrix.project == 'Showcase.Tests'
+              run: mise exec -- dotnet msbuild showcase/build/Pack.targets -nologo -t:PackLaunchPadForShowcase
+              env:
+                  MISE_EXEC_AUTO_INSTALL: 'false'
             # Built first and tested with --no-build, as the pipeline does, so a build failure shows as one.
             - name: ⚙️ Build
               run: mise exec -- dotnet build "$PROJECT" --configuration Release
