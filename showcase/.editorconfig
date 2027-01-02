@@ -1,0 +1,16 @@
+# The showcase's own settings: an application outside the repository doesn't have LaunchPad's.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+
+[*.{json,slnx,yml,yaml}]
+indent_size = 2
+
+# dotnet ef writes these
+[**/Migrations/*.cs]
+generated_code = true
