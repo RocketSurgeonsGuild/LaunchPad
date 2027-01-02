@@ -1,5 +1,7 @@
 <Solution>
   <Project Path="src/Showcase.Events/Showcase.Events.csproj" />
+  <Project Path="src/Showcase.ServiceDefaults/Showcase.ServiceDefaults.csproj" />
   <Project Path="src/Showcase.Factory/Showcase.Factory.csproj" />
   <Project Path="src/Showcase.LaunchSite/Showcase.LaunchSite.csproj" />
+  <Project Path="src/Showcase.ControlRoom/Showcase.ControlRoom.csproj" />
 </Solution>

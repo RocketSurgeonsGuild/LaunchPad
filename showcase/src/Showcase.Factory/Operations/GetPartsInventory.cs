@@ -9,6 +9,8 @@ using Rocket.Surgery.LaunchPad.Foundation;
 
 using Showcase.Factory.Domain;
 
+using ZiggyCreatures.Caching.Fusion;
+
 namespace Showcase.Factory.Operations;
 
 public static partial class GetPartsInventory
@@ -28,13 +30,18 @@ public static partial class GetPartsInventory
 
     public readonly union Result(Response, Unauthorized, Forbidden);
 
-    private static async ValueTask<Result> Handle(Request request, FactoryContext context, CancellationToken cancellationToken)
-    {
-        var parts = await context.Parts.AsNoTracking().ToDictionaryAsync(part => part.Kind, part => part.Quantity, cancellationToken);
-        return new Response(
-            parts.GetValueOrDefault(PartKind.Engine),
-            parts.GetValueOrDefault(PartKind.OxygenTank),
-            parts.GetValueOrDefault(PartKind.MethaneTank)
+    /// <summary>The key of the cached answer. What takes parts or brings them removes it.</summary>
+    internal const string CacheKey = "factory:parts";
+
+    // The warehouse is counted once for everyone who asks, and again when parts came or went, or after ten seconds.
+    private static async ValueTask<Result> Handle(Request request, FactoryContext context, IFusionCache cache, CancellationToken cancellationToken) =>
+        await cache.GetOrSetAsync<Response>(
+            CacheKey,
+            async (_, token) =>
+            {
+                var parts = await context.Parts.AsNoTracking().ToDictionaryAsync(part => part.Kind, part => part.Quantity, token);
+                return new Response(parts.GetValueOrDefault(PartKind.Engine), parts.GetValueOrDefault(PartKind.OxygenTank), parts.GetValueOrDefault(PartKind.MethaneTank));
+            },
+            token: cancellationToken
         );
-    }
 }

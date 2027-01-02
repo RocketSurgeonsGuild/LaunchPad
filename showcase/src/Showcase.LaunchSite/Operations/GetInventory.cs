@@ -7,6 +7,8 @@ using Rocket.Surgery.LaunchPad.Foundation;
 
 using Showcase.LaunchSite.Domain;
 
+using ZiggyCreatures.Caching.Fusion;
+
 namespace Showcase.LaunchSite.Operations;
 
 public static partial class GetInventory
@@ -24,10 +26,19 @@ public static partial class GetInventory
 
     public readonly union Result(Response, Unauthorized, Forbidden);
 
-    private static async ValueTask<Result> Handle(Request request, LaunchSiteContext context, CancellationToken cancellationToken) =>
-        new Response(
-            await context.Boosters.CountAsync(booster => booster.Status == StockStatus.Available, cancellationToken),
-            await context.Payloads.CountAsync(payload => payload.Status == StockStatus.Available, cancellationToken),
-            await context.Launches.CountAsync(launch => launch.Status == LaunchStatus.Planned, cancellationToken)
+    /// <summary>The key of the cached answer. Whatever changes the inventory removes it: <see cref="PadCrew" /> does, which all of that calls.</summary>
+    internal const string CacheKey = "launch-site:inventory";
+
+    // Every page of the dashboard asks for this. The counts are read once for all of them, and again when something changed or after ten
+    // seconds, whichever comes first.
+    private static async ValueTask<Result> Handle(Request request, LaunchSiteContext context, IFusionCache cache, CancellationToken cancellationToken) =>
+        await cache.GetOrSetAsync<Response>(
+            CacheKey,
+            async (_, token) => new Response(
+                await context.Boosters.CountAsync(booster => booster.Status == StockStatus.Available, token),
+                await context.Payloads.CountAsync(payload => payload.Status == StockStatus.Available, token),
+                await context.Launches.CountAsync(launch => launch.Status == LaunchStatus.Planned, token)
+            ),
+            token: cancellationToken
         );
 }

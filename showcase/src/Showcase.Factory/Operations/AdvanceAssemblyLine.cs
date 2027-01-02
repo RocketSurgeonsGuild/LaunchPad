@@ -10,6 +10,8 @@ using Rocket.Surgery.LaunchPad.Foundation;
 using Showcase.Events;
 using Showcase.Factory.Domain;
 
+using ZiggyCreatures.Caching.Fusion;
+
 namespace Showcase.Factory.Operations;
 
 /// <summary>
@@ -32,6 +34,7 @@ public static partial class AdvanceAssemblyLine
         FactoryContext context,
         IEventPublisher events,
         IOptions<FactoryOptions> options,
+        IFusionCache cache,
         TimeProvider time,
         CancellationToken cancellationToken
     )
@@ -89,6 +92,8 @@ public static partial class AdvanceAssemblyLine
         }
 
         if (completed + started > 0) await context.SaveChangesAsync(cancellationToken);
+        // A booster that started took its parts: the cached count of the warehouse is old.
+        if (started > 0) await cache.RemoveAsync(GetPartsInventory.CacheKey, token: cancellationToken);
         return new Response(completed, started);
     }
 

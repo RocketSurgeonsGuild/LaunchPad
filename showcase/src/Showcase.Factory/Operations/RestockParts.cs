@@ -11,6 +11,8 @@ using Rocket.Surgery.LaunchPad.Validation.Rules;
 
 using Showcase.Factory.Domain;
 
+using ZiggyCreatures.Caching.Fusion;
+
 namespace Showcase.Factory.Operations;
 
 public static partial class RestockParts
@@ -25,7 +27,7 @@ public static partial class RestockParts
 
     public readonly union Result(GetPartsInventory.Response, UnprocessableEntity, Unauthorized, Forbidden);
 
-    private static async ValueTask<Result> Handle(Request request, FactoryContext context, IOptions<FactoryOptions> options, CancellationToken cancellationToken)
+    private static async ValueTask<Result> Handle(Request request, FactoryContext context, IOptions<FactoryOptions> options, IFusionCache cache, CancellationToken cancellationToken)
     {
         var parts = await context.Parts.ToDictionaryAsync(part => part.Kind, cancellationToken);
         var capacity = options.Value.WarehouseCapacity;
@@ -34,6 +36,8 @@ public static partial class RestockParts
         parts[PartKind.OxygenTank].Quantity = Math.Min(capacity / 3, parts[PartKind.OxygenTank].Quantity + tanks);
         parts[PartKind.MethaneTank].Quantity = Math.Min(capacity / 3, parts[PartKind.MethaneTank].Quantity + tanks);
         await context.SaveChangesAsync(cancellationToken);
+        // Saved, so the cached count is old. The backplane tells the other instances.
+        await cache.RemoveAsync(GetPartsInventory.CacheKey, token: cancellationToken);
         return new GetPartsInventory.Response(parts[PartKind.Engine].Quantity, parts[PartKind.OxygenTank].Quantity, parts[PartKind.MethaneTank].Quantity);
     }
 }

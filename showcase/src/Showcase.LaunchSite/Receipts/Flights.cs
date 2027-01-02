@@ -77,3 +77,18 @@ public static partial class OnRocketLost
         return new Done();
     }
 }
+
+public static partial class OnBoosterLost
+{
+    public sealed record Message(BoosterLost Event) : Received<BoosterLost>(Event);
+
+    private static async ValueTask<Outcome> Handle(Message message, LaunchSiteContext context, CancellationToken cancellationToken)
+    {
+        if (await context.Boosters.FindAsync([message.Event.BoosterId], cancellationToken) is not { } booster) return new Reject("UnknownBooster") { Description = $"The launch site has no booster {message.Event.BoosterId}." };
+
+        // The payload made it, so the launch stays what it is. Only the booster is gone.
+        booster.Status = StockStatus.Lost;
+        await context.SaveChangesAsync(cancellationToken);
+        return new Done();
+    }
+}

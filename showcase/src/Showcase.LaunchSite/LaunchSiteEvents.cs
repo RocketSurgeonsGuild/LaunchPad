@@ -18,5 +18,6 @@ public static partial class LaunchSiteEvents;
 [Receives<RocketLaunched>]
 [Receives<RocketLost>]
 [Receives<BoosterReturned>]
+[Receives<BoosterLost>]
 [Receives<PayloadDeployed>]
 public static partial class LaunchSiteReceipts;

@@ -4,6 +4,8 @@ using Rocket.Surgery.LaunchPad.Foundation;
 
 using Showcase.LaunchSite.Operations;
 
+using ZiggyCreatures.Caching.Fusion.Internals.Distributed;
+
 namespace Showcase.LaunchSite;
 
 /// <summary>
@@ -19,4 +21,6 @@ namespace Showcase.LaunchSite;
 [JsonSerializable(typeof(PlanLaunch.Response), TypeInfoPropertyName = "PlanLaunchResponse")]
 [JsonSerializable(typeof(ChangeLaunch.Request), TypeInfoPropertyName = "ChangeLaunchRequest")]
 [JsonSerializable(typeof(CancelLaunch.Request), TypeInfoPropertyName = "CancelLaunchRequest")]
+// What FusionCache keeps in Valkey: the value in its envelope.
+[JsonSerializable(typeof(FusionCacheDistributedEntry<GetInventory.Response>))]
 internal sealed partial class LaunchSiteJsonContext : JsonSerializerContext;

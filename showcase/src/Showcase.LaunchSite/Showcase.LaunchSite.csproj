@@ -19,6 +19,8 @@
         -->
         <PackageReference Include="Azure.Messaging.ServiceBus" />
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+        <!-- Aspire's client for it: the connection the AppHost gives, a health check, retries and telemetry. The SDK reads the reference above. -->
+        <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" />
         <PackageReference Include="Keryx" />
         <!-- dotnet ef needs it to add a migration -->
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
@@ -33,5 +35,7 @@
         <!-- The IDs are domain primitives: with this the application gets the joints that describe them to EF Core and the documents -->
         <PackageReference Include="Rocket.Surgery.LaunchPad.Primitives" />
         <ProjectReference Include="../Showcase.Events/Showcase.Events.csproj" />
+        <!-- FusionCache on the AppHost's Valkey -->
+        <ProjectReference Include="../Showcase.ServiceDefaults/Showcase.ServiceDefaults.csproj" />
     </ItemGroup>
 </Project>

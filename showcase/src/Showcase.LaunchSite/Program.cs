@@ -8,13 +8,18 @@ using Rocket.Surgery.LaunchPad.Foundation;
 
 using Showcase.LaunchSite;
 using Showcase.LaunchSite.Domain;
+using Showcase.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContext<LaunchSiteContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("launch-site")));
+// Aspire's client for the database the AppHost makes: it reads the connection string "launch-site", and adds a health check, retries and telemetry.
+builder.AddNpgsqlDbContext<LaunchSiteContext>("launch-site");
 builder.Services.Configure<AzureServiceBusOptions>(builder.Configuration.GetSection("AzureServiceBus"));
 builder.Services.AddJsonTypeInfoResolver(LaunchSiteJsonContext.Default);
 builder.Services.AddScoped<PadCrew>();
+// FusionCache for what is read often, in memory and in the AppHost's Valkey.
+builder.AddShowcaseCache(LaunchSiteJsonContext.Default);
+// LaunchPad keeps the answers of idempotent requests in HybridCache, which uses the same Valkey: a second instance knows the key too.
 builder.Services.AddHybridCache();
 // The tokens are the identity provider's: the AppHost says where it is (Authentication:Schemes:Bearer).
 builder.Services.AddAuthentication().AddJwtBearer();

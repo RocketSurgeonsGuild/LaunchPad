@@ -9,12 +9,16 @@ using Rocket.Surgery.LaunchPad.Events.AzureServiceBus;
 
 using Showcase.Factory;
 using Showcase.Factory.Domain;
+using Showcase.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContext<FactoryContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("factory")));
+// Aspire's client for the database the AppHost makes: it reads the connection string "factory", and adds a health check, retries and telemetry.
+builder.AddNpgsqlDbContext<FactoryContext>("factory");
 builder.Services.Configure<AzureServiceBusOptions>(builder.Configuration.GetSection("AzureServiceBus"));
 builder.Services.Configure<FactoryOptions>(builder.Configuration.GetSection("Factory"));
+// FusionCache for what is read often, in memory and in the AppHost's Valkey.
+builder.AddShowcaseCache(FactoryJsonContext.Default);
 builder.Services.AddCodeFirstGrpc();
 // The tokens are the identity provider's: the AppHost says where it is (Authentication:Schemes:Bearer).
 builder.Services.AddAuthentication().AddJwtBearer();
