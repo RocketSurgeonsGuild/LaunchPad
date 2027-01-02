@@ -42,8 +42,12 @@ docs = { run = [
   "docs:api",
 ], description = "Build the Starlight site (the API reference JSON comes from the docs:api task, so build the solution first)" }
 "showcase:pack" = { run = "dotnet msbuild showcase/build/Pack.targets -nologo -t:PackLaunchPadForShowcase", description = "Pack LaunchPad for the showcase, when its packages are stale. A machine that never packed needs this before anything of the showcase builds" }
-showcase = { run = "aspire run", dir = "showcase/src/Showcase.AppHost", depends = ["showcase:pack"], description = "Run the showcase (showcase/README.md): packs LaunchPad when it changed, then starts its AppHost. Needs Docker, and MISE_ENV=functions for the mission archive" }
-"showcase:test" = { run = "dotnet run", dir = "showcase/test/Showcase.Tests", depends = ["showcase:pack"], description = "Fly one mission through every service of the showcase, in containers" }
+showcase = { run = "aspire run", dir = "showcase/src/Showcase.AppHost", depends = [
+  "showcase:pack",
+], description = "Run the showcase (showcase/README.md): packs LaunchPad when it changed, then starts its AppHost. Needs Docker, and MISE_ENV=functions for the mission archive" }
+"showcase:test" = { run = "dotnet run", dir = "showcase/test/Showcase.Tests", depends = [
+  "showcase:pack",
+], description = "Fly one mission through every service of the showcase, in containers" }
 "roslyn-lsp" = { run = "bash build/scripts/install-roslyn-lsp.sh", description = "Install the Microsoft Roslyn language server for this RID" }
 "pkl-vscode" = { run = "bash build/scripts/install-pkl-vscode.sh", description = "Install the Pkl VS Code extension (not in marketplace; installed from VSIX)" }
 
