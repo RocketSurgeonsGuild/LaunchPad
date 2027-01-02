@@ -37,13 +37,10 @@ public sealed class ValidationResultGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         // Any mediator request may have a validator (its attributes, a Validate function, the rules of what it derives from), so the response of each can answer a failure.
-        var enabled = context
-                     .AnalyzerConfigOptionsProvider.Select(static (options, _) => Model.ValidationSymbols.IsEnabled(options.GlobalOptions))
-                     .Combine(context.CompilationProvider.Select(static (compilation, _) => Model.ValidationSymbols.HasRuntime(compilation)))
-                     .Select(static (pair, _) => pair.Left && pair.Right);
+        var enabled = context.CompilationProvider.Select(static (compilation, _) => Model.ValidationSymbols.IsEnabled(compilation));
         var requests = context
                       .SyntaxProvider.CreateDeclarationProvider(
-                           static (node, _) => node is TypeDeclarationSyntax { BaseList: { } },
+                           static (node, _) => node is TypeDeclarationSyntax { BaseList: { } } && node.Has(Feature.Validation),
                            static (syntaxContext, _) => Read(syntaxContext)
                        )
                       .Where(static union => union is { })

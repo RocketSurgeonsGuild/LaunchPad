@@ -93,7 +93,7 @@ internal static class HostPipeline
                     .Select(compilation.GetTypeByMetadataName)
                     .OfType<INamedTypeSymbol>()
                     .Select(host => (Type: host, HostInference.Infer(host, compilation).Kind))
-                    .Where(host => transport.Serves(host.Kind))
+                    .Where(host => transport.Serves(host.Kind) && compilation.Has(host.Kind.Needs()))
                     .ToArray();
         // Another transport's hosts need nothing of this one.
         if (served.Length == 0) return transport.Complete([]).ToEquatableArray();

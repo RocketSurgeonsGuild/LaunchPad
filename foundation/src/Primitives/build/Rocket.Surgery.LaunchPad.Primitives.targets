@@ -35,6 +35,19 @@
             <DefineConstants>$(DefineConstants);LAUNCHPAD_PRIMITIVES_NODATIME</DefineConstants>
         </PropertyGroup>
     </Target>
+    <!--
+        LaunchPadEnablePrimitives set to false turns domain primitives off in a project that gets this package: nothing is written for it but the
+        attributes, and one that is declared anyway is an error (LPAD2027). A generator sees MSBuild properties only after it read the project's
+        types, so this is a preprocessor symbol too.
+    -->
+    <Target Name="_LaunchPadPrimitivesOff" AfterTargets="ResolveAssemblyReferences" BeforeTargets="CoreCompile;DovetailResolveTemplates">
+        <PropertyGroup Condition="'$(LaunchPadEnablePrimitives)' == 'false'">
+            <DefineConstants>$(DefineConstants);LAUNCHPAD_NO_PRIMITIVES</DefineConstants>
+        </PropertyGroup>
+        <ItemGroup Condition="'$(LaunchPadEnablePrimitives)' == 'false'">
+            <DovetailTemplate Remove="@(_LaunchPadPrimitivesTemplate)" />
+        </ItemGroup>
+    </Target>
     <!-- The Joints for the libraries an application references, as templates. -->
     <Import
         Project="$(MSBuildThisFileDirectory)Rocket.Surgery.LaunchPad.Primitives.Templates.targets"

@@ -20,7 +20,7 @@ public sealed class EventGenerator : IIncrementalGenerator
     {
         var events = context.SyntaxProvider.ForAttributeWithMetadataName(
                                  EventNames.EventAttribute,
-                                 static (node, _) => node is TypeDeclarationSyntax,
+                                 static (node, _) => node is TypeDeclarationSyntax && node.Has(Feature.Events),
                                  static (syntax, _) => syntax.TargetSymbol is INamedTypeSymbol type ? Read(type, syntax.Attributes[0], syntax.SemanticModel.Compilation) : null
                              )
                             .Where(static model => model is { })

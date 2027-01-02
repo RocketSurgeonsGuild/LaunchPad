@@ -32,6 +32,7 @@ public class GeneratorAreaTests
         ("HotChocolate", ["Core", "Mediator", "Authorization", "Hosts"]),
         ("OpenApi", ["Hosts"]),
         ("Eventing", ["Core", "Json", "Authorization"]),
+        ("Features", ["Core", "Mediator", "Authorization", "Validation"]),
     ];
 
     private static readonly Lazy<SourceFiles> Files = new(() => SourceFiles.Read(RepositoryFiles.Tracked, RepositoryFiles.SolutionProjects, RepositoryFiles.Read));

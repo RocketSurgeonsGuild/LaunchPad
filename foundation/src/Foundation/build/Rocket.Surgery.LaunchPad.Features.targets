@@ -1,0 +1,63 @@
+<Project>
+    <!--
+        The switches of LaunchPad's features (docs/adr/0028-every-feature-has-an-off-switch.md). Each is on unless the project sets
+        LaunchPadEnable<Feature> to false, which leaves out the package of the feature (Rocket.Surgery.LaunchPad.Sdk), what its generators write
+        and its templates. A project that uses a feature that is off doesn't build (LPAD7001).
+
+        The generators and analyzers get each as a preprocessor symbol, as a generator sees MSBuild properties only after it read the project's
+        types. It is set in a target, when the project, the SDK and Directory.Build.targets have all said what they say. LaunchPadEnablePrimitives
+        is in Rocket.Surgery.LaunchPad.Primitives.targets, as a project can have that package without this one.
+
+        A switch the SDK turned off by itself isn't the project's word: there is no MVC in a native AOT application, and no ASP.NET Core package in
+        a Razor class library, which may still declare what an application hosts.
+
+        A feature that is for another technology follows what the project references: its generators are on where one of the assemblies below is
+        among the references, however it got there (the project's own package, one the SDK added, or one that comes through a package or a
+        project), and read nothing elsewhere. That is a symbol of its own (LAUNCHPAD_WITHOUT_GRPC), as the project didn't turn anything off: a
+        host that looks like one for a library that isn't there is still LPAD1017. The list names what the generators write code against, so
+        where none of it is there they would write nothing anyway. Validation, events, members and JSON contexts need Foundation only, and
+        are on in every project.
+    -->
+    <PropertyGroup>
+        <_LaunchPadFeaturesImported>true</_LaunchPadFeaturesImported>
+    </PropertyGroup>
+    <ItemGroup>
+        <_LaunchPadFeatureAssembly Include="Microsoft.AspNetCore.Routing" Feature="ASPNETCORE" />
+        <_LaunchPadFeatureAssembly Include="Microsoft.AspNetCore.Mvc.Core" Feature="ASPNETCOREMVC" />
+        <_LaunchPadFeatureAssembly Include="protobuf-net.Grpc" Feature="GRPC" />
+        <_LaunchPadFeatureAssembly Include="Grpc.AspNetCore.Server" Feature="GRPC" />
+        <_LaunchPadFeatureAssembly Include="HotChocolate.Types" Feature="HOTCHOCOLATE" />
+        <_LaunchPadFeatureAssembly Include="Rocket.Surgery.LaunchPad.HotChocolate" Feature="HOTCHOCOLATE" />
+        <_LaunchPadFeatureAssembly Include="Microsoft.AspNetCore.OpenApi" Feature="OPENAPI" />
+        <_LaunchPadFeatureAssembly Include="Rocket.Surgery.LaunchPad.Authorization" Feature="AUTHORIZATION" />
+        <_LaunchPadFeatureAssembly Include="Keryx" Feature="IDEMPOTENCY" />
+    </ItemGroup>
+    <Target Name="_LaunchPadFeaturesOff" AfterTargets="ResolveAssemblyReferences" BeforeTargets="CoreCompile">
+        <PropertyGroup>
+            <DefineConstants Condition="'$(LaunchPadEnableAspNetCore)' == 'false' and '$(_LaunchPadDefaultedAspNetCore)' != 'true'">$(DefineConstants);LAUNCHPAD_NO_ASPNETCORE</DefineConstants>
+            <DefineConstants Condition="'$(LaunchPadEnableAspNetCoreMvc)' == 'false' and '$(_LaunchPadDefaultedAspNetCoreMvc)' != 'true'">$(DefineConstants);LAUNCHPAD_NO_ASPNETCOREMVC</DefineConstants>
+            <DefineConstants Condition="'$(LaunchPadEnableGrpc)' == 'false'">$(DefineConstants);LAUNCHPAD_NO_GRPC</DefineConstants>
+            <DefineConstants Condition="'$(LaunchPadEnableHotChocolate)' == 'false'">$(DefineConstants);LAUNCHPAD_NO_HOTCHOCOLATE</DefineConstants>
+            <DefineConstants Condition="'$(LaunchPadEnableOpenApi)' == 'false'">$(DefineConstants);LAUNCHPAD_NO_OPENAPI</DefineConstants>
+            <DefineConstants Condition="'$(LaunchPadEnableValidation)' == 'false'">$(DefineConstants);LAUNCHPAD_NO_VALIDATION</DefineConstants>
+            <DefineConstants Condition="'$(LaunchPadEnableAuthorization)' == 'false'">$(DefineConstants);LAUNCHPAD_NO_AUTHORIZATION</DefineConstants>
+            <DefineConstants Condition="'$(LaunchPadEnableEvents)' == 'false'">$(DefineConstants);LAUNCHPAD_NO_EVENTS</DefineConstants>
+            <DefineConstants Condition="'$(LaunchPadEnableEventsAzureServiceBus)' == 'false'">$(DefineConstants);LAUNCHPAD_NO_EVENTSAZURESERVICEBUS</DefineConstants>
+            <DefineConstants Condition="'$(LaunchPadEnableIdempotency)' == 'false'">$(DefineConstants);LAUNCHPAD_NO_IDEMPOTENCY</DefineConstants>
+            <DefineConstants Condition="'$(LaunchPadEnableMembers)' == 'false'">$(DefineConstants);LAUNCHPAD_NO_MEMBERS</DefineConstants>
+            <DefineConstants Condition="'$(LaunchPadEnableJsonContexts)' == 'false'">$(DefineConstants);LAUNCHPAD_NO_JSONCONTEXTS</DefineConstants>
+        </PropertyGroup>
+        <ItemGroup>
+            <_LaunchPadReferencedAssembly Include="@(ReferencePath->'%(Filename)')" />
+            <_LaunchPadMissingFeatureAssembly Include="@(_LaunchPadFeatureAssembly)" Exclude="@(_LaunchPadReferencedAssembly)" />
+            <_LaunchPadFoundFeatureAssembly Include="@(_LaunchPadFeatureAssembly)" Exclude="@(_LaunchPadMissingFeatureAssembly)" />
+            <_LaunchPadFeatureWithoutAssembly
+                Include="@(_LaunchPadMissingFeatureAssembly->'%(Feature)'->Distinct())"
+                Exclude="@(_LaunchPadFoundFeatureAssembly->'%(Feature)')"
+            />
+        </ItemGroup>
+        <PropertyGroup Condition="'@(_LaunchPadFeatureWithoutAssembly)' != ''">
+            <DefineConstants>$(DefineConstants);@(_LaunchPadFeatureWithoutAssembly->'LAUNCHPAD_WITHOUT_%(Identity)')</DefineConstants>
+        </PropertyGroup>
+    </Target>
+</Project>

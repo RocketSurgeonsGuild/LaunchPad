@@ -72,6 +72,8 @@ public sealed class PrimitivesReferenceAnalyzer : DiagnosticAnalyzer
         var options = context.Options.AnalyzerConfigOptionsProvider.GlobalOptions;
         if (!ProjectKind.IsApplication(compilation, options) || ProjectKind.IsTestProject(options)) return;
         if (compilation.Assembly.GetTypeByMetadataName(Registry) is not null) return;
+        // It may reference Primitives and have turned it off, which LPAD2027 is about.
+        if (!compilation.Has(Feature.Primitives)) return;
 
         var references = compilation.SourceModule.ReferencedAssemblySymbols;
         if (references.FirstOrDefault(static a => a.Name == PrimitivesAssembly)?.GetTypeByMetadataName(DomainPrimitive) is not { } domainPrimitive) return;

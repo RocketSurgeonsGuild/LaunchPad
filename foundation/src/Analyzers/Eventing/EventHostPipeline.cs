@@ -32,6 +32,7 @@ internal static class EventHostPipeline
                                     // EventHostAnalyzer reports what is wrong with a host, and EventHostsGenerator what only a generator can tell.
                                     .Select(host => EventHostReader.Read(host, compilation, null, cancellationToken, documentation))
                                     .OfType<EventHostReading>()
+                                    .Where(reading => reading.Host.Transport != EventTransportKind.AzureServiceBus || compilation.Has(Feature.EventsAzureServiceBus))
                                     .ToEquatableArray();
                     }
                 )
@@ -54,7 +55,7 @@ internal static class EventHostPipeline
     private static IncrementalValueProvider<EquatableArray<string>> Names(IncrementalGeneratorInitializationContext context) =>
         context.SyntaxProvider.ForAttributeWithMetadataName(
                     EventNames.EventHostAttribute,
-                    static (node, _) => node is ClassDeclarationSyntax,
+                    static (node, _) => node is ClassDeclarationSyntax && node.Has(Feature.Events),
                     static (host, _) => ( (INamedTypeSymbol)host.TargetSymbol ).MetadataName()
                 )
                .Collect()

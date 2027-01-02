@@ -49,7 +49,7 @@ public sealed class IdempotentRequestGenerator : IIncrementalGenerator
     {
         var requests = context
                       .SyntaxProvider.CreateDeclarationProvider(
-                           static (node, _) => node is TypeDeclarationSyntax { BaseList: { } },
+                           static (node, _) => node is TypeDeclarationSyntax { BaseList: { } } && node.Has(Feature.Idempotency),
                            static (syntaxContext, _) => Read(syntaxContext),
                            // The key can be a member of a base class in another file.
                            static model => model?.Diagnostic is null

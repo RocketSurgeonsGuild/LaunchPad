@@ -34,8 +34,15 @@
 
         LaunchPadEnableEventsAzureServiceBus set to false opts a project out of Azure Service Bus, the outbox, receiving and the documents it brings included.
         LaunchPadEnableEventsEntityFramework set to false leaves out the outbox and the inbox, LaunchPadEnableEventsConsumers every package that
-        receives, the inbox included, and LaunchPadEnableEventsAsyncApi the documents.
+        receives, the inbox included, and LaunchPadEnableEventsAsyncApi the documents. LaunchPadEnableEvents set to false is all four, and the
+        generators of events too.
     -->
+    <PropertyGroup Condition="'$(LaunchPadEnableEvents)' == 'false'">
+        <LaunchPadEnableEventsAzureServiceBus>false</LaunchPadEnableEventsAzureServiceBus>
+        <LaunchPadEnableEventsEntityFramework>false</LaunchPadEnableEventsEntityFramework>
+        <LaunchPadEnableEventsConsumers>false</LaunchPadEnableEventsConsumers>
+        <LaunchPadEnableEventsAsyncApi>false</LaunchPadEnableEventsAsyncApi>
+    </PropertyGroup>
     <PropertyGroup>
         <LaunchPadEnableEventsAzureServiceBus Condition="'$(LaunchPadEnableEventsAzureServiceBus)' == ''">true</LaunchPadEnableEventsAzureServiceBus>
         <LaunchPadEnableEventsEntityFramework Condition="'$(LaunchPadEnableEventsEntityFramework)' == ''">true</LaunchPadEnableEventsEntityFramework>

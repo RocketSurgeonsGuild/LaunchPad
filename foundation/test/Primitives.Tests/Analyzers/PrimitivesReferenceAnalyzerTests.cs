@@ -68,6 +68,20 @@ public class PrimitivesReferenceAnalyzerTests
         await VerifyAnalysis(result);
     }
 
+    // LPAD2027 is about it: a reference to Primitives would change nothing.
+    [Test]
+    public async Task Should_Accept_An_Application_That_Turned_Primitives_Off()
+    {
+        var contracts = await Contracts();
+
+        var result = await Analyze<PrimitivesReferenceAnalyzer>(
+            Shop,
+            builder => AsApplication(builder, contracts).AddReferences(Libraries).AddPreprocessorSymbol("LAUNCHPAD_NO_PRIMITIVES")
+        );
+
+        await result.AnalyzerResults.Values.SelectMany(static z => z.Diagnostics).Should().BeEmpty();
+    }
+
     // A library gets no templates: the application that references it is checked instead. A test project isn't an application to describe.
     [Test]
     [Arguments("build_property.OutputType", "Library")]

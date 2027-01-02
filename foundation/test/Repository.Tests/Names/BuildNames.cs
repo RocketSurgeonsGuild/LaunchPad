@@ -59,7 +59,7 @@ internal static partial class BuildNames
             _ when AssemblyCondition().IsMatch(before) => NameUse.Assembly,
             ("DovetailSdkImplicitPackageReference" or "PackageReference" or "LaunchPadPackedPackage", "Include") => NameUse.Package,
             // a template is written where the assemblies in its References are referenced
-            (_, "References") => NameUse.Assembly,
+            (_, "References") or ("_LaunchPadFeatureAssembly", "Include") => NameUse.Assembly,
             (_, "Package") => NameUse.Package,
             ("Using", "Include") => NameUse.Namespace,
             ("RuntimeHostConfigurationOption", "Include") => NameUse.Switch,

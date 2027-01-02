@@ -107,16 +107,17 @@
             The idempotency behavior, in the Caching phase, after validation: a request whose key it has seen is answered with the stored
             response. It stores in the IIdempotencyStore the application registers, or in HybridCache where the host references it.
         -->
-        <_LaunchPadFoundationKeryxHostTemplate Include="LaunchPadIdempotencyBehavior" References="Keryx" />
-        <_LaunchPadFoundationKeryxHostTemplate
+        <_LaunchPadFoundationIdempotencyTemplate Include="LaunchPadIdempotencyBehavior" References="Keryx" />
+        <_LaunchPadFoundationIdempotencyTemplate
             Include="LaunchPadHybridCacheIdempotencyStore"
             References="Keryx;Microsoft.Extensions.Caching.Hybrid;Microsoft.Extensions.DependencyInjection.Abstractions"
         />
         <!-- And says in the log of an application that has neither that its keys do nothing. -->
-        <_LaunchPadFoundationKeryxHostTemplate
+        <_LaunchPadFoundationIdempotencyTemplate
             Include="LaunchPadIdempotencyStoreCheckJoint"
             References="Keryx;Microsoft.Extensions.Hosting.Abstractions;Microsoft.Extensions.DependencyInjection.Abstractions"
         />
+        <_LaunchPadFoundationKeryxHostTemplate Include="@(_LaunchPadFoundationIdempotencyTemplate)" />
         <!--
             Handles each received event once, through the IEventInbox an event host registers for it: in the Caching phase, after validation. It
             is there for a host whose inbox is off too, where it does nothing.
@@ -154,6 +155,10 @@
         <ItemGroup Condition="'$(LaunchPadEnableValidation)' == 'false'">
             <DovetailTemplate Remove="@(_LaunchPadFoundationValidationTemplate)" />
             <DovetailTemplate Remove="@(_LaunchPadFoundationValidatorBehaviorTemplate)" />
+        </ItemGroup>
+        <!-- The joints of the other features call what a generator writes even where it found nothing. -->
+        <ItemGroup Condition="'$(LaunchPadEnableIdempotency)' == 'false'">
+            <DovetailTemplate Remove="@(_LaunchPadFoundationIdempotencyTemplate)" />
         </ItemGroup>
         <!-- KeryxHost is defaulted in Keryx's targets, after this file may have been imported, so it is read here, when a target runs. -->
         <ItemGroup Condition="'$(KeryxHost)' != 'true'">
